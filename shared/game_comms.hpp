@@ -37,6 +37,20 @@ inline double added_doubt_nm(Link link) {
     return link == Link::Own || link == Link::RealTime ? 0.0 : link == Link::NearRealTime ? 0.5 : 2.0;
 }
 
+// A wire that a submerged boat streams, so that its end floats at the surface. It hears
+// broadcasts, in the quality of teletype, and cannot send. Without limits none is fitted.
+struct WireAntenna {
+    double max_speed_kts = 0.0, max_depth_m = 0.0;
+    bool streamed = false;
+    double ready_sec = 0.0; // When it is all out.
+
+    bool fitted() const { return max_speed_kts > 0.0 && max_depth_m > 0.0; }
+    bool hears(double now, double speed_kts, double depth_m) const {
+        return streamed && now >= ready_sec && speed_kts <= max_speed_kts && depth_m <= max_depth_m;
+    }
+};
+inline constexpr double STREAM_SEC = 180.0; // One tactical turn. PROVISIONAL.
+
 inline constexpr double FRESH_SEC = 30.0;  // A unit reports what it has noticed in this time.
 inline constexpr double URGENT_SEC = 60.0; // It goes on calling this long after an attack.
 

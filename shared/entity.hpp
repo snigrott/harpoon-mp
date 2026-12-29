@@ -191,7 +191,8 @@ struct Entity {
     std::string contact_type = "surface";
     bool radar_active = false;
     game_comms::DataLink data_link;     // GR-082.
-    double voice_sent_sec = -1.0, data_sent_sec = -1.0, radio_heard_sec = -1.0;
+    double voice_sent_sec = -1.0, data_sent_sec = -1.0, radio_heard_sec = -1.0, data_heard_sec = -1.0;
+    game_comms::WireAntenna wire;
     uint32_t signal_group = 0;          // The lowest id among the units that read each other's lamps.
     double went_down_sec = -1.0;        // GR-080: when a ship or submarine sank.
     std::vector<uint32_t> heard_going_down; // Who has reported that already.

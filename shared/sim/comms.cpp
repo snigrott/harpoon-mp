@@ -17,6 +17,18 @@ bool Simulation::radio_works(const Entity& e) const {
     return e.alive && !e.is_missile && !e.damage.power_out && !e.damage.abandoned() && e.radio_up() && (!e.unmanned.fitted || e.unmanned.link);
 }
 
+// A submerged boat can hear, but not send, by a wire that floats up from it.
+bool Simulation::hears_broadcasts(const Entity& e) const {
+    return radio_works(e) || (e.alive && e.submerged() && !e.damage.power_out && e.wire.hears(sim_time, e.speed_kts, e.vertical.depth_m));
+}
+
+// Too fast it would tear, and at the surface it is not needed.
+void Simulation::tend_wire(Entity& e) {
+    if (!e.wire.streamed || (e.submerged() && e.speed_kts <= e.wire.max_speed_kts)) return;
+    e.wire.streamed = false;
+    if (e.submerged()) tell_damage(e, "HELM", "reeled in the wire antenna: too fast for it");
+}
+
 // Units that read each other's lamps, directly or through others, know the same. So do a drone and its ship.
 void Simulation::find_signal_groups() {
     std::vector<Entity*> units;
@@ -53,8 +65,11 @@ void Simulation::exchange_reports() {
     find_signal_groups();
     notice();
     for (Entity& sender : entities) {
-        if (sender.side == Side::Neutral || !radio_works(sender)) continue;
+        tend_wire(sender);
+        if (sender.side == Side::Neutral || !hears_broadcasts(sender)) continue;
         sender.radio_heard_sec = sim_time; // Listening gives nobody away.
+        if (!radio_works(sender)) continue;
+        sender.data_heard_sec = sim_time;
         const EmconMode mode = radio_of(sender);
         if (mode == EmconMode::Passive) continue;
         const bool attacked = sender.return_fire_sec >= 0.0 && sim_time - sender.return_fire_sec <= game_comms::URGENT_SEC;
@@ -102,8 +117,9 @@ Simulation::Heard Simulation::heard_of(const Entity& unit, uint32_t target_id) c
             const auto reports = net->second.find(family);
             if (reports == net->second.end()) continue;
             const auto report = reports->second.find(target_id);
-            if (report == reports->second.end() || report->second.first_sec > unit.radio_heard_sec) continue; // It was not listening.
-            learn(best, family.empty() ? Link::Voice : std::min(report->second.link, unit.data_link.type), std::min(report->second.seen_sec, unit.radio_heard_sec));
+            const double heard = family.empty() ? unit.radio_heard_sec : unit.data_heard_sec;
+            if (report == reports->second.end() || report->second.first_sec > heard) continue; // It was not listening.
+            learn(best, family.empty() ? Link::Voice : std::min(report->second.link, unit.data_link.type), std::min(report->second.seen_sec, heard));
         }
     // What no unit has ever reported was in the orders: everybody knows it.
     if (best.link == Link::None && std::none_of(noticed.begin(), noticed.end(), [&](const auto& unit) { return unit.second.contains(target_id); }))
@@ -156,5 +172,5 @@ bool Simulation::unit_knows(uint32_t unit_id, uint64_t public_handle) {
 bool Simulation::kept_to_itself(Side side, uint32_t target_id) const {
     if (side == Side::Neutral) return false;
     return std::any_of(entities.begin(), entities.end(), [&](const Entity& e) {
-        return e.side == side && !e.unmanned.fitted && !e.land_base && radio_works(e) && heard_of(e, target_id).link == Link::None; });
+        return e.side == side && !e.unmanned.fitted && !e.land_base && hears_broadcasts(e) && heard_of(e, target_id).link == Link::None; });
 }

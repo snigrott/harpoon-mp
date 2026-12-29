@@ -108,7 +108,8 @@ void kinds_of_link() {
 void submarine_and_orders() {
     Game g(BURKE, SUBMARINE, 40, 0);
     Entity& boat = g.at(2);
-    CHECK(!boat.radio_up());
+    CHECK(!boat.radio_up() && boat.wire.fitted());
+    boat.wire = {}; boat.radio_heard_sec = boat.data_heard_sec = -1.0; // As if it had no wire.
     g.run(120); CHECK(g.knows(1) && !g.knows(2) && g.own(2).radio == RadioState::CutOff);
     CHECK(!g.target()->unshared); // Nobody who listens is left out.
     // It cannot fire at what it has not heard of.
@@ -123,6 +124,31 @@ void submarine_and_orders() {
     g.run(120); CHECK(g.knows(2) && g.sim.sim_time - g.sim.told_of(g.at(2), 3, g.sim.blue_contacts.at(3))->last_evidence_sec > 100.0);
 }
 
+// A wire antenna hears, in the quality of teletype, and does not send.
+void wire_antenna() {
+    using game_comms::Link;
+    Game g(BURKE, SUBMARINE, 40, 0);
+    g.rule(2, DoctrineField::Radio, 0);
+    CHECK(g.at(2).wire.streamed); // Slow and not too deep: it is out from the start.
+    g.run(120);
+    CHECK(g.knows(2) && g.own(2).radio == RadioState::Wire && g.sim.heard_of(g.at(2), 3).link == Link::Voice && g.at(2).voice_sent_sec < 0.0);
+    const auto age = [&] { return g.sim.sim_time - g.sim.heard_of(g.at(2), 3).seen_sec; };
+    CHECK(age() < 65.0);
+    const double depth = g.at(2).vertical.depth_m;
+    g.at(2).vertical.depth_m = g.at(2).wire.max_depth_m + 20.0; g.at(2).vertical.ordered_elevation_m = -g.at(2).vertical.depth_m;
+    g.run(120); CHECK(age() > 110.0 && g.own(2).radio == RadioState::CutOff && g.at(2).wire.streamed); // Too deep.
+    g.at(2).vertical.depth_m = depth; g.at(2).vertical.ordered_elevation_m = -depth;
+    g.run(70); CHECK(age() < 65.0);
+    // Too fast: it is reeled in, and refused until the boat slows down.
+    const auto order = [&](float knots, MastOrder wire) { CommandPacket c{}; c.controlled_id = 2; c.target_speed_kts = knots; c.wire_order = wire; g.sim.queue_command(Side::Blue, c); g.sim.tick(0.05); };
+    order(15.0f, MastOrder::Preserve); g.run(600); CHECK(!g.at(2).wire.streamed);
+    order(15.0f, MastOrder::Raise); CHECK(!g.at(2).wire.streamed);
+    order(0.0f, MastOrder::Preserve); g.run(600);
+    order(0.0f, MastOrder::Raise); CHECK(g.at(2).wire.streamed && g.own(2).wire_ready_sec > 170.0f);
+    g.run(150); CHECK(g.own(2).radio == RadioState::CutOff);
+    g.run(100); CHECK(g.own(2).radio == RadioState::Wire && age() < 65.0);
+}
+
 // The computer commands every ship by what that ship knows.
 void commander() {
     Game g(BURKE, BIDDLE, 40, 1);
@@ -134,6 +160,6 @@ void commander() {
 }
 
 int main() {
-    tables(); silence_and_lamp(); intervals(); kinds_of_link(); submarine_and_orders(); commander();
+    tables(); silence_and_lamp(); intervals(); kinds_of_link(); submarine_and_orders(); wire_antenna(); commander();
     std::puts("comms: ok");
 }

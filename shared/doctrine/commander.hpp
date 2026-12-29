@@ -114,6 +114,7 @@ private:
     std::vector<const TrackState*> all_contacts_;
     Knows knows_;
     void listen_to(const TrackState& unit);
+    void stream_wire(const TrackState& unit);
     std::vector<const TrackState*> homeward_; // GR-049: aircraft going back to land.
     std::vector<uint64_t> investigated_;
     std::vector<CommandPacket> orders_;

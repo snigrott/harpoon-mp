@@ -347,6 +347,8 @@ public:
     std::map<Side, std::map<std::string, std::map<uint32_t, NetReport>>> nets; // By family of data links, "" for voice; then by target.
     std::map<uint32_t, std::map<uint32_t, Heard>> noticed; // By unit and target: seen itself, or read from a lamp. Kept as long as the side has the contact.
     bool radio_works(const Entity& e) const;
+    bool hears_broadcasts(const Entity& e) const;
+    void tend_wire(Entity& e);
     void find_signal_groups();
     void notice();
     void exchange_reports();

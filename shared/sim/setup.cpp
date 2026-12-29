@@ -515,6 +515,13 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
             if (attrs.contains("damage_points") && !attrs["damage_points"].is_null()) ent.max_dp = attrs["damage_points"].get<int>();
             ent.surfaced_max_speed_kts = attrs.value("surfaced_max_speed_kts", 0.0);
             ent.can_crash_dive = ent.is_submarine && attrs.value("crash_dive", false);
+            if (const auto wire = attrs.find("wire_antenna"); wire != attrs.end()) { // GR-082.
+                if (!ent.is_submarine) throw std::runtime_error("a wire antenna requires a submarine: " + name);
+                ent.wire.max_speed_kts = wire->at("max_speed_kts").get<double>(); ent.wire.max_depth_m = wire->at("max_depth_m").get<double>();
+                if (!ent.wire.fitted()) throw std::runtime_error("invalid wire antenna for ship " + std::to_string(ship_id));
+                // A boat that starts slow and not too deep has it out already.
+                ent.wire.streamed = ent.submerged() && ent.speed_kts <= ent.wire.max_speed_kts && ent.vertical.depth_m <= ent.wire.max_depth_m;
+            }
             if (const auto cells = attrs.find("battery"); cells != attrs.end()) {
                 if (!ent.is_submarine) throw std::runtime_error("battery requires a submarine: " + name);
                 ent.battery.capacity = cells->at("charge_units").get<double>();

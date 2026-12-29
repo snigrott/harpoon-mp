@@ -207,6 +207,17 @@
           "type": "boolean",
           "description": "Submarines only: has tanks for a crash dive (GR-037)."
         },
+        "wire_antenna": {
+          "type": "object",
+          "description": "Submarines only (GR-082). A floating wire that hears broadcasts below periscope depth and cannot send. Omit for boats without one.",
+          "required": ["max_speed_kts", "max_depth_m", "basis"],
+          "additionalProperties": false,
+          "properties": {
+            "max_speed_kts": {"type": "number", "exclusiveMinimum": 0},
+            "max_depth_m": {"type": "number", "exclusiveMinimum": 0},
+            "basis": {"enum": ["published", "estimated"], "description": "Of the two limits. estimated: this project's own (PROVISIONAL)."}
+          }
+        },
         "battery": {
           "type": "object",
           "description": "Diesel-electric submarines (GR-037). Without it, submerged endurance is not limited.",

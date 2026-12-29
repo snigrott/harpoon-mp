@@ -164,6 +164,11 @@
     }
   ],
   "game_attributes": {
+    "wire_antenna": {
+      "max_speed_kts": 8,
+      "max_depth_m": 120,
+      "basis": "estimated"
+    },
     "data_link": {
       "type": "near_real_time",
       "name": "Link 11",
