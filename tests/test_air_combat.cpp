@@ -53,7 +53,7 @@ void load(Simulation& sim, int fighter, int target, Json environment = {{"sea_st
     sim.use_seed(1);
     if (!sim.load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
 }
-constexpr int TOMCAT = 10, FULCRUM = 842, FOXHOUND = 15, ORION = 149;
+constexpr int TOMCAT = 10, FULCRUM = 842, ORION = 149;
 
 // Every air-to-air missile in the catalogue has a rating, and aircraft have what their records say.
 void records() {
@@ -109,12 +109,12 @@ void in_flight() {
 // A fighter defends itself against a missile that comes at it, from an aircraft or from a ship: with
 // what can hit it, and otherwise only by evading.
 void missile_against_missile() {
-    const auto fires = [](int fighter, double kts, const char* without) {
+    const auto fires = [](int fighter, double kts, const char* without, Munition kind = Munition::Sam) {
         Simulation sim; load(sim, fighter, FULCRUM);
         Entity& own = sim.entities[0]; Entity& target = sim.entities[1];
         own.radar_active = true;
         for (auto& weapon : own.weapon_inventory) if (*without && weapon.name.find(without) != std::string::npos) weapon.quantity = 0;
-        target.is_missile = true; target.munition.kind = Munition::Sam; target.speed_kts = kts;
+        target.is_missile = true; target.munition.kind = kind; target.speed_kts = kts;
         SideContact contact{}; contact.classified = true; contact.contact_type = "hostile_anti_ship_missile"; contact.fcs_quality = FireControlQuality::Positional; contact.kind = ContactKind::ActiveRadar;
         contact.estimated_y_nm = 5; contact.last_evidence_sec = contact.last_position_sec = sim.sim_time; contact.motion_known = true; contact.estimated_speed_kts = kts; contact.estimated_heading_deg = 180;
         sim.blue_contacts[2] = contact;
@@ -122,9 +122,11 @@ void missile_against_missile() {
         sim.evaluate_defense_doctrine(own);
         return sim.entities.size() > before ? std::string(sim.entities.back().name) : std::string();
     };
-    CHECK(fires(TOMCAT, 2500, "").find("AIM-9") != std::string::npos); // Not the Phoenix, though it reaches farther.
-    CHECK(fires(TOMCAT, 2500, "AIM-9").find("AIM-7") != std::string::npos);
-    CHECK(fires(FOXHOUND, 2500, "R-60").empty());                       // Its heavy R-33 has no chance: it only evades.
+    CHECK(fires(TOMCAT, 1434, "").find("AIM-9") != std::string::npos); // A Sidewinder's speed. Not with the Phoenix, though it reaches farther.
+    CHECK(fires(TOMCAT, 1434, "AIM-9").find("AIM-7") != std::string::npos);
+    CHECK(fires(TOMCAT, 2500, "").empty());                             // Too fast: it only evades.
+    CHECK(!fires(TOMCAT, 2100, "", Munition::AntiShip).empty());        // A missile against ships flies for minutes.
+    CHECK(fires(TOMCAT, 2900, "AIM-9", Munition::AntiShip).empty());    // But this one it would hardly ever hit.
 }
 
 // 7.4.2: infrared missiles do not see through clouds; radar does.
