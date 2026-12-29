@@ -9,7 +9,7 @@ This is the project's list of open work. It replaces the gate-by-gate list of De
 
 1. [x] **Chapter 6** (combat systems and fire control): compared and built (GR-082 to GR-084)
 2. [ ] **Chapter 7** (weapons): compared and mostly built (GR-087, GR-088). Left: W17 and W18, after sonobuoys and MAD
-3. [ ] **Dogfights and the rest of chapter 9** (A1–A5). Compared; build A1–A3 and A9–A12.
+3. [ ] **Dogfights and the rest of chapter 9** (A1–A5). Compared; missiles built (GR-090); next A1, A2 and A9.
 4. [ ] **Magnetic detection (MAD)** (S1)
 5. [ ] **Sonobuoys** (S2)
 6. [ ] **Infrared sensors** (S3)
@@ -35,7 +35,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. The ot
 | 6 Combat systems and fire control | Yes | All of it that fits real time: GR-082 to GR-084 | Choosing which sonar contacts to follow |
 | 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W17, W18 |
 | 8 Surface warfare | No | Point defense, gunnery, missiles, torpedoes | W3–W6 |
-| 9 Air warfare | Yes | Evading missiles, missile reach by speed of the launch, own radar of missiles, torpedoes from aircraft | A1–A5, A9–A12 |
+| 9 Air warfare | Yes | Evading missiles, missile reach by speed of the launch, own radar of missiles, torpedoes from aircraft | A1, A2, A4, A5, A9–A13 |
 | 10 Submarine warfare | 10.1–10.5 | Torpedo attacks, guided and unguided | W7, W20, W21 |
 | 11 Strikes on land targets | No | Bases, shelling by guns | X1–X3 |
 | 12 Electronic warfare | No | Jammers and decoys of ships and submarines | E1–E3 |
@@ -46,11 +46,12 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. The ot
 
 ### Aircraft and air combat
 
-- [ ] A1. Dogfights: position, guns, defensive maneuvers, escape, fuel used (4.1, 9.4)
+- [ ] A1. Dogfights: guns, defensive maneuvers, escape, fuel used (4.1, 9.4). From the real positions, turn rates and speeds of the aircraft, not from the circle and the position throw of the rulebook.
 - [ ] A2. Aircraft maneuver and damage ratings (9.1, 9.2)
-- [ ] A3. Air-to-air missiles hit by their rating against the target's maneuver rating, with radar, speed, size and countermeasures (9.5). Today all of them hit 70 of 100. Flares and chaff of aircraft have no effect yet.
-- [ ] A9. Infrared missiles by generation: the first only from behind, not into clouds; only missiles made for it are at their best in a dogfight (7.4.2, 9.5)
+- [x] A3. Air-to-air missiles hit by their rating against the target's maneuver rating, with radar, speed, size and countermeasures (GR-090)
+- [ ] A9. Heat seekers that need the tail of the target, for older aircraft; missiles that are at their best in a dogfight (7.4.2, 9.5). Done: not through solid cloud (GR-090).
 - [ ] A10. Surprise: attackers from behind that nobody has seen get a first shot (9.4.7)
+- [ ] A13. Missiles of ships against aircraft and missiles by the same table (8.1.1). Changes every air defense battle, so on its own.
 - [ ] A11. Guided bombs and missiles from aircraft hit by seeker generation, target size and countermeasures (9.6.8)
 - [ ] A12. Aircraft drop torpedoes at no more than half their full speed (9.7.1). Today only the height counts.
 - [ ] A4. Bombs, rockets, cluster bombs and strafing (9.6). The catalogue has no bombs.

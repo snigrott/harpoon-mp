@@ -40,6 +40,11 @@
     "radar_signature": "small",
     "role": "anti_submarine_warfare",
     "climb_rate_mps": 7,
+    "missile_countermeasures": {
+      "decoys": 2,
+      "basis": "estimated",
+      "notes": "AN/ALE-39 of the 1970s."
+    },
     "flight": {
       "engine": "turboshaft",
       "size": "small",

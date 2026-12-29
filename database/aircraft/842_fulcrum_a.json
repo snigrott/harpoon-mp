@@ -42,6 +42,11 @@
     "agility": 5,
     "radar_signature": "small",
     "role": "fighter",
+    "missile_countermeasures": {
+      "decoys": 2,
+      "basis": "estimated",
+      "notes": "BVP-30-26M. Second generation like the MiG-23ML, an example in the rulebook."
+    },
     "flight": {
       "engine": "jet",
       "size": "small",

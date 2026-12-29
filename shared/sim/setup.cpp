@@ -6,12 +6,12 @@
 Simulation::Simulation() {
     std::string ignored_error;
 #ifdef HARPOON_SOURCE_DIR
-    try { comms = game_comms::load_settings(HARPOON_SOURCE_DIR, ignored_error); tracking = fire_control_settings::load(HARPOON_SOURCE_DIR, ignored_error); torpedo_rules = torpedo_settings::load(HARPOON_SOURCE_DIR, ignored_error); weapon_rules = weapon_settings::load(HARPOON_SOURCE_DIR, ignored_error); } catch (const std::exception&) {}
+    try { comms = game_comms::load_settings(HARPOON_SOURCE_DIR, ignored_error); tracking = fire_control_settings::load(HARPOON_SOURCE_DIR, ignored_error); torpedo_rules = torpedo_settings::load(HARPOON_SOURCE_DIR, ignored_error); weapon_rules = weapon_settings::load(HARPOON_SOURCE_DIR, ignored_error); air_combat = game_air_combat::load(HARPOON_SOURCE_DIR, ignored_error); } catch (const std::exception&) {}
     contact_designators.load(
         std::filesystem::path(HARPOON_SOURCE_DIR) / "config" / "contact_designators.json",
         ignored_error);
 #else
-    try { comms = game_comms::load_settings(".", ignored_error); tracking = fire_control_settings::load(".", ignored_error); torpedo_rules = torpedo_settings::load(".", ignored_error); weapon_rules = weapon_settings::load(".", ignored_error); } catch (const std::exception&) {}
+    try { comms = game_comms::load_settings(".", ignored_error); tracking = fire_control_settings::load(".", ignored_error); torpedo_rules = torpedo_settings::load(".", ignored_error); weapon_rules = weapon_settings::load(".", ignored_error); air_combat = game_air_combat::load(".", ignored_error); } catch (const std::exception&) {}
     contact_designators.load("config/contact_designators.json", ignored_error);
 #endif
 }
@@ -45,6 +45,7 @@ void Simulation::read_air_operations(Entity& e, const nlohmann::json& record, co
     }
     if (e.contact_type == "air" && attrs.contains("flight")) {
         e.flight.spec = game_flight::read(attrs.at("flight"));
+        e.missile_countermeasures = game_air_combat::read_countermeasures(attrs); // GR-090.
         const auto& body = record.value("characteristics", nlohmann::json::object());
         if (const double fuel = body.value("fuel_kg", 0.0); fuel > 0.0) e.flight.spec.kg_per_nm = fuel / e.flight.spec.range_nm;
         if ((e.flight.spec.takes_fuel || e.flight.spec.gives_fuel) && e.flight.spec.kg_per_nm <= 0.0)
@@ -214,6 +215,10 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         try { weapon_rules = weapon_settings::load(project_root, weapon_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/weapons.json: ") + error.what()); }
         if (!weapon_problem.empty()) log_event("[WARN] player/weapons.json not used: %s", weapon_problem.c_str());
+        std::string air_problem;
+        try { air_combat = game_air_combat::load(project_root, air_problem); }
+        catch (const std::exception& error) { throw std::runtime_error(std::string("config/air_combat.json: ") + error.what()); }
+        if (!air_problem.empty()) log_event("[WARN] player/air_combat.json not used: %s", air_problem.c_str());
         if (root.contains("sides") && root.at("sides").is_array())
             for (const auto& entry : root.at("sides")) {
                 if (!entry.is_object() || !(entry.contains("doctrine") || entry.contains("rules_of_engagement") ||
@@ -1152,6 +1157,10 @@ void Simulation::load_employment_data(WeaponInventoryItem& item, const nlohmann:
     item.payload.infrared = listed("terminal_seeker", "infrared");
     item.payload.wake_homing = listed("terminal_seeker", "wake");
     item.payload.guidance_generation = ga.value("guidance_generation", 3);
+    if (const auto rating = ga.find("air_to_air_rating"); rating != ga.end() && !rating->is_null()) { // GR-090.
+        item.payload.air_rating = rating->get<double>();
+        if (!std::isfinite(*item.payload.air_rating) || std::abs(*item.payload.air_rating) > 10.0) throw std::runtime_error("invalid weapon field: air_to_air_rating");
+    }
     item.payload.submarine_damage_dp = number(ga, "submarine_damage_dp", 0.0);
     item.wire_guided = listed("post_launch_support", "wire_guidance");
     item.payload.straight = torpedo && listed("terminal_seeker", "none");

@@ -41,6 +41,12 @@
     "agility": 5,
     "radar_signature": "medium",
     "role": "fighter",
+    "missile_countermeasures": {
+      "radar_jammer": 3,
+      "decoys": 3,
+      "basis": "estimated",
+      "notes": "AN/ALQ-135 and AN/ALE-45 of the 1980s."
+    },
     "flight": {
       "engine": "jet",
       "size": "medium",

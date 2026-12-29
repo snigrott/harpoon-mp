@@ -349,6 +349,7 @@ public:
     fire_control_settings::Settings tracking; // GR-083.
     torpedo_settings::Settings torpedo_rules; // GR-087.
     weapon_settings::Settings weapon_rules; // GR-088.
+    game_air_combat::Settings air_combat; // GR-090.
     struct NetReport { double first_sec = -1.0, seen_sec = -1.0; game_comms::Link link = game_comms::Link::Voice; };
     struct Heard { game_comms::Link link = game_comms::Link::None; double seen_sec = -1.0e9; };
     std::map<Side, std::map<std::string, std::map<uint32_t, NetReport>>> nets; // By family of data links, "" for voice; then by target.
@@ -441,6 +442,8 @@ public:
     bool meets_its_own_kind(Entity& torpedo);
     void order_search_layer(MunitionProfile& torpedo, SearchLayer layer, double at_x_nm, double at_y_nm) const;
     bool sea_stops(const Entity& ship, const WeaponInventoryItem& weapon) const;
+    double air_missile_chance(const Entity& missile, const Entity& target) const;
+    static int fighter_radar_generation(const Entity& aircraft);
     const Entity* friendly_beside(const Entity& ship, const WeaponInventoryItem& sam, const Entity& target) const;
     bool land_draws(const MissileSeekerRuntime& seeker, double from_x_nm, double from_y_nm, double heading_deg, double target_x_nm, double target_y_nm) const;
     std::string aim_spread(const Entity& ship, uint32_t target_id, WeaponInventoryItem& weapon, const SideContact& contact, const TorpedoSetting& setting,

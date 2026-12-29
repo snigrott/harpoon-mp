@@ -42,6 +42,12 @@
     "agility": 4,
     "radar_signature": "medium",
     "role": "fighter",
+    "missile_countermeasures": {
+      "radar_jammer": 2,
+      "decoys": 2,
+      "basis": "estimated",
+      "notes": "AN/ALQ-126A and AN/ALE-39 of the 1970s."
+    },
     "flight": {
       "engine": "jet",
       "size": "medium",

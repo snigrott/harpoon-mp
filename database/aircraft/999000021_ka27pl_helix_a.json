@@ -41,6 +41,11 @@
     "radar_signature": "small",
     "role": "anti_submarine_warfare",
     "climb_rate_mps": 7,
+    "missile_countermeasures": {
+      "infrared_jammer": 1,
+      "basis": "estimated",
+      "notes": "Hot Brick, as in the CMO record."
+    },
     "flight": {
       "engine": "turboshaft",
       "size": "small",

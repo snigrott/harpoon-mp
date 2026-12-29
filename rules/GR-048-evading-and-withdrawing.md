@@ -38,6 +38,7 @@ A target that runs may also leave the torpedo behind; keep it on its wire and at
 ## Missiles against aircraft
 
 - An aircraft that evades is hit as often as the missile's record says.
+- That holds for missiles fired by ships. How much evading helps against air-to-air missiles is in [GR-090](GR-090-air-to-air-missiles.md).
 - One that does not is hit 10 points more often, up to 95% (provisional). So is a drone, always.
 - While it evades, and for up to eight seconds after, it cannot drop or fire anything. It also loses the missiles it is
   guiding, except those with a radar of their own ([GR-017](GR-017-sam-torpedo-asw-employment.md)).

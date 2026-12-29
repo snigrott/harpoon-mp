@@ -1,0 +1,28 @@
+{
+  "_comment": "Air-to-air missiles (GR-090). Read when a game is loaded. To change something, put only that in player/air_combat.json. All numbers but the chances are added to the rating of the missile, or taken off it; each point is worth 10 per cent.",
+  "chance": {
+    "_comment": "The chance to hit at a sum of 0, what each point adds, and the least and most it can be. Below low_from a point is worth only low_per_point_percent.",
+    "at_zero_percent": 30,
+    "per_point_percent": 10,
+    "low_from": -2,
+    "low_per_point_percent": 4,
+    "least_percent": 1,
+    "most_percent": 85
+  },
+  "_comment_radar": "For the radar of the fighter, generations 1 to 6: against aircraft, and against missiles in flight.",
+  "radar_against_aircraft": [0, 0, 1, 2, 2.5, 3],
+  "radar_against_missiles": [-1, -1, 0, 0.5, 1, 1.5],
+  "_comment_speed": "Speed of the target: up to so many knots, and what that adds.",
+  "target_speed": [[250, 2], [500, 1], [750, 0], [1525, -1], [2300, -2], [3075, -3], [4100, -4], [5125, -5], [100000, -6]],
+  "_comment_size": "Radar size of the target, from large to stealthy.",
+  "target_size": [0, 0, 0, -1, -2],
+  "missile_maneuver": -1,
+  "_comment_low": "Against a target at 30 m or lower: a missile that can hit sea-skimmers, one that partly can, and one that cannot.",
+  "low_target": [0, -2, -4],
+  "countermeasures": {
+    "_comment": "Jammers work against radar homing, infrared jammers against infrared, flares and chaff against both. By generation 1 to 4 of the equipment, less seeker_step for each generation of the missile's seeker. Halved for an aircraft that does not evade.",
+    "jammer": [2, 2.5, 3, 4],
+    "decoys": [1.5, 2, 2.5, 3.5],
+    "seeker_step": 0.5
+  }
+}

@@ -43,6 +43,11 @@
     "agility": 3,
     "radar_signature": "medium",
     "role": "fighter",
+    "missile_countermeasures": {
+      "radar_jammer": 2,
+      "basis": "estimated",
+      "notes": "The jammer in the CMO record. No source for dispensers on the first MiG-31."
+    },
     "flight": {
       "engine": "jet",
       "size": "medium",

@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -36,6 +37,8 @@ struct MunitionProfile {
     std::vector<std::string> target_domains;
     std::vector<std::string> director_roles; // Non-empty: director support needed until intercept.
     bool own_radar = false;    // Ends its flight on a radar of its own.
+    std::optional<double> air_rating; // GR-090: an air-to-air missile that hits by its rating.
+    int radar_generation = 0;  // Of the fighter's radar when it was fired.
     double hit_probability = 0.0;
     // GR-018: catalogue reach in height and depth; zero means not listed.
     double max_target_altitude_m = 0.0;

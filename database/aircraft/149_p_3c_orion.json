@@ -42,6 +42,11 @@
     "agility": 1,
     "radar_signature": "large",
     "role": "maritime_patrol",
+    "missile_countermeasures": {
+      "infrared_jammer": 2,
+      "basis": "estimated",
+      "notes": "AN/ALQ-157."
+    },
     "flight": {
       "engine": "propeller",
       "size": "large",

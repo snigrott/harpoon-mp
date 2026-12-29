@@ -319,6 +319,11 @@ if(BUILD_TESTING)
     target_compile_definitions(test_weapon_limits PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME weapon_limits COMMAND test_weapon_limits)
 
+    add_executable(test_air_combat tests/test_air_combat.cpp)
+    target_link_libraries(test_air_combat PRIVATE sim_core)
+    target_compile_definitions(test_air_combat PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME air_combat COMMAND test_air_combat)
+
     add_executable(test_fire_reports tests/test_fire_reports.cpp)
     target_link_libraries(test_fire_reports PRIVATE sim_core)
     target_compile_definitions(test_fire_reports PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

@@ -43,6 +43,11 @@
     "agility": 5,
     "radar_signature": "medium",
     "role": "fighter",
+    "missile_countermeasures": {
+      "decoys": 2,
+      "basis": "estimated",
+      "notes": "APP-50. The Sorbtsiya jammer came in pods and is left out. Second generation like the MiG-23ML, an example in the rulebook."
+    },
     "flight": {
       "engine": "jet",
       "size": "medium",

@@ -200,6 +200,8 @@ std::string Simulation::gr017_refusal(const Entity& ship, const Entity& target,
             ? air_launch_limit_nm(ship, weapon, *contact) : weapon.surface_reach_nm()) + 0.01) return "is out of range";
     if (kind != Munition::Torpedo && range + 0.01 < weapon.min_range_nm) return "is inside minimum range";
     if (kind == Munition::Sam) {
+        // 9.3: too small, too fast and too short a time in the air. Missiles on their way to a ship are another matter.
+        if (target.is_missile && target.munition.kind == Munition::Sam) return "cannot catch a missile made against aircraft";
         if (ship.sam_cooldown_sec > 0.0) return "launcher is reloading";
         // Refuse on height only when this side has measured it.
         if (weapon.max_target_altitude_m > 0.0 && contact->height_time_sec >= 0.0 &&
@@ -222,6 +224,10 @@ std::string Simulation::gr017_refusal(const Entity& ship, const Entity& target,
             if (!has_free_engagement_channel(ship, weapon.director_roles, target.id, range))
                 return "has no free guidance channel";
         }
+        // 7.4.2: heat does not come through clouds. Its seeker finds nothing to lock on to.
+        if (weapon.payload.infrared && ship.vertical.altitude_m && target.vertical.altitude_m && !sighting.clouds.empty() &&
+            sighting.gap_chance(*ship.vertical.altitude_m, *target.vertical.altitude_m, units::nm_to_m(distance(ship, target))) <= 0.0)
+            return "cannot see the target through the clouds";
         if (const Entity* friendly = friendly_beside(ship, weapon, target)) // Whoever guides it sees how low the target flies.
             return std::string("cannot be fired at a low target so close to ") + friendly->name;
     }
@@ -339,6 +345,7 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
     shot.munition.spread = straight ? fired : 0;
     shot.munition.intended_target_id = target.id;
     shot.munition.target_domains = weapon.target_domains;
+    shot.munition.radar_generation = fighter_radar_generation(ship);
     shot.munition.hit_probability = weapon.hit_probability;
     shot.munition.seeker_range_nm = weapon.acoustic_seeker_range_nm;
     shot.munition.wire_guided = weapon.wire_guided && !bearing_only;
