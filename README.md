@@ -1,41 +1,44 @@
-# Harpoon MP 2.6 (development)
+![Harpoon MP: naval warfare in real time, from 1941 to today, against the computer or your friends](.github/images/splash.jpg)
 
-> **ACTIVE DEVELOPMENT — `version-2.6` ONLY.** All 2.6 work, tests, rules and documentation changes are based on `version-2.6`. See [Development Workflow](docs/DEVELOPMENT_WORKFLOW.md).
+<p align="center">
+  <a href="https://github.com/snigrott/harpoon-mp/releases/download/R2.6/HarpoonMP-2.6-Setup.exe"><img src=".github/images/download.svg" alt="Download for Windows: HarpoonMP-2.6-Setup.exe" width="360"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/snigrott/harpoon-mp/releases/tag/R2.6">What is new</a> ·
+  <a href="#play-it">How to install</a> ·
+  <a href="#macos-and-linux">macOS and Linux</a> ·
+  <a href="docs/RUNNING.md">Player's guide</a>
+</p>
 
-Harpoon MP is a multiplayer naval combat simulation with an authoritative server and a Qt desktop client.
+Command ships, submarines and aircraft on a real chart of the world. Find the enemy with radar, sonar and by listening for his; decide who may shoot, at what and how; and live with what your units know, not with what is true. Inspired by *Harpoon 97*, with rules that draw on the Admiralty Trilogy Group's *Harpoon V*.
 
-## Project status
+- **Alone or together.** The computer commands every side without a player. Others join over the network, from Windows, macOS or Linux.
+- **Easy to start.** Three short tutorials and Simple Controls; Advanced Controls when you want everything.
+- **From gun duels to missiles.** The Denmark Strait in 1941, two nights off Guadalcanal in 1942, and the modern Norwegian Sea.
+- **Make your own.** Scenario editor, database editor and a formation editor.
 
-The `version-2.6` branch is the authoritative stabilization baseline. A fresh clone contains the complete project. The Qt desktop client is the only client.
+## Screenshots
 
-Main components:
-- `server/` — authoritative multiplayer simulation server.
-- `client/v2/` — Qt 6 desktop tactical client.
-- `shared/`, `rules/`, `database/`, `scenarios/`, `maps/`, `config/` — simulation logic, gameplay rules, reference data, scenarios and map resources.
-- `tests/` and `.github/workflows/` — regression tests and CI.
+| | |
+|---|---|
+| ![The North Sea and Norway on a colorful chart with ships, bases and contacts](.github/images/chart.jpg)<br>**The Norwegian Sea** on the CADRG Modern Chart, one of several map styles | ![Two lines of warships meeting at night](.github/images/guadalcanal.jpg)<br>**Guadalcanal, November 1942**, with the Night theme |
+| ![Several gray windows around a cyan sea](.github/images/classic.jpg)<br>**Harpoon Classic**, for those who remember the nineties | ![Rings around a ship with the places of its escorts](.github/images/formation.jpg)<br>**Formation Editor**, over the Bathymetric map |
 
-The protocol version is `NETWORK_PROTOCOL_VERSION` in `shared/protocol.hpp`; rebuild the server and clients together so that they match.
+<p align="center"><img src=".github/images/start.jpg" alt="The start window with scenarios, sides and a briefing" width="640"><br><b>Start window:</b> choose a scenario and a side, then Start Game</p>
 
-## Current assessment
+## Play it
 
-What is built, what is open and what comes next is in the [punch list](docs/PUNCHLIST_4.5.md); each rule's state is in the [rules index](rules/README.md). Many rules are implemented and tested but still wait for people to try them in play.
+### Windows
 
-## Current documents
+1. **[Download HarpoonMP-2.6-Setup.exe](https://github.com/snigrott/harpoon-mp/releases/download/R2.6/HarpoonMP-2.6-Setup.exe)** and run it. It needs 64-bit Windows 10 version 1903 or newer, and no administrator rights.
+2. Windows may warn about an unknown publisher, because the file is not signed: choose **More info**, then **Run anyway**.
+3. Open **Play Harpoon MP** from the Start menu and begin with **Tutorial 1: Two Ships**.
 
-- [Punch list: all open work](docs/PUNCHLIST_4.5.md)
-- [Building](docs/BUILDING.md), [running](docs/RUNNING.md) and [Windows 11 guide](docs/WINDOWS.md)
-- [Development workflow](docs/DEVELOPMENT_WORKFLOW.md)
-- [Gameplay rules index](rules/README.md) and [real-time processing order](docs/REALTIME_PROCESSING_ARCHITECTURE.md)
-- [Scenario JSON reference](docs/SCENARIO_JSON_REFERENCE.md)
-- [Database editor](docs/DATABASE_EDITOR.md) and [database formulas](docs/DATABASE_FORMULAS.md)
+This is a test version. It is replaced from time to time, so it can be older than the source code here. [More about it](docs/WINDOWS.md#just-play).
 
-Plans, audits and status reports of versions 2.2 to 2.4 are in the Git history (last in commit `0db6723`).
+### macOS and Linux
 
-## Building and running
-
-**Windows:** download the installer from the [R2.6 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.6). It is replaced from time to time, so it can be older than this branch. [More about it](docs/WINDOWS.md#just-play).
-
-**Quick start (macOS, Debian 12+, Ubuntu 22.04+, Linux Mint 21+):**
+There is no ready-made download. One script installs what is missing, builds the game and starts it (macOS, Debian 12+, Ubuntu 22.04+, Linux Mint 21+):
 
 ```sh
 git clone https://github.com/snigrott/harpoon-mp.git
@@ -43,31 +46,34 @@ cd harpoon-mp
 ./build_and_run.sh
 ```
 
-The script installs missing software (it may ask for your password), gets the latest version, builds, tests and opens the [start window](docs/RUNNING.md#start-window), where you choose a scenario and a side. Run it again whenever you want to update and play.
+Run it again to update and play. The [build guide](docs/BUILDING.md) has the details.
 
-See [Building Harpoon MP](docs/BUILDING.md) for Debian/Linux and macOS dependencies and clean clone/build/test instructions. On Windows 11, follow [Compile and run on Windows 11](docs/WINDOWS.md).
+### With others
 
-See [Running Harpoon MP](docs/RUNNING.md) for server/client commands, integrated launcher behavior, local/remote multiplayer examples and security notes.
+Everybody needs the same version. One player ticks **Players on other computers can join**; the others choose **Join a Game** and enter that computer's address. The game uses UDP port 7777. Choosing a side needs no password and traffic is not encrypted, so open the port only to people you trust. [More about network play](docs/RUNNING.md#security-limitations).
 
-The quick desktop build commands on Debian/Linux are: `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON`, `cmake --build build --parallel`, and `ctest --test-dir build --output-on-failure`. macOS and Windows also need the Qt location; see the guides above.
+Found a problem? Please [open an issue](https://github.com/snigrott/harpoon-mp/issues).
 
-The integrated `./build_and_run.sh` launcher (`.\build_and_run.cmd` on Windows) builds the game, runs CTest and opens the start window. With `--side=blue` it starts the client and runs the simulation server in the foreground instead. It updates the `version-2.6` branch fast-forward-only and refuses to run with local modifications.
+## For developers
 
-## Game logic and rules reference
+All work goes into `version-2.6`; see the [development workflow](docs/DEVELOPMENT_WORKFLOW.md). C++20, Qt 6 and CMake: an authoritative server and a desktop client.
 
-See [rules/](rules/README.md) for versioned gameplay decisions and acceptance status. [GR-009](rules/GR-009-measurement-units.md) defines SI as the target internal standard; full runtime and wire conversion remains pending. [GR-011](rules/GR-011-passive-esm.md), [GR-012](rules/GR-012-independent-radar-observations.md), [GR-013](rules/GR-013-sonar-detection-and-contact-fusion.md) and [GR-014](rules/GR-014-general-sensor-contact-workflow.md) describe the current sensor/contact architecture.
+| Folder | What is in it |
+|---|---|
+| `server/` | The server, which runs the simulation |
+| `client/v2/` | The Qt 6 desktop client |
+| `shared/` | The rules of the game in code, and the network protocol |
+| `rules/` | Each rule in words, with its source and state |
+| `database/`, `scenarios/`, `maps/`, `config/` | Data |
+| `tests/`, `.github/workflows/` | Tests and automatic builds |
 
-New combat behavior should be data-driven and reusable across platforms rather than implemented as ship-specific special cases. Detection, classification, affiliation, positive identification, position quality and fire-control quality must remain distinct knowledge dimensions.
+- [Building](docs/BUILDING.md), [on Windows](docs/WINDOWS.md) and [running](docs/RUNNING.md)
+- [Rules index](rules/README.md) and [real-time processing order](docs/REALTIME_PROCESSING_ARCHITECTURE.md)
+- [Punch list: all open work](docs/PUNCHLIST_4.5.md). Many rules are built and tested but still wait for people to try them in play.
+- [Scenario file reference](docs/SCENARIO_JSON_REFERENCE.md), [database editor](docs/DATABASE_EDITOR.md) and [database formulas](docs/DATABASE_FORMULAS.md)
+
+New combat behavior should come from data and work for every platform, not for one ship. What a side has detected, classified, identified and can aim at are separate things and must stay so.
 
 ## Sources and credits
 
 Game rules and data draw on the Admiralty Trilogy Group's *Harpoon V* and other public references. See [Sources and credits](SOURCES.md) for links, terms and the figures used.
-
-## Network security
-
-- Simulation server: UDP 7777.
-- Side selection is not authentication, and traffic is not encrypted. Open the port only to people you trust.
-
-## Platform support
-
-Debian 13/Linux and macOS are the primary build and test platforms. Windows 11 x64 (MSVC) is supported by the server, desktop client and launcher, and is checked by project CI; see the [Windows 11 guide](docs/WINDOWS.md).
