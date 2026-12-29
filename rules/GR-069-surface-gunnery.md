@@ -67,8 +67,7 @@ The Iowa's 16-inch guns now reach 20.5 nm instead of 12, and her 5-inch guns 9 n
 ## Provisional values and limits
 
 - PROVISIONAL: the gunnery standards, from the year of each ship's equipment, and which guns have local control.
-- Optical directors are not lost when the radars are.
-- One director can serve every gun of its kind; the number of targets it can follow is not checked.
+- A radar director aims at one target at a time, and optical directors can be shot away: [GR-084](GR-084-what-a-crew-can-handle.md).
 - Ammunition is not divided between kinds of shell.
 - Not modelled: the sun behind a target, firing at muzzle flashes, sharp turns of ships without stabilised guns, starshells and searchlights, spotting by aircraft or observers, and naval gunfire support ranges.
 - Fire at aircraft by order keeps its older hit chance.

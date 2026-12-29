@@ -353,6 +353,10 @@ public:
     bool hears_broadcasts(const Entity& e) const;
     void tend_wire(Entity& e);
     double report_interval_sec(const Entity& e, game_comms::Link link) const;
+    bool bearings_linked(uint32_t first, uint32_t second) const;
+    bool told_where_to_listen(const Entity& unit, uint32_t target_id) const;
+    std::map<std::pair<uint32_t, uint32_t>, double> cued_sec; // By unit and target: when it was first told.
+    void limit_sonar_contacts(Entity& sensor, const Entity& target, double range_nm, game_sensor_detection::PairDetections& detected);
     void describe_link(const Entity& e, TrackState& t) const;
     void describe_source(Side side, uint32_t target_id, TrackState& t) const;
     void find_signal_groups();
@@ -454,7 +458,7 @@ public:
     void report_gunfire(const Entity& ship, const Entity& target, double caliber_mm, double range_nm, bool hit);
     void summarize_gunfire();
     bool gun_can_engage(const Entity& ship, const WeaponInventoryItem& gun, const Entity& target, double range_nm);
-    static bool gun_has_director(const Entity& ship, const WeaponInventoryItem& gun, double range_nm);
+    const RadarSensorRuntime* free_gun_director(const Entity& ship, const WeaponInventoryItem& gun, uint32_t target_id, double range_nm) const;
     void fire_gun_salvo(Entity& ship, Entity& enemy, WeaponInventoryItem& weapon,
                         double d, bool auto_triggered);
 

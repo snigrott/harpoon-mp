@@ -86,6 +86,7 @@ struct SideContact {
     // long enough. The ellipse below is both together.
     game_uncertainty::Matrix position_cov;
     game_uncertainty::Ellipse published{-1.0, -1.0, 0.0}, unsettled;
+    double sure_position_sec = -1.0e9; // GR-083: when its position was last good enough to aim by, other than by bearings crossed by voice.
     double unsettled_share = 0.0, settle_sec = 0.0; // The share falls from 1 to 0 in settle_sec, and rises again without news.
     double last_position_sec = -1.0;
     bool missile_motion = false; // The filter expects a missile's speed, not a ship's.
@@ -202,6 +203,7 @@ inline constexpr double MAX_COAST_SEC = 60.0;           // A better family that 
 inline constexpr double MOTION_KNOWN_SIGMA_KTS = 10.0;  // Or a quarter of the estimated speed.
 inline constexpr double ESM_BIAS_CORRELATION_SEC = 600.0; // A third of the bearing error drift period.
 inline constexpr double PASSIVE_SCATTER = 0.25;         // Share of a passive fix's error that is new each time.
+inline constexpr double SURE_FOR_SEC = 60.0;
 inline constexpr double SURPRISE = 16.0; // Squared standard deviations: noise alone goes beyond once in 3000 looks.
 inline constexpr double MIN_POSITION_SIGMA_NM = 0.05;
 inline constexpr double MAX_POSITION_SIGMA_NM = 50.0;
@@ -553,9 +555,16 @@ void process(Side viewer_side, const char* side_label,
              uint32_t& next_number, const ContactDesignationCatalog& contact_designators,
              Log&& log_side_sensor_event, Allocate&& allocate_public_handle,
              // How a position measured by this kind of sensor at this range settles (GR-083).
-             const std::function<Settling(ContactKind, double range_nm, double axis_deg, uint32_t observer, uint32_t second)>& settles = {}) {
+             const std::function<Settling(ContactKind, double range_nm, double axis_deg, uint32_t observer, uint32_t second)>& settles = {},
+             // Whether two units exchange their bearings fast enough to aim by where they cross (GR-083).
+             const std::function<bool(uint32_t observer, uint32_t second)>& linked = {}) {
     const auto settling = [&](ContactKind kind, double range_nm, double axis_deg, uint32_t a, uint32_t b) { return settles ? settles(kind, range_nm, axis_deg, a, b) : Settling{}; };
     using Entity = typename Platforms::value_type;
+    // Bearings told by voice show where to look, not where to shoot. What was sure stays so for a minute.
+    const auto crossed = [&](SideContact& contact, uint32_t a, uint32_t b) {
+        if (!linked || linked(a, b)) contact.sure_position_sec = sim_time;
+        return sim_time - contact.sure_position_sec <= SURE_FOR_SEC ? FireControlQuality::Positional : FireControlQuality::BearingOnly;
+    };
     // Existing hold for temporarily marginal ESM geometry.
     constexpr double ESM_FIX_HOLD_SEC = 6.0;
     age_tracks(viewer_side, side_label, contacts, entities, sim_time, contact_drop_sec,
@@ -949,7 +958,7 @@ void process(Side viewer_side, const char* side_label,
                     : FireControlQuality::BearingOnly;
             contact.fcs_quality = contact.radar_only_quality;
             if (esm_count >= 2)
-                contact.fcs_quality = std::max(contact.fcs_quality, FireControlQuality::Positional);
+                contact.fcs_quality = std::max(contact.fcs_quality, crossed(contact, esm_sensor1_id, esm_sensor2_id));
         } else {
             if (preserve_better_fix) {
                 // Keep the persisted estimate/uncertainty/FCS quality.
@@ -958,11 +967,15 @@ void process(Side viewer_side, const char* side_label,
                 // solution; its age must continue to increase.
                 contact.last_update_sec = prior_solution_update_sec;
                 if (esm_count == 2)
-                    contact.fcs_quality = std::max(contact.radar_only_quality, FireControlQuality::Positional);
+                    contact.fcs_quality = std::max(contact.radar_only_quality, crossed(contact, esm_sensor1_id, esm_sensor2_id));
             } else if (best_measurement) {
                 apply_measurement(contact, best_measurement->kind, best_measurement->x_nm,
                     best_measurement->y_nm, best_measurement->error, sim_time, best_measurement->settling);
-                contact.fcs_quality = FireControlQuality::Positional;
+                contact.fcs_quality = best_measurement->kind == ContactKind::PassiveFix ? crossed(contact, esm_sensor1_id, esm_sensor2_id)
+                    : best_measurement->kind == ContactKind::SonarFix ? crossed(contact, sonar_fix.first.observer_id, sonar_fix.second.observer_id)
+                    : FireControlQuality::Positional;
+                if (contact.fcs_quality == FireControlQuality::Positional && best_measurement->kind != ContactKind::PassiveFix && best_measurement->kind != ContactKind::SonarFix)
+                    contact.sure_position_sec = sim_time;
                 contact.last_update_sec = sim_time;
             } else if (esm_count == 2 && (is_positional(contact.kind) || !contact_aging::fast(contact_aging::kind_of(contact)))) {
                 // Held geometry is not a new measurement. Apply it once if it
@@ -978,7 +991,7 @@ void process(Side viewer_side, const char* side_label,
                             game_uncertainty::between(esm_position.first.degrees, esm_position.second.degrees)}, sim_time);
                 else
                     contact.last_update_sec = prior_solution_update_sec;
-                contact.fcs_quality = FireControlQuality::Positional;
+                contact.fcs_quality = crossed(contact, esm_sensor1_id, esm_sensor2_id);
             } else if (esm_count == 1) {
                 select_bearing_only(contact);
             } else if (!successful_sonar_observations.empty()) {

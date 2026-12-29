@@ -166,6 +166,7 @@
   "game_attributes": {
     "combat_system": {
       "generation": 6,
+      "wire_torpedoes": 2,
       "basis": "published"
     },
     "wire_antenna": {

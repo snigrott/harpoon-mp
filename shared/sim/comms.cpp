@@ -105,6 +105,15 @@ void Simulation::exchange_reports() {
             }
         }
     }
+    for (const Entity& unit : entities) // The first word of a contact, however it came.
+        if (!unit.sonars.empty() && unit.alive && !unit.is_missile && unit.side != Side::Neutral)
+            for (const auto& [target, contact] : contacts_of(unit.side))
+                if (!cued_sec.contains({unit.id, target}))
+                    if (const Link link = heard_of(unit, target).link; link != Link::None && link != Link::Own) cued_sec[{unit.id, target}] = sim_time;
+    std::erase_if(cued_sec, [&](const auto& cue) {
+        const Entity* unit = find_by_id(cue.first.first);
+        return !unit || !contact_for(unit->side, cue.first.second);
+    });
     // What the side has given up is no news any more.
     for (auto& [side, net] : nets)
         for (auto& [family, reports] : net) std::erase_if(reports, [&](const auto& entry) { return !contact_for(side, entry.first); });
@@ -178,6 +187,43 @@ bool Simulation::kept_to_itself(Side side, uint32_t target_id) const {
     if (side == Side::Neutral) return false;
     return std::any_of(entities.begin(), entities.end(), [&](const Entity& e) {
         return e.side == side && !e.unmanned.fitted && !e.land_base && hears_broadcasts(e) && heard_of(e, target_id).link == Link::None; });
+}
+
+// 6.3.3: bearings of two units make a position to aim by only over a fast data link. One of them
+// has just sent its own, the other listens. A drone belongs to the unit that controls it.
+bool Simulation::bearings_linked(uint32_t first, uint32_t second) const {
+    const auto station = [&](uint32_t id) {
+        const Entity* e = find_by_id(id);
+        return e && e->unmanned.fitted && e->unmanned.link ? find_by_id(e->unmanned.controller_id) : e;
+    };
+    const Entity *a = station(first), *b = station(second);
+    if (!a || !b) return false;
+    if (a == b) return true;
+    // An aircraft with a fast link has it with its own ship, whatever that uses with the fleet (Hawklink).
+    const auto own_aircraft = [&](const Entity& e, const Entity& base) {
+        return e.flight.fitted() && e.flight.home_id == base.id && e.data_link.type >= Link::NearRealTime && radio_works(e) && radio_works(base) &&
+            radio_of(e) != EmconMode::Passive;
+    };
+    if (own_aircraft(*a, *b) || own_aircraft(*b, *a)) return true;
+    if (std::min(a->data_link.type, b->data_link.type) < Link::NearRealTime || a->data_link.family != b->data_link.family) return false;
+    const auto tells = [&](const Entity& from, const Entity& to) {
+        return from.data_sent_sec >= 0.0 && sim_time - from.data_sent_sec <= comms.bearings_cross_sec && radio_works(from) && radio_works(to);
+    };
+    return tells(*a, *b) || tells(*b, *a);
+}
+
+// 6.3.9: a fast data link tells the operators where to listen for as long as it reports the
+// contact, any other report once, for a tactical turn.
+bool Simulation::told_where_to_listen(const Entity& unit, uint32_t target_id) const {
+    if (const auto cue = cued_sec.find({unit.id, target_id}); cue != cued_sec.end() && sim_time - cue->second <= game_damage::GUN_TURN_SEC) return true;
+    if (unit.data_link.type < Link::NearRealTime) return false;
+    const auto side = nets.find(unit.side);
+    if (side == nets.end()) return false;
+    const auto net = side->second.find(unit.data_link.family);
+    if (net == side->second.end()) return false;
+    const auto report = net->second.find(target_id);
+    return report != net->second.end() && report->second.link >= Link::NearRealTime && report->second.first_sec <= unit.data_heard_sec &&
+        sim_time - report->second.seen_sec <= comms.link_cue_sec;
 }
 
 // ---- For the player's eyes ----
