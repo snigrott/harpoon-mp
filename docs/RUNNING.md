@@ -43,6 +43,7 @@ Everything you make or choose is in the folder `player` in the game's folder:
 | `doctrines.json` | your doctrines, and `defaults` for sides whose scenario sets no rules of engagement |
 | `fire_control.json` | your changes to how long a distant target has to be tracked ([GR-083](../rules/GR-083-settling-positions.md)), and how many sonar contacts and wire-guided torpedoes a crew can handle ([GR-084](../rules/GR-084-what-a-crew-can-handle.md)) |
 | `communications.json` | your changes to how units report to each other ([GR-082](../rules/GR-082-communications.md)) |
+| `torpedoes.json` | your changes to when wires break and what torpedoes hear ([GR-087](../rules/GR-087-torpedo-wires-and-searches.md)) |
 | `settings.ini` | colors, window layout, your name and other choices |
 | `games/` | saved games |
 | `mail.ini` | addresses for turn summaries, if you use them |
