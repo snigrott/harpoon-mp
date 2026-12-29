@@ -1,0 +1,720 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "database_wwii",
+    "title": "Database: every WWII unit",
+    "description": "For automated tests only, not for play. Every ship and aircraft of the Second World War in the database, once for each loadout, so that every record that they carry is loaded and used. The two lines face each other at gun range; the meeting is invented."
+  },
+  "time": {
+    "start_time_utc": "1942-06-01T12:00:00Z"
+  },
+  "environment": {
+    "sea_state": 2,
+    "visibility_percent": 100,
+    "game_surface_horizon_scale_nm": 8.8
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 45.0,
+    "center_lon": -30.0,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "name": "Blue",
+      "relations": {
+        "RED": "hostile"
+      },
+      "rules_of_engagement": {
+        "weapons_air": "free",
+        "weapons_surface": "free",
+        "weapons_subsurface": "free",
+        "radar": "active",
+        "sonar": "passive"
+      }
+    },
+    {
+      "id": "RED",
+      "name": "Red",
+      "relations": {
+        "BLUE": "hostile"
+      },
+      "rules_of_engagement": {
+        "weapons_air": "free",
+        "weapons_surface": "free",
+        "weapons_subsurface": "free",
+        "radar": "active",
+        "sonar": "passive"
+      }
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 999000209,
+      "name": "Akatsuki",
+      "side": "RED",
+      "position": {
+        "x_nm": 4,
+        "y_nm": -14
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 2,
+      "ship_id": 999000214,
+      "name": "Akizuki",
+      "side": "RED",
+      "position": {
+        "x_nm": 4,
+        "y_nm": -10
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 3,
+      "ship_id": 999000212,
+      "name": "Asashio",
+      "side": "RED",
+      "position": {
+        "x_nm": 4,
+        "y_nm": -6
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 4,
+      "ship_id": 999000194,
+      "name": "Atlanta",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -4,
+        "y_nm": -14
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 5,
+      "ship_id": 999000202,
+      "name": "Benham",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -4,
+        "y_nm": -10
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 6,
+      "ship_id": 999000200,
+      "name": "Benson",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -4,
+        "y_nm": -6
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 7,
+      "ship_id": 999000173,
+      "name": "Bismarck",
+      "side": "RED",
+      "position": {
+        "x_nm": 4,
+        "y_nm": -2
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 8,
+      "ship_id": 999000184,
+      "name": "Conte di Cavour",
+      "side": "RED",
+      "position": {
+        "x_nm": 4,
+        "y_nm": 2
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 9,
+      "ship_id": 999000182,
+      "name": "Dunkerque",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -4,
+        "y_nm": -2
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 10,
+      "ship_id": 999000198,
+      "name": "Fletcher",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -4,
+        "y_nm": 2
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 11,
+      "ship_id": 999000208,
+      "name": "Fubuki",
+      "side": "RED",
+      "position": {
+        "x_nm": 4,
+        "y_nm": 6
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 12,
+      "ship_id": 999000199,
+      "name": "Gleaves",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -4,
+        "y_nm": 6
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 13,
+      "ship_id": 999000203,
+      "name": "Gridley",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -4,
+        "y_nm": 10
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 14,
+      "ship_id": 999000210,
+      "name": "Hatsuharu",
+      "side": "RED",
+      "position": {
+        "x_nm": 4,
+        "y_nm": 10
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 15,
+      "ship_id": 999000195,
+      "name": "Helena",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -4,
+        "y_nm": 14
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 16,
+      "ship_id": 999000172,
+      "name": "Hood",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -8,
+        "y_nm": -14
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 17,
+      "ship_id": 999000170,
+      "name": "Iowa",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -8,
+        "y_nm": -10
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 18,
+      "ship_id": 999000213,
+      "name": "Kagero",
+      "side": "RED",
+      "position": {
+        "x_nm": 4,
+        "y_nm": 14
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 19,
+      "ship_id": 999000171,
+      "name": "King George V",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -8,
+        "y_nm": -6
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 20,
+      "ship_id": 999000179,
+      "name": "Kongo",
+      "side": "RED",
+      "position": {
+        "x_nm": 8,
+        "y_nm": -14
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 21,
+      "ship_id": 999000183,
+      "name": "Littorio",
+      "side": "RED",
+      "position": {
+        "x_nm": 8,
+        "y_nm": -10
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 22,
+      "ship_id": 999000204,
+      "name": "Mahan",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -8,
+        "y_nm": -2
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 23,
+      "ship_id": 999000217,
+      "name": "N class",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -8,
+        "y_nm": 2
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 24,
+      "ship_id": 999000206,
+      "name": "Nagara",
+      "side": "RED",
+      "position": {
+        "x_nm": 8,
+        "y_nm": -6
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 25,
+      "ship_id": 999000178,
+      "name": "Nagato",
+      "side": "RED",
+      "position": {
+        "x_nm": 8,
+        "y_nm": -2
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 26,
+      "ship_id": 999000196,
+      "name": "New Orleans",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -8,
+        "y_nm": 6
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 27,
+      "ship_id": 999000228,
+      "name": "Norfolk",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -8,
+        "y_nm": 10
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 28,
+      "ship_id": 999000168,
+      "name": "North Carolina",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -8,
+        "y_nm": 14
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 29,
+      "ship_id": 999000205,
+      "name": "Porter",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -12,
+        "y_nm": -14
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 30,
+      "ship_id": 999000197,
+      "name": "Portland",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -12,
+        "y_nm": -10
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 31,
+      "ship_id": 999000176,
+      "name": "Prinz Eugen",
+      "side": "RED",
+      "position": {
+        "x_nm": 8,
+        "y_nm": 2
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 32,
+      "ship_id": 999000181,
+      "name": "Richelieu",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -12,
+        "y_nm": -6
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 33,
+      "ship_id": 999000175,
+      "name": "Scharnhorst",
+      "side": "RED",
+      "position": {
+        "x_nm": 8,
+        "y_nm": 6
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 34,
+      "ship_id": 999000207,
+      "name": "Sendai",
+      "side": "RED",
+      "position": {
+        "x_nm": 8,
+        "y_nm": 10
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 35,
+      "ship_id": 999000215,
+      "name": "Sheffield",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -12,
+        "y_nm": -2
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 36,
+      "ship_id": 999000211,
+      "name": "Shiratsuyu",
+      "side": "RED",
+      "position": {
+        "x_nm": 8,
+        "y_nm": 14
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 37,
+      "ship_id": 999000201,
+      "name": "Sims",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -12,
+        "y_nm": 2
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 38,
+      "ship_id": 999000169,
+      "name": "South Dakota",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -12,
+        "y_nm": 6
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 39,
+      "ship_id": 999000229,
+      "name": "Suffolk",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -12,
+        "y_nm": 10
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 40,
+      "ship_id": 999000180,
+      "name": "Takao",
+      "side": "RED",
+      "position": {
+        "x_nm": 12,
+        "y_nm": -14
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 41,
+      "ship_id": 999000174,
+      "name": "Tirpitz",
+      "side": "RED",
+      "position": {
+        "x_nm": 12,
+        "y_nm": -10
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 42,
+      "ship_id": 999000216,
+      "name": "Tribal",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -12,
+        "y_nm": 14
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 43,
+      "ship_id": 999000177,
+      "name": "Yamato",
+      "side": "RED",
+      "position": {
+        "x_nm": 12,
+        "y_nm": -6
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 44,
+      "ship_id": 999000230,
+      "name": "Walrus I",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -16,
+        "y_nm": -14
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 110
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 600
+    },
+    {
+      "unit_id": 45,
+      "ship_id": 999000231,
+      "name": "Ar 196",
+      "side": "RED",
+      "position": {
+        "x_nm": 12,
+        "y_nm": -2
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 110
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 600
+    },
+    {
+      "unit_id": 46,
+      "ship_id": 999000232,
+      "name": "Sunderland I",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -16,
+        "y_nm": -10
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 110
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 600
+    },
+    {
+      "unit_id": 47,
+      "ship_id": 999000233,
+      "name": "Hudson I",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -16,
+        "y_nm": -6
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 110
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 600
+    }
+  ]
+}

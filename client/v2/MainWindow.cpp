@@ -21,6 +21,7 @@
 #include "ClassicView.hpp"
 #include "GroupOrders.hpp"
 #include "FormationEditor.hpp"
+#include "Graticule.hpp"
 #include "game_route.hpp"
 #include "database_maintenance.hpp"
 #include "contact_presentation.hpp"
@@ -808,6 +809,24 @@ void MainWindow::buildInterface() {
             ClientSettings().setValue("map/link_lines", i);
         });
     }
+    auto* gridMenu = mapMenu->addMenu("Latitude and Longitude Grid");
+    auto* gridGroup = new QActionGroup(gridMenu);
+    int shownGrid = settings.value("map/grid", graticule::AUTOMATIC).toInt();
+    if (!graticule::valid(shownGrid)) shownGrid = graticule::AUTOMATIC;
+    plot_->setGrid(shownGrid);
+    std::vector<int> grids{graticule::OFF, graticule::AUTOMATIC};
+    grids.insert(grids.end(), graticule::STEPS.begin(), graticule::STEPS.end());
+    for (const int minutes : grids) {
+        QAction* action = gridMenu->addAction(QString::fromStdString(graticule::name(minutes)));
+        action->setCheckable(true);
+        action->setChecked(minutes == shownGrid);
+        gridGroup->addAction(action);
+        connect(action, &QAction::triggered, this, [this, minutes] {
+            plot_->setGrid(minutes);
+            ClientSettings().setValue("map/grid", minutes);
+        });
+        if (minutes == graticule::AUTOMATIC) gridMenu->addSeparator();
+    }
     const auto shownStyle = static_cast<MapStyle>(storedChoice("map/style", 0, 3));
     plot_->setMapStyle(shownStyle);
     auto* styleMenu = mapMenu->addMenu("Map Style");
@@ -858,7 +877,7 @@ void MainWindow::buildInterface() {
     // Before themes existed, only ONC and Dark Blue were a choice of their own.
     const int earlier = settings.value("map/scheme", -1).toInt();
     mapScheme_ = settings.value("map/colors", earlier == 0 || earlier == 1 ? earlier : -1).toInt();
-    if (mapScheme_ < -1 || mapScheme_ > static_cast<int>(MapColorScheme::Harpoon)) mapScheme_ = -1;
+    if (mapScheme_ < -1 || mapScheme_ > static_cast<int>(MapColorScheme::Cmo)) mapScheme_ = -1;
     applyMapScheme();
     auto* colorSchemeMenu = mapMenu->addMenu("Map Color Scheme");
     colorSchemes_ = colorSchemeMenu->menuAction();
@@ -866,7 +885,6 @@ void MainWindow::buildInterface() {
     auto* colorSchemeGroup = new QActionGroup(colorSchemeMenu);
     const std::pair<const char*, int> schemes[] = {{"Match Theme", -1},
         {"CMO Style", static_cast<int>(MapColorScheme::Cmo)},
-        {"Harpoon Style", static_cast<int>(MapColorScheme::Harpoon)},
         {"Night", static_cast<int>(MapColorScheme::Night)},
         {"CADRG Chart", static_cast<int>(MapColorScheme::ONC)},
         {"Dark Blue", static_cast<int>(MapColorScheme::DefaultMap)}};

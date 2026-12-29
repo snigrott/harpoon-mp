@@ -12,18 +12,18 @@
     "url": "https://cmo-db.com/en/cmo/weapon/1115"
   },
   "description": "Submarine-launched land-attack cruise missile with nuclear warhead.",
-  "notes": "CMO weapon record 1115 explicitly lists the 1988 PLA-671RTMK Victor III (platform record 240) as a user, through its 533mm TT mount and Victor III magazine. This is the nuclear SS-N-21a variant; do not conflate it with the conventional SS-N-21b record. 2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile.",
+  "notes": "CMO weapon record 1115 explicitly lists the 1988 PLA-671RTMK Victor III (platform record 240) as a user, through its 533mm TT mount and Victor III magazine. This is the nuclear SS-N-21a variant; do not conflate it with the conventional SS-N-21b record. 2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile. 2026-12-29 completed (GR-032): 720 km/h = 389 kt (https://en.wikipedia.org/wiki/RK-55). Range 2,400 km for the submarine version = 1,296 nm (https://missilethreat.csis.org/missile/ss-n-21/); CMO has 1,600 nm, close to the 3,000 km of the version on land. ESTIMATED damage: 6.5 x cube root of 200,000,000 kg TNT for the 200 kt warhead; the formula is made for conventional warheads, so this only means that one hit destroys any target. There is no blast radius, fallout or other nuclear effect. Inertial and terrain matching: the same Wikipedia page. PROVISIONAL, copied from the TLAM-C (record 999000235): 15 waypoints and 30 m flight height. Used against bases only (GR-052). Carried by the Victor III of 1988 (record 240).",
   "game_attributes": {
     "target_domains": [
       "land"
     ],
     "min_range_nm": 50,
-    "max_range_nm": 1600,
-    "guidance": "INS navigation",
+    "max_range_nm": 1296,
+    "guidance": "Inertial + terrain matching",
     "fire_control": {
       "status": "partial",
       "launch_solution": "positional",
-      "bearing_only_launch": null,
+      "bearing_only_launch": false,
       "director_required": false,
       "director_roles": [],
       "post_launch_support": [
@@ -33,7 +33,7 @@
         "none"
       ],
       "confidence": "medium",
-      "notes": "Record identifies INS navigation and a land target, but does not document target-coordinate programming, midcourse updates, or terminal guidance details. Treat as coordinate-targeted inertial weapon; BOL eligibility is not established."
+      "notes": "Flies to the known position of a land target. Terrain matching has no model of its own. No radar seeker, so it cannot be used against ships."
     },
     "seeker_emission": {
       "seeker_types": [
@@ -44,6 +44,12 @@
       "confidence": "medium",
       "notes": "The record identifies INS navigation and no terminal seeker. No missile-borne RF seeker emission is represented. Target-coordinate programming and any unlisted update link remain outside this record."
     },
-    "radar_signature": "very_small"
+    "radar_signature": "very_small",
+    "role": "land_attack",
+    "speed_kts": 389,
+    "damage_dp": 3801,
+    "waypoints": 15,
+    "flight_altitude_m": 30,
+    "caliber_mm": 533
   }
 }

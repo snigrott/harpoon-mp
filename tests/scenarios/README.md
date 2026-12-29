@@ -10,6 +10,7 @@ test in `tests/` checks, so they stay separate: changing or merging them breaks 
 | `convoy.json`, `two_carriers.json` | Full battle with missions, carriers and aircraft |
 | `guardian.json` | Data-sheet ships of the Harpoon V Jumpstart ([sources](../../SOURCES.md)) |
 | `kilo_patrol.json` | Diesel submarine and battery |
+| `database_modern.json`, `database_wwii.json` | Every ship, submarine and aircraft in the database, once for each loadout. Add new records here |
 | `fire_scout.json`, `drone_jamming.json`, `orca_patrol.json` | Unmanned vehicles |
 
 A developer can still open one: `./build/sim_server --scenario tests/scenarios/twoship.json`.

@@ -89,6 +89,14 @@ inline QPainterPath contact2525Frame(ContactAffiliation affiliation, PlatformDom
     return symbol2525::path(symbol2525::frame(affiliation, domain));
 }
 
+// The standard's light fills, for charts on which the lines are dark: black shows on all of them.
+inline QColor fill2525(ContactAffiliation affiliation, int alpha = 255) {
+    static const QColor fills[] = {{128, 224, 255}, {255, 128, 128}, {170, 255, 170}, {255, 255, 128}};
+    QColor fill = fills[symbol2525::who(affiliation)];
+    fill.setAlpha(alpha);
+    return fill;
+}
+
 // r: half the width of the widest frame. code: see game_map_symbol.hpp. lines: the standard's symbol
 // without fill, drawn in the color of the affiliation.
 inline void draw2525ContactSymbol(QPainter& p, const QPointF& center, double r,
@@ -104,8 +112,9 @@ inline void draw2525ContactSymbol(QPainter& p, const QPointF& center, double r,
     place.scale(scale, scale);
     const auto pen = [&](double width) { return QPen(ink, std::max(1.4, width * scale), Qt::SolidLine, Qt::FlatCap, Qt::MiterJoin); };
     QColor inside = color;
-    if (lines) { // Only dims the map behind it.
-        inside = QColor(6, 14, 19);
+    if (lines) { // Only sets it off from the map behind it: dark behind light lines, light behind dark ones.
+        const bool dark = 0.299 * color.redF() + 0.587 * color.greenF() + 0.114 * color.blueF() < 0.45;
+        inside = dark ? QColor(255, 255, 255) : QColor(6, 14, 19);
         inside.setAlpha(color.alpha() * 7 / 10);
     }
     p.setPen(pen(4.0));
@@ -135,7 +144,8 @@ inline void draw2525ContactSymbol(QPainter& p, const QPointF& center, double r,
 inline void draw2525Destroyed(QPainter& p, const QPointF& center, double r, const QColor& color) {
     const double arm = r * 0.9;
     p.save();
-    for (const auto& [ink, width] : {std::pair{QColor(6, 14, 19), 5.5}, std::pair{color, 2.8}}) { // The dark edge first.
+    const bool dark = 0.299 * color.redF() + 0.587 * color.greenF() + 0.114 * color.blueF() < 0.45;
+    for (const auto& [ink, width] : {std::pair{dark ? QColor(255, 255, 255) : QColor(6, 14, 19), 5.5}, std::pair{color, 2.8}}) { // The edge first.
         p.setPen(QPen(ink, width, Qt::SolidLine, Qt::RoundCap));
         p.drawLine(center + QPointF(-arm, -arm), center + QPointF(arm, arm));
         p.drawLine(center + QPointF(-arm, arm), center + QPointF(arm, -arm));

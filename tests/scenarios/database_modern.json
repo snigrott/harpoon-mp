@@ -1,0 +1,877 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "database_modern",
+    "title": "Database: every modern unit",
+    "description": "For automated tests only, not for play. Every ship, submarine and aircraft from after 1950 in the database, once for each loadout, so that every record that they carry is loaded and used. The two lines face each other at missile range; the meeting is invented."
+  },
+  "time": {
+    "start_time_utc": "2026-06-01T12:00:00Z"
+  },
+  "environment": {
+    "sea_state": 2,
+    "visibility_percent": 100,
+    "game_surface_horizon_scale_nm": 8.8
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 45.0,
+    "center_lon": -30.0,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "name": "Blue",
+      "relations": {
+        "RED": "hostile",
+        "NEUTRAL": "neutral"
+      },
+      "rules_of_engagement": {
+        "weapons_air": "free",
+        "weapons_surface": "free",
+        "weapons_subsurface": "free",
+        "radar": "active",
+        "sonar": "active"
+      }
+    },
+    {
+      "id": "RED",
+      "name": "Red",
+      "relations": {
+        "BLUE": "hostile",
+        "NEUTRAL": "neutral"
+      },
+      "rules_of_engagement": {
+        "weapons_air": "free",
+        "weapons_surface": "free",
+        "weapons_subsurface": "free",
+        "radar": "active",
+        "sonar": "active"
+      }
+    },
+    {
+      "id": "NEUTRAL",
+      "name": "Neutral",
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 999000244,
+      "name": "DDG 51 Arleigh Burke",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -12,
+        "y_nm": -14
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 2,
+      "ship_id": 999000055,
+      "name": "CG 34 Biddle",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -12,
+        "y_nm": -10
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 3,
+      "ship_id": 999000255,
+      "name": "Buyan-M",
+      "side": "RED",
+      "position": {
+        "x_nm": 12,
+        "y_nm": -14
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 4,
+      "ship_id": 999000001,
+      "name": "Generic Large Containe",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 0,
+        "y_nm": 30
+      },
+      "navigation": {
+        "heading_deg": 0,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 5,
+      "ship_id": 999000000,
+      "name": "Generic Large Oil Tank",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 0,
+        "y_nm": 34
+      },
+      "navigation": {
+        "heading_deg": 0,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 6,
+      "ship_id": 685,
+      "name": "SSN 771 Columbia",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -12,
+        "y_nm": -6
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 5
+      },
+      "operating_domain": "SUBMERGED",
+      "depth_m": 60
+    },
+    {
+      "unit_id": 7,
+      "ship_id": 685,
+      "name": "SSN 771 Columbia fit_2005",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -12,
+        "y_nm": -2
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 5
+      },
+      "operating_domain": "SUBMERGED",
+      "depth_m": 60,
+      "loadout": "fit_2005"
+    },
+    {
+      "unit_id": 8,
+      "ship_id": 1169,
+      "name": "BB 61 Iowa",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -12,
+        "y_nm": 2
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 9,
+      "ship_id": 1169,
+      "name": "BB 61 Iowa guns",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -12,
+        "y_nm": 6
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      },
+      "loadout": "guns"
+    },
+    {
+      "unit_id": 10,
+      "ship_id": 1169,
+      "name": "BB 61 Iowa land_attack",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -12,
+        "y_nm": 10
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      },
+      "loadout": "land_attack"
+    },
+    {
+      "unit_id": 11,
+      "ship_id": 999000119,
+      "name": "Kiev",
+      "side": "RED",
+      "position": {
+        "x_nm": 12,
+        "y_nm": -10
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 12,
+      "ship_id": 999000256,
+      "name": "Improved Kilo",
+      "side": "RED",
+      "position": {
+        "x_nm": 12,
+        "y_nm": -6
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 5
+      },
+      "operating_domain": "SUBMERGED",
+      "depth_m": 60
+    },
+    {
+      "unit_id": 13,
+      "ship_id": 999000095,
+      "name": "Kilo",
+      "side": "RED",
+      "position": {
+        "x_nm": 12,
+        "y_nm": -2
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 5
+      },
+      "operating_domain": "SUBMERGED",
+      "depth_m": 60
+    },
+    {
+      "unit_id": 14,
+      "ship_id": 999000257,
+      "name": "Kilo",
+      "side": "RED",
+      "position": {
+        "x_nm": 12,
+        "y_nm": 2
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 5
+      },
+      "operating_domain": "SUBMERGED",
+      "depth_m": 60
+    },
+    {
+      "unit_id": 15,
+      "ship_id": 153,
+      "name": "Kirov",
+      "side": "RED",
+      "position": {
+        "x_nm": 12,
+        "y_nm": 6
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 16,
+      "ship_id": 664,
+      "name": "Krivak I",
+      "side": "RED",
+      "position": {
+        "x_nm": 12,
+        "y_nm": 10
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 17,
+      "ship_id": 664,
+      "name": "Krivak I fit_1973",
+      "side": "RED",
+      "position": {
+        "x_nm": 12,
+        "y_nm": 14
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      },
+      "loadout": "fit_1973"
+    },
+    {
+      "unit_id": 18,
+      "ship_id": 999000057,
+      "name": "Nanuchka III",
+      "side": "RED",
+      "position": {
+        "x_nm": 16,
+        "y_nm": -14
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 19,
+      "ship_id": 999000058,
+      "name": "Nanuchka III",
+      "side": "RED",
+      "position": {
+        "x_nm": 16,
+        "y_nm": -10
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 20,
+      "ship_id": 999000118,
+      "name": "CVN 68 Nimitz",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -12,
+        "y_nm": 14
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 21,
+      "ship_id": 1769,
+      "name": "FFG 7 Oliver Hazard Pe",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -16,
+        "y_nm": -14
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 22,
+      "ship_id": 1769,
+      "name": "FFG 7 Oliver Hazard Pe without_",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -16,
+        "y_nm": -10
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      },
+      "loadout": "without_cort"
+    },
+    {
+      "unit_id": 23,
+      "ship_id": 999000056,
+      "name": "FFG 39 Doyle",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -16,
+        "y_nm": -6
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 24,
+      "ship_id": 999000100,
+      "name": "Orca XLUUV",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -16,
+        "y_nm": -2
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 5
+      },
+      "operating_domain": "SUBMERGED",
+      "depth_m": 60,
+      "controller_id": 23
+    },
+    {
+      "unit_id": 25,
+      "ship_id": 999000100,
+      "name": "Orca XLUUV electronic_surveilla",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -16,
+        "y_nm": 2
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 5
+      },
+      "operating_domain": "SUBMERGED",
+      "depth_m": 60,
+      "loadout": "electronic_surveillance",
+      "controller_id": 23
+    },
+    {
+      "unit_id": 26,
+      "ship_id": 999000104,
+      "name": "Sea Hunter USV",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -16,
+        "y_nm": 6
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 5
+      },
+      "controller_id": 23
+    },
+    {
+      "unit_id": 27,
+      "ship_id": 593,
+      "name": "Slava",
+      "side": "RED",
+      "position": {
+        "x_nm": 16,
+        "y_nm": -6
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 28,
+      "ship_id": 999000090,
+      "name": "Sovremenny",
+      "side": "RED",
+      "position": {
+        "x_nm": 16,
+        "y_nm": -2
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 29,
+      "ship_id": 999000092,
+      "name": "Luyang III",
+      "side": "RED",
+      "position": {
+        "x_nm": 16,
+        "y_nm": 2
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 30,
+      "ship_id": 999000091,
+      "name": "Jiangkai II",
+      "side": "RED",
+      "position": {
+        "x_nm": 16,
+        "y_nm": 6
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 31,
+      "ship_id": 999000089,
+      "name": "Udaloy",
+      "side": "RED",
+      "position": {
+        "x_nm": 16,
+        "y_nm": 10
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 32,
+      "ship_id": 130,
+      "name": "Victor III",
+      "side": "RED",
+      "position": {
+        "x_nm": 16,
+        "y_nm": 14
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 5
+      },
+      "operating_domain": "SUBMERGED",
+      "depth_m": 60
+    },
+    {
+      "unit_id": 33,
+      "ship_id": 240,
+      "name": "Victor III",
+      "side": "RED",
+      "position": {
+        "x_nm": 20,
+        "y_nm": -14
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 5
+      },
+      "operating_domain": "SUBMERGED",
+      "depth_m": 60
+    },
+    {
+      "unit_id": 34,
+      "ship_id": 10,
+      "name": "F-14A Tomcat",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -16,
+        "y_nm": 10
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 380
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 6000
+    },
+    {
+      "unit_id": 35,
+      "ship_id": 149,
+      "name": "P-3C Orion Update III",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -16,
+        "y_nm": 14
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 380
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 6000
+    },
+    {
+      "unit_id": 36,
+      "ship_id": 15,
+      "name": "Foxhound",
+      "side": "RED",
+      "position": {
+        "x_nm": 20,
+        "y_nm": -10
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 380
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 6000
+    },
+    {
+      "unit_id": 37,
+      "ship_id": 1808,
+      "name": "Hormone A",
+      "side": "RED",
+      "position": {
+        "x_nm": 20,
+        "y_nm": -6
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 80
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 600
+    },
+    {
+      "unit_id": 38,
+      "ship_id": 2156,
+      "name": "Flanker B",
+      "side": "RED",
+      "position": {
+        "x_nm": 20,
+        "y_nm": -2
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 380
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 6000
+    },
+    {
+      "unit_id": 39,
+      "ship_id": 4674,
+      "name": "F-15C Eagle",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -20,
+        "y_nm": -14
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 380
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 6000
+    },
+    {
+      "unit_id": 40,
+      "ship_id": 5,
+      "name": "May",
+      "side": "RED",
+      "position": {
+        "x_nm": 20,
+        "y_nm": 2
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 380
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 6000
+    },
+    {
+      "unit_id": 41,
+      "ship_id": 7542,
+      "name": "SH-60B Seahawk",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -20,
+        "y_nm": -10
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 80
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 600
+    },
+    {
+      "unit_id": 42,
+      "ship_id": 7,
+      "name": "SH-3H Sea King",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -20,
+        "y_nm": -6
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 80
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 600
+    },
+    {
+      "unit_id": 43,
+      "ship_id": 842,
+      "name": "Fulcrum A",
+      "side": "RED",
+      "position": {
+        "x_nm": 20,
+        "y_nm": 6
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 380
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 6000
+    },
+    {
+      "unit_id": 44,
+      "ship_id": 999000021,
+      "name": "Helix A",
+      "side": "RED",
+      "position": {
+        "x_nm": 20,
+        "y_nm": 10
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 80
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 600
+    },
+    {
+      "unit_id": 45,
+      "ship_id": 999000022,
+      "name": "SH-2F Seasprite",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -20,
+        "y_nm": -2
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 80
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 600
+    },
+    {
+      "unit_id": 46,
+      "ship_id": 999000096,
+      "name": "MQ-8B Fire Scout",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -20,
+        "y_nm": 2
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 80
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 600,
+      "controller_id": 1
+    },
+    {
+      "unit_id": 47,
+      "ship_id": 999000096,
+      "name": "MQ-8B Fire Scout radar",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -20,
+        "y_nm": 6
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 80
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 600,
+      "loadout": "radar",
+      "controller_id": 1
+    },
+    {
+      "unit_id": 48,
+      "ship_id": 999000096,
+      "name": "MQ-8B Fire Scout rockets",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -20,
+        "y_nm": 10
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 80
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 600,
+      "loadout": "rockets",
+      "controller_id": 1
+    },
+    {
+      "unit_id": 49,
+      "ship_id": 999000098,
+      "name": "MQ-4C Triton",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -20,
+        "y_nm": 14
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 80
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 600
+    },
+    {
+      "unit_id": 50,
+      "ship_id": 999000117,
+      "name": "KC-135R Stratotanker",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -24,
+        "y_nm": -14
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 380
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 6000
+    },
+    {
+      "unit_id": 51,
+      "ship_id": 999000125,
+      "name": "A-6E Intruder",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -24,
+        "y_nm": -10
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 380
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 6000
+    },
+    {
+      "unit_id": 52,
+      "ship_id": 999000126,
+      "name": "Forger A",
+      "side": "RED",
+      "position": {
+        "x_nm": 20,
+        "y_nm": 14
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 380
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 6000
+    },
+    {
+      "unit_id": 53,
+      "ship_id": 999000248,
+      "name": "Backfire C",
+      "side": "RED",
+      "position": {
+        "x_nm": 24,
+        "y_nm": -14
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 380
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 6000
+    }
+  ]
+}

@@ -521,5 +521,124 @@
         "damage_points": 162
       }
     ]
-  }
+  },
+  "loadouts": [
+    {
+      "id": "fit_1973",
+      "name": "As built, 1973: anti-submarine missiles only",
+      "notes": "The first ships had the URPK-3 Metel with 84R missiles, MR-310A Angara-A, Volga and Don-2 radars (https://en.wikipedia.org/wiki/Soviet_frigate_Doblestnyy). CMO weapon 411 lists the 1973 fit. PROVISIONAL: everything else, SA-N-4b and guns included, is as in the late-service record.",
+      "sensors": [
+        {
+          "sensor_id": 999000005,
+          "label": "Don Kay [Volga]",
+          "quantity": 1,
+          "notes": "CMO platform 664; sensor-record ID unverified, internal catalogue identity."
+        },
+        {
+          "sensor_id": 1185,
+          "label": "Don-2",
+          "quantity": 1
+        },
+        {
+          "sensor_id": 4544,
+          "label": "Mare Tail [MG-325 Vega]",
+          "quantity": 1
+        },
+        {
+          "sensor_id": 1363,
+          "label": "Bull Nose [MG-332 Titan-2]",
+          "quantity": 1
+        },
+        {
+          "sensor_id": 999000006,
+          "label": "Eye Bowl [Sprut]",
+          "quantity": 2,
+          "notes": "CMO platform 664 lists two directors; sensor-record ID unverified."
+        },
+        {
+          "sensor_id": 5009,
+          "label": "Pop Group [MPZ-301]",
+          "quantity": 2
+        },
+        {
+          "sensor_id": 1265,
+          "label": "Owl Screech [MR-105 Turel]",
+          "quantity": 1
+        },
+        {
+          "sensor_id": 1120,
+          "label": "Head Net C [MR-310A Angara-A]",
+          "quantity": 1
+        },
+        {
+          "sensor_id": 1951,
+          "label": "Bell Squat",
+          "quantity": 2
+        },
+        {
+          "sensor_id": 1949,
+          "label": "Bell Shroud",
+          "quantity": 2
+        }
+      ],
+      "weapons": [
+        {
+          "weapon_id": 411,
+          "firing_arc": "F",
+          "firing_arc_status": "estimated",
+          "label": "SS-N-14 Silex [84R, AT-2UM]",
+          "quantity": 4,
+          "notes": "Against submarines only."
+        },
+        {
+          "weapon_id": 3698,
+          "firing_arc": "F/A",
+          "firing_arc_status": "estimated",
+          "label": "SA-N-4b Gecko [9M33M3 Osa-2M]",
+          "quantity": 40,
+          "notes": "Canonical CMO DB3000 weapon 3698 for the selected SA-N-4b / Osa-2M launcher fit.",
+          "mounts": 2
+        },
+        {
+          "weapon_id": 2310,
+          "firing_arc": "F",
+          "firing_arc_status": "estimated",
+          "label": "RGB-60 ASW Rocket Salvo [12 rnds]",
+          "quantity": 6,
+          "notes": "CMO launcher comment specifies six salvos.",
+          "mounts": 2
+        },
+        {
+          "weapon_id": 611,
+          "firing_arc": "P/S",
+          "firing_arc_status": "estimated",
+          "label": "SET-65M Enot-2 [NATO ET-80A[76]]",
+          "quantity": 4,
+          "notes": "Canonical SET-65M record 611; duplicate record 2265 is not used.",
+          "mounts": 2
+        },
+        {
+          "weapon_id": 999000027,
+          "firing_arc": "A",
+          "firing_arc_status": "estimated",
+          "label": "AK-176 76mm/60 HE Burst [2 rnds]",
+          "quantity": 152,
+          "notes": "76 two-round bursts, stored as rounds.",
+          "mounts": 2
+        },
+        {
+          "weapon_id": 2540,
+          "label": "TSP-60U Chaff",
+          "quantity": 40,
+          "notes": "Four launchers x 10 ready."
+        },
+        {
+          "weapon_id": 2542,
+          "label": "TST-60U Flare",
+          "quantity": 24,
+          "notes": "Four launchers x 6 ready."
+        }
+      ]
+    }
+  ]
 }

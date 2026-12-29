@@ -1,6 +1,6 @@
 # Database formulas
 
-How to turn public facts (Wikipedia, NavWeaps, navies, manufacturers, CMO database viewers) into the ratings of a
+How to turn public facts (Wikipedia, NavWeaps, navies, manufacturers, the CMO viewer [Command: Index](https://command-index.com)) into the ratings of a
 database record. Use this page for every new or changed record, so that the same facts always give the same ratings.
 
 The formulas are in [harpoon_estimates.py](../tools/harpoon_estimates.py), which decides if this page and the code ever

@@ -30,19 +30,19 @@ These references inform the original game's dark cartographic palette; exact GCC
 
 ## Themes and map color schemes
 
-The client has four themes under **Map > Theme** (2.5, 2026-12-25): CMO Style, the
-default, Harpoon Style, and Night. A theme sets the panels, lists, unit colors, range
-rings and map together; see `client/v2/Theme.hpp`. Harpoon Style takes its ring colors
-from the Harpoon Classic 97 manual (weapons red, active sensors yellow); its sea, land and
-panel colors are an approximation. `test_theme` checks that every theme is readable.
+The client has three themes under **Map > Theme**: CMO Style, the default, Night, and
+Harpoon Classic, which replaced the earlier Harpoon Style (2026-12-29). A theme sets the panels, lists, unit colors, range
+rings and map together; see `client/v2/Theme.hpp`. `test_theme` checks that every theme is readable.
 
 Harpoon Classic (2026-12-29) has the colors of the Windows editions, read from published screenshots: cyan sea at every
 depth, grey land, dark units. Its chart (`classic` in `config/map_palette.json`) goes with it alone, because dark units
 vanish on the other charts. Heights show only in the Topographic style. The depth under the pointer is still written on the map.
 
+The grid of latitude and longitude (`client/v2/Graticule.hpp`) is the same in every theme: automatic, or 30 degrees to 5 minutes.
+
 **Map > Map Color Scheme** follows the theme, or is one of:
 
-- **CMO Style** and **Harpoon Style** replace depth, land, coastline and elevation colors. Their values are in the optional `cmo` and `harpoon` sections of the palette file.
+- **CMO Style** replaces depth, land, coastline and elevation colors. Its values are in the optional `cmo` section of the palette file.
 
 - **Night** is a low-contrast dark chart, so units, rings and labels are the brightest things on the map. It keeps the full depth sequence and also replaces the land, coastline and elevation colors. Its values are in the optional `night` section of the palette file; a file without that section still loads and uses the built-in values.
 - **Dark Blue** (formerly listed as Default Map) retains the original dark blue depth palette.
@@ -66,7 +66,7 @@ The colors were measured from the legends of that JOG sheet, [ONC G-10](https://
 
 The JNC (1:2,000,000) and GNC (1:5,000,000) have no series of their own: no specification for them was found, so the ONC tints are used there.
 
-**Match Theme** uses this land, over the theme's own sea, when the contact symbols are MIL-STD-2525 Filled. It does not with MIL-STD-2525 Line, which needs a dark background, or the Night theme. Choosing **CMO Style** or **Harpoon Style** gives their own land. The tints are in the optional `cadrg` section of the palette file.
+**Match Theme** uses this land, over the theme's own sea, when the contact symbols are MIL-STD-2525 Filled. It does not with MIL-STD-2525 Line, which needs a dark background, or the Night theme. Choosing **CMO Style** gives its own land. The tints are in the optional `cadrg` section of the palette file.
 
 ## User configuration
 

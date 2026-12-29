@@ -129,6 +129,12 @@
       "quantity": 2
     },
     {
+      "sensor_id": 6669,
+      "label": "Tilt Pot",
+      "quantity": 3,
+      "notes": "On CMO platform 593. Three, with the two Tee Plinth, are given by published fits of the class."
+    },
+    {
       "sensor_id": 1108,
       "label": "Side Globes [MP-403 Gorzuf]",
       "quantity": 4

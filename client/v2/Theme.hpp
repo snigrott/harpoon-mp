@@ -9,6 +9,7 @@
 #include <QString>
 #include <QStringList>
 #include <array>
+#include <cmath>
 #include <optional>
 
 // The one place that defines the client's look. Every widget and the map read
@@ -25,14 +26,25 @@ struct Theme {
     QColor friendly, hostile, unknown, neutral;
     QColor listFriendly, listHostile, listUnknown, listNeutral;
     QColor ringRadar, ringSonar, ringGun, ringWeapon;
-    // Lines and letters on the map itself, and the edge that sets letters off from it.
-    QColor mapInk{255, 255, 255}, mapEdge{6, 14, 19, 215};
     bool classic = false; // Bevelled controls, the font of the time and the windows of Harpoon Classic.
 };
 
+// What is drawn on the map has to stand out from the chart, not from the panels.
+struct MapInks {
+    QColor friendly, hostile, unknown, neutral; // Lines, letters and the frames of symbols.
+    QColor ringRadar, ringSonar, ringGun, ringWeapon;
+    QColor line, edge;                          // Tools and scale; the edge that sets letters off.
+    bool light = false;                         // The chart is light, so these are dark.
+};
+
 namespace theme {
-inline const std::array<Theme, 4>& all() {
-    static const std::array<Theme, 4> themes{{
+inline double luminance(const QColor& c) { // Relative, as in WCAG.
+    const auto part = [](double v) { return v <= 0.03928 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * part(c.redF()) + 0.7152 * part(c.greenF()) + 0.0722 * part(c.blueF());
+}
+
+inline const std::array<Theme, 3>& all() {
+    static const std::array<Theme, 3> themes{{
         // Charcoal panels with bright blue accents. Rings: yellow surface radar,
         // green sonar and red weapons.
         {"cmo", "CMO Style", MapColorScheme::Cmo,
@@ -42,15 +54,6 @@ inline const std::array<Theme, 4>& all() {
          {70, 185, 255}, {255, 75, 75}, {255, 226, 103}, {80, 220, 128},
          "#6cc4ff", "#ff8a8a", "#ffe267", "#6fe39a",
          "#f0e05a", "#46ff5a", "#e05a5a", "#e05a5a"},
-        // Classic grey dialogs and white lists. Rings: yellow for active sensors
-        // and red for weapons.
-        {"harpoon", "Harpoon Style", MapColorScheme::Harpoon,
-         "#c0c0c0", "#ffffff", "#f1f1f1", "#d6d3cc", "#a9adb5", "#a0a0a0", "#707070",
-         "#000000", "#303030", "#666666",
-         "#000080", "#ffffff", "#000080", "#a00000",
-         {170, 222, 255}, {255, 90, 90}, {255, 236, 90}, {120, 240, 140},
-         "#0000be", "#be0000", "#7a5600", "#006e00",
-         "#ffff3c", "#ffff3c", "#ff5050", "#ff5050"},
         // The first dark look of version 2.5.
         {"night", "Night", MapColorScheme::Night,
          "#161f24", "#10171b", "#141c21", "#243138", "#1d282e", "#28343a", "#3a4b53",
@@ -67,8 +70,7 @@ inline const std::array<Theme, 4>& all() {
          "#000080", "#ffffff", "#000080", "#a00000",
          "#000080", "#c00000", "#6b3a00", "#00591c",
          "#000080", "#b00000", "#6b3a00", "#00591c",
-         "#5a5a00", "#007a00", "#a03000", "#c00000",
-         {0, 0, 0}, {200, 255, 255, 220}, true},
+         "#5a5a00", "#007a00", "#a03000", "#c00000", true},
     }};
     return themes;
 }
@@ -80,9 +82,19 @@ inline const Theme*& active() {
 inline const Theme& current() { return *active(); }
 
 inline const Theme& find(const QString& key) {
+    // Harpoon Style gave way to Harpoon Classic (2026-12-29).
+    const QString wanted = key == QLatin1String("harpoon") ? QStringLiteral("classic") : key;
     for (const Theme& theme : all())
-        if (key == QLatin1String(theme.key)) return theme;
+        if (wanted == QLatin1String(theme.key)) return theme;
     return all().front();
+}
+
+// The theme's own colors on a dark sea, dark ones on a light sea.
+inline MapInks inks(const QColor& sea) {
+    const Theme& t = current();
+    if (luminance(sea) < 0.5)
+        return {t.friendly, t.hostile, t.unknown, t.neutral, t.ringRadar, t.ringSonar, t.ringGun, t.ringWeapon, Qt::white, QColor(6, 14, 19, 215), false};
+    return {"#000080", "#c00000", "#6b3a00", "#00591c", "#5a5a00", "#007a00", "#a03000", "#c00000", Qt::black, QColor(225, 245, 250, 220), true};
 }
 
 // Fills @name with a color of the current theme.

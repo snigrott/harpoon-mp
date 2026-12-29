@@ -23,6 +23,7 @@
 #include <optional>
 
 class QPainter;
+struct MapInks;
 class QMouseEvent;
 class QWheelEvent;
 class QKeyEvent;
@@ -65,6 +66,7 @@ public:
     void setCadrgLand(bool on); // Paper-chart land tints instead of the scheme's own.
     void setSymbolFill(SymbolFill fill);
     SymbolFill symbolFill() const { return symbolFill_; }
+    void setGrid(int minutes) { grid_ = minutes; update(); } // Of arc between the lines, or see Graticule.hpp.
     void setLinkLines(link_presentation::Lines lines) { linkLines_ = lines; update(); }
     void setContactDisplayOptions(const ContactDisplayOptions& options);
     ContactDisplayOptions contactDisplayOptions() const { return contactDisplayOptions_; }
@@ -137,6 +139,7 @@ private:
     std::optional<QPointF> trackPosition(uint64_t id) const;
     std::optional<QPointF> trackPosition(const TrackState& track) const;
     QColor trackColor(const TrackState& track) const;
+    MapInks inks() const; // Colors that stand out from the chart in use.
     QRectF overviewRect() const;
     void drawToolLine(QPainter& painter, const QPointF& fromNm, const QPointF& toNm, const QString& label) const;
     void drawTools(QPainter& painter);
@@ -210,6 +213,7 @@ private:
     uint64_t selectedId_{0};
     std::vector<uint64_t> group_{};
     bool boxAdds_{false};
+    int grid_{0};
     uint64_t controlledId_{0};
     link_presentation::Lines linkLines_{link_presentation::Lines::Selected};
     void drawLinks(QPainter& p);

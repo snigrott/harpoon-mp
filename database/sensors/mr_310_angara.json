@@ -1,6 +1,6 @@
 {
   "sensor_id": 1120,
-  "name": "MR-310U Angara-M [Head Net C]",
+  "name": "Head Net C [MR-310A Angara-A]",
   "category": "radar",
   "source": {
     "system": "CMO",
@@ -45,5 +45,5 @@
     },
     "notes": "Harpoon-MP calculation, not CMO values."
   },
-  "notes": "2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third)."
+  "notes": "2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third). 2026-12-29: was labelled MR-310U Angara-M, the later set, which is record 3789. This one is the earlier set of 1969, on the first Krivaks as the MR-310A (https://en.wikipedia.org/wiki/Soviet_frigate_Doblestnyy)."
 }

@@ -27,6 +27,7 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv);
     const MapPalette palette;
     for (const Theme& t : theme::all()) {
+        theme::apply(app, t);
         for (const QColor& paper : {t.window, t.field, t.alternate, t.raised, t.title}) readable(t, "text", t.text, paper, 4.5);
         readable(t, "quiet text", t.quiet, t.window, 4.5);
         readable(t, "disabled text", t.disabled, t.window, 2.0);
@@ -44,8 +45,9 @@ int main(int argc, char** argv) {
         if (!chart) continue;
         for (const auto& band : chart->depth) {
             const QColor sea(QString::fromStdString(band.color));
-            for (const QColor& ink : {t.friendly, t.hostile, t.unknown, t.neutral}) readable(t, "unit on the sea", ink, sea, 1.9);
-            for (const QColor& ink : {t.ringRadar, t.ringSonar, t.ringGun, t.ringWeapon}) readable(t, "ring on the sea", ink, sea, 1.9);
+            const MapInks inks = theme::inks(QColor(QString::fromStdString(chart->depth.front().color)));
+            for (const QColor& ink : {inks.friendly, inks.hostile, inks.unknown, inks.neutral, inks.line}) readable(t, "unit on the sea", ink, sea, 1.9);
+            for (const QColor& ink : {inks.ringRadar, inks.ringSonar, inks.ringGun, inks.ringWeapon}) readable(t, "ring on the sea", ink, sea, 1.9);
         }
         // Applying one replaces every placeholder and changes the palette.
         theme::apply(app, t);
@@ -55,6 +57,7 @@ int main(int argc, char** argv) {
         check(&theme::find(t.key) == &t, "a theme is found by its key");
     }
     check(&theme::find("no such theme") == &theme::all().front(), "an unknown key gives the default");
+    check(QString(theme::find("harpoon").key) == "classic", "Harpoon Style has become Harpoon Classic");
     check(QString(theme::all().front().key) == "cmo", "the CMO style is the default");
     return failures ? 1 : 0;
 }
