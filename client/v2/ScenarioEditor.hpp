@@ -21,6 +21,7 @@ class QPushButton;
 class QSpinBox;
 class QTabWidget;
 class QTableWidget;
+class FormationEditor;
 class RulesPanel;
 class ScenarioDocument;
 class StrategyPanel;
@@ -72,6 +73,16 @@ private:
     void editUnitRules();
     void drawRoute();
     void storeRoute(const RoutePacket& route);
+    void openFormation(); // GR-089.
+    bool storeStation(const CommandPacket& order);
+    void refreshFormation();
+    FormationEditor* formation_{nullptr};
+    ContactAffiliation formationSide_{}; // Whose units it shows.
+    QTimer formationTimer_;
+    QAction* formationAction_{nullptr};
+    QLabel *formationName_{nullptr}, *formationText_{nullptr};
+    QWidget* formationRow_{nullptr};
+    QPushButton* clearFormation_{nullptr};
     std::optional<TrackState> selectedTrack() const;
     SnapshotPacket picture_{}; // As the map shows it.
     void showMapMenu(uint64_t id, const QPoint& at);

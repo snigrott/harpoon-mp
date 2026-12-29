@@ -59,7 +59,7 @@ come back to the new guide. Ships without a bridge, and those below 5 kt, cannot
 - The speeds, distances and the choice of the new guide are provisional.
 - Nobody chooses the new guide in advance. Give the others another one in the Formation Editor afterwards.
 - Escorts keep clear of land by themselves, but not of each other when places are too close.
-- The scenario editor does not show stations yet; the file takes them.
+- In the scenario editor, units already in a formation stay where they are when the guide is moved, until **Apply** is chosen again.
 
 Code: `shared/game_follow.hpp`, `shared/sim/movement.cpp` (`keep_formations`, `replace_guide`, `follow_others`), `client/v2/FormationEditor.cpp`, `client/v2/Formation.hpp`.
 Tests: `tests/test_computer.cpp`, `tests/test_group_orders.cpp`.

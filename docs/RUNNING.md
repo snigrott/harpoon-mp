@@ -312,8 +312,9 @@ To begin with, play the three tutorials at the top of the list, then **Norwegian
 1. **Scenario** page: title, description, place on Earth, weather and time.
 2. **Add Unit**, then click the map. Drag a unit to move it, right-click it for a route, a copy or its own rules of engagement.
 3. **Sides** page: briefing, missions, rules of engagement and how each side regards the others. Put units on a mission on the **Units** page. Do this for BLUE and RED.
-4. The list below the map says what is wrong or probably not meant.
-5. **Save**, then **Play** (F5).
+4. **Formation…** (F4) gives other units of that side places around the selected one, in the same window as in the game. **Start in their places** also moves them there, on the guide's course and at its speed. Give only the guide a route. If you move the guide later, open the window again and choose **Apply**.
+5. The list below the map says what is wrong or probably not meant.
+6. **Save**, then **Play** (F5).
 
 Your scenarios are saved in `player/scenarios/`. The ones that come with the game are never changed, and updates leave yours alone. To share one, send the file.
 

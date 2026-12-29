@@ -33,7 +33,7 @@ the functions the menus use. Box selection and group orders send the ordinary or
 | L5 | Air patrol over a sector of the formation | Aircraft follow, or fly a repeated route | Station for aircraft, relieved in turn; punch list C9 | Medium, after L1 |
 | L6 | One attack order for the group, weapons spread by the staff | Engage works for one ship at a time | Allocation over several shooters and their arrival times | Medium |
 | L7 | "We are out of range. Close and attack?" | The order is refused with a reason | An order that closes to range, then fires | Medium |
-| L8 | Formations in scenarios | `follow` has units and a distance | The file takes a bearing (GR-089); the scenario editor still has to | Small, after L1 |
+| L8 | Formations in scenarios | `follow` has units and a distance | **Built**: the file takes a bearing (GR-089), and the scenario editor opens the Formation Editor | Small, after L1 |
 
 ## Proposal: Simple and Advanced
 
@@ -61,4 +61,4 @@ of player can meet in one game. Whatever is hidden keeps its default or is decid
 | Contact detail | Side's color until exact, an area around it | Symbol and area | Bearings, error lines, classification steps | No |
 | Tools | None in the game | Editors hidden | Scenario, doctrine and database editors | No |
 
-Suggested order: Simple mode, which is client work only; then L8 and L4; L2, L6 and L7 last.
+Suggested order: Simple mode, which is client work only; then L4; L2, L6 and L7 last.
