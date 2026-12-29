@@ -39,7 +39,15 @@ They are not used up. Generation 1 stands for equipment before 1970, 2 for the s
 ## Launching
 
 - A heat seeker cannot be fired at a target inside or behind solid cloud, or from inside one.
-- Nobody fires at a missile that was made against aircraft: it is too fast and too short a time in the air. Missiles on their way to a ship can be shot at.
+
+## A missile coming at an aircraft
+
+An aircraft defends itself against any missile it has recognized as coming at it, whether another aircraft fired it or a ship:
+
+1. **It shoots back if it can.** The crew takes the missile with the best chance to hit, by what it knows of the target, and only one with at least 10 in 100 (`worth_firing_at_missile_percent`). An AIM-9M has about 25 to 30 in 100 against an air-to-air missile at Mach 4, an AIM-54A less than 10.
+2. **It evades**, in the same moment, as in [GR-048](GR-048-evading-and-withdrawing.md). While it evades it cannot fire.
+
+Both follow its rules of engagement: *Self-defense* and *Evade when attacked*. A player can fire at a missile with any chance.
 
 ## Where physics and our engine come first
 
@@ -48,6 +56,7 @@ They are not used up. Generation 1 stands for equipment before 1970, 2 for the s
 | A missile at another height is less likely to hit | It really climbs or dives, and runs out of range if it has to |
 | Slow and fast launches change the range | The same, worked out from the real speeds ([GR-054](GR-054-missile-reach.md)) |
 | The radar always helps | Only if it is on |
+| Aircraft cannot shoot at missiles made against aircraft (9.3), because a turn is three minutes | They can, if a missile of theirs has a chance and the time is enough (the owner's decision) |
 | Radar size counts for every missile | Not its stealthy shape for a heat seeker |
 | The worked example gives a second-generation radar one point | The table gives none; the table is used |
 

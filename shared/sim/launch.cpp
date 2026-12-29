@@ -200,8 +200,6 @@ std::string Simulation::gr017_refusal(const Entity& ship, const Entity& target,
             ? air_launch_limit_nm(ship, weapon, *contact) : weapon.surface_reach_nm()) + 0.01) return "is out of range";
     if (kind != Munition::Torpedo && range + 0.01 < weapon.min_range_nm) return "is inside minimum range";
     if (kind == Munition::Sam) {
-        // 9.3: too small, too fast and too short a time in the air. Missiles on their way to a ship are another matter.
-        if (target.is_missile && target.munition.kind == Munition::Sam) return "cannot catch a missile made against aircraft";
         if (ship.sam_cooldown_sec > 0.0) return "launcher is reloading";
         // Refuse on height only when this side has measured it.
         if (weapon.max_target_altitude_m > 0.0 && contact->height_time_sec >= 0.0 &&

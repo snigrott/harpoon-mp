@@ -41,6 +41,9 @@ public:
     virtual bool gets_there(const WeaponInventoryItem& weapon, const Known& target, bool at_air) const = 0;
     virtual std::optional<Munition> munition(const WeaponInventoryItem& weapon, const Known& target) const = 0;
     virtual bool sam_ready(const WeaponInventoryItem& weapon, const Known& target) const = 0;
+    // GR-090: what an air-to-air missile can expect against a missile, by what the crew knows of it. Nothing for other weapons.
+    virtual std::optional<double> chance_against_missile(const WeaponInventoryItem& weapon, const Known& missile) const = 0;
+    virtual double least_chance_against_missile() const = 0;
     // What it can do.
     virtual void fire_gun(WeaponInventoryItem& gun, const Known& target, double range_nm) = 0;
     virtual bool launch(WeaponInventoryItem& weapon, const Known& target, Munition kind) = 0;

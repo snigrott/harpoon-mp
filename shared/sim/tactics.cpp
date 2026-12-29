@@ -51,6 +51,18 @@ public:
     bool sam_ready(const WeaponInventoryItem& weapon, const Known& target) const override {
         return sim_.gr017_refusal(ship_, unit(target), weapon, Munition::Sam, false).empty();
     }
+    std::optional<double> chance_against_missile(const WeaponInventoryItem& weapon, const Known& missile) const override {
+        if (!weapon.payload.air_rating) return std::nullopt;
+        const SideContact& contact = *missile.contact;
+        game_air_combat::Target at;
+        at.missile = true;
+        at.size = static_cast<int>(RadarSignature::VerySmall);
+        at.speed_kts = contact.motion_known ? contact.estimated_speed_kts : UNKNOWN_MISSILE_KTS;
+        at.low = contact.height_time_sec >= 0.0 && contact.height_m < game_weapon_employment::SAM_LOW_TARGET_M;
+        return sim_.air_combat.chance({*weapon.payload.air_rating, weapon.payload.guidance_generation, weapon.payload.infrared,
+            Simulation::fighter_radar_generation(ship_), weapon.sea_skimmer_capable ? 0 : weapon.sea_skimmer_partial ? 1 : 2}, at);
+    }
+    double least_chance_against_missile() const override { return sim_.air_combat.worth_firing; }
     void fire_gun(WeaponInventoryItem& gun, const Known& target, double range_nm) override { sim_.fire_gun_salvo(ship_, unit(target), gun, range_nm, true); }
     bool launch(WeaponInventoryItem& weapon, const Known& target, Munition kind) override { return sim_.launch_gr017_weapon(ship_, unit(target), weapon, kind, true); }
     bool launch_missile(WeaponInventoryItem& weapon, const Known& target) override { return mechanically_possible(weapon, target) && sim_.launch_single_missile(ship_, unit(target), weapon, true); }
@@ -63,6 +75,7 @@ public:
             sim_.contact_designators.format(about.contact->contact_type, about.contact->track_number).c_str(), why);
     }
 private:
+    static constexpr double UNKNOWN_MISSILE_KTS = 2000.0;
     // The game has no result for a weapon that meets something it cannot hit at all: a gun aimed at a missile
     // (close defense does that) or a ship-to-ship missile at a helicopter taken for a ship. It is not fired then.
     bool mechanically_possible(const WeaponInventoryItem& weapon, const Known& target) const {

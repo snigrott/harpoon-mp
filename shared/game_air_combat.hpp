@@ -51,7 +51,7 @@ struct Settings {
     std::array<double, 6> radar_aircraft{}, radar_missiles{};
     std::vector<std::pair<double, double>> speed;
     std::array<double, 5> size{};
-    double missile_maneuver = 0.0;
+    double missile_maneuver = 0.0, worth_firing = 0.0;
     std::array<double, 3> low{};
     std::array<double, 4> jammer{}, decoys{};
     double seeker_step = 0.0;
@@ -113,6 +113,7 @@ inline Settings read(const nlohmann::json& file) {
     }
     list(file, "target_size", s.size); list(file, "low_target", s.low);
     s.missile_maneuver = one(file, "missile_maneuver");
+    s.worth_firing = one(file, "worth_firing_at_missile_percent") / 100.0;
     const auto& cm = part("countermeasures");
     list(cm, "jammer", s.jammer); list(cm, "decoys", s.decoys);
     s.seeker_step = one(cm, "seeker_step");

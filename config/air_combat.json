@@ -17,6 +17,8 @@
   "_comment_size": "Radar size of the target, from large to stealthy.",
   "target_size": [0, 0, 0, -1, -2],
   "missile_maneuver": -1,
+  "_comment_defense": "An aircraft fires by itself at a missile only with at least this chance to hit it. Otherwise it only evades.",
+  "worth_firing_at_missile_percent": 10,
   "_comment_low": "Against a target at 30 m or lower: a missile that can hit sea-skimmers, one that partly can, and one that cannot.",
   "low_target": [0, -2, -4],
   "countermeasures": {
