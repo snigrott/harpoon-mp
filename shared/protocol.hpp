@@ -134,14 +134,14 @@ inline EmconDisplayMode summarize_ship_emcon(const SensorState* sensors, size_t 
 enum class DoctrineField : uint8_t {
     WeaponsAir, WeaponsSurface, WeaponsSubsurface, SelfDefense, AutoChaff, AutoPointDefense, RadarWhenAttacked,
     ReturnFire, Evade, ChaffReserve, AutoGuns, UncertainTargets, MissileReserve, RoundsMissile, RoundsAir, RoundsSurface,
-    RoundsSubsurface, RangeAir, RangeSurface, RangeSubsurface, Radar, Sonar, WithdrawBelow, Aggressiveness, Radio, RadioInterval, UrgentReports, Count
+    RoundsSubsurface, RangeAir, RangeSurface, RangeSubsurface, Radar, Sonar, Radio, RadioInterval, UrgentReports, WithdrawBelow, Aggressiveness, Count
 };
 inline constexpr size_t DOCTRINE_FIELDS = static_cast<size_t>(DoctrineField::Count);
 constexpr uint32_t doctrine_bit(DoctrineField field) { return 1u << static_cast<unsigned>(field); }
 
 struct Doctrine {
     // Weapons start on Hold so that opening fire stays deliberate.
-    uint8_t value[DOCTRINE_FIELDS]{0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 85, 85, 85, 1, 1, 40, 0, 2, 3, 1};
+    uint8_t value[DOCTRINE_FIELDS]{0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 85, 85, 85, 1, 1, 2, 3, 1, 40, 0};
     bool operator==(const Doctrine&) const = default;
     uint8_t& operator[](DoctrineField field) { return value[static_cast<size_t>(field)]; }
     uint8_t operator[](DoctrineField field) const { return value[static_cast<size_t>(field)]; }
