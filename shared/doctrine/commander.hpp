@@ -1,5 +1,6 @@
 #pragma once
 
+#include "assess.hpp"
 #include "decision.hpp"
 #include "../game_torpedo_wake.hpp"
 #include "../game_surface_tactics.hpp"
@@ -78,8 +79,6 @@ private:
     static constexpr double FORMATION_SEC = 240.0;       // Merchants do not keep company for long.
     static constexpr double FORMATION_NM = 15.0;
     static constexpr double LOOK_SEC = 600.0;            // An aircraft that has seen nothing by now will not.
-    static constexpr double STALE_SEC = 900.0;           // Older positions are not worth chasing.
-    static constexpr double TORPEDO_ALARM_NM = 8.0;
     static constexpr double EVADE_SEC = 180.0;
     static constexpr double AIRCRAFT_ALARM_NM = 15.0;    // A missile this close to an aircraft is meant for it.
     static constexpr double QUIET_WITHDRAWAL_KTS = 10.0;
@@ -130,8 +129,8 @@ private:
         return wrap(std::atan2(to_x - from_x, to_y - from_y) * 180.0 / 3.14159265358979323846);
     }
     static double bearing(const TrackState& from, const TrackState& to) { return bearing(from.x_nm, from.y_nm, to.x_nm, to.y_nm); }
-    static bool plotted(const TrackState& c) { return c.solution != ContactSolution::BearingOnly && c.solution_age_sec <= STALE_SEC; }
-    static bool fast(const TrackState& c) { return c.motion_known && c.speed_kts > 60.0f; }
+    static bool plotted(const TrackState& c) { return c.solution != ContactSolution::BearingOnly; }
+    static bool fast(const TrackState& c) { return doctrine::flies(c); }
     static bool shootable(const WeaponState& w) { return w.ammo > 0 && w.ready && (w.weapon_type == 1 || w.weapon_type == 2 || w.weapon_type == 4); }
     static bool armed(const TrackState& unit) {
         return std::any_of(unit.weapons, unit.weapons + unit.weapon_count, shootable);

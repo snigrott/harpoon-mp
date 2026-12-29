@@ -71,6 +71,43 @@ int main() {
         CHECK(forward >= 0.0 && std::abs(std::remainder(forward - 90.0, 360.0)) <= 90.0);
     }
 
+    // GR-081: one answer to each shared question, whether a ship asks or the commander.
+    {
+        using namespace doctrine;
+        Report m; m.kind = Kind::Missile; m.plotted = true; m.range_nm = 20.0;
+        CHECK(!missile_attack(m)); // Not known to be hostile or on its way to us.
+        m.vampire = true; CHECK(missile_attack(m));
+        m.range_nm = 31.0; CHECK(!missile_attack(m));
+        m.range_nm = 20.0; m.lost = true; CHECK(!missile_attack(m));
+        m = Report{}; m.kind = Kind::Aircraft; m.plotted = m.motion_known = true; m.range_nm = 20.0; m.speed_kts = 500.0; m.affiliation = ContactAffiliation::Hostile;
+        CHECK(missile_attack(m)); m.off_deg = 40.0; CHECK(!missile_attack(m)); m.off_deg = 0.0; m.speed_kts = 200.0; CHECK(!missile_attack(m));
+        m = Report{}; m.vampire = true; CHECK(!missile_attack(m)); m.heard = true; CHECK(missile_attack(m)); // A bearing counts for the ship that hears it.
+        Report t; t.kind = Kind::Torpedo; t.plotted = true; t.range_nm = 7.0;
+        CHECK(torpedo_attack(t)); t.motion_known = true; t.off_deg = 80.0; CHECK(torpedo_attack(t));
+        t.off_deg = 120.0; CHECK(!torpedo_attack(t)); t.off_deg = 0.0; t.range_nm = 9.0; CHECK(!torpedo_attack(t));
+        for (const bool free : {false, true}) {
+            CHECK(to_be_spared(ContactAffiliation::Friendly, free) && to_be_spared(ContactAffiliation::Neutral, free));
+            CHECK(!to_be_spared(ContactAffiliation::Hostile, free) && to_be_spared(ContactAffiliation::Unknown, free) == !free);
+        }
+        TrackState seen = contact(0x100000009ULL, 20, 0, ContactAffiliation::Unknown);
+        CHECK(!flies(seen)); seen.speed_kts = 80; CHECK(!flies(seen)); seen.speed_kts = 120; CHECK(flies(seen));
+        seen.aging = static_cast<uint8_t>(Kind::Ship); CHECK(!flies(seen));
+        seen.lost = 1; CHECK(!current(seen)); seen.esm_live_bearing_count = 1; CHECK(current(seen)); // Still heard.
+        // A ship and the picture of its side come to the same answer about the same contact.
+        SideContact side{}; side.kind = ContactKind::ActiveRadar; side.classified = side.motion_known = true; side.contact_type = "torpedo";
+        side.estimated_x_nm = 5.0; side.estimated_heading_deg = 270.0; side.estimated_speed_kts = 40.0; side.look_interval_sec = 1.0;
+        TrackState drawn{}; drawn.known_torpedo = 1; drawn.solution = ContactSolution::RadarTrack; drawn.x_nm = 5.0f; drawn.heading_deg = 270.0f; drawn.speed_kts = 40.0f; drawn.motion_known = 1;
+        TrackState us = own_ship(1, 0, 0);
+        const Report a = report(side, 0.0, 0.0, 0.0, false), b = report(drawn, us);
+        CHECK(torpedo_attack(a) && torpedo_attack(b) && std::abs(a.off_deg) < 1e-3 && std::abs(b.off_deg) < 1e-3 && a.range_nm == b.range_nm);
+        // An enemy that has only been heard is a ship, unless it flies.
+        SideContact heard{}; heard.contact_type = "emitter"; heard.kind = ContactKind::PassiveFix;
+        CHECK(game_doctrine::target_kind(heard) == game_doctrine::TargetKind::Unknown);
+        heard.affiliation = ContactAffiliation::Hostile; CHECK(game_doctrine::target_kind(heard) == game_doctrine::TargetKind::Surface);
+        heard.motion_known = true; heard.estimated_speed_kts = 500.0; CHECK(game_doctrine::target_kind(heard) == game_doctrine::TargetKind::Unknown);
+        heard.kind = ContactKind::EsmLob; heard.motion_known = false; CHECK(game_doctrine::target_kind(heard) == game_doctrine::TargetKind::Unknown);
+    }
+
     // GR-081: every decision has a reason, said once. Decisions never look at the game itself.
     {
         ComputerCommander c;

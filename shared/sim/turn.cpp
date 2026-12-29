@@ -369,6 +369,7 @@ void Simulation::tick(double dt_sec) {
     enter(TickPhase::DetectionAndContacts);
     evaluate_sensors();
 
+    settle_losses(); // What was seen to go is no target any more.
     enter(TickPhase::ReactionActions);
     const auto initial_count = entities.size();
     for (size_t i = 0; i < initial_count; ++i) {

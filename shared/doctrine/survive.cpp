@@ -69,16 +69,9 @@ double ComputerCommander::clear_of_others(const TrackState& unit, double course)
 const TrackState* ComputerCommander::incoming_missile(const TrackState& unit) const {
     const TrackState* best = nullptr; double best_range = std::numeric_limits<double>::infinity();
     for (const TrackState* c : contacts_) {
-        if (c->affiliation != ContactAffiliation::Hostile || c->platform_domain != PlatformDomain::Air || c->solution_age_sec > 30.0f) continue;
-        double range = game_doctrine::ATTACK_WARNING_NM;
-        if (c->solution == ContactSolution::BearingOnly) {
-            if (std::string(c->label).rfind("VAMPIRE", 0) != 0 ||
-                std::hypot(c->bearing_origin_x_nm - unit.x_nm, c->bearing_origin_y_nm - unit.y_nm) > 1.0) continue;
-        } else {
-            range = distance(unit, *c);
-            if (!fast(*c) || c->speed_kts < 300.0f || range > game_doctrine::ATTACK_WARNING_NM ||
-                std::abs(turn(c->heading_deg, bearing(*c, unit))) > 30.0) continue;
-        }
+        const auto r = doctrine::report(*c, unit);
+        if (!doctrine::missile_attack(r)) continue;
+        const double range = r.plotted ? r.range_nm : game_doctrine::ATTACK_WARNING_NM;
         if (range < best_range) { best = c; best_range = range; }
     }
     return best;
@@ -87,16 +80,10 @@ const TrackState* ComputerCommander::incoming_missile(const TrackState& unit) co
 bool ComputerCommander::evade_torpedo(const TrackState& unit, Unit& memory) {
     const TrackState* closest = nullptr; double closest_range = std::numeric_limits<double>::infinity(), from = 0.0;
     for (const TrackState* c : contacts_) {
-        if (!torpedo(*c) || c->solution_age_sec > 60.0f) continue;
-        double range = 0.0, direction = 0.0;
-        if (c->solution == ContactSolution::BearingOnly) {
-            // Another ship's bearing says nothing about this one.
-            if (std::hypot(c->bearing_origin_x_nm - unit.x_nm, c->bearing_origin_y_nm - unit.y_nm) > 1.0) continue;
-            direction = c->bearing_deg; range = TORPEDO_ALARM_NM;
-        } else {
-            range = distance(unit, *c); direction = bearing(unit, *c);
-            if (range > TORPEDO_ALARM_NM || (c->motion_known && std::abs(turn(c->heading_deg, bearing(*c, unit))) > 60.0)) continue;
-        }
+        const auto r = doctrine::report(*c, unit);
+        if (!doctrine::torpedo_attack(r)) continue;
+        const double range = r.plotted ? r.range_nm : game_doctrine::TORPEDO_WARNING_NM;
+        const double direction = r.plotted ? bearing(unit, *c) : c->bearing_deg;
         if (range < closest_range) { closest = c; closest_range = range; from = direction; }
     }
     if (closest) { memory.evade_until = now_ + EVADE_SEC; memory.evade_course = wrap(from + 180.0); }

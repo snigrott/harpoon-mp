@@ -1,5 +1,6 @@
 // What a ship does by itself. Nothing here knows the game, only OwnShip (captain.hpp).
 #include "captain.hpp"
+#include "assess.hpp"
 #include <algorithm>
 #include <string>
 #include <utility>
@@ -18,20 +19,18 @@ double tolerance_nm(const WeaponInventoryItem& weapon) {
 // Launch SAMs at tracked incoming anti-ship missiles. Radar EMCON stays the
 // player's decision: with the director silent, nothing is launched.
 void shoot_down(OwnShip& own) {
-    namespace rules = game_weapon_employment;
     Entity& ship = own.self();
     if (ship.sam_cooldown_sec > 0.0) return;
     struct Threat { Known missile; double range; };
     std::vector<Threat> threats;
     for (const Known& missile : own.known()) {
-        if (!own.truth(missile).alive) continue;
         // GR-028: only what this side has recognized as a missile. One that
         // is not closing on us is engaged only when defending freely.
         const SideContact& contact = *missile.contact;
         if (!(ship.doctrine.self_defense() == DoctrinePosture::Free
                 ? game_auto_classification::is_missile(contact.contact_type)
                 : game_auto_classification::is_vampire(contact.contact_type)) || contact.fcs_quality < FireControlQuality::Positional ||
-            own.now() - contact.last_evidence_sec > rules::SAM_TRACK_MAX_AGE_SEC) continue;
+            !current(contact, own.now())) continue;
         if (own.on_the_way(missile) >= ship.doctrine[DoctrineField::RoundsMissile]) continue;
         threats.push_back({missile, own.range_nm(missile)});
     }
@@ -48,24 +47,23 @@ void shoot_down(OwnShip& own) {
 }
 
 // Could a homing weapon find somebody else near the target? Uses the side's
-// own picture: anyone not known to be hostile counts.
-bool bystander_near(OwnShip& own, const Known& aimed_at, double range_nm, double weapon_speed_kts) {
+// own picture. Friends and neutrals always count, the unknown unless on Free.
+bool bystander_near(OwnShip& own, const Known& aimed_at, double range_nm, double weapon_speed_kts, bool free) {
     const Entity& ship = own.self();
     const SideContact& target = *aimed_at.contact;
     const double hours = weapon_speed_kts > 0.0 ? range_nm / weapon_speed_kts : 0.0;
-    const auto near = [&](double x, double y, double speed) {
-        return std::hypot(x - target.estimated_x_nm, y - target.estimated_y_nm) <=
-            game_doctrine::bystander_distance_nm(target.uncertainty_major_nm, speed, hours);
+    const auto near = [&](double x, double y, bool motion_known, double speed) {
+        return in_the_way(std::hypot(x - target.estimated_x_nm, y - target.estimated_y_nm), target.uncertainty_major_nm, motion_known, speed, hours);
     };
     if (own.any_friend([&](const Entity& e) {
             return e.alive && !e.is_missile && e.id != ship.id && !e.is_submarine && !e.land_base && !e.vertical.altitude_m &&
-                near(e.x_nm, e.y_nm, e.speed_kts); })) return true;
+                near(e.x_nm, e.y_nm, true, e.speed_kts); })) return true;
     return std::any_of(own.contacts().begin(), own.contacts().end(), [&](const auto& entry) {
         const SideContact& c = entry.second;
-        if (entry.first == aimed_at.id || c.affiliation == ContactAffiliation::Hostile || !is_positional(c.kind) ||
-            game_auto_classification::is_missile(c.contact_type) || c.contact_type == "torpedo" || c.contact_type == "air" || c.contact_type == "land" ||
-            c.contact_type == "subsurface") return false;
-        return near(c.estimated_x_nm, c.estimated_y_nm, c.motion_known ? c.estimated_speed_kts : 20.0);
+        const Kind kind = contact_aging::kind_of(c);
+        if (entry.first == aimed_at.id || c.ended || !to_be_spared(c.affiliation, free) || !is_positional(c.kind) ||
+            (kind != Kind::Ship && kind != Kind::Unknown)) return false;
+        return near(c.estimated_x_nm, c.estimated_y_nm, c.motion_known, c.estimated_speed_kts);
     });
 }
 
@@ -81,22 +79,17 @@ struct Reason {
 // GR-029: signs of an attack that the unit itself can see.
 Attack under_attack(OwnShip& own) {
     const Entity& ship = own.self();
-    const auto warned = [&](const auto& is_threat, double within_nm) {
+    const auto any = [&](bool (*attack)(const Report&)) {
         return std::any_of(own.contacts().begin(), own.contacts().end(), [&](const auto& entry) {
             const SideContact& contact = entry.second;
-            if (!is_threat(contact.contact_type) || own.now() - contact.last_evidence_sec > game_auto_classification::EVIDENCE_AGE_SEC) return false;
-            return is_positional(contact.kind)
-                ? std::hypot(contact.estimated_x_nm - ship.x_nm, contact.estimated_y_nm - ship.y_nm) <= within_nm
-                : own.hears(entry.first);
+            return !contact.ended && attack(report(contact, own.now(), ship.x_nm, ship.y_nm, !is_positional(contact.kind) && own.hears(entry.first)));
         });
     };
     const double hit = std::max(ship.struck_sec, ship.shelled_sec);
     Attack attack;
-    attack.by_missile_or_shell = (hit >= 0.0 && hit >= own.now() - 1.0) ||
-        warned([](const auto& type) { return game_auto_classification::is_vampire(type); }, game_doctrine::ATTACK_WARNING_NM);
+    attack.by_missile_or_shell = (hit >= 0.0 && hit >= own.now() - 1.0) || any(missile_attack);
     // Radars are no help against a torpedo, but the ship may still shoot back.
-    attack.by_torpedo = !attack.by_missile_or_shell &&
-        warned([](const auto& type) { return type == "torpedo"; }, game_doctrine::TORPEDO_WARNING_NM);
+    attack.by_torpedo = !attack.by_missile_or_shell && any(torpedo_attack);
     return attack;
 }
 
@@ -125,8 +118,7 @@ void defend(OwnShip& own) {
     const double chaff_trigger_nm = freely ? 4.0 : 3.0;
     for (const Known& missile : own.known()) {
         const SideContact& contact = *missile.contact;
-        if (!own.truth(missile).alive || !game_auto_classification::is_missile(contact.contact_type) ||
-            own.now() - contact.last_evidence_sec > game_weapon_employment::SAM_TRACK_MAX_AGE_SEC) continue;
+        if (!game_auto_classification::is_missile(contact.contact_type) || !current(contact, own.now())) continue;
         // A seeker heard without a range is reason enough when defending freely.
         const bool near = is_positional(contact.kind)
             ? game_auto_classification::is_vampire(contact.contact_type) && own.range_nm(missile) <= chaff_trigger_nm
@@ -152,10 +144,11 @@ void engage(OwnShip& own) {
     double enemy_nm = 0.0;
     Reason enemy_reason;
     for (const Known& target : own.known()) {
-        const Truth truth = own.truth(target);
-        if (!truth.alive || truth.base) continue; // GR-052: bases only by order.
         const SideContact& contact = *target.contact;
-        const bool hostile = contact.affiliation == ContactAffiliation::Hostile && !truth.missile;
+        const Kind what = contact_aging::kind_of(contact);
+        // GR-052: bases only by order. Missiles and torpedoes are for the ship's defenses.
+        if (what == Kind::Land || what == Kind::Missile || what == Kind::Torpedo) continue;
+        const bool hostile = contact.affiliation == ContactAffiliation::Hostile;
         const auto nearest_enemy = [&](int step, const char* why) {
             const double range = own.range_nm(target);
             if (!hostile || (enemy && enemy_nm <= range)) return;
@@ -163,6 +156,7 @@ void engage(OwnShip& own) {
         };
         // Weapon release requires a side-owned positional solution.
         if (own.quality(target) < FireControlQuality::Positional) { nearest_enemy(1, "no position to fire at"); continue; }
+        if (!current(contact, own.now())) { nearest_enemy(1, "contact lost"); continue; }
         const auto permission = game_doctrine::may_engage(rules, contact, return_fire);
         if (!permission.allowed) { nearest_enemy(2, ship.fire_held ? "fire held by the commander" : permission.reason); continue; }
         candidates.push_back({target, permission.kind, own.range_nm(target)});
@@ -186,12 +180,10 @@ void engage(OwnShip& own) {
         const bool hostile_b = b.target.contact->affiliation == ContactAffiliation::Hostile;
         return hostile_a != hostile_b ? hostile_a : a.range < b.range;
     });
-    // A weapon must suit the target as it is believed to be, and as it is:
-    // the launch itself would fail otherwise.
+    // A weapon must suit the target as it is believed to be.
     const auto suits = [&](const Candidate& candidate, const WeaponInventoryItem& weapon) {
         const char* believed = game_doctrine::domain_name(candidate.kind);
-        if (std::string(believed) != own.truth(candidate.target).domain ||
-            !game_weapon_employment::lists(weapon.target_domains, believed)) return false;
+        if (!game_weapon_employment::lists(weapon.target_domains, believed)) return false;
         if (game_doctrine::position_good_enough(ship.doctrine, *candidate.target.contact, tolerance_nm(weapon))) return true;
         reached(candidate, 4, "its position is too uncertain");
         return false;
@@ -201,8 +193,7 @@ void engage(OwnShip& own) {
         for (auto& gun : ship.weapon_inventory) { // GR-069: each kind of gun picks its own target.
             if (gun.category != WeaponInventoryCategory::Gun || gun.cooldown_sec > 0.0) continue;
             const auto candidate = std::find_if(candidates.begin(), candidates.end(), [&](const Candidate& c) {
-                const Truth truth = own.truth(c.target);
-                return truth.alive && !truth.missile && suits(c, gun) && own.gun_can_fire(gun, c.target, c.range);
+                return suits(c, gun) && own.gun_can_fire(gun, c.target, c.range);
             });
             if (candidate != candidates.end()) {
                 reached(*candidate, 9, "fires at it");
@@ -235,10 +226,10 @@ void engage(OwnShip& own) {
                 reached(candidate, 5, "out of range");
                 continue;
             }
-            // Nobody ordered this shot, so it must not endanger others, unless on Free.
-            if (rules[game_doctrine::control_for(candidate.kind)] != static_cast<uint8_t>(WeaponControlStatus::Free) &&
-                candidate.kind != game_doctrine::TargetKind::Air && !straight && // It looks along its lane instead.
-                bystander_near(own, candidate.target, candidate.range, weapon.speed_kts)) {
+            // Nobody ordered this shot, so it must not endanger others.
+            if (candidate.kind != game_doctrine::TargetKind::Air && !straight && // It looks along its lane instead.
+                bystander_near(own, candidate.target, candidate.range, weapon.speed_kts,
+                    rules[game_doctrine::control_for(candidate.kind)] == static_cast<uint8_t>(WeaponControlStatus::Free))) {
                 reached(candidate, 6, "somebody else is near it");
                 continue;
             }
@@ -256,7 +247,6 @@ void engage(OwnShip& own) {
                 if (own.launch(weapon, candidate.target, *kind)) { ++fired; break; }
                 continue;
             }
-            if (own.truth(candidate.target).missile) continue;
             const int rounds = std::min(salvo_size, weapon.quantity - reserve);
             reached(candidate, 7, "not ready to launch");
             for (int n = 0; n < rounds; ++n)

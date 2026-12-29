@@ -16,14 +16,14 @@ double ComputerCommander::share(const TrackState& unit, double wanted, bool subm
 // could they be by the time the weapon gets there?
 bool ComputerCommander::clear_shot(const TrackState& shooter, const TrackState& target, double weapon_speed) const {
     const double hours = weapon_speed > 0.0 ? distance(shooter, target) / weapon_speed : 0.0;
+    const bool free = allowed(shooter, target.platform_domain == PlatformDomain::Subsurface) == WeaponControlStatus::Free;
     const auto in_danger = [&](const TrackState& other) {
-        const double speed = other.motion_known ? std::max<double>(other.speed_kts, 5.0) : 20.0;
-        return distance(other, target) <= game_doctrine::bystander_distance_nm(target.uncertainty_major_nm, speed, hours);
+        return doctrine::in_the_way(distance(other, target), target.uncertainty_major_nm, other.motion_known, other.speed_kts, hours);
     };
     for (const TrackState* unit : own_)
         if (unit != &shooter && !unit->is_aircraft && !unit->is_submarine && in_danger(*unit)) return false;
     for (const TrackState* c : contacts_)
-        if (c != &target && plotted(*c) && c->affiliation != ContactAffiliation::Hostile && !fast(*c) && !torpedo(*c) &&
+        if (c != &target && plotted(*c) && doctrine::to_be_spared(c->affiliation, free) && !fast(*c) && !torpedo(*c) &&
             (c->platform_domain == PlatformDomain::Surface || c->platform_domain == PlatformDomain::Unknown) && in_danger(*c)) return false;
     return true;
 }

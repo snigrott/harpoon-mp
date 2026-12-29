@@ -26,7 +26,7 @@ The published tables are not reproduced. The game uses two curves fitted to them
 Automatic fire follows the side's rules of engagement, and also needs:
 
 - a target whose course is known, within 4 nm of run (PROVISIONAL)
-- nobody else in the lane: no friendly ship and, unless on Free, nobody who is not known to be hostile
+- nobody else in the lane: no friendly or neutral ship and, unless on Free, no unknown one
 
 ## Data
 

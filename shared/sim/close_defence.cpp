@@ -124,7 +124,7 @@ void Simulation::defend_close_in(Entity& ship) {
                     return rank(a) < rank(b); });
                 return guns;
             };
-            Entity* target = next([&](const Entity& m) { return guns_could_hit(m, battery(m)); });
+            Entity* target = next([&](const Entity& m) { return knows_of(ship.side, m.id) && guns_could_hit(m, battery(m)); });
             if (!target) continue;
             // Guns that share the only free director fire together. With more
             // directors, each kind of gun gets one of its own.
@@ -162,7 +162,8 @@ void Simulation::defend_close_in(Entity& ship) {
             if (placed ? gun.arcs[mount].wrecked || gun.arcs[mount].rounds < gun.rounds_per_salvo : working-- <= 0) continue;
             if (!is_anti_air_gun(gun) || !gun.mount_shots[mount].ready(sim_time, autonomous)) continue;
             Entity* target = next([&](const Entity& m) {
-                return (!placed || game_firing_arcs::covers(gun.arcs[mount].arc, off_bow(m))) && guns_could_hit(m, {&gun}); });
+                return (autonomous || knows_of(ship.side, m.id)) && // GR-081: only those with a radar of their own find it themselves.
+                    (!placed || game_firing_arcs::covers(gun.arcs[mount].arc, off_bow(m))) && guns_could_hit(m, {&gun}); });
             if (!target) continue;
             gun.mount_shots[mount].fire(sim_time);
             const int rounds = std::min(placed ? gun.arcs[mount].rounds : gun.quantity,

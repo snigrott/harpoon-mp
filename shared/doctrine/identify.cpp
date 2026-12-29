@@ -44,7 +44,7 @@ int ComputerCommander::interest(const TrackState& c) const {
 
 // This unit's own fresh bearing to a contact whose position is a rough guess at best.
 std::optional<double> ComputerCommander::own_bearing(const TrackState& unit, const TrackState& c) const {
-    if (c.solution_age_sec > 120.0f || (c.solution != ContactSolution::BearingOnly &&
+    if (!doctrine::current(c) || (c.solution != ContactSolution::BearingOnly &&
         (c.solution != ContactSolution::PassiveFix || c.uncertainty_major_nm <= ROUGH_NM))) return {};
     if (c.esm_bearing_count >= 2 && c.esm_observer2_id == unit.id) return c.esm_bearing2_deg;
     if (c.esm_bearing_count >= 1 && c.esm_observer1_id == unit.id) return c.bearing_deg;
@@ -88,7 +88,7 @@ bool ComputerCommander::cross_bearing(const TrackState& unit, double speed, std:
     for (const TrackState* c : contacts_)
         if (game_strategy::about(style(), c->platform_domain) &&
             ((style().look_first != LookFirst::Nobody && may_look_) || c->affiliation == ContactAffiliation::Hostile) &&
-            c->solution == ContactSolution::BearingOnly && c->solution_age_sec <= 120.0f && !torpedo(*c) &&
+            c->solution == ContactSolution::BearingOnly && doctrine::current(*c) && !torpedo(*c) &&
             c->affiliation != ContactAffiliation::Neutral && c->affiliation != ContactAffiliation::Friendly &&
             c->platform_domain != PlatformDomain::Air &&
             std::hypot(c->bearing_origin_x_nm - unit.x_nm, c->bearing_origin_y_nm - unit.y_nm) < 1.0) {
