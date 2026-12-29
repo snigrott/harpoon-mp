@@ -12,11 +12,20 @@ A path can keep a missile clear of ships that would see or shoot at it, hide whe
 
 | Weapon | Waypoints |
 |---|---|
-| Missile with `waypoints` in its record and a modelled seeker | That number, each a turn of up to 90 degrees |
+| Missile with `waypoints` in its record and either a modelled seeker or a land target | That number, each a turn of up to 90 degrees |
 | Torpedo on a wire | Up to 4 for each order, any turn. A new path can be given while the wire holds |
 | Everything else | None |
 
-The records decide. Three waypoints for the Harpoon IC and the YJ-83 are unchanged.
+The records decide:
+
+| Missile | Waypoints | Basis |
+|---|---|---|
+| Harpoon IC, YJ-83 | 3 | Published, see their records |
+| Tomahawk TASM and TLAM-C | 8 | A planned route with several points is published; the number is PROVISIONAL |
+| YJ-18A | 8 | PROVISIONAL, from the 3M-54 family that it resembles |
+| P-120, P-270, P-500, P-700 | None | No public source found that they can be given any (searched 2026-12-29) |
+
+Eight is the most that a path can hold. A missile with a land target has no seeker, so there is nothing to choose about its search.
 
 ## At launch
 
