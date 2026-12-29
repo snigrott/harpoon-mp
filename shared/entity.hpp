@@ -1,6 +1,7 @@
 #pragma once
 // One unit of the game and what it carries: ships, submarines, aircraft, bases and weapons in flight.
 #include "player_folder.hpp"
+#include "game_comms.hpp"
 #include "game_coastline.hpp"
 #include "game_sea_depth.hpp"
 #include "game_land_height.hpp"
@@ -189,6 +190,9 @@ struct Entity {
     bool is_submarine = false; // Internal search-domain eligibility; never copied to contact knowledge.
     std::string contact_type = "surface";
     bool radar_active = false;
+    game_comms::DataLink data_link;     // GR-082.
+    double voice_sent_sec = -1.0, data_sent_sec = -1.0, radio_heard_sec = -1.0;
+    uint32_t signal_group = 0;          // The lowest id among the units that read each other's lamps.
     double went_down_sec = -1.0;        // GR-080: when a ship or submarine sank.
     std::vector<uint32_t> heard_going_down; // Who has reported that already.
     bool loss_settled = false; // GR-079: every side has been told what it could know of the end.

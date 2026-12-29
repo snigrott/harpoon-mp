@@ -3,7 +3,8 @@
 #include "commander.hpp"
 
 // handed_over_only: a player commands the side and has given it some units (GR-045).
-std::vector<CommandPacket> ComputerCommander::think(const SnapshotPacket& picture, bool handed_over_only) {
+std::vector<CommandPacket> ComputerCommander::think(const SnapshotPacket& picture, bool handed_over_only, Knows knows) {
+    knows_ = std::move(knows);
     if (!look(picture)) return {};
 
     for (const TrackState* c : contacts_) note(*c);
@@ -17,6 +18,7 @@ std::vector<CommandPacket> ComputerCommander::think(const SnapshotPacket& pictur
         auto [entry, is_new] = units_.try_emplace(unit->id);
         Unit& memory = entry->second;
         if (is_new) remember(*unit, memory);
+        listen_to(*unit);
         take_up(picture, *unit, memory);
         // A route from the scenario or an earlier player is kept through a fight.
         if (unit->route_count > 0) {
@@ -43,11 +45,13 @@ std::vector<CommandPacket> ComputerCommander::think(const SnapshotPacket& pictur
 
 // For ships a player commands, or nobody does: only what keeps them afloat, as
 // the computer does for its own. A player who steers the ship is not overruled.
-std::vector<CommandPacket> ComputerCommander::protect(const SnapshotPacket& picture) {
+std::vector<CommandPacket> ComputerCommander::protect(const SnapshotPacket& picture, Knows knows) {
+    knows_ = std::move(knows);
     if (!look(picture)) return {};
     guard_homeward(false);
     for (const TrackState* unit : own_) {
         if (unit->computer_commanded) { units_.erase(unit->id); continue; } // It saves that one itself.
+        listen_to(*unit);
         auto [entry, is_new] = units_.try_emplace(unit->id);
         Unit& memory = entry->second;
         if (is_new) remember(*unit, memory);
@@ -108,14 +112,21 @@ bool ComputerCommander::look(const SnapshotPacket& picture) {
     now_ = picture.sim_time_sec;
     if (now_ < next_think_sec_) return false;
     next_think_sec_ = now_ + THINK_SEC;
-    own_.clear(); contacts_.clear(); homeward_.clear(); commanded_ = nullptr;
+    own_.clear(); contacts_.clear(); all_contacts_.clear(); homeward_.clear(); commanded_ = nullptr;
     for (size_t i = 0; i < picture.track_count; ++i) {
         const auto& t = picture.tracks[i];
         if (t.solution != ContactSolution::Exact) {
             if (t.platform_domain != PlatformDomain::Land) contacts_.push_back(&t); // GR-052: it has no orders about bases.
         } else if (!t.is_missile && !t.abandoned && !t.is_base) (t.returning_to ? homeward_ : own_).push_back(&t);
     }
+    all_contacts_ = contacts_;
     return true;
+}
+
+// GR-082: a unit decides by what it has seen or been told. The rest of the picture is not its own.
+void ComputerCommander::listen_to(const TrackState& unit) {
+    contacts_.clear();
+    for (const TrackState* c : all_contacts_) if (!knows_ || knows_(unit.id, c->id)) contacts_.push_back(c);
 }
 
 // They throw off a missile (GR-048) and then go on home. Nothing else concerns them.
@@ -124,6 +135,7 @@ void ComputerCommander::guard_homeward(std::optional<bool> handed_over) {
         if (handed_over && (unit->computer_commanded != 0) != *handed_over) continue;
         auto [entry, is_new] = units_.try_emplace(unit->id);
         if (is_new) remember(*unit, entry->second);
+        listen_to(*unit);
         if (unit->doctrine[DoctrineField::Evade]) evade_missile(*unit, entry->second);
     }
 }

@@ -455,6 +455,10 @@ int main() {
 
         // A torpedo on its wire, and a new path for it on the way.
         Simulation deep; start(deep, 685, 12);
+        // GR-082: the frigate sees the target. The boat has to put up its mast to be told.
+        CHECK(!fire(deep, "48", way({{4, 4}, {4, 10}})));
+        for (auto& e : deep.entities) if (e.id == 1) { e.vertical.domain = OperatingDomain::Periscope; e.vertical.em_mast_deployed = true; }
+        for (int i = 0; i < 1000; ++i) deep.tick(0.25);
         CHECK(slot(deep, 1, "48").path_points == game_weapon_path::WIRE_POINTS);
         id = fire(deep, "48", way({{4, 4}, {4, 10}}));
         CHECK(id && std::abs(entity(deep, id).heading_deg - 45.0) < 1.0);

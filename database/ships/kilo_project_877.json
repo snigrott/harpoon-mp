@@ -103,6 +103,11 @@
     }
   ],
   "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
     "damage_points": 90,
     "max_depth_m": 240,
     "max_speed_kts": 17,

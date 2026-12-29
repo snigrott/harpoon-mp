@@ -29,6 +29,11 @@
   "weapons": [],
   "mounts": [],
   "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
     "game_horizon_category": "large_container_ship",
     "max_speed_kts": 22,
     "damage_points": 740,

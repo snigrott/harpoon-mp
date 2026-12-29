@@ -104,6 +104,11 @@
     }
   ],
   "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
     "gunnery_standard": 4,
     "game_horizon_category": "destroyer",
     "max_speed_kts": 36,

@@ -263,6 +263,18 @@
         "role"
       ],
       "properties": {
+        "data_link": {
+          "type": "object",
+          "description": "GR-082. The best link the unit reports by. Everybody has voice and teletype besides. Omit for drones, which have their control link (GR-043).",
+          "required": ["type", "name", "basis"],
+          "additionalProperties": false,
+          "properties": {
+            "type": {"enum": ["voice", "slow", "near_real_time", "real_time"]},
+            "name": {"type": "string"},
+            "family": {"type": "string", "minLength": 1, "description": "Whose net it is on. Only units of the same family can use it with each other. Required except for voice."},
+            "basis": {"enum": ["published", "estimated"], "description": "published: the rulebook or the unit's reference record names the link. estimated: this project's own (PROVISIONAL)."}
+          }
+        },
         "max_speed_kts": {
           "type": "number",
           "exclusiveMinimum": 0

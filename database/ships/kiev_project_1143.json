@@ -275,6 +275,12 @@
     }
   ],
   "game_attributes": {
+    "data_link": {
+      "type": "near_real_time",
+      "name": "HF data link",
+      "family": "Soviet",
+      "basis": "estimated"
+    },
     "gunnery_standard": 5,
     "electronic_countermeasures": {
       "generation": 2,

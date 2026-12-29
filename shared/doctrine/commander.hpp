@@ -10,6 +10,7 @@
 #include "../game_route.hpp"
 #include "../protocol.hpp"
 #include <algorithm>
+#include <functional>
 #include <cmath>
 #include <limits>
 #include <map>
@@ -27,11 +28,13 @@ class ComputerCommander {
 public:
     static constexpr double THINK_SEC = 5.0;
 
-    std::vector<CommandPacket> think(const SnapshotPacket& picture, bool handed_over_only = false);
+    // GR-082: whether a report of a contact has reached a unit. Without it everybody knows everything.
+    using Knows = std::function<bool(uint64_t unit, uint64_t contact)>;
+    std::vector<CommandPacket> think(const SnapshotPacket& picture, bool handed_over_only = false, Knows knows = {});
 
     bool due(double now) const { return now >= next_think_sec_; }
 
-    std::vector<CommandPacket> protect(const SnapshotPacket& picture);
+    std::vector<CommandPacket> protect(const SnapshotPacket& picture, Knows knows = {});
 
     // What the player should be told about orders given for them.
     std::vector<RoutePacket> take_routes() { return std::exchange(routes_, {}); }
@@ -107,7 +110,10 @@ private:
     const TrackState* commanded_ = nullptr; // That unit.
     std::map<uint64_t, Unit> units_;
     std::map<uint64_t, Evidence> evidence_;
-    std::vector<const TrackState*> own_, contacts_;
+    std::vector<const TrackState*> own_, contacts_; // Contacts: those that the unit being commanded knows of.
+    std::vector<const TrackState*> all_contacts_;
+    Knows knows_;
+    void listen_to(const TrackState& unit);
     std::vector<const TrackState*> homeward_; // GR-049: aircraft going back to land.
     std::vector<uint64_t> investigated_;
     std::vector<CommandPacket> orders_;

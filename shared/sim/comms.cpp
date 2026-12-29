@@ -1,0 +1,160 @@
+// Communications (GR-082). Which unit knows of what: by its own sensors, by lamp, by radio or by data link.
+// Part of class Simulation (sim_core.hpp). The tables are in game_comms.hpp.
+#include "sim_core.hpp"
+#include "doctrine/assess.hpp"
+
+namespace {
+using game_comms::Link;
+// The better way counts, unless its news is much older.
+template <class Heard> void learn(Heard& known, Link link, double seen) {
+    if (seen > known.seen_sec + 10.0 || (link >= known.link && seen >= known.seen_sec - 10.0)) known = {link, seen};
+}
+EmconMode radio_of(const Entity& e) { return e.land_base ? EmconMode::Active : static_cast<EmconMode>(e.doctrine[DoctrineField::Radio]); }
+}
+
+// It has power and an aerial above the water.
+bool Simulation::radio_works(const Entity& e) const {
+    return e.alive && !e.is_missile && !e.damage.power_out && !e.damage.abandoned() && e.radio_up() && (!e.unmanned.fitted || e.unmanned.link);
+}
+
+// Units that read each other's lamps, directly or through others, know the same. So do a drone and its ship.
+void Simulation::find_signal_groups() {
+    std::vector<Entity*> units;
+    for (Entity& e : entities) if (e.alive && !e.is_missile && e.side != Side::Neutral) { e.signal_group = e.id; units.push_back(&e); }
+    const bool night = sighting.is_night(sim_time, map_center_lat, map_center_lon);
+    const double lamp_nm = game_comms::lamp_kyd(sighting.visibility(night, game_sensor_environment.rain, sim_time), night) * game_visual::NM_PER_KYD;
+    const auto join = [&](uint32_t from, uint32_t to) { for (Entity* e : units) if (e->signal_group == from) e->signal_group = to; };
+    const auto signals = [](const Entity& e) { return !e.submerged() && !e.damage.abandoned() && !e.unmanned.fitted; };
+    for (size_t i = 0; i < units.size(); ++i)
+        for (size_t k = i + 1; k < units.size(); ++k) {
+            const Entity &a = *units[i], &b = *units[k];
+            if (a.side != b.side || a.signal_group == b.signal_group) continue;
+            const bool controls = (a.unmanned.fitted && a.unmanned.link && a.unmanned.controller_id == b.id) || (b.unmanned.fitted && b.unmanned.link && b.unmanned.controller_id == a.id);
+            if (controls || (signals(a) && signals(b) && distance(a, b) <= lamp_nm)) join(std::max(a.signal_group, b.signal_group), std::min(a.signal_group, b.signal_group));
+        }
+}
+
+// What each unit sees itself, or is told by those who read its lamp.
+void Simulation::notice() {
+    for (Entity& e : entities) {
+        const auto side = platform_contacts.find(e.side);
+        if (!e.signal_group || !e.alive || side == platform_contacts.end()) continue;
+        for (const auto& [observer, records] : side->second) {
+            const Entity* seer = observer == e.id ? &e : find_by_id(observer);
+            if (!seer || seer->side != e.side || seer->signal_group != e.signal_group) continue;
+            const Link link = seer == &e || seer->unmanned.fitted ? Link::Own : Link::Voice;
+            for (const auto& [target, record] : records) learn(noticed[e.id][target], link, record.last_evidence_sec);
+        }
+    }
+}
+
+// Everybody whose time has come reports what it and those around it have noticed. All others hear it.
+void Simulation::exchange_reports() {
+    find_signal_groups();
+    notice();
+    for (Entity& sender : entities) {
+        if (sender.side == Side::Neutral || !radio_works(sender)) continue;
+        sender.radio_heard_sec = sim_time; // Listening gives nobody away.
+        const EmconMode mode = radio_of(sender);
+        if (mode == EmconMode::Passive) continue;
+        const bool attacked = sender.return_fire_sec >= 0.0 && sim_time - sender.return_fire_sec <= game_comms::URGENT_SEC;
+        const bool steady = mode == EmconMode::Active || (attacked && sender.doctrine[DoctrineField::UrgentReports]);
+        const auto due = [&](double last, Link link) {
+            return last < 0.0 || sim_time - last + 1e-6 >= (steady ? game_comms::active_interval_sec(link) : 60.0 * sender.doctrine[DoctrineField::RadioInterval]);
+        };
+        const bool voice = due(sender.voice_sent_sec, Link::Voice);
+        const bool data = sender.data_link.type > Link::Voice && due(sender.data_sent_sec, sender.data_link.type);
+        if (!voice && !data) continue;
+        if (voice) sender.voice_sent_sec = sim_time;
+        if (data) sender.data_sent_sec = sim_time;
+        auto& net = nets[sender.side];
+        const auto post = [&](std::map<uint32_t, NetReport>& reports, uint32_t target, double seen, Link link) {
+            auto [entry, fresh] = reports.try_emplace(target);
+            NetReport& report = entry->second;
+            if (fresh) report.first_sec = sim_time;
+            report.seen_sec = std::max(report.seen_sec, seen);
+            report.link = link;
+        };
+        for (const auto& [observer, records] : platform_contacts[sender.side]) {
+            const Entity* seer = observer == sender.id ? &sender : find_by_id(observer);
+            if (!seer || seer->signal_group != sender.signal_group) continue;
+            for (const auto& [target, record] : records) {
+                if (sim_time - record.last_evidence_sec > game_comms::FRESH_SEC) continue;
+                if (voice) post(net[""], target, record.last_evidence_sec, Link::Voice);
+                if (data) post(net[sender.data_link.family], target, record.last_evidence_sec, sender.data_link.type);
+            }
+        }
+    }
+    // What the side has given up is no news any more.
+    for (auto& [side, net] : nets)
+        for (auto& [family, reports] : net) std::erase_if(reports, [&](const auto& entry) { return !contact_for(side, entry.first); });
+    for (auto& [id, known] : noticed)
+        if (const Entity* unit = find_by_id(id)) std::erase_if(known, [&](const auto& entry) { return !contact_for(unit->side, entry.first); });
+}
+
+// By which way, and how late, a unit knows of a contact of its side.
+Simulation::Heard Simulation::heard_of(const Entity& unit, uint32_t target_id) const {
+    Heard best;
+    if (const auto own = noticed.find(unit.id); own != noticed.end())
+        if (const auto known = own->second.find(target_id); known != own->second.end()) best = known->second;
+    if (const auto net = nets.find(unit.side); net != nets.end())
+        for (const std::string& family : {std::string(), unit.data_link.family}) {
+            const auto reports = net->second.find(family);
+            if (reports == net->second.end()) continue;
+            const auto report = reports->second.find(target_id);
+            if (report == reports->second.end() || report->second.first_sec > unit.radio_heard_sec) continue; // It was not listening.
+            learn(best, family.empty() ? Link::Voice : std::min(report->second.link, unit.data_link.type), std::min(report->second.seen_sec, unit.radio_heard_sec));
+        }
+    // What no unit has ever reported was in the orders: everybody knows it.
+    if (best.link == Link::None && std::none_of(noticed.begin(), noticed.end(), [&](const auto& unit) { return unit.second.contains(target_id); }))
+        if (const SideContact* contact = contact_for(unit.side, target_id)) return {Link::Own, contact->last_evidence_sec};
+    return best;
+}
+
+// The contact as this unit knows it: as old, and as uncertain, as the report it has. None: it has not been told.
+std::optional<SideContact> Simulation::told_of(const Entity& unit, uint32_t target_id, const SideContact& contact) const {
+    if (unit.side == Side::Neutral || contact.contact_type == "land") return contact; // A base is on the chart.
+    const Heard heard = heard_of(unit, target_id);
+    if (heard.link == Link::None) return std::nullopt;
+    SideContact known = contact;
+    const double late = std::max(0.0, contact.last_evidence_sec - heard.seen_sec);
+    known.last_evidence_sec -= late;
+    known.last_update_sec = std::min(known.last_update_sec, heard.seen_sec);
+    known.last_position_sec = std::min(known.last_position_sec, heard.seen_sec);
+    const double doubt = game_comms::added_doubt_nm(heard.link) + (contact.motion_known ? contact.estimated_speed_kts : 20.0) * late / 3600.0;
+    known.uncertainty_major_nm += doubt;
+    known.uncertainty_minor_nm += doubt;
+    if (heard.link != Link::Own) known.esm_live_bearing_count = 0;
+    if (late > contact_aging::times(contact_aging::kind_of(contact)).coast_sec && known.fcs_quality > FireControlQuality::BearingOnly)
+        known.fcs_quality = FireControlQuality::BearingOnly;
+    return known;
+}
+
+// All that a unit knows.
+std::map<uint32_t, SideContact> Simulation::picture_of(const Entity& unit) const {
+    std::map<uint32_t, SideContact> picture;
+    for (const auto& [id, contact] : contacts_of(unit.side))
+        if (auto known = told_of(unit, id, contact)) picture.emplace(id, std::move(*known));
+    return picture;
+}
+
+bool Simulation::aware_of(const Entity& unit, uint32_t target_id) const {
+    const SideContact* contact = contact_for(unit.side, target_id);
+    if (!contact || contact->ended) return false;
+    const auto known = told_of(unit, target_id, *contact);
+    return known && doctrine::current(*known, sim_time);
+}
+
+bool Simulation::unit_knows(uint32_t unit_id, uint64_t public_handle) {
+    const Entity* unit = find_by_id(unit_id);
+    if (!unit) return false;
+    const SideContact* contact = contact_for_handle(unit->side, public_handle);
+    return contact && (unit->side == Side::Neutral || contact->contact_type == "land" || heard_of(*unit, contact->target_id).link != Link::None);
+}
+
+// Does somebody of the side who is listening still not know?
+bool Simulation::kept_to_itself(Side side, uint32_t target_id) const {
+    if (side == Side::Neutral) return false;
+    return std::any_of(entities.begin(), entities.end(), [&](const Entity& e) {
+        return e.side == side && !e.unmanned.fitted && !e.land_base && radio_works(e) && heard_of(e, target_id).link == Link::None; });
+}

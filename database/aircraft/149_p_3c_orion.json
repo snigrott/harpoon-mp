@@ -27,6 +27,12 @@
     "fuel_kg": 28350
   },
   "game_attributes": {
+    "data_link": {
+      "type": "near_real_time",
+      "name": "Link 11",
+      "family": "NATO",
+      "basis": "estimated"
+    },
     "max_speed_kts": 410,
     "max_range_nm": 4830,
     "endurance_hours": 12.3,

@@ -200,6 +200,12 @@
     }
   ],
   "game_attributes": {
+    "data_link": {
+      "type": "real_time",
+      "name": "Mineral-ME",
+      "family": "China",
+      "basis": "published"
+    },
     "gunnery_standard": 6,
     "electronic_countermeasures": {
       "generation": 3,

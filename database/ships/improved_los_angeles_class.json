@@ -164,6 +164,12 @@
     }
   ],
   "game_attributes": {
+    "data_link": {
+      "type": "near_real_time",
+      "name": "Link 11",
+      "family": "NATO",
+      "basis": "estimated"
+    },
     "damage_points": 159,
     "max_depth_m": 290,
     "max_speed_kts": 32,

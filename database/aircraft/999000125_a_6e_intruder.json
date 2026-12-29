@@ -26,6 +26,11 @@
     "fuel_kg": 7356
   },
   "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
     "max_speed_kts": 560,
     "max_range_nm": 1730,
     "climb_rate_mps": 38,

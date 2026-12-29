@@ -54,9 +54,9 @@ Three questions are still answered in more than one place: whom first, how much 
 
 ## What a unit knows
 
-A unit decides by the picture of its side, as if every ship had a perfect data link. Its own sensors matter for bearings, for fire control, and for drones out of contact.
+A unit decides by what it has seen or been told ([GR-082](GR-082-communications.md)), not by the whole picture of its side. The commander steers each unit by what that unit knows.
 
-Close-in guns with a director fire only at a missile that somebody has reported; a mount with a radar of its own finds it alone. Torpedo decoys are released only against a torpedo that somebody has reported. A towed one is always out.
+Close-in guns with a director fire only at a missile that the ship has seen or been told of; a mount with a radar of its own finds it alone. Torpedo decoys are released only against a torpedo that the ship knows of. A towed one is always out.
 
 One thing is still asked of the real unit: whether the weapon can hit it at all. The game has no result for a ship-to-ship missile that meets a helicopter taken for a ship, so it is not fired.
 

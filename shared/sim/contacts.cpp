@@ -252,11 +252,6 @@ SideContact* Simulation::contact_for_handle(Side viewer_side, uint64_t public_ha
     return nullptr;
 }
 
-bool Simulation::knows_of(Side side, uint32_t id) const {
-    const SideContact* contact = contact_for(side, id);
-    return contact && !contact->ended && doctrine::current(*contact, sim_time);
-}
-
 // GR-079: who knows that something has been destroyed. Whoever does not keeps the contact,
 // which ages like any other that is no longer seen (GR-078).
 void Simulation::settle_losses() {
