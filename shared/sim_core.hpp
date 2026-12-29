@@ -674,6 +674,7 @@ private:
     bool steer_by_command(Entity& missile, double dt_sec);
 
     // ---- Snapshots: sim/snapshot.cpp ----
+    static void describe_seeker(const Entity& e, TrackState& t);
     SnapshotPacket build_snapshot_impl(Side viewer_side, bool debug_truth) const;
     GameDetectionEnvironment ring_environment(const Entity& observer, const Entity& target) const;
     WeaponReach weapon_reach(const Entity& ship, const WeaponInventoryItem& weapon) const;

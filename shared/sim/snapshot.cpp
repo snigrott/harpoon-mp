@@ -67,6 +67,19 @@ void Simulation::describe_aboard(Side side, SnapshotPacket& snap) const {
     }
 }
 
+// GR-015: where an own weapon is looking, for the map. Weapons without a seeker of their own have none.
+void Simulation::describe_seeker(const Entity& e, TrackState& t) {
+    if (!e.is_missile || (e.missile_guidance != MissileGuidance::Search && e.missile_guidance != MissileGuidance::Terminal)) return;
+    if (e.munition.kind == Munition::Torpedo && !e.munition.straight) {
+        t.seeker_half_deg = static_cast<float>(game_weapon_employment::TORPEDO_SEEKER_HALF_ANGLE_DEG);
+        t.seeker_nm = static_cast<float>(e.munition.seeker_range_nm);
+    } else if (e.munition.kind == Munition::AntiShip && e.missile_seeker_emitting) {
+        t.seeker_half_deg = static_cast<float>(game_missile_guidance::SEEKER_HALF_ANGLE_DEG);
+        t.seeker_nm = static_cast<float>(game_missile_guidance::seeker_reach_nm(e.missile_seeker, 0));
+    } else return;
+    t.seeker = e.missile_guidance == MissileGuidance::Terminal ? SeekerState::Locked : SeekerState::Searching;
+}
+
 SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_truth) const {
     SnapshotPacket snap{};
     if (debug_truth) snap.type = PacketType::DebugTruthSnapshot;
@@ -387,6 +400,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                         tracked ? (track->motion_known ? track->estimated_speed_kts : 0.0) : target->speed_kts, e.speed_kts));
                 }
             }
+            if (friendly) describe_seeker(e, t);
             if (friendly && e.munition.kind == Munition::Torpedo && e.munition.fast.kts > 0.0) {
                 t.torpedo_speed = torpedo_speed_of(e);
                 t.torpedo_has_medium = e.munition.medium.kts > 0.0 ? 1 : 0;

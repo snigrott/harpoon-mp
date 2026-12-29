@@ -774,6 +774,7 @@ void MainWindow::buildInterface() {
     displayToggle("Show Bearing-error Boundaries", "bearing_error_boundaries", &ContactDisplayOptions::bearing_error_boundaries);
     displayToggle("Show Course and Speed Vectors", "course_vectors", &ContactDisplayOptions::course_vectors);
     displayToggle("Show Gunfire", "gunfire", &ContactDisplayOptions::gunfire);
+    displayToggle("Show Seekers of Own Weapons", "seekers", &ContactDisplayOptions::seekers);
     displayToggle("Show Lost Contacts", "lost_contacts", &ContactDisplayOptions::lost_contacts);
     displayToggle("Show Sunk Ships", "sunk_ships", &ContactDisplayOptions::sunk_ships);
     displayToggle("Show Full Details on Every Label", "full_labels", &ContactDisplayOptions::full_labels);
@@ -2515,6 +2516,9 @@ void MainWindow::refreshInspector() {
     if (!historical && friendly && track->is_missile) {
         details += QString("Target: %1<br><b>Time to impact: %2</b><br>")
                        .arg(shown(staff::track_with_id(snapshot_, track->weapon_target_id)), arrival(*track));
+        if (track->seeker != SeekerState::Silent)
+            details += QString("Seeker: %1, %2° to each side, reaches %3 nm%4<br>").arg(track->seeker == SeekerState::Locked ? "<b>locked on</b>" : "searching")
+                .arg(track->seeker_half_deg, 0, 'f', 0).arg(track->seeker_nm, 0, 'f', 1).arg(track->is_submarine || track->elevation_m < 0.0f ? "" : " against a large ship");
         if (track->torpedo_speed != TorpedoSpeed::Automatic)
             details += QString("Speed setting: %1%2<br>").arg(track->torpedo_speed == TorpedoSpeed::Fast ? "fast" : track->torpedo_speed == TorpedoSpeed::Medium ? "medium" : "slow",
                 track->on_wire ? ", on its wire" : "");

@@ -35,6 +35,29 @@ int main(int argc, char** argv) {
     map.setWorldState(picture, DisplayHistory{});
     map.centerOn({0.0, 0.0});
 
+    // GR-015: the wedge of a seeker points where the weapon flies, and can be switched off.
+    {
+        TacticalPlotWidget plain;
+        plain.resize(480, 400);
+        plain.setOverviewVisible(false);
+        SnapshotPacket shot{};
+        shot.track_count = 1;
+        auto& weapon = shot.tracks[0];
+        weapon.id = 5; weapon.side = Side::Blue; weapon.solution = ContactSolution::Exact; weapon.is_missile = 1;
+        weapon.heading_deg = 90.0f; weapon.seeker_half_deg = 45.0f; weapon.seeker_nm = 25.0f;
+        const auto shown = [&](SeekerState state, bool on) {
+            weapon.seeker = state;
+            auto options = plain.contactDisplayOptions(); options.seekers = on; plain.setContactDisplayOptions(options);
+            plain.setWorldState(shot, DisplayHistory{}); plain.centerOn({0.0, 0.0});
+            return plain.grab().toImage();
+        };
+        const QImage silent = shown(SeekerState::Silent, true), searching = shown(SeekerState::Searching, true), off = shown(SeekerState::Searching, false);
+        const auto changed = [&](const QImage& picture, int dx, int dy) { return picture.pixel(240 + dx, 200 + dy) != silent.pixel(240 + dx, 200 + dy); };
+        CHECK(changed(searching, 34, 0) && changed(searching, 27, 20) && !changed(searching, -34, 0) && !changed(searching, 0, 34) && !changed(searching, 60, 0));
+        CHECK(!changed(off, 34, 0));
+        CHECK(shown(SeekerState::Locked, true).pixel(274, 200) != searching.pixel(274, 200));
+    }
+
     std::vector<uint64_t> selected, activated;
     std::vector<QPointF> courses;
     QObject::connect(&map, &TacticalPlotWidget::contactSelected, [&](uint64_t id) {

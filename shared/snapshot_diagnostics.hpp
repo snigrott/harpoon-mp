@@ -60,6 +60,8 @@ inline std::string snapshot_picture_summary(const SnapshotPacket& snapshot) {
                 out << " impact=" << t.missile_estimated_impact_sec << "s";
             else
                 out << " impact=unknown";
+            if (t.seeker != SeekerState::Silent)
+                out << " seeker=" << (t.seeker == SeekerState::Locked ? "LOCKED" : "SEARCHING") << " arc=" << t.seeker_half_deg << "deg/" << t.seeker_nm << "nm";
         }
         if (t.solution == ContactSolution::Exact) {
             // Some friendly/legacy snapshots legitimately have no displayable

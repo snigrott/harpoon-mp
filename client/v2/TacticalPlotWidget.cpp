@@ -668,6 +668,22 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     p.setPen(QPen(color, 2.0));
     p.setBrush(Qt::NoBrush);
 
+    // GR-015: where an own weapon is looking.
+    if (!historical && t.seeker != SeekerState::Silent && contactDisplayOptions_.seekers) {
+        const double length = seeker_wedge_px(t.seeker_nm, pixelsPerNm_, focus);
+        const bool locked = t.seeker == SeekerState::Locked;
+        QColor ink = locked ? QColor(255, 95, 80) : QColor(255, 205, 70);
+        const QRectF around(pos.x() - length, pos.y() - length, 2.0 * length, 2.0 * length);
+        const double from = 90.0 - t.heading_deg - t.seeker_half_deg; // Qt counts anticlockwise from the east.
+        ink.setAlpha(focus ? 28 : 60);
+        p.setBrush(ink);
+        ink.setAlpha(215);
+        p.setPen(QPen(ink, 1.2, locked ? Qt::SolidLine : Qt::DashLine));
+        p.drawPie(around, static_cast<int>(std::lround(from * 16.0)), static_cast<int>(std::lround(t.seeker_half_deg * 32.0)));
+        p.setPen(QPen(color, 2.0));
+        p.setBrush(Qt::NoBrush);
+    }
+
     const auto drawSymbol = [&](const QPointF& at) {
         const ContactAffiliation affiliation = debugView_
             ? (t.side == Side::Blue ? ContactAffiliation::Friendly :
