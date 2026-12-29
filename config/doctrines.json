@@ -1,5 +1,14 @@
 {
-  "_comment": "The doctrines that come with the game (GR-038). Make your own with Doctrine/ROE > Define Doctrines; they are kept in doctrines_user.json. Settings left out have their default. rules_of_engagement is what a mission with this doctrine starts with (GR-044).",
+  "_comment": "The doctrines that come with the game (GR-038). Make your own with Doctrine/ROE > Define Doctrines; they are kept in player/doctrines.json. Settings left out have their default. defaults are the rules of engagement of a side whose scenario sets none; to change some, put them under defaults in player/doctrines.json. rules_of_engagement is what a mission with this doctrine starts with (GR-044).",
+  "defaults": {
+    "weapons_air": "hold", "weapons_surface": "hold", "weapons_subsurface": "hold",
+    "self_defense": "defensive", "auto_chaff": true, "auto_point_defense": true, "radar_when_attacked": true, "return_fire": true, "evade": true, "chaff_reserve": 1,
+    "auto_guns": true, "uncertain_targets": "moderate", "missile_reserve": 0,
+    "rounds_missile": 2, "rounds_air": 2, "rounds_surface": 2, "rounds_subsurface": 2,
+    "range_air": 85, "range_surface": 85, "range_subsurface": 85,
+    "radar": "passive", "sonar": "passive", "radio": "intermittent", "radio_interval": 3, "urgent_reports": true,
+    "withdraw_below": 40, "aggressiveness": "cautious"
+  },
   "doctrines": [
     { "key": "none", "name": "No special orders", "shape": "anywhere",
       "summary": "For a side that just happens to be there." },

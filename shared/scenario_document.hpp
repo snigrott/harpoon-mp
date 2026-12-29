@@ -171,6 +171,7 @@ public:
     Above above(const Json& unit) {
         const std::string id = unit.value("side", std::string("NEUTRAL"));
         Above a;
+        a.side = doctrines.defaults;
         a.orders = strategy(id);
         if (const std::string name = unit.value("mission", std::string{}); !name.empty())
             for (const auto& m : missions(id)) if (name == m.name) { a.mission = name; a.orders = m.orders; }

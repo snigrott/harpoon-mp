@@ -19,6 +19,7 @@ std::vector<CommandPacket> ComputerCommander::think(const SnapshotPacket& pictur
         Unit& memory = entry->second;
         if (is_new) remember(*unit, memory);
         listen_to(*unit);
+        stream_wire(*unit);
         take_up(picture, *unit, memory);
         // A route from the scenario or an earlier player is kept through a fight.
         if (unit->route_count > 0) {
@@ -121,6 +122,15 @@ bool ComputerCommander::look(const SnapshotPacket& picture) {
     }
     all_contacts_ = contacts_;
     return true;
+}
+
+// A boat that is slow enough listens.
+void ComputerCommander::stream_wire(const TrackState& unit) {
+    if (!unit.wire_max_kts || unit.wire_streamed || unit.elevation_m >= 0.0f || -unit.elevation_m > unit.wire_max_m ||
+        unit.speed_kts > unit.wire_max_kts || unit.ordered_speed_kts > unit.wire_max_kts) return;
+    CommandPacket order = blank(&unit);
+    order.wire_order = MastOrder::Raise;
+    orders_.push_back(order);
 }
 
 // GR-082: a unit decides by what it has seen or been told. The rest of the picture is not its own.

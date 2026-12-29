@@ -299,6 +299,8 @@ void MainWindow::buildInterface() {
     statusForm->addRow("Depth / altitude", elevation_);
     statusForm->addRow("Current", elevationStatus_);
     statusForm->addRow(mast_);
+    wire_ = new QCheckBox("Stream wire antenna", statusGroup);
+    statusForm->addRow(wire_);
     snorkel_ = new QCheckBox("Snorkel", statusGroup);
     snorkel_->setToolTip("Runs the diesels at periscope depth to charge the battery, 15 kt or less. It is loud, and radar and lookouts can find the mast.");
     statusForm->addRow(snorkel_);
@@ -946,6 +948,10 @@ void MainWindow::buildInterface() {
     });
     connect(mast_, &QCheckBox::clicked, this, [this](bool raise) {
         pendingMast_ = raise ? MastOrder::Raise : MastOrder::Lower;
+        sendCommand();
+    });
+    connect(wire_, &QCheckBox::clicked, this, [this](bool out) {
+        pendingWire_ = out ? MastOrder::Raise : MastOrder::Lower;
         sendCommand();
     });
     connect(snorkel_, &QCheckBox::clicked, this, [this](bool raise) {
@@ -1845,7 +1851,11 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     if (own->computer_commanded) warnings << "Under the computer's command: steer it to take it back";
     if (own->radio == RadioState::Silent) warnings << "Radio silence: hears reports, sends none"; // GR-082.
     if (own->radio == RadioState::CutOff && static_cast<game_unmanned::Control>(own->unmanned_control) == game_unmanned::Control::Manned)
-        warnings << (own->is_submarine ? "No radio contact: raise the mast to send and receive" : "NO RADIO CONTACT");
+        warnings << (!own->is_submarine ? QString("NO RADIO CONTACT") : own->wire_streamed && own->wire_ready_sec > 0.0f
+            ? QString("Streaming the wire antenna: ready in %1 min").arg(std::ceil(own->wire_ready_sec / 60.0f), 0, 'f', 0)
+            : own->wire_streamed ? QString("Too deep for the wire antenna: works down to %1 m").arg(own->wire_max_m, 0, 'f', 0)
+            : own->wire_max_kts > 0.0f ? QString("No radio contact: raise the mast, or stream the wire antenna to receive") : QString("No radio contact: raise the mast to send and receive"));
+    if (own->radio == RadioState::Wire) warnings << "Wire antenna: hears reports, cannot send";
     if (own->follow_count) {
         QStringList names;
         for (size_t i = 0; i < std::min<size_t>(own->follow_count, MAX_FOLLOWED); ++i) {
@@ -1964,6 +1974,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     const auto torpedoId = std::exchange(pendingTorpedoId_, 0u);
     const WeaponPath path = std::exchange(pendingPath_, WeaponPath());
     const bool setPath = std::exchange(pendingSetPath_, false);
+    const auto wire = std::exchange(pendingWire_, MastOrder::Preserve);
     const auto snorkel = std::exchange(pendingSnorkel_, MastOrder::Preserve);
     const auto linkJammer = std::exchange(pendingLinkJammer_, SwitchOrder::Preserve);
     if (debugView_) return;
@@ -1983,6 +1994,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     command.set_elevation = elevation ? 1 : 0;
     command.target_elevation_m = elevation.value_or(0.0f);
     command.mast_order = mast;
+    command.wire_order = wire;
     command.helm = helm;
     command.press_on_order = pressOn;
     command.new_course = newCourse ? 1 : 0;
@@ -2070,6 +2082,16 @@ void MainWindow::refreshElevation(const TrackState* own) {
     {
         const QSignalBlocker block(snorkel_);
         snorkel_->setChecked(own && own->snorkel_deployed);
+    }
+    {
+        const QSignalBlocker block(wire_);
+        wire_->setChecked(own && own->wire_streamed);
+    }
+    wire_->setVisible(submarine && own->wire_max_kts > 0.0f);
+    if (wire_->isVisibleTo(wire_->parentWidget())) {
+        wire_->setEnabled(controllable && own->elevation_m < 0.0f && (own->wire_streamed || own->speed_kts <= own->wire_max_kts));
+        wire_->setToolTip(QString("A wire that floats up while the boat stays deep. It hears the reports of others and cannot send. Works after 3 minutes, down to %1 m and up to %2 kt; faster, it is reeled in.")
+            .arg(own->wire_max_m, 0, 'f', 0).arg(own->wire_max_kts, 0, 'f', 0));
     }
     snorkel_->setVisible(submarine && own->battery_pct >= 0);
     snorkel_->setEnabled(mast_->isEnabled());

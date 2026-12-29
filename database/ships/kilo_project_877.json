@@ -103,6 +103,11 @@
     }
   ],
   "game_attributes": {
+    "wire_antenna": {
+      "max_speed_kts": 5,
+      "max_depth_m": 60,
+      "basis": "estimated"
+    },
     "data_link": {
       "type": "voice",
       "name": "Voice and teletype",

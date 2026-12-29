@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 76;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 77;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -402,6 +402,7 @@ struct CommandPacket {
     uint8_t set_elevation = 0;
     float target_elevation_m = 0.0f;
     MastOrder mast_order = MastOrder::Preserve;
+    MastOrder wire_order = MastOrder::Preserve; // GR-082. Raise: stream it.
     HelmMode helm = HelmMode::Preserve;
     // A unit on a route ignores the course above unless this is 1, which ends the route.
     uint8_t new_course = 0;
@@ -443,8 +444,8 @@ enum class InboundThreat : uint8_t {
     InWeaponRange = 2  // A missile inside an own unit's air-defense range; course unknown or elsewhere.
 };
 
-// GR-082. Silent: hears everything, says nothing. CutOff: neither.
-enum class RadioState : uint8_t { Reports = 0, Silent = 1, CutOff = 2 };
+// GR-082. Silent: hears everything, says nothing. CutOff: neither. Wire: hears by its wire antenna, cannot send.
+enum class RadioState : uint8_t { Reports = 0, Silent = 1, CutOff = 2, Wire = 3 };
 
 struct TrackState {
     uint64_t id; // Own units: Entity.id. Non-friendly contacts: opaque side-scoped handle.
@@ -464,6 +465,8 @@ struct TrackState {
     uint8_t aging = 0; // contact_aging::Kind.
     uint8_t unshared = 0; // GR-082: other units of the side have not been told of this contact.
     RadioState radio = RadioState::Reports; // Own units.
+    uint8_t wire_streamed = 0;
+    float wire_max_kts = 0.0f, wire_max_m = 0.0f, wire_ready_sec = 0.0f; // Zero knots: no wire antenna. Ready in: seconds.
     float solution_age_sec; // Age of side-owned selected observation; presentation only
     float bearing_deg;
     float uncertainty_major_nm;

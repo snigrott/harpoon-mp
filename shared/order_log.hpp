@@ -110,6 +110,7 @@ inline std::string describe(const CommandPacket& c, const Before& before, const 
     }
     if (c.helm != HelmMode::Preserve) parts.emplace_back("Helm");
     if (c.mast_order != MastOrder::Preserve) parts.emplace_back("Mast");
+    if (c.wire_order != MastOrder::Preserve) parts.emplace_back("Wire antenna");
     if (c.snorkel_order != MastOrder::Preserve) parts.emplace_back("Snorkel");
     if (c.emcon_order != EmconModeOrder::Preserve) parts.push_back(std::string("All radars ") + (c.emcon_order == EmconModeOrder::Follow ? "as the mission says" : mode_name(static_cast<EmconMode>(static_cast<int>(c.emcon_order) - 1))));
     if (c.set_sensor_emcon) parts.push_back(std::string("One sensor ") + mode_name(c.sensor_emcon));

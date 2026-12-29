@@ -502,7 +502,7 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
         cmd.set_follow > 1 || cmd.follow_count > MAX_FOLLOWED || (cmd.set_follow && !std::isfinite(cmd.follow_nm)) || static_cast<unsigned>(cmd.computer_order) > 2 || static_cast<unsigned>(cmd.fire_hold) > 2 ||
         static_cast<unsigned>(cmd.torpedo_speed) > 3 || cmd.set_path > 1 || !game_weapon_path::valid(cmd.path) || static_cast<unsigned>(cmd.link_jammer_order) > 2 || static_cast<unsigned>(cmd.press_on_order) > 2 ||
         static_cast<unsigned>(cmd.air_order) > 5 || cmd.accept_risk > 1 ||
-        static_cast<unsigned>(cmd.mast_order) > 2 || static_cast<unsigned>(cmd.snorkel_order) > 2 ||
+        static_cast<unsigned>(cmd.mast_order) > 2 || static_cast<unsigned>(cmd.wire_order) > 2 || static_cast<unsigned>(cmd.snorkel_order) > 2 ||
         (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m))) return nullptr;
     if (cmd.doctrine_scope != DoctrineScope::None) { apply_doctrine_order(side, cmd); return nullptr; }
     if (cmd.torpedo_id) { order_torpedo_speed(side, cmd); return nullptr; }
@@ -693,6 +693,18 @@ void Simulation::apply_vertical_order(Entity& unit, const CommandPacket& cmd) {
             vertical.snorkel_deployed = up;
             log_event("HELM: [%s] %s %s", side_str(unit.side), unit.name,
                 up ? "is snorkeling, diesels running" : "stopped snorkeling");
+        }
+    }
+    if (cmd.wire_order != MastOrder::Preserve && unit.wire.fitted()) { // GR-082.
+        const bool out = cmd.wire_order == MastOrder::Raise;
+        if (out && !unit.submerged())
+            log_event("HELM: [%s] %s needs no wire antenna at the surface", side_str(unit.side), unit.name);
+        else if (out && unit.speed_kts > unit.wire.max_speed_kts)
+            log_event("HELM: [%s] %s must slow to %.0f kt to stream its wire antenna", side_str(unit.side), unit.name, unit.wire.max_speed_kts);
+        else if (unit.wire.streamed != out) {
+            unit.wire.streamed = out;
+            unit.wire.ready_sec = sim_time + comms.wire_stream_sec;
+            log_event("HELM: [%s] %s %s its wire antenna", side_str(unit.side), unit.name, out ? "streams" : "reels in");
         }
     }
     if (cmd.mast_order == MastOrder::Preserve) return;

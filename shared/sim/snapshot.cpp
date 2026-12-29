@@ -272,7 +272,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 t.routes_finished = e.routes_finished;
                 describe_flight(e, t);
                 t.computer_commanded = e.computer_commanded ? 1 : 0;
-                t.radio = e.land_base || e.is_missile ? RadioState::Reports : !radio_works(e) ? RadioState::CutOff :
+                t.radio = e.land_base || e.is_missile ? RadioState::Reports : !hears_broadcasts(e) ? RadioState::CutOff : !radio_works(e) ? RadioState::Wire :
                     e.doctrine[DoctrineField::Radio] == static_cast<uint8_t>(EmconMode::Passive) ? RadioState::Silent : RadioState::Reports;
                 t.follow_nm = static_cast<float>(e.follow_nm);
                 for (const uint32_t followed : e.following) {
@@ -322,6 +322,9 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 t.elevation_controllable = e.vertical_limits.controllable ? 1 : 0;
                 t.em_mast_deployed = e.vertical.em_mast_deployed ? 1 : 0;
                 t.can_crash_dive = e.can_crash_dive ? 1 : 0;
+                t.wire_streamed = e.wire.streamed ? 1 : 0;
+                t.wire_max_kts = static_cast<float>(e.wire.max_speed_kts); t.wire_max_m = static_cast<float>(e.wire.max_depth_m);
+                t.wire_ready_sec = e.wire.streamed ? static_cast<float>(std::max(0.0, e.wire.ready_sec - sim_time)) : 0.0f;
                 if (e.battery.fitted()) {
                     namespace power = game_submarine_battery;
                     const bool diesels = e.diesels_running() && !e.damage.power_out;

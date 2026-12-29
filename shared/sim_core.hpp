@@ -342,11 +342,14 @@ public:
     std::string reported_name(Side side, uint32_t id) const;
 
     // ---- Communications: sim/comms.cpp ----
+    game_comms::Settings comms;
     struct NetReport { double first_sec = -1.0, seen_sec = -1.0; game_comms::Link link = game_comms::Link::Voice; };
     struct Heard { game_comms::Link link = game_comms::Link::None; double seen_sec = -1.0e9; };
     std::map<Side, std::map<std::string, std::map<uint32_t, NetReport>>> nets; // By family of data links, "" for voice; then by target.
     std::map<uint32_t, std::map<uint32_t, Heard>> noticed; // By unit and target: seen itself, or read from a lamp. Kept as long as the side has the contact.
     bool radio_works(const Entity& e) const;
+    bool hears_broadcasts(const Entity& e) const;
+    void tend_wire(Entity& e);
     void find_signal_groups();
     void notice();
     void exchange_reports();

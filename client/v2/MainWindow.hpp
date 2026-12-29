@@ -264,6 +264,7 @@ private:
     QComboBox* elevationPreset_{nullptr};
     QLabel* elevationStatus_{nullptr};
     QCheckBox* mast_{nullptr};
+    QCheckBox* wire_{nullptr};
     QCheckBox* snorkel_{nullptr};
     QCheckBox* linkJammer_{nullptr};
     std::vector<QWidget*> elevationRows_{};
@@ -272,6 +273,7 @@ private:
     std::optional<float> pendingElevation_;
     MastOrder pendingMast_{MastOrder::Preserve};
     MastOrder pendingSnorkel_{MastOrder::Preserve};
+    MastOrder pendingWire_{MastOrder::Preserve};
     SwitchOrder pendingLinkJammer_{SwitchOrder::Preserve};
     HelmMode pendingHelm_{HelmMode::Preserve};
     QCheckBox* pressOn_{};

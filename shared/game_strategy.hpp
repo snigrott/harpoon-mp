@@ -256,6 +256,8 @@ template<class Json> Json write_style(const DoctrineStyle& d) {
 class Catalog {
 public:
     std::vector<Definition> list;
+    Doctrine defaults; // What a side has where its scenario sets nothing.
+    nlohmann::json user_defaults; // Those the player has changed.
     std::string user_problem; // The player's own file could not be read; the game goes on without it.
 
     static std::filesystem::path supplied_file(const std::filesystem::path& root) { return root / "config" / "doctrines.json"; }
@@ -309,6 +311,7 @@ public:
         {
             std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
             nlohmann::ordered_json content;
+            if (user_defaults.is_object()) content["defaults"] = user_defaults;
             content["doctrines"] = std::move(all);
             output << content.dump(2, ' ', false, nlohmann::ordered_json::error_handler_t::replace) << '\n';
             if (!output.flush()) throw std::runtime_error("cannot write " + file.string());
@@ -322,6 +325,10 @@ private:
         if (!input) throw std::runtime_error("cannot open doctrine catalog: " + file.string());
         const auto root = nlohmann::json::parse(input);
         if (!root.is_object() || !root.contains("doctrines") || !root.at("doctrines").is_array()) throw std::runtime_error("no \"doctrines\" in " + file.string());
+        if (root.contains("defaults")) {
+            game_doctrine::read(root.at("defaults"), defaults);
+            if (user) user_defaults = root.at("defaults");
+        }
         for (const auto& entry : root.at("doctrines")) {
             Definition d;
             d.style = read_style(entry);
