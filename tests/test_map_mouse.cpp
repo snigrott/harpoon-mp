@@ -38,7 +38,7 @@ int main(int argc, char** argv) {
     // GR-015: the wedge of a seeker points where the weapon flies, and can be switched off.
     {
         TacticalPlotWidget plain;
-        plain.resize(400, 400);
+        plain.resize(480, 400);
         plain.setOverviewVisible(false);
         SnapshotPacket shot{};
         shot.track_count = 1;
@@ -52,10 +52,10 @@ int main(int argc, char** argv) {
             return plain.grab().toImage();
         };
         const QImage silent = shown(SeekerState::Silent, true), searching = shown(SeekerState::Searching, true), off = shown(SeekerState::Searching, false);
-        const auto changed = [&](const QImage& picture, int dx, int dy) { return picture.pixel(200 + dx, 200 + dy) != silent.pixel(200 + dx, 200 + dy); };
+        const auto changed = [&](const QImage& picture, int dx, int dy) { return picture.pixel(240 + dx, 200 + dy) != silent.pixel(240 + dx, 200 + dy); };
         CHECK(changed(searching, 34, 0) && changed(searching, 27, 20) && !changed(searching, -34, 0) && !changed(searching, 0, 34) && !changed(searching, 60, 0));
         CHECK(!changed(off, 34, 0));
-        CHECK(shown(SeekerState::Locked, true).pixel(234, 200) != searching.pixel(234, 200));
+        CHECK(shown(SeekerState::Locked, true).pixel(274, 200) != searching.pixel(274, 200));
     }
 
     std::vector<uint64_t> selected, activated;
