@@ -155,7 +155,6 @@ inline QString classicSheet() {
            "QMenu::item:disabled { color: @disabled; }"
            "QDockWidget { font-weight: bold; }"
            "QDockWidget::title { background: @title; padding: 3px 6px; border: 1px solid black; text-align: center; }"
-           "QCheckBox::indicator, QListView::indicator { border: 2px inset #e0e0e0; border-radius: 0; }"
            "QHeaderView::section { background: @window; border: 2px outset #e0e0e0; padding: 2px 4px; }"
            "QToolBar { background: @window; border-bottom: 1px solid @line; spacing: 2px; padding: 2px; }"
            "QStatusBar { background: @window; border-top: 1px solid @line; }"
@@ -168,6 +167,14 @@ inline QString classicSheet() {
            "#NavButton:pressed { border-style: inset; }"
            "#ClassicReport { background: @window; border: 2px inset #e0e0e0; padding: 6px; }"
            "#CommandButton { padding: 2px 9px; min-width: 40px; }";
+}
+
+// Classic has the plain boxes with a tick of its style.
+inline QString checkBoxes() {
+    return "QCheckBox::indicator, QListView::indicator { width: 13px; height: 13px; border: 1px solid @quiet; border-radius: 2px; background: @field; }"
+           "QCheckBox::indicator:checked, QListView::indicator:checked { border-color: @accent; background: @accent; }"
+           "QCheckBox::indicator:disabled { border-color: @disabled; }"
+           "QCheckBox::indicator:checked:disabled { background: @disabled; }";
 }
 
 inline void apply(QApplication& app, const Theme& t) {
@@ -210,10 +217,6 @@ inline void apply(QApplication& app, const Theme& t) {
         "QHeaderView::section { background: @title; color: @text; border: 0;"
         " border-bottom: 1px solid @border; padding: 4px 6px; }"
         "QTableWidget { gridline-color: @line; border: 1px solid @line; }"
-        "QCheckBox::indicator, QListView::indicator { width: 13px; height: 13px; border: 1px solid @quiet; border-radius: 2px; background: @field; }"
-        "QCheckBox::indicator:checked, QListView::indicator:checked { border-color: @accent; background: @accent; }"
-        "QCheckBox::indicator:disabled { border-color: @disabled; }"
-        "QCheckBox::indicator:checked:disabled { background: @disabled; }"
         "#SectionBar { background: @title; border-bottom: 1px solid @line; }"
         "#SectionToggle { background: transparent; color: @text; border: 0; padding: 6px 4px; font-weight: bold; }"
         "#SectionToggle:hover, #SectionPopOut:hover { background: @selection; color: white; }"
@@ -227,6 +230,6 @@ inline void apply(QApplication& app, const Theme& t) {
         "#HullBar[state=\"damaged\"]::chunk { background: #d29922; }"
         "#HullBar[state=\"critical\"]::chunk { background: #d04040; }"
         "QMainWindow::separator { background: @line; width: 4px; height: 4px; }"
-        "QMainWindow::separator:hover { background: @accent; }") + (t.classic ? styled(classicSheet()) : QString()));
+        "QMainWindow::separator:hover { background: @accent; }") + styled(t.classic ? classicSheet() : checkBoxes()));
 }
 }
