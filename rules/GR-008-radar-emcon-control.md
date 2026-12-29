@@ -109,4 +109,4 @@ intervals or configured intermittent period/on-window values.
 
 ### Client controls and wire representation
 
-Friendly platform snapshots publish the fitted physical radar inventory and each radar's effective EMCON mode. The Sensors / EMCON table sends a targeted command by physical sensor ID; it does not alter other radars or the platform default. The ship-level EMCON command and sensor snapshot structures use protocol version 12.
+Friendly platform snapshots publish the fitted physical radar inventory and each radar's effective EMCON mode. The Sensors / EMCON table sends a targeted command by physical sensor ID; it does not alter other radars or the platform default.

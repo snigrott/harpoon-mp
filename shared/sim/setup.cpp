@@ -6,12 +6,12 @@
 Simulation::Simulation() {
     std::string ignored_error;
 #ifdef HARPOON_SOURCE_DIR
-    try { comms = game_comms::load_settings(HARPOON_SOURCE_DIR, ignored_error); tracking = fire_control_settings::load(HARPOON_SOURCE_DIR, ignored_error); } catch (const std::exception&) {}
+    try { comms = game_comms::load_settings(HARPOON_SOURCE_DIR, ignored_error); tracking = fire_control_settings::load(HARPOON_SOURCE_DIR, ignored_error); torpedo_rules = torpedo_settings::load(HARPOON_SOURCE_DIR, ignored_error); } catch (const std::exception&) {}
     contact_designators.load(
         std::filesystem::path(HARPOON_SOURCE_DIR) / "config" / "contact_designators.json",
         ignored_error);
 #else
-    try { comms = game_comms::load_settings(".", ignored_error); tracking = fire_control_settings::load(".", ignored_error); } catch (const std::exception&) {}
+    try { comms = game_comms::load_settings(".", ignored_error); tracking = fire_control_settings::load(".", ignored_error); torpedo_rules = torpedo_settings::load(".", ignored_error); } catch (const std::exception&) {}
     contact_designators.load("config/contact_designators.json", ignored_error);
 #endif
 }
@@ -206,6 +206,10 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         try { tracking = fire_control_settings::load(project_root, tracking_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/fire_control.json: ") + error.what()); }
         if (!tracking_problem.empty()) log_event("[WARN] player/fire_control.json not used: %s", tracking_problem.c_str());
+        std::string torpedo_problem;
+        try { torpedo_rules = torpedo_settings::load(project_root, torpedo_problem); }
+        catch (const std::exception& error) { throw std::runtime_error(std::string("config/torpedoes.json: ") + error.what()); }
+        if (!torpedo_problem.empty()) log_event("[WARN] player/torpedoes.json not used: %s", torpedo_problem.c_str());
         if (root.contains("sides") && root.at("sides").is_array())
             for (const auto& entry : root.at("sides")) {
                 if (!entry.is_object() || !(entry.contains("doctrine") || entry.contains("rules_of_engagement") ||

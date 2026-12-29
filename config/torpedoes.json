@@ -1,0 +1,25 @@
+{
+  "_comment": "Wires and seekers of homing torpedoes (GR-087). Read when a game is loaded. To change something, put only that in player/torpedoes.json.",
+  "wire": {
+    "_comment": "Chances in per cent. One throw decides for each period_sec. The lists are for speeds of up to 10, up to 15, up to 20 and more knots: at that speed alone, and with a turn of more than turn_deg or another depth since the launch as well.",
+    "breaks_at_launch_percent": 20,
+    "period_sec": 180,
+    "up_to_kts": [10, 15, 20],
+    "speed_percent": [0, 25, 50, 100],
+    "speed_and_turn_percent": [15, 60, 80, 100],
+    "turn_deg": 45,
+    "helicopter_kts": 50
+  },
+  "seeker": {
+    "_comment": "The seeker_range of a weapon record is what it finds by its own pings. passive_share: how far it hears a quiet target, as a part of that, for guidance generations 1 to 4. The farther of the two counts. The shares below are what is left of the pinging range: against a coated submarine, and in water shallower than 200 m by generation.",
+    "passive_share": [0.6, 0.5, 0.5, 0.5],
+    "coated_share": 0.75,
+    "shallow_share": [0.5, 0.5, 0.5, 0.75]
+  },
+  "search": {
+    "_comment": "A torpedo that was dropped into the water circles, above and below the layer in turn. Torpedoes of one kind whose courses are less than apart_deg apart home on each other within interference_times their passive range.",
+    "circle_nm": 0.5,
+    "apart_deg": 15,
+    "interference_times": 2
+  }
+}

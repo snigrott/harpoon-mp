@@ -306,6 +306,11 @@ if(BUILD_TESTING)
     target_compile_definitions(test_torpedo_attacks PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME torpedo_attacks COMMAND test_torpedo_attacks)
 
+    add_executable(test_torpedo_wires tests/test_torpedo_wires.cpp)
+    target_link_libraries(test_torpedo_wires PRIVATE sim_core)
+    target_compile_definitions(test_torpedo_wires PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME torpedo_wires COMMAND test_torpedo_wires)
+
     add_executable(test_fire_reports tests/test_fire_reports.cpp)
     target_link_libraries(test_fire_reports PRIVATE sim_core)
     target_compile_definitions(test_fire_reports PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
