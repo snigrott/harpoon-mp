@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 79;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 80;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -449,6 +449,8 @@ enum class RadioState : uint8_t { Reports = 0, Silent = 1, CutOff = 2, Wire = 3 
 // Control: a drone or guided weapon and the unit that controls it. Broken: it was one. Net: two units in contact.
 enum class LinkLine : uint8_t { None = 0, Control = 1, Broken = 2, Net = 3 };
 
+enum class SeekerState : uint8_t { Silent = 0, Searching = 1, Locked = 2 };
+
 struct TrackState {
     uint64_t id; // Own units: Entity.id. Non-friendly contacts: opaque side-scoped handle.
     Side side; // Authoritative side is populated for own units only; do not infer contact affiliation from this.
@@ -565,6 +567,10 @@ struct TrackState {
     float deck_wind_kts = 0.0f;
     // Estimated time until a weapon in flight arrives; negative when unknown.
     float missile_estimated_impact_sec = -1.0f;
+    // GR-015. Own weapons that have switched on a seeker of their own: how far to each side it looks, and
+    // how far ahead: at a large ship for a radar, at a target it hears well for a torpedo.
+    SeekerState seeker = SeekerState::Silent;
+    float seeker_half_deg = 0.0f, seeker_nm = 0.0f;
     TorpedoSpeed torpedo_speed = TorpedoSpeed::Automatic; // Own torpedoes with several speeds: the setting in use.
     uint8_t torpedo_has_medium = 0;
     uint8_t missile_warning = 0; // Own aircraft: a radar guides a missile onto it, GR-048.

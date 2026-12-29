@@ -415,7 +415,7 @@ int main() {
         CHECK(id && slot(sim, 1, "Harpoon").ammo == loaded - 1 && std::abs(entity(sim, id).heading_deg - 45.0) < 1.0);
         const auto seen = [&](Side side) { const auto s = sim.build_snapshot(side); for (size_t i = 0; i < s.track_count; ++i) if (s.tracks[i].is_missile || side == Side::Red) if (s.tracks[i].route_count) return int(s.tracks[i].route_count); return 0; };
         CHECK(seen(Side::Blue) == 3 && seen(Side::Red) == 0); // Only its own side sees the path.
-        double nearest[]{99, 99}, arrival = 0.0, switched = -1.0; bool hit = false;
+        double nearest[]{99, 99}, arrival = 0.0, switched = -1.0; bool hit = false; int wedges = 0;
         const double due = [&] { const auto s = sim.build_snapshot(Side::Blue); for (size_t i = 0; i < s.track_count; ++i) if (s.tracks[i].id == id) return double(s.tracks[i].missile_estimated_impact_sec); return 0.0; }();
         CHECK(std::abs(due - 40.3 / 561.0 * 3600.0) < 12.0);
         const int hull = entity(sim, 3).dp;
@@ -423,11 +423,22 @@ int main() {
             const auto& m = entity(sim, id);
             const double left = game_missile_guidance::remaining_nm(m.missile_launch, m.x_nm, m.y_nm);
             if (m.missile_seeker_emitting && switched < 0) switched = left;
+            // The map shows its own side when it searches and where, and the other side nothing.
+            if (const auto own = sim.build_snapshot(Side::Blue), other = sim.build_snapshot(Side::Red); true) {
+                for (size_t i = 0; i < own.track_count; ++i) if (own.tracks[i].id == id) {
+                    const auto& t = own.tracks[i];
+                    CHECK((t.seeker == SeekerState::Searching) == (m.missile_guidance == MissileGuidance::Search) &&
+                        (t.seeker == SeekerState::Locked) == (m.missile_guidance == MissileGuidance::Terminal));
+                    if (t.seeker != SeekerState::Silent) { CHECK(t.seeker_half_deg == 45.0f && t.seeker_nm == 25.0f); wedges |= 1 << static_cast<int>(t.seeker); }
+                }
+                for (size_t i = 0; i < other.track_count; ++i) CHECK(other.tracks[i].seeker == SeekerState::Silent);
+            }
             nearest[0] = std::min(nearest[0], std::hypot(m.x_nm - 10, m.y_nm - 10)); nearest[1] = std::min(nearest[1], std::hypot(m.x_nm - 10, m.y_nm - 25));
             arrival = m.heading_deg;
             sim.tick(0.1);
         }
         hit = entity(sim, 3).dp < hull;
+        CHECK(wedges == 6); // It searched, then locked on.
         CHECK(std::abs(switched - 11.2) < 0.3); // On the last leg, or it would cut the corner.
         CHECK(nearest[0] < 0.1 && nearest[1] < 0.1 && hit && arrival > 285.0 && arrival < 310.0); // From the southeast.
 

@@ -1,6 +1,7 @@
 #pragma once
 #include "contact_aging.hpp"
 #include "protocol.hpp"
+#include <algorithm>
 #include <cmath>
 #include <iomanip>
 #include <locale>
@@ -105,8 +106,16 @@ struct ContactDisplayOptions {
     bool sunk_ships = true; // GR-079.
     bool lost_contacts = true; // GR-078: those that have left the server's picture.
     bool gunfire = true; // GR-073.
+    bool seekers = true; // GR-015: where own weapons are looking.
     bool full_labels = false; // Otherwise details show for the selected or pointed-at unit.
 };
+
+// Length on the map of the wedge that shows where a seeker looks: its direction and width are true, but it
+// stays small, so that a salvo does not cover the ships it flies at. To scale for the weapon being looked at.
+inline double seeker_wedge_px(double reach_nm, double pixels_per_nm, bool to_scale) {
+    const double real = reach_nm * pixels_per_nm;
+    return to_scale ? std::max(real, 24.0) : std::clamp(real, 24.0, 44.0);
+}
 
 inline bool show_historical_contact(bool current, const ContactDisplayOptions& options = {}) {
     return !current && options.lost_contacts;
