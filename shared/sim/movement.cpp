@@ -194,6 +194,80 @@ bool Simulation::followed_motion(const Entity& e, uint32_t id, game_follow::Moti
     return true;
 }
 
+// GR-089. Guides that are gone are replaced, and the others learn how fast their escorts can go.
+void Simulation::keep_formations() {
+    std::vector<uint32_t> lost;
+    struct Pace { Entity* guide; double limit_kts; uint32_t slowest; };
+    std::vector<Pace> paces;
+    const auto gone = [](const Entity& guide) { return !guide.alive || guide.damage.abandoned(); };
+    for (const Entity& e : entities) {
+        if (!e.alive || e.is_missile) continue;
+        const bool away = e.following.empty() && e.left_station;
+        if (!away && (e.station == Station::AnySide || e.following.size() != 1)) continue;
+        Entity* guide = find_by_id(away ? e.left_station->guide : e.following.front());
+        if (!guide || guide->side != e.side || !guide->handles_as_ship()) continue;
+        if (gone(*guide)) { if (!away && std::find(lost.begin(), lost.end(), guide->id) == lost.end()) lost.push_back(guide->id); continue; }
+        if (away || !e.handles_as_ship() || e.unmanned.fitted || e.damage.abandoned()) continue;
+        // An escort with escorts of its own cannot outrun those.
+        const double able = e.formation_limit_kts >= 0.0 ? std::min(speed_limit_kts(e, false), e.formation_limit_kts) : speed_limit_kts(e, false);
+        if (able < game_follow::LEFT_BEHIND_KTS) continue;
+        const auto place = game_follow::station({guide->x_nm, guide->y_nm, 0.0, 0.0, guide->heading_deg}, e.follow_nm, e.station_deg, e.station == Station::Relative);
+        const double limit = game_follow::guide_limit_kts(able, e.x_nm, e.y_nm, place);
+        const auto known = std::find_if(paces.begin(), paces.end(), [&](const Pace& p) { return p.guide == guide; });
+        if (known == paces.end()) paces.push_back({guide, limit, e.id});
+        else if (limit < known->limit_kts) { known->limit_kts = limit; known->slowest = e.id; }
+    }
+    for (Entity& e : entities) e.formation_limit_kts = -1.0;
+    for (const Pace& pace : paces) { pace.guide->formation_limit_kts = pace.limit_kts; pace.guide->formation_slowest = pace.slowest; }
+    for (const uint32_t id : lost) if (Entity* guide = find_by_id(id)) replace_guide(*guide);
+}
+
+// The strongest escort takes over the course, speed and route, and everybody else's place is counted from it.
+void Simulation::replace_guide(Entity& lost) {
+    const auto keeps = [&](const Entity& e) {
+        return e.alive && !e.is_missile && e.side == lost.side && e.station != Station::AnySide && e.following.size() == 1 && e.following.front() == lost.id; };
+    Entity* next = nullptr;
+    const auto rank = [](const Entity& e) { return std::tuple{!e.is_submarine, e.max_dp, -static_cast<int64_t>(e.id)}; };
+    for (Entity& e : entities) {
+        if (!keeps(e) || !e.handles_as_ship() || e.unmanned.fitted || e.damage.bridge_out || e.damage.abandoned() ||
+            speed_limit_kts(e, false) < game_follow::LEFT_BEHIND_KTS) continue;
+        if (!next || rank(e) > rank(*next)) next = &e;
+    }
+    if (!next) return; // Nobody can: they hold their course.
+    const game_follow::Place from{next->follow_nm, next->station_deg, next->station == Station::Relative};
+    int others = 0;
+    for (Entity& e : entities) {
+        if (&e == next) continue;
+        const auto recount = [&](double& nm, double& deg, Station station) {
+            const auto place = game_follow::recount({nm, deg, station == Station::Relative}, from, lost.heading_deg);
+            nm = place.nm; deg = place.deg;
+            ++others;
+        };
+        if (keeps(e)) { recount(e.follow_nm, e.station_deg, e.station); e.following.front() = next->id; }
+        else if (e.alive && e.side == lost.side && e.left_station && e.left_station->guide == lost.id) {
+            recount(e.left_station->nm, e.left_station->deg, e.left_station->station);
+            e.left_station->guide = next->id;
+        }
+    }
+    next->left_station.reset();
+    // An escort of somebody else itself: the formation goes on around that one.
+    const Entity* above = lost.station != Station::AnySide && lost.following.size() == 1 ? find_by_id(lost.following.front()) : nullptr;
+    if (above && above->alive && above->id != next->id) {
+        next->following = lost.following; next->follow_nm = lost.follow_nm; next->station = lost.station; next->station_deg = lost.station_deg;
+    } else {
+        next->following.clear();
+        next->station = Station::AnySide;
+        if (lost.runs_until_sec < sim_time) { // Not the course of a ship that was running away.
+            if (lost.ordered_heading_deg) next->ordered_heading_deg = lost.ordered_heading_deg;
+            if (lost.ordered_speed_kts.value_or(0.0) > 0.0) next->ordered_speed_kts = lost.ordered_speed_kts;
+        }
+        next->route = lost.route; next->route_loop = lost.route_loop; next->route_passed = lost.route_passed;
+        next->route_hold_until_sec = lost.route_hold_until_sec; next->route_resume_kts = lost.route_resume_kts;
+    }
+    lost.route.clear(); lost.following.clear();
+    tell_damage(*next, "HELM", std::string("takes over from ") + lost.name + (others ? " as guide of the formation" : ", on its course") + (next->route.empty() ? "" : " and route"));
+}
+
 void Simulation::follow_others(Entity& e) {
     if (e.following.empty()) return;
     const auto stop = [&](const char* why) { e.following.clear(); tell_damage(e, "HELM", std::string("stops following: ") + why); };
@@ -385,6 +459,16 @@ void Simulation::handle_ship(Entity& e, double dt_sec) {
     helm.course_deg = e.lookout_course_deg >= 0.0 ? e.lookout_course_deg : e.ordered_heading_deg.value_or(e.heading_deg);
     helm.speed_kts = e.ordered_speed_kts.value_or(e.astern ? -e.speed_kts : e.speed_kts);
     if (e.flying_course_deg >= 0.0 && e.lookout_course_deg < 0.0 && !crash) { helm.course_deg = e.flying_course_deg; helm.speed_kts = e.flying_speed_kts; } // GR-057.
+    else if (e.formation_limit_kts >= 0.0 && !crash && !e.ramming_id && !e.steers_evasively() && e.runs_until_sec < sim_time) { // GR-089.
+        const bool held = helm.speed_kts > e.formation_limit_kts && limit > e.formation_limit_kts;
+        if (held) helm.speed_kts = e.formation_limit_kts;
+        // Once for each ship that holds it up.
+        if (held && e.formation_told != e.formation_slowest && std::min(limit, e.ordered_speed_kts.value_or(0.0)) > e.formation_limit_kts + 1.0) {
+            e.formation_told = e.formation_slowest;
+            if (const Entity* slowest = find_by_id(e.formation_slowest)) tell_damage(e, "HELM", std::string("holds back so that ") + slowest->name + " can keep up");
+        }
+    }
+    if (e.formation_limit_kts < 0.0) e.formation_told = 0;
     if (e.lookout_backing) helm.speed_kts = -game_grounding::BACKING_KTS;
     helm.limit_kts = limit;
     helm.hard = e.helm == HelmMode::Hard;

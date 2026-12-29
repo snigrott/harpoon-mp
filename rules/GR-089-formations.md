@@ -25,7 +25,25 @@ from the guide.
 be placed. Drag one on the grid, or select it in the list and click the grid. **Execute** sends the orders. The names of the rings (main body, air
 defense, anti-submarine, picket) are a guide for the player only: nothing in the game depends on them.
 
-Move the formation by ordering the guide. The guide does not wait: give it a few knots less than the slowest escort can make.
+Move the formation by ordering the guide.
+
+## Speed
+
+- The guide goes no faster than the slowest ship or submarine that keeps **station** on it, whatever damage, sea or battery leave that one.
+  It also waits: up to a fifth slower while an escort is more than a quarter of a mile out of its place, all of it from one mile.
+- The order itself is kept. When the slow escort leaves the formation or recovers, the guide goes at the ordered speed again.
+- Nobody waits for a ship that makes less than 5 kt, for aircraft, or for unmanned vehicles.
+- A guide does not hold back while it evades, runs from an attack, rams, or steers for flying.
+- An escort that follows at a mere distance, without a station, does not count (GR-045).
+
+To go faster, let the slow escort **Leave Formation**.
+
+## When the guide is lost
+
+When it is sunk or abandoned, another ship takes over: surface ships before submarines, then the one with the most damage points. It takes the
+ordered course and speed and the route, or the station if the lost guide kept one itself. If the lost guide was running from an attack, the new one
+keeps its own course and speed. Everybody else keeps the same place on the sea, counted from the new guide. Escorts that are evading at that moment
+come back to the new guide. Ships without a bridge, and those below 5 kt, cannot take over; if nobody can, the escorts hold their course.
 
 ## In scenarios
 
@@ -38,10 +56,10 @@ Move the formation by ordering the guide. The guide does not wait: give it a few
 ## Limitations
 
 - Places are points, not sectors: an escort does not patrol to and fro in its place.
-- The guide does not slow down for escorts that fall behind.
-- When the guide is sunk, its escorts hold their course. No other ship takes over.
+- The speeds, distances and the choice of the new guide are provisional.
+- Nobody chooses the new guide in advance. Give the others another one in the Formation Editor afterwards.
 - Escorts keep clear of land by themselves, but not of each other when places are too close.
 - The scenario editor does not show stations yet; the file takes them.
 
-Code: `shared/game_follow.hpp`, `shared/sim/movement.cpp` (`follow_others`), `client/v2/FormationEditor.cpp`, `client/v2/Formation.hpp`.
+Code: `shared/game_follow.hpp`, `shared/sim/movement.cpp` (`keep_formations`, `replace_guide`, `follow_others`), `client/v2/FormationEditor.cpp`, `client/v2/Formation.hpp`.
 Tests: `tests/test_computer.cpp`, `tests/test_group_orders.cpp`.

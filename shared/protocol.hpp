@@ -435,7 +435,7 @@ struct CommandPacket {
     float station_deg = 0.0f;           // From 0 to below 360.
     SwitchOrder computer_order = SwitchOrder::Preserve; // Hand this unit to the computer, or take it back.
     SwitchOrder fire_hold = SwitchOrder::Preserve; // The computer's own: no automatic fire at ships for now.
-    uint8_t evading_missile = 0; // GR-048, the computer's own: this aircraft is throwing off a missile.
+    uint8_t evading_missile = 0; // The computer's own: this aircraft is throwing off a missile (GR-048), or this ship runs for its life (GR-089).
     AirOrder air_order = AirOrder::None; // GR-050. Such an order does nothing else.
     uint32_t base_id = 0;                // Return and Refuel: where to; zero for the nearest.
     uint8_t accept_risk = 0;             // Launch: in a sea that is too high for it.

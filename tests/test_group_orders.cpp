@@ -1,6 +1,7 @@
 #include "GroupOrders.hpp"
 #include "Formation.hpp"
 #include "Graticule.hpp"
+#include <memory>
 #include <cstdio>
 
 // Orders for several units at once: what the client sends for each of them.
@@ -82,6 +83,13 @@ int main() {
     order = formation::order(escort, 0, {}, true);
     CHECK(order.set_follow && order.follow_count == 0);
     CHECK(!formation::keeps_station(escort, 1)); escort.station = Station::True; CHECK(formation::keeps_station(escort, 1));
+    {
+        auto view = std::make_unique<SnapshotPacket>();
+        view->track_count = 2;
+        for (size_t i = 0; i < 2; ++i) { view->tracks[i] = escort; view->tracks[i].id = 3 + i; view->tracks[i].solution = ContactSolution::Exact; view->tracks[i].speed_limit_kts = i ? 18.0f : 30.0f; }
+        CHECK(formation::slowest(*view, 1)->id == 4 && !formation::slowest(*view, 9));
+        view->tracks[1].speed_limit_kts = 3.0f; CHECK(formation::slowest(*view, 1)->id == 3); // Nobody waits for that one.
+    }
 
     // The grid: as chosen, coarser when it would crowd, and by itself when left to the game.
     CHECK(graticule::step(60, 5.0) == 60 && graticule::step(60, 0.1) == 300 && graticule::step(5, 0.01) == 3600);

@@ -246,6 +246,8 @@ public:
     void follow_ram(Entity& e);
     bool followed_motion(const Entity& e, uint32_t id, game_follow::Motion& motion);
     void follow_others(Entity& e);
+    void keep_formations();
+    void replace_guide(Entity& lost);
     bool follows(const Entity& e, uint32_t id, int depth = 0);
     void hold_joined(Entity& e, double dt_sec);
     void follow_route(Entity& e, double dt_sec);
@@ -533,6 +535,7 @@ public:
     void describe_aboard(Side side, SnapshotPacket& snap) const;
 
 private:
+    static constexpr double RUNNING_SEC = 900.0; // Until the next order, at most.
     static constexpr double EVADING_SEC = 8.0; // The computer thinks every five seconds.
     struct PendingOrder { Side side; CommandPacket command; uint64_t id = 0; }; // Zero: not a player's.
     std::optional<order_log::Answer> answer; // While a player's order is carried out.

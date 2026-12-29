@@ -247,6 +247,11 @@ struct Entity {
     double follow_nm = 0.0;
     Station station = Station::AnySide; // GR-089.
     double station_deg = 0.0;
+    struct LeftStation { uint32_t guide = 0; double nm = 0.0, deg = 0.0; Station station = Station::AnySide; };
+    std::optional<LeftStation> left_station; // While the computer has it do something more pressing.
+    double formation_limit_kts = -1.0;       // Of a guide: what its escorts can keep up with. Negative without any.
+    uint32_t formation_slowest = 0, formation_told = 0;
+    double runs_until_sec = -1.0;            // Saving itself: it waits for nobody.
     bool fire_held = false;           // GR-030: the computer waits for a better shot. Not a rule of engagement.
     bool computer_commanded = false;  // While a player commands the rest of the side.
     uint32_t ramming_id = 0; // GR-039: always steered by the side's own contact, never by the truth.

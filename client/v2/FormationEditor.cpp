@@ -280,10 +280,13 @@ void FormationEditor::refresh() {
     filling_ = false;
     execute_->setEnabled(canCommand_ && moved > 0);
     leave_->setEnabled(canCommand_ && selected());
+    const TrackState* slowest = formation::slowest(snapshot_, guideId_);
+    const QString pace = slowest ? QString(" %1 is the slowest escort: %2 kt at most, and less while somebody is out of station.")
+        .arg(QString::fromUtf8(slowest->label)).arg(slowest->speed_limit_kts, 0, 'f', 0) : QString();
     note_->setText(!guide_ ? "Choose a guide." : members_.empty() ? "No own unit is near the guide. Select units on the map with a box first."
         : moved ? QString("%1 to be ordered. Execute sends them to their places.").arg(moved)
-        : guide_->speed_kts < 1.0f ? "The guide lies still. Order its course and speed as usual; the others come along."
-        : QString("The guide steers %1° at %2 kt. Leave the others a few knots to spare.").arg(guide_->heading_deg, 3, 'f', 0, QChar('0')).arg(guide_->speed_kts, 0, 'f', 0));
+        : (guide_->speed_kts < 1.0f ? QString("The guide lies still. Order its course and speed as usual; the others come along.")
+            : QString("The guide steers %1° at %2 kt.").arg(guide_->heading_deg, 3, 'f', 0, QChar('0')).arg(guide_->speed_kts, 0, 'f', 0)) + pace);
     grid_->update();
 }
 

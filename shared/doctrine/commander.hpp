@@ -262,6 +262,7 @@ private:
 
     void start_route(const TrackState& unit, double speed);
 
+    bool saves_itself(const TrackState& unit, Unit& memory);
     bool keep_company(const TrackState& unit, Unit& memory);
     static CommandPacket follow_order(const TrackState& unit, const Unit& memory);
 

@@ -20,6 +20,7 @@
 #include "TacticalPlotWidget.hpp"
 #include "ClassicView.hpp"
 #include "GroupOrders.hpp"
+#include "Formation.hpp"
 #include "FormationEditor.hpp"
 #include "Graticule.hpp"
 #include "game_route.hpp"
@@ -2004,6 +2005,9 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
         warnings << QString("POUNDING: the sea allows %1 kt").arg(own->sea_limit_kts, 0, 'f', 0);
     if (own->is_submarine && own->water_to_m > 0.0f && own->elevation_controllable && std::floor(-own->min_elevation_m) <= 0.0)
         warnings << "Too shallow to dive";
+    if (const TrackState* slowest = own->is_aircraft ? nullptr : formation::slowest(snapshot_, own->id);
+        slowest && std::min(own->ordered_speed_kts, own->speed_limit_kts) > slowest->speed_limit_kts + 0.5f)
+        warnings << QString("Formation: %1 kt at most, for %2").arg(slowest->speed_limit_kts, 0, 'f', 0).arg(QString::fromUtf8(slowest->label));
     if (own->sea_limited && std::abs(own->ordered_speed_kts) > own->speed_limit_kts + 0.5f)
         warnings << QString("Rough sea: %1 kt at most").arg(own->speed_limit_kts, 0, 'f', 0);
     if (own->ram_target) {
