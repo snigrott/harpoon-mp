@@ -87,6 +87,7 @@ bool ComputerCommander::keep_company(const TrackState& unit, Unit& memory) {
 CommandPacket ComputerCommander::follow_order(const TrackState& unit, const Unit& memory) {
     CommandPacket order = blank(&unit);
     order.set_follow = 1; order.follow_nm = memory.follow_nm;
+    order.station = memory.station; order.station_deg = memory.station_deg;
     for (const uint64_t id : memory.resume_follow) order.follow[order.follow_count++] = id;
     return order;
 }

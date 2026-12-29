@@ -37,11 +37,15 @@ void Simulation::order_follow(Entity& e, const CommandPacket& cmd) {
     }
     e.following = std::move(wanted);
     e.follow_nm = std::clamp<double>(cmd.follow_nm, game_follow::MIN_NM, game_follow::MAX_NM);
+    e.station = cmd.station;
+    e.station_deg = cmd.station_deg;
     e.route.clear(); e.ramming_id = 0;
     stop_returning(e);
     if (e.unmanned.waiting) { e.unmanned.waiting.reset(); e.unmanned.direct_at_sec = -1.0; }
-    char distance[24]; std::snprintf(distance, sizeof(distance), " at %.3g nm", e.follow_nm);
-    tell_damage(e, "HELM", "follows " + names + distance);
+    char place[64];
+    if (e.station == Station::AnySide) std::snprintf(place, sizeof(place), " at %.3g nm", e.follow_nm);
+    else std::snprintf(place, sizeof(place), " at %.3g nm, %03.0f degrees %s", e.follow_nm, e.station_deg, e.station == Station::Relative ? "from its bow" : "true");
+    tell_damage(e, "HELM", (e.station == Station::AnySide ? "follows " : "takes station on ") + names + place);
 }
 
 void Simulation::set_computer_command(Entity& e, bool on) {
@@ -507,7 +511,7 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
         static_cast<unsigned>(cmd.contact_affiliation) > 3 ||
         static_cast<unsigned>(cmd.doctrine_scope) > 3 ||
         cmd.set_elevation > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 || cmd.ram > 1 ||
-        cmd.set_follow > 1 || cmd.follow_count > MAX_FOLLOWED || (cmd.set_follow && !std::isfinite(cmd.follow_nm)) || static_cast<unsigned>(cmd.computer_order) > 2 || static_cast<unsigned>(cmd.fire_hold) > 2 ||
+        cmd.set_follow > 1 || cmd.follow_count > MAX_FOLLOWED || (cmd.set_follow && (!std::isfinite(cmd.follow_nm) || !(cmd.station_deg >= 0.0f && cmd.station_deg < 360.0f))) || static_cast<unsigned>(cmd.station) > 2 || static_cast<unsigned>(cmd.computer_order) > 2 || static_cast<unsigned>(cmd.fire_hold) > 2 ||
         static_cast<unsigned>(cmd.torpedo_speed) > 3 || cmd.set_path > 1 || !game_weapon_path::valid(cmd.path) || static_cast<unsigned>(cmd.link_jammer_order) > 2 || static_cast<unsigned>(cmd.press_on_order) > 2 ||
         static_cast<unsigned>(cmd.air_order) > 5 || cmd.accept_risk > 1 ||
         static_cast<unsigned>(cmd.mast_order) > 2 || static_cast<unsigned>(cmd.wire_order) > 2 || static_cast<unsigned>(cmd.snorkel_order) > 2 ||

@@ -134,6 +134,9 @@ add_executable(sim_client
     client/v2/ClassicView.hpp
     client/v2/ClassicView.cpp
     client/v2/GroupOrders.hpp
+    client/v2/Formation.hpp
+    client/v2/FormationEditor.hpp
+    client/v2/FormationEditor.cpp
     client/v2/StaffPicture.hpp
     client/v2/StaffMessagePanel.hpp
     client/v2/StaffMessagePanel.cpp

@@ -222,7 +222,7 @@ void Simulation::refuel(Entity& e) {
     take_fuel(e);
     f.refuel_from = 0; let_go();
     f.override_bingo = false; f.told = flying::Fuel::Enough; f.next_check_sec = 0.0;
-    e.following.assign(1, ship->id); e.follow_nm = 1.0;
+    e.following.assign(1, ship->id); e.follow_nm = 1.0; e.station = Station::AnySide;
     if (!tanker && e.vertical_limits.controllable) e.vertical.ordered_elevation_m = std::min(300.0, e.vertical_limits.max_elevation_m);
     tell_damage(e, "FLIGHT", std::string("tanks full, stays with ") + ship->name);
 }

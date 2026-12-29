@@ -138,7 +138,7 @@ For the doctrine and rules-of-engagement work:
 - [ ] C2. Shell bases
 - [ ] C3. Battle lines, shared targets and screens
 - [ ] C4. Keep clear of friendly ships, above all a slowed leader in a column
-- [ ] C5. Escorts and formations that keep station
+- [ ] C5. Escorts that choose their own stations. Stations themselves and the Formation Editor are built (GR-089).
 - [ ] C6. Manage a diesel submarine's battery and snorkel
 - [ ] C7. Close to a range at which ships get a clear shot. In `russia_china.json` they may never fire.
 - [ ] C8. Avoid firing near neutrals and giving away a silent ship by gunfire

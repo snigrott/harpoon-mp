@@ -181,11 +181,13 @@ bool Simulation::followed_motion(const Entity& e, uint32_t id, game_follow::Moti
         if (!unit->alive) return false;
         motion.x_nm = unit->x_nm; motion.y_nm = unit->y_nm;
         course = unit->course_made_good_deg(); speed = unit->speed_kts;
+        motion.course_deg = unit->heading_deg;
     } else {
         const SideContact* contact = contact_for(e.side, id);
         if (!contact || !is_positional(contact->kind)) return false;
         motion.x_nm = contact->estimated_x_nm; motion.y_nm = contact->estimated_y_nm;
         if (contact->motion_known) { course = contact->estimated_heading_deg; speed = contact->estimated_speed_kts; }
+        motion.course_deg = course;
     }
     motion.east_kts = std::sin(course * game_esm::rad) * speed;
     motion.north_kts = std::cos(course * game_esm::rad) * speed;
@@ -198,29 +200,35 @@ void Simulation::follow_others(Entity& e) {
     if (e.damage.bridge_out) return stop("the bridge is out of action");
     if (e.unmanned.fitted && !e.unmanned.link) return stop("no control link");
     game_follow::Motion middle{};
+    double heads_x = 0.0, heads_y = 0.0; // Their courses, averaged as directions.
     const size_t before = e.following.size();
     std::erase_if(e.following, [&](uint32_t id) {
         game_follow::Motion one{};
         if (!followed_motion(e, id, one)) return true;
         middle.x_nm += one.x_nm; middle.y_nm += one.y_nm; middle.east_kts += one.east_kts; middle.north_kts += one.north_kts;
+        heads_x += std::sin(one.course_deg * game_esm::rad); heads_y += std::cos(one.course_deg * game_esm::rad);
         return false;
     });
     if (e.following.empty()) return stop("lost sight of it, holding course");
     if (e.following.size() < before) tell_damage(e, "HELM", "has lost one of those it follows");
     const double count = static_cast<double>(e.following.size());
+    middle.course_deg = std::atan2(heads_x, heads_y) / game_esm::rad;
     middle.x_nm /= count; middle.y_nm /= count; middle.east_kts /= count; middle.north_kts /= count;
     const bool ship = e.handles_as_ship();
     // An aircraft keeps up without afterburner.
     const double fastest = e.flight.fitted() ? std::min(speed_limit_kts(e), e.flight.spec.bands[game_flight::band_index(e.vertical.altitude_m.value_or(0.0))].military)
         : ship ? speed_limit_kts(e) : e.max_speed_kts;
-    const auto helm = game_follow::steer(e.x_nm, e.y_nm, e.heading_deg, middle, e.follow_nm,
-        ship ? game_follow::SHIP_CLOSING_SEC : game_follow::AIRCRAFT_CLOSING_SEC, fastest,
-        e.is_submarine ? game_follow::SUBMARINE_CLOSING_KTS : 1.0e9);
+    const double closing_sec = ship ? game_follow::SHIP_CLOSING_SEC : game_follow::AIRCRAFT_CLOSING_SEC;
+    const double closing_kts = e.is_submarine ? game_follow::SUBMARINE_CLOSING_KTS : 1.0e9;
+    const bool stationed = e.station != Station::AnySide; // GR-089.
+    const auto place = stationed ? game_follow::station(middle, e.follow_nm, e.station_deg, e.station == Station::Relative) : middle;
+    const auto helm = stationed ? game_follow::steer_to(e.x_nm, e.y_nm, e.heading_deg, place, closing_sec, fastest, closing_kts)
+        : game_follow::steer(e.x_nm, e.y_nm, e.heading_deg, middle, e.follow_nm, closing_sec, fastest, closing_kts);
     e.ordered_speed_kts = helm.speed_kts;
     // GR-049: too slow to stay beside it, an aeroplane flies circles around it.
     if (e.flight.fitted() && helm.speed_kts < minimum_kts(e)) {
         e.ordered_speed_kts = game_flight::LOITER_SPEED * e.flight.spec.bands[game_flight::band_index(altitude_of(e))].cruise;
-        return circle(e, middle.x_nm, middle.y_nm, std::max(1.0, e.follow_nm));
+        return circle(e, place.x_nm, place.y_nm, stationed ? 1.0 : std::max(1.0, e.follow_nm));
     }
     if (e.steers_gradually()) { e.ordered_heading_deg = helm.course_deg; return; }
     if (!e.damage.rudder_jammed) e.heading_deg = helm.course_deg;

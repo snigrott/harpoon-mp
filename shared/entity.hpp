@@ -244,6 +244,8 @@ struct Entity {
     std::optional<double> route_resume_kts;  // Speed to take up again after a stop there.
     std::vector<uint32_t> following; // GR-045: own units, and contacts as this side knows them.
     double follow_nm = 0.0;
+    Station station = Station::AnySide; // GR-089.
+    double station_deg = 0.0;
     bool fire_held = false;           // GR-030: the computer waits for a better shot. Not a rule of engagement.
     bool computer_commanded = false;  // While a player commands the rest of the side.
     uint32_t ramming_id = 0; // GR-039: always steered by the side's own contact, never by the truth.

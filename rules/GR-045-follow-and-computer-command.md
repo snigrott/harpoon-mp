@@ -61,7 +61,7 @@ What decides is the doctrine ([GR-038](GR-038-doctrine-and-scenario-tools.md)) t
 
 - Times and distances are provisional.
 - A single ship does not chase a bearing from the start. It goes once there has been a position.
-- There are no fixed stations, such as "ahead of the convoy".
+- Following keeps a distance only. For a place such as "ahead of the convoy" see [GR-089](GR-089-formations.md).
 - The computer does not decide by itself to follow somebody. A scenario or a player does.
 - Unarmed ships do not investigate.
 

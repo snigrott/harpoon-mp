@@ -16,7 +16,7 @@ the functions the menus use. Box selection and group orders send the ordinary or
 | Group map with boxes 1x to 128x | The main map, with those boxes |
 | Unit map with boxes 1x to 8x | Unit window; it follows the selection and takes the same clicks and orders |
 | Report window with Display and Full Report | Report window; the buttons open Contact Report and Unit Status |
-| Command bar: Slow, time, + Fast, Attack, Speed, Course, Formation, Ready Air, Land Air, Sensors | Same order; Formation comes with stations, below |
+| Command bar: Slow, time, + Fast, Attack, Speed, Course, Formation, Ready Air, Land Air, Sensors | Same order |
 | Blue friends, red enemies | Same, but unknown contacts are brown and neutrals green, because the game keeps *unknown* apart from *hostile* |
 | Small ship and aircraft icons | Silhouettes drawn for this game; MIL-STD-2525 can be chosen instead |
 | MS Sans Serif | Used where the system has it, otherwise the nearest relative; no font is shipped |
@@ -26,14 +26,14 @@ the functions the menus use. Box selection and group orders send the ordinary or
 
 | # | Wanted | Today | Change | Size |
 |---|---|---|---|---|
-| L1 | Formation editor: keep a place on a bearing from the guide | Follow keeps a distance, on whatever side the unit is | Bearing in `CommandPacket`, `TrackState` and `Entity`; steer for that point; new protocol number | Small |
+| L1 | Formation editor: keep a place on a bearing from the guide | Follow kept a distance, on whatever side the unit is | **Built** as [GR-089](../rules/GR-089-formations.md), on its own branch: bearing in `CommandPacket`, `TrackState` and `Entity`; steer for that point; new protocol number | Small |
 | L2 | Groups the server knows: saved, seen by other players of the side, used by the computer | Groups live in one client until it closes or the scenario changes | Group number on each unit, join and split orders, saved games | Medium |
 | L3 | The group goes at the speed of its slowest ship, also after damage | The client limits the order once | The guide's speed limited by those that follow it | Small, after L1 |
 | L4 | Screens by role: main body, air defense, anti-submarine, picket | None | A default station from the class of ship; punch list C5 | Medium, after L1 |
 | L5 | Air patrol over a sector of the formation | Aircraft follow, or fly a repeated route | Station for aircraft, relieved in turn; punch list C9 | Medium, after L1 |
 | L6 | One attack order for the group, weapons spread by the staff | Engage works for one ship at a time | Allocation over several shooters and their arrival times | Medium |
 | L7 | "We are out of range. Close and attack?" | The order is refused with a reason | An order that closes to range, then fires | Medium |
-| L8 | Formations in scenarios | `follow` has units and a distance | Optional bearing there and in the scenario editor | Small, after L1 |
+| L8 | Formations in scenarios | `follow` has units and a distance | The file takes a bearing (GR-089); the scenario editor still has to | Small, after L1 |
 
 ## Proposal: Simple and Advanced
 
@@ -57,4 +57,4 @@ of player can meet in one game. Whatever is hidden keeps its default or is decid
 | Contact detail | Side's color until exact, an area around it | Symbol and area | Bearings, error lines, classification steps | No |
 | Tools | None in the game | Editors hidden | Scenario, doctrine and database editors | No |
 
-Suggested order: L1 with the formation editor; then Simple mode, which is client work only; then L3, L8 and L4; L2, L6 and L7 last.
+Suggested order: Simple mode, which is client work only; then L3, L8 and L4; L2, L6 and L7 last.

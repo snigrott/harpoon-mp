@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 84;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 85;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -381,6 +381,10 @@ enum class TorpedoSpeed : uint8_t { Automatic = 0, Slow = 1, Fast = 2, Medium = 
 // GR-050: orders about an aircraft. Return may name another base; the rest are for aircraft aboard.
 enum class AirOrder : uint8_t { None = 0, Prepare = 1, Launch = 2, StandDown = 3, Return = 4, Refuel = 5 };
 
+// GR-089. Where a unit that follows others keeps itself: on whatever side it is, or in a place
+// on a bearing from them, measured from their course (Relative) or from north (True).
+enum class Station : uint8_t { AnySide = 0, Relative = 1, True = 2 };
+
 struct CommandPacket {
     PacketType type = PacketType::CommandOrder;
     uint32_t controlled_id;     // Friendly platform receiving this command
@@ -427,6 +431,8 @@ struct CommandPacket {
     uint8_t set_follow = 0, follow_count = 0;
     float follow_nm = 0.0f;
     uint64_t follow[MAX_FOLLOWED]{};
+    Station station = Station::AnySide; // GR-089. With set_follow.
+    float station_deg = 0.0f;           // From 0 to below 360.
     SwitchOrder computer_order = SwitchOrder::Preserve; // Hand this unit to the computer, or take it back.
     SwitchOrder fire_hold = SwitchOrder::Preserve; // The computer's own: no automatic fire at ships for now.
     uint8_t evading_missile = 0; // GR-048, the computer's own: this aircraft is throwing off a missile.
@@ -522,6 +528,8 @@ struct TrackState {
     uint8_t computer_commanded = 0;
     float follow_nm = 0.0f;
     uint64_t follow[MAX_FOLLOWED]{};
+    Station station = Station::AnySide; // GR-089. Own units only.
+    float station_deg = 0.0f;
     uint64_t ram_target = 0;     // GR-039: contact this unit is trying to ram. Own units only.
     float aground_min = 0.0f;    // GR-041: minutes until it floats free. Own units only.
     float underway_min = 0.0f;   // GR-042: minutes until the engines are ready, 0 before the order. Own units only.

@@ -226,6 +226,42 @@ int main() {
     }
 
     // Who commands: only an empty side, only when somebody is there, and after a pause.
+    {
+        Simulation sim;
+        const std::filesystem::path root = HARPOON_SOURCE_DIR;
+        CHECK(sim.load_scenario((root / "scenarios/default.json").string().c_str(), root));
+        std::erase_if(sim.entities, [](const Entity& e) { return e.side == Side::Red; });
+        const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
+        const auto run = [&](double seconds) { for (double t = 0.0; t < seconds; t += 0.5) sim.tick(0.5); };
+        const auto steer = [&](uint32_t id, float course) {
+            CommandPacket cmd{};
+            cmd.controlled_id = id; cmd.new_course = 1; cmd.target_heading_deg = course;
+            cmd.target_speed_kts = static_cast<float>(at(id).ordered_speed_kts.value_or(at(id).speed_kts));
+            CHECK(sim.queue_command(Side::Blue, cmd)); sim.tick(0.5);
+        };
+        // GR-089: a station on its bow. It gets there from the other side, and turns with it.
+        const auto station = [&](float nm, float deg, Station how) {
+            CommandPacket cmd{};
+            cmd.controlled_id = 2; cmd.set_follow = 1; cmd.follow_count = 1; cmd.follow[0] = 1; cmd.follow_nm = nm; cmd.station = how; cmd.station_deg = deg;
+            const bool taken = sim.queue_command(Side::Blue, cmd); sim.tick(0.5);
+            return taken;
+        };
+        const auto off = [&](float nm, float deg, Station how) {
+            const double a = (deg + (how == Station::Relative ? at(1).heading_deg : 0.0)) * 3.14159265358979 / 180.0;
+            return std::hypot(at(2).x_nm - at(1).x_nm - std::sin(a) * nm, at(2).y_nm - at(1).y_nm - std::cos(a) * nm);
+        };
+        CHECK(station(4.0f, 45.0f, Station::Relative)); run(4500.0);
+        CHECK(off(4.0f, 45.0f, Station::Relative) < 0.4 && std::abs(at(2).speed_kts - at(1).speed_kts) < 1.5);
+        steer(1, 180.0f); run(4500.0);
+        CHECK(off(4.0f, 45.0f, Station::Relative) < 0.4);
+        CHECK(station(4.0f, 0.0f, Station::True)); run(4500.0);
+        CHECK(off(4.0f, 0.0f, Station::True) < 0.4);
+        const auto told = sim.build_snapshot(Side::Blue);
+        for (size_t i = 0; i < told.track_count; ++i) if (told.tracks[i].id == 2) CHECK(told.tracks[i].station == Station::True && told.tracks[i].station_deg == 0.0f && told.tracks[i].follow_nm == 4.0f);
+        station(9.0f, 360.0f, Station::True); station(9.0f, 10.0f, static_cast<Station>(3)); // Neither is an order.
+        CHECK(at(2).station == Station::True && at(2).station_deg == 0.0 && at(2).follow_nm == 4.0);
+        CHECK(station(3.0f, 0.0f, Station::AnySide) && at(2).station == Station::AnySide && at(2).following.size() == 1); // Plain following.
+    }
     // GR-045: following others, and handing single units to the computer.
     {
         const auto still = game_follow::steer(0.0, 0.0, 90.0, {0.0, 5.0, 0.0, 0.0}, 2.0, 240.0, 30.0);
