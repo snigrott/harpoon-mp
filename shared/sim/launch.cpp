@@ -257,6 +257,9 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
         }
     }
     if (refusal.empty() && plotted) refusal = plan_path(ship, weapon, contact, path, setting.kts, setting.range_nm, solution);
+    if (refusal.empty() && (kind == Munition::Torpedo || kind == Munition::AswCarrier)) // GR-085.
+        refusal = torpedo_ahead(ship, weapon, kind, bearing_only || plotted ? solution.bearing_deg : heading_to(ship, contact->estimated_x_nm, contact->estimated_y_nm),
+            contact->estimated_x_nm, contact->estimated_y_nm);
     const bool straight = weapon.payload.straight;
     game_firing_arcs::Mount* tubes = nullptr;
     if (refusal.empty() && straight) refusal = aim_spread(ship, target.id, weapon, *contact, setting, solution, auto_triggered, tubes);
@@ -323,6 +326,8 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
         make_torpedo_body(shot);
         shot.passive_acoustic_noise_class = static_cast<PassiveAcousticNoiseClass>(setting.noise);
         watch_target(shot.munition, target);
+        shot.munition.dropped = ship.vertical.domain == OperatingDomain::Air;
+        lay_wire(shot, ship);
         shot.vertical.depth_m = std::max(ship.vertical.depth_m, game_vertical_motion::TORPEDO_RUN_DEPTH_M);
         // Only what the side holds decides the depth; anything else would reveal it.
         shot.munition.search_depth_m = torpedo_search_depth_m(shot.munition,

@@ -7792,6 +7792,7 @@ int main() {
             Simulation sim;
             setup(sim, 1769, 685, 7.0);
             for (const double range : {7.0, 4.0}) {
+                sim.entities.resize(2); // GR-085: the second one would wait for the first.
                 sim.entities[1].x_nm = sim.entities[0].x_nm; sim.entities[1].y_nm = sim.entities[0].y_nm + range; sim.entities[1].speed_kts = 0.0;
                 track(sim, sim.entities[0].side, sim.entities[1], FireControlQuality::Positional);
                 check(sim.launch_single_missile(sim.entities[0], sim.entities[1], weapon(sim.entities[0], "Mk46"), false));

@@ -40,7 +40,7 @@ Contact torpedoes always flood the ship. Those that explode below the keel do no
 - The hit chances and homing ranges replace figures from an older book of the same series: 75 and 85%, and twice the range for generations 1 to 3.
 - The placement roll for the first attack is not made. The torpedo really runs to where the track put the target.
 - The wire is cut when the torpedo has found a target, so it cannot be steered back after a miss.
-- A shot at a coated submarine or in shallow water is harder only for the second attack.
+- What coating and shallow water do to the first search is in [GR-085](GR-085-torpedo-wires-and-searches.md).
 - Hardkill defenses are not modelled; no such weapon is in the catalogue. Unguided torpedoes are in [GR-072](GR-072-unguided-torpedoes.md).
 - The computer turns away from a wake homer as from any other torpedo.
 

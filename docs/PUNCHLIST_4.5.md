@@ -33,7 +33,7 @@ Chapters 2 to 5 were compared with the code section by section. The later ones w
 | 4 Aircraft and missile movement | Yes | Most | A1, A6–A8 |
 | 5 Detection | Yes | Most | S1–S8 |
 | 6 Combat systems and fire control | Yes | All of it that fits real time: GR-082 to GR-084 | Choosing which sonar contacts to follow |
-| 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W10 to W19 |
+| 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W13 to W19 |
 | 8 Surface warfare | No | Point defense, gunnery, missiles, torpedoes | W3–W6 |
 | 9 Air warfare | No | Evading missiles, missile reach, torpedoes from aircraft | A1–A5 |
 | 10 Submarine warfare | No | Torpedo attacks, guided and unguided | W7 |
@@ -85,10 +85,10 @@ Detection, classification and identification change only where they break the ga
 - [ ] W7. Defenses that destroy torpedoes; Shkval (10.4, 10.5)
 - [ ] W8. A submarine that carries the SS-N-21 (the missile has a record, no boat has it)
 - [x] W9. The 1980s Iowa's Tomahawks and helicopter
-- [ ] W10. Wires break: 20% at launch, then each three minutes if the submarine goes faster than 10 kt, turns more than 45° or changes depth (7.5.4). Today a wire holds until the submarine sinks.
-- [ ] W11. What a torpedo hears: shallow water and ice, anechoic coating and the target's own noise change its seeker range (7.5.6). Today only the layer does.
-- [ ] W12. Two homing torpedoes of a kind close together find each other (7.5.2, 7.5.3); launches keep them apart
-- [ ] W13. Air-dropped torpedoes search above and below the layer in turn, and the player can choose the depth of a search (7.5.2, 7.5.3)
+- [x] W10. Wires break: 20% at launch, then each three minutes if the submarine goes faster than 10 kt, turns more than 45° or changes depth (7.5.4). (GR-085)
+- [x] W11. What a torpedo hears: shallow water and ice, anechoic coating and the target's own noise change its seeker range (7.5.6). (GR-085)
+- [x] W12. Two homing torpedoes of a kind close together find each other (7.5.2, 7.5.3); launches keep them apart (GR-085)
+- [ ] W13. The player chooses the depth of a search (7.5.2). Done: torpedoes dropped into the water search below and above the layer in turn (GR-085). Waits for the longer weapon paths, which change the same order.
 - [ ] W14. A gun salvo that misses can hit a ship close behind the target (7.3). Friendly ships in front already stop the guns.
 - [ ] W15. No SAM at a low target within 5° of a friendly ship (7.3)
 - [ ] W16. Active seekers of generation 1 to 3 lock on to land within 5 nm of the target (7.4.4)
