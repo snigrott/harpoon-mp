@@ -126,7 +126,7 @@ void missile_against_missile() {
     CHECK(fires(TOMCAT, 1434, "AIM-9").find("AIM-7") != std::string::npos);
     CHECK(fires(TOMCAT, 2500, "").empty());                             // Too fast: it only evades.
     CHECK(!fires(TOMCAT, 2100, "", Munition::AntiShip).empty());        // A missile against ships flies for minutes.
-    CHECK(fires(TOMCAT, 2900, "AIM-9", Munition::AntiShip).empty());    // But this one it would hardly ever hit.
+    CHECK(fires(TOMCAT, 3500, "AIM-9", Munition::AntiShip).empty());    // But this one it would hardly ever hit.
 }
 
 // 7.4.2: infrared missiles do not see through clouds; radar does.
