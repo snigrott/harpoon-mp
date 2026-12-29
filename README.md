@@ -6,7 +6,7 @@ Harpoon MP is a multiplayer naval combat simulation with an authoritative server
 
 ## Project status
 
-The `version-2.6` branch is the authoritative stabilization baseline. A fresh clone contains the complete project. The Qt desktop client is the only client; the browser client of earlier versions was removed in 2.6.
+The `version-2.6` branch is the authoritative stabilization baseline. A fresh clone contains the complete project. The Qt desktop client is the only client.
 
 Main components:
 - `server/` — authoritative multiplayer simulation server.

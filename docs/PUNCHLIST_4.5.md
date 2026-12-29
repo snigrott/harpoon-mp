@@ -1,6 +1,6 @@
 # Harpoon MP — Punch list
 
-**Updated:** December 27, 2026, for `version-2.5` at `117dc51` (network protocol 70)
+**Updated:** December 29, 2026, for `version-2.6`
 **Authority:** Harpoon V rules and the accepted decisions in the [rules index](../rules/README.md)
 
 This is the project's list of open work. It replaces the gate-by-gate list of December 19, 2026, which had fallen far behind the code; that text is in the Git history of this file. What each rule covers, and its smaller limits, is in its rule file. "Done" means built, tested and merged. Many rules still wait for people to try them in play (L1).

@@ -2,7 +2,7 @@
 
 > **Changed by [GR-020](GR-020-radar-and-esm-detection.md):** receiver multipliers, emitter modifiers, detection chance and bearing error now follow Harpoon V 5.3. The older values below are superseded; custody, fusion and fix stability still apply.
 
-Adopted 2026-12-17 for version-2.4, [issue #8](https://github.com/snigrott/harpoon-mp/issues/8). Receiver-generation horizon multipliers follow Harpoon V section 4.3; the Basic/Standard/Enhanced mapping and emitter-profile factors are explicit Harpoon-MP design choices, not equipment calibration.
+Adopted 2026-12-17, [issue #8](https://github.com/snigrott/harpoon-mp/issues/8). Receiver-generation horizon multipliers follow Harpoon V section 4.3; the Basic/Standard/Enhanced mapping and emitter-profile factors are explicit Harpoon-MP design choices, not equipment calibration.
 
 ## Operating relationship
 
