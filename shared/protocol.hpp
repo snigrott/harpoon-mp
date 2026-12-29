@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 77;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 78;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -446,6 +446,8 @@ enum class InboundThreat : uint8_t {
 
 // GR-082. Silent: hears everything, says nothing. CutOff: neither. Wire: hears by its wire antenna, cannot send.
 enum class RadioState : uint8_t { Reports = 0, Silent = 1, CutOff = 2, Wire = 3 };
+// Control: a drone or guided weapon and the unit that controls it. Broken: it was one. Net: two units in contact.
+enum class LinkLine : uint8_t { None = 0, Control = 1, Broken = 2, Net = 3 };
 
 struct TrackState {
     uint64_t id; // Own units: Entity.id. Non-friendly contacts: opaque side-scoped handle.
@@ -465,6 +467,14 @@ struct TrackState {
     uint8_t aging = 0; // contact_aging::Kind.
     uint8_t unshared = 0; // GR-082: other units of the side have not been told of this contact.
     RadioState radio = RadioState::Reports; // Own units.
+    char link_name[24]{};
+    float report_every_sec = 0.0f, next_report_sec = 0.0f, last_heard_sec = -1.0f; // Every zero seconds: all the time. Never heard: -1.
+    uint32_t linked_to = 0; // Another own unit.
+    LinkLine link_line = LinkLine::None;
+    // Contacts: which own unit saw it last, and how and how long ago the others were told. Link: game_comms::Link, or 6 by lamp.
+    uint32_t seen_by = 0;
+    uint8_t report_link = 0;
+    float report_age_sec = 0.0f;
     uint8_t wire_streamed = 0;
     float wire_max_kts = 0.0f, wire_max_m = 0.0f, wire_ready_sec = 0.0f; // Zero knots: no wire antenna. Ready in: seconds.
     float solution_age_sec; // Age of side-owned selected observation; presentation only

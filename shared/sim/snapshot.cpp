@@ -209,6 +209,8 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 ? static_cast<float>(std::max(0.0, sim_time - persisted_contact->last_update_sec))
                 : 0.0f;
             t.lost = persisted_contact && contact_aging::lost(*persisted_contact, sim_time) ? 1 : 0;
+            if (friendly && !debug_truth) describe_link(e, t);
+            if (persisted_contact) describe_source(viewer_side, e.id, t);
             t.unshared = persisted_contact && kept_to_itself(viewer_side, e.id) ? 1 : 0; // GR-082.
             t.aging = persisted_contact ? static_cast<uint8_t>(contact_aging::kind_of(*persisted_contact)) : 0;
             t.bearing_deg = static_cast<float>(bearing_deg);

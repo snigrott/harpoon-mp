@@ -25,6 +25,7 @@ inline Link link_from_string(const std::string& text) {
 // everybody has voice and teletype besides.
 struct DataLink {
     Link type = Link::Voice;
+    std::string name;   // "Link 16".
     std::string family; // Whose net it is on: "NATO".
 };
 

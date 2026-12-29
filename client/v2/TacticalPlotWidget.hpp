@@ -1,5 +1,6 @@
 #pragma once
 
+#include "link_presentation.hpp"
 #include "protocol.hpp"
 #include "display_history.hpp"
 #include "display_motion.hpp"
@@ -56,6 +57,7 @@ public:
     void setCadrgLand(bool on); // Paper-chart land tints instead of the scheme's own.
     void setSymbolFill(SymbolFill fill);
     SymbolFill symbolFill() const { return symbolFill_; }
+    void setLinkLines(link_presentation::Lines lines) { linkLines_ = lines; update(); }
     void setContactDisplayOptions(const ContactDisplayOptions& options);
     ContactDisplayOptions contactDisplayOptions() const { return contactDisplayOptions_; }
     void setRangeDisplayOptions(const RangeDisplayOptions& options);
@@ -197,6 +199,8 @@ private:
     DisplayDiagnosticSampler displayDiagnostics_{};
     uint64_t selectedId_{0};
     uint64_t controlledId_{0};
+    link_presentation::Lines linkLines_{link_presentation::Lines::Selected};
+    void drawLinks(QPainter& p);
     QPointF panNm_{30.0, 0.0};
     double pixelsPerNm_{5.8};
     QString depthText();

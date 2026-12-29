@@ -229,6 +229,7 @@ private:
     QLabel* unitSpeed_{nullptr};
     QLabel* unitHull_{nullptr};
     QLabel* unitWarning_{nullptr};
+    QLabel* unitLink_{nullptr};
     QProgressBar* hullBar_{nullptr};
     QPlainTextEdit* eventLog_{nullptr};
     QDockWidget* contactDock_{nullptr};
