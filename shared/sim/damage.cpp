@@ -267,7 +267,7 @@ void Simulation::roll_critical_hits(Entity& tgt, double damage, const game_criti
 }
 
 int Simulation::sensor_count(const Entity& e) {
-    return static_cast<int>(e.radars.size() + e.sonars.size() + e.esm_receivers.size()) + (has_decoys(e) ? 1 : 0);
+    return static_cast<int>(e.radars.size() + e.sonars.size() + e.esm_receivers.size()) + (has_decoys(e) ? 1 : 0) + (e.optical_director ? 1 : 0);
 }
 
 bool Simulation::has_decoys(const Entity& e) {
@@ -345,10 +345,16 @@ void Simulation::apply_critical_hit(Entity& e, game_critical_hits::Hit hit, doub
             list.erase(list.begin() + static_cast<std::ptrdiff_t>(pick));
             return true;
         };
-        if (!take(e.radars) && !take(e.sonars) && !take(e.esm_receivers) && pick == 0 && has_decoys(e)) {
-            e.chaff_count = 0;
-            for (auto& store : e.countermeasure_inventory) store.quantity = 0;
-            report.push_back("decoys lost");
+        if (!take(e.radars) && !take(e.sonars) && !take(e.esm_receivers)) {
+            const bool decoys = has_decoys(e);
+            if (pick == 0 && decoys) {
+                e.chaff_count = 0;
+                for (auto& store : e.countermeasure_inventory) store.quantity = 0;
+                report.push_back("decoys lost");
+            } else if (pick == (decoys ? 1u : 0u) && e.optical_director) { // The guns are left with their own sights.
+                e.optical_director = 0;
+                report.push_back("optical gun director lost");
+            }
         }
         sensors_changed(e);
         return;

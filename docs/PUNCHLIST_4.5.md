@@ -7,7 +7,7 @@ This is the project's list of open work. It replaces the gate-by-gate list of De
 
 ## 1. Next, in the agreed order
 
-1. [ ] **Chapter 6** (combat systems and fire control): compared; build F1–F4 below
+1. [x] **Chapter 6** (combat systems and fire control): compared and built (GR-082 to GR-084)
 2. [ ] **Compare chapter 7** (weapons) in the same way
 3. [ ] **Dogfights and the rest of chapter 9** (A1–A5). First step: compare chapter 9 with the code.
 4. [ ] **Magnetic detection (MAD)** (S1)
@@ -32,7 +32,7 @@ Chapters 2 to 5 were compared with the code section by section. The later ones w
 | 2–3 Turn, ships and submarines | Yes | Nearly all | M1–M3 |
 | 4 Aircraft and missile movement | Yes | Most | A1, A6–A8 |
 | 5 Detection | Yes | Most | S1–S8 |
-| 6 Combat systems and fire control | Yes | Most; data links in GR-082, solutions that take time in GR-083 | F1–F4 |
+| 6 Combat systems and fire control | Yes | All of it that fits real time: GR-082 to GR-084 | Choosing which sonar contacts to follow |
 | 7 Weapons | No | In part | W1, W2 |
 | 8 Surface warfare | No | Point defense, gunnery, missiles, torpedoes | W3–W6 |
 | 9 Air warfare | No | Evading missiles, missile reach, torpedoes from aircraft | A1–A5 |
@@ -77,7 +77,7 @@ Detection, classification and identification change only where they break the ga
 ### Weapons and defense
 
 - [ ] W1. Danger space between firing ship and target; friendly ships in the line of fire (7.3, 8.3.3)
-- [ ] W2. Number of targets one director can follow; loss of optical directors
+- [x] W2. Number of targets one director can follow; loss of optical directors (GR-084)
 - [ ] W3. Guns against aircraft by the rulebook, including WWII guns
 - [ ] W4. Hedgehog and other ahead-throwing weapons; depth charges from ships (8.5.3, 8.5.4)
 - [ ] W5. Small craft (8.3.4)
@@ -88,10 +88,10 @@ Detection, classification and identification change only where they break the ga
 
 ### Fire control (chapter 6)
 
-- [ ] F1. Crossing bearings between ships needs a near-real-time data link (6.3.3). Today a voice report is enough.
-- [ ] F2. One gun director serves one target (6.2.2); optical directors are lost with the sensors
-- [ ] F3. Submarines: how many contacts they can track and how many wire-guided torpedoes they can control (6.4)
-- [ ] F4. Data links help to find a contact, and alert a sonar operator once (6.3.9)
+- [x] F1. Crossing bearings between ships needs a near-real-time data link (6.3.3). Today a voice report is enough.
+- [x] F2. One gun director serves one target (6.2.2); optical directors are lost with the sensors
+- [x] F3. Submarines: how many contacts they can track and how many wire-guided torpedoes they can control (6.4)
+- [x] F4. Data links help to find a contact, and alert a sonar operator once (6.3.9)
 
 ### Strikes, mines
 

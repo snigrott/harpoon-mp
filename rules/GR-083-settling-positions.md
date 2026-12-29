@@ -28,7 +28,7 @@ Two parts add up to the ellipse:
 | Radar | 3% of the distance | None up to 25 nm, then 4.8 s for each mile: 4.4 min at 80 nm | 1.3, 1.3, 1.1, 1, 0.7, 0.7 |
 | Crossed ESM bearings | 8% | 12 s for each mile: 16 min at 80 nm | 1.6, 1.6, 1.3, 1, 0.8, 0.6 |
 
-- The older combat system counts when two ships cross their bearings.
+- The older combat system counts when two ships cross their bearings. Weapons can only be aimed by it over a fast data link ([GR-084](GR-084-what-a-crew-can-handle.md)).
 - Missiles in flight do not settle: nobody has the time.
 - Sonar and sightings keep the errors they had.
 

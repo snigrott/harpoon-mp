@@ -25,6 +25,8 @@ inline Settings read_settings(const nlohmann::json& file) {
         s.links[static_cast<size_t>(link)] = {number(entry, "active_report_sec"), number(entry, "added_doubt_nm")};
     }
     s.report_covers_sec = number(file, "report_covers_sec");
+    s.bearings_cross_sec = number(file, "bearings_cross_sec");
+    s.link_cue_sec = number(file, "link_cue_sec");
     s.attack_reports_sec = number(file, "attack_reports_sec");
     s.wire_stream_sec = number(file, "wire_antenna_stream_sec");
     for (auto [key, table] : {std::pair{"day", &s.lamp_day}, std::pair{"night", &s.lamp_night}}) {

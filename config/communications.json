@@ -9,6 +9,8 @@
   },
   "report_covers_sec": 30,
   "attack_reports_sec": 60,
+  "bearings_cross_sec": 15,
+  "link_cue_sec": 60,
   "wire_antenna_stream_sec": 180,
   "lamp_range_kyd": {
     "_comment": "Thousands of yards at which a signal lamp is read, by visibility in per cent. Between two rows the lower one counts by night; by day the range is in proportion.",

@@ -2,6 +2,8 @@
 // rings and loading. See sonar.hpp.
 #include "sim_core.hpp"
 
+namespace { constexpr double SONAR_FULL_NOTICE_SEC = 900.0; }
+
 // GR-022: the water between two units, and what the operators already know.
 void Simulation::sonar_conditions_between(const Entity& observer, const Entity& target, GameDetectionEnvironment& result) const {
     result.thermal_layer = thermal_layer;
@@ -18,6 +20,7 @@ void Simulation::sonar_conditions_between(const Entity& observer, const Entity& 
             turn(held.passive_first_sec) < turn(sim_time) &&
             sim_time - held.passive_last_sec <= game_radar_altitude::TACTICAL_TURN_SEC;
     }
+    if (!result.sonar.alerted) result.sonar.alerted = told_where_to_listen(observer, target.id); // GR-082.
 }
 
 // The sonar rules know one depth. Between two places that is the shallower of the
@@ -103,6 +106,32 @@ void Simulation::listen_for_sinking(const game_sensor_availability::Phase& avail
                 }
         }
     }
+}
+
+// 6.4: the operators and their computers follow only so many contacts. The nearest, which are the
+// loudest, count; one that is held gives way only to one clearly nearer. Torpedoes are always heard,
+// and so is somebody's active sonar.
+void Simulation::limit_sonar_contacts(Entity& sensor, const Entity& target, double range_nm, game_sensor_detection::PairDetections& detected) {
+    if (target.is_missile || target.land_base) return;
+    const auto followed = [](const SonarObservation& heard) { return heard.kind != SonarObservationKind::AcousticIntercept; };
+    if (detected.active_sonar.empty() && std::none_of(detected.passive_sonar.begin(), detected.passive_sonar.end(), followed)) return;
+    auto& held = sensor.sonar_contacts;
+    std::erase_if(held, [&](const auto& c) { return sim_time - c.last_sec > game_radar_altitude::TACTICAL_TURN_SEC; });
+    auto place = std::find_if(held.begin(), held.end(), [&](const auto& c) { return c.target_id == target.id; });
+    if (place == held.end() && held.size() >= static_cast<size_t>(tracking.sonar_contacts_of(sensor.combat_generation))) {
+        place = std::max_element(held.begin(), held.end(), [](const auto& a, const auto& b) { return a.range_nm < b.range_nm; });
+        if (place == held.end() || range_nm > 0.8 * place->range_nm) {
+            detected.active_sonar.clear();
+            std::erase_if(detected.passive_sonar, followed);
+            if (sensor.sonar_full_sec < 0.0 || sim_time - sensor.sonar_full_sec > SONAR_FULL_NOTICE_SEC) {
+                sensor.sonar_full_sec = sim_time;
+                queue_side_event(sensor.side, std::string("SONAR: ") + sensor.name + " hears more than it can follow; it keeps the nearest " +
+                    std::to_string(tracking.sonar_contacts_of(sensor.combat_generation)));
+            }
+            return;
+        }
+    } else if (place == held.end()) place = held.emplace(held.end());
+    *place = {target.id, sim_time, range_nm};
 }
 
 void Simulation::remember_sonar_contact(uint32_t observer_id, uint32_t target_id,

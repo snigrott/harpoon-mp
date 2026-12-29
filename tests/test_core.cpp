@@ -2819,6 +2819,9 @@ int main() {
     esmOne.side = Side::Blue;
     esmOne.alive = true;
     esmOne.esm_range_nm = 100.0;
+    esmOne.data_link = {game_comms::Link::NearRealTime, "Link 11", "NATO"}; // 6.3.3: a voice report would not do.
+    esmOne.doctrine[DoctrineField::Radio] = static_cast<uint8_t>(EmconMode::Active);
+    esmOne.data_sent_sec = 0.0; // The link was up before the first look.
     Entity esmTwo = esmOne;
     esmTwo.id = 12;
     esmTwo.y_nm = 10.0;
