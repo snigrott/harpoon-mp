@@ -126,7 +126,7 @@ Examples: a contact may be SKUNK with unknown affiliation; it may be assessed HO
 - Build snapshots and event notifications independently for each side.
 - Use independent random 64-bit public handles for non-friendly contacts; never transmit authoritative enemy entity IDs in track IDs, command targets, logs or inspector metadata. Handles are allocated per observed contact, globally collision-checked within the simulation, retained through same-simulation reconnects, invalidated on contact expiry and never reused during that simulation.
 - Resolve a client-supplied handle only through the requesting side's contact map, then validate that the referenced entity still exists, is alive and is not owned by that side before applying a targeting or affiliation order. Raw entity IDs and handles from another side must fail closed.
-- Network protocol version 4 covers join, command, snapshot (including side-owned solution age for presentation) and side-event packets so incompatible packet layouts are rejected rather than misinterpreted.
+- `NETWORK_PROTOCOL_VERSION` (`shared/protocol.hpp`) covers join, command, snapshot (including side-owned solution age for presentation) and side-event packets so incompatible packet layouts are rejected rather than misinterpreted.
 - Publish only information the side is entitled to know, including uncertainty and stale/held state.
 - Emit notifications for meaningful events: contact acquired/lost, classification or affiliation change, weapon launch warning, incoming threat, order accepted/rejected/expired, decision required, damage report and phase/decision-window transitions.
 - Persist the event sequence and delivery/acknowledgement state so reconnecting clients can resume without duplicate or missing notifications.
@@ -192,36 +192,9 @@ The combat engine remains identical. The operating policy controls how simulatio
 
 Do not implement asynchronous play by simply making every player order an immediate database write to live entity state. Orders are commands in a queue, not direct state mutations.
 
-## 7. Original 2.3 baseline and critical gaps
+## 7. Current state
 
-Before the #13 loop correction, the inspected `Simulation::tick()`:
-- advances `sim_time`;
-- updates intermittent EMCON;
-- calls `evaluate_sensors()`;
-- updates cooldowns/countermeasures;
-- evaluates defensive and offensive doctrine;
-- moves missiles and resolves missile interactions;
-- moves surface ships.
-
-This meant sensor observations preceded platform movement and planned actions were not separated from reaction actions.
-
-**#13 implementation scope:** The current loop now advances time, drains a FIFO batch of staged orders, updates platform state and movement, performs planned actions, updates observations/contacts once, performs reaction actions, and resolves weapon activity before server publication. The existing activity algorithms and update cadence are intentionally retained. A phase trace and synthetic regression validate ordering; CI is required before issue closure. The independently scheduled activities, additional knowledge stages, deterministic replay and persistence remain follow-on work in the corresponding priority issues. Aircraft movement subdivisions remain future work when aircraft are modeled.
-
-Critical fixes, in implementation order:
-
-| Priority | Work item | Reason / gate |
-|---|---|---|
-| DONE | Side-scoped opaque contact handles (#10) | Prevent authoritative enemy IDs leaking through snapshots and commands. |
-| DONE | Harpoon V sequence review (#12) | The ordered event sequence and its continuous-time scheduler mapping are documented; this is completed design work. |
-| P0 | Introduce explicit ordered phase/event pipeline | Separate order intake, movement, planned fire, detection, reaction fire and weapon resolution. |
-| P0 | Sensor scan scheduler and radar role/domain eligibility (#7) | Prevent continuous/instant detection and invalid sensor-domain detections. |
-| P0 | Observation/track pipeline and radar progression (#7) | Preserve measurement uncertainty and Harpoon V tracking development. |
-| P0 | Evidence-driven classification and identification | Prevent hidden entity truth from promoting contact designators or identity. |
-| P1 | ESM detection, bearing accuracy and fix eligibility (#8) | Remove perfect bearings, universal receiver bubbles and invalid cross-fixes. |
-| P1 | Weapon release/guidance/resolution phase separation (#5/#6/#9 and follow-on) | Keep launch decisions distinct from seeker, countermeasure, point-defence and impact events. |
-| P1 | Durable order queue, decision windows and notifications | Enable asynchronous play without a second simulation engine. |
-| P1 | Integrated phase-order and multiplayer acceptance suite | Prove ordering, privacy, replay and mode parity. |
-| P2 | Environmental propagation and advanced sensor effects | Add after core scheduling, role and measurement behavior are correct. |
+The order of a turn as built is in `shared/sim/turn.cpp`. What is built and what is open is in [the punch list](PUNCHLIST_4.5.md).
 
 ## 8. Work sequence and dependencies
 

@@ -68,7 +68,7 @@ Harpoon MP uses its own compact category + radius annotation in nautical miles.
 
 The snapshot includes the age of the already side-owned selected observation. When a contact counts as lost is decided by GR-078; until then this is not a claim of continuous live tracking between scans. A historical record must never claim a current ESM bearing. The underlying uncertainty is retained and shown in the inspector even when the normal map has no passive ellipse.
 
-The original observation-age change advanced the network protocol to 4. Protocol 6 is current on 2.4; the decluttering follow-up does not modify packet layout. Server and all clients must be rebuilt together; older clients are incompatible. No simulation outcomes or event sequencing are altered.
+Server and all clients must be rebuilt together; older clients are incompatible. No simulation outcomes or event sequencing are altered.
 
 ## Acceptance
 
