@@ -188,8 +188,12 @@ TargetKind target_kind(const Contact& c) {
     if (c.contact_type == "air") return TargetKind::Air;
     if (c.contact_type == "surface") return TargetKind::Surface;
     if (c.contact_type == "subsurface" || c.contact_type == "submarine") return TargetKind::Subsurface;
-    // A slow plotted contact of no known kind is taken for a ship.
-    if ((c.contact_type == "unknown" || c.contact_type == "emitter") && c.motion_known) return TargetKind::Surface;
+    // A plotted contact of no known kind is taken for a ship if it is slow, or if it is known to be an
+    // enemy and nothing says that it flies (GR-081). The commander takes it for one as well.
+    if (c.contact_type == "unknown" || c.contact_type == "emitter") {
+        if (c.motion_known) return c.estimated_speed_kts < game_auto_classification::FLYING_KTS ? TargetKind::Surface : TargetKind::Unknown;
+        if (c.affiliation == ContactAffiliation::Hostile && is_positional(c.kind)) return TargetKind::Surface;
+    }
     return TargetKind::Unknown;
 }
 inline const char* domain_name(TargetKind kind) {

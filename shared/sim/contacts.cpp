@@ -1,6 +1,7 @@
 // Contacts. What each side knows: fused reports, tracks, classification and names.
 // Part of class Simulation (sim_core.hpp).
 #include "sim_core.hpp"
+#include "doctrine/assess.hpp"
 
 std::string Simulation::reported_name(Side side, uint32_t id) const {
     const SideContact* contact = contact_for(side, id);
@@ -249,6 +250,11 @@ SideContact* Simulation::contact_for_handle(Side viewer_side, uint64_t public_ha
         if (contact.public_handle == public_handle) return &contact;
     }
     return nullptr;
+}
+
+bool Simulation::knows_of(Side side, uint32_t id) const {
+    const SideContact* contact = contact_for(side, id);
+    return contact && !contact->ended && doctrine::current(*contact, sim_time);
 }
 
 // GR-079: who knows that something has been destroyed. Whoever does not keeps the contact,

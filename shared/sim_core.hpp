@@ -627,6 +627,7 @@ private:
                               std::map<uint32_t, SideContact>& contacts);
     void describe_threat(Side side, const SideContact& contact, TrackState& t) const;
     void settle_losses();
+    bool knows_of(Side side, uint32_t id) const; // Has a contact that is not lost.
     std::string sunk_name(const Entity& e, const SideContact& contact) const;
     void mark_sunk(Side side, const Entity& e, SideContact* contact);
     void learn_of_sinking(const Entity& listener, const Entity& hull, const SonarObservation& heard);

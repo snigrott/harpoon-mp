@@ -64,7 +64,7 @@ first, then the closest.
   under attack, with return fire on, does not wait for that: it fires at HOSTILE ships within the
   default 85% of its weapons' range, or more if the setting says so.
 - **Clear shot:** automatic missiles and torpedoes are not fired while a friendly, neutral
-  or unknown ship could be within 5 nm of the target when they arrive, except on Free.
+  or unknown ship could be within 5 nm of the target when they arrive. On Free only unknown ships do not count ([GR-081](GR-081-decisions.md)).
   The estimate allows for both ships moving.
 - **Evade when attacked:** the ship comes first, on either side and whoever commands it.
   A ship or submarine turns away from a torpedo within 8 nm or heard on its own sonar,

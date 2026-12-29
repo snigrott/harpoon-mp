@@ -1,7 +1,7 @@
 # GR-081 — Decisions
 
 **Date:** 2026-12-28
-**Status:** Step 1 of 4 implemented
+**Status:** Steps 1 and 2 of 4 implemented; live acceptance pending
 **Source:** Project decision.
 
 Everything a unit decides by itself is decided in one place, `shared/doctrine/`, for the computer's units and for a player's. Movement, sensors, plotting and weapons tell it what is so and carry out what it orders. They decide nothing.
@@ -33,27 +33,38 @@ DECISION: [RED] Udaloy FIGHT: SKUNK-004 out of range
 
 ## Shared questions
 
-These are answered in more than one place, and not alike. Step 2 gives each one answer. Until then nothing about them has changed.
+More than one decision asks these. Each has one answer, in `shared/doctrine/assess.hpp`, for a ship by itself and for the commander alike. The figures are provisional.
 
-| Question | Ship by itself | Commander | Elsewhere |
+| Question | Answer |
+|---|---|
+| Am I under attack by a missile? | A VAMPIRE within 30 nm, or a hostile contact that flies at 300 kt or more within 30 nm and heads for the unit within 30°, or a hit. A VAMPIRE of which there is only a bearing counts for the ship that hears it |
+| By a torpedo? | One within 8 nm, unless it clearly goes away (more than 90° off). Of a bearing only, as above |
+| Is the report too old? | By [GR-078](GR-078-lost-contacts.md): nobody fires at a lost contact or takes alarm at it. What a receiver still hears is not lost. While a contact is in the picture, one can go after it |
+| Is somebody else too near the target? | Friends and neutrals always count, **also on Free**. Unknown contacts count except on Free. A contact of unknown speed is taken to make 20 kt, any other at least 5 |
+| Ship, aircraft or missile? | The contact's type. Without one, 100 kt or more flies. A plotted enemy of unknown kind that does not fly is a ship, even if it has only been heard |
+| Is the target still there? | Only what the side knows ([GR-079](GR-079-sunk-ships.md)). A ship may fire at a wreck that nobody saw go down |
+
+Three questions are still answered in more than one place: whom first, how much to fire, and from how far. They are as they were:
+
+| Question | Ship by itself | Commander | Close defense |
 |---|---|---|---|
-| Am I under attack by a missile? | A VAMPIRE within 30 nm, or a hit | A hostile contact faster than 300 kt within 30 nm that heads for the ship within 30° | |
-| By a torpedo? | Within 8 nm, reported in the last 30 s | Within 8 nm, in the last 60 s, heading for the ship within 60° | |
-| Is somebody else too near the target? | Not asked on Free. A contact of unknown speed is taken to make 20 kt | Always asked. A slow one is taken to make at least 5 kt | Torpedo spreads look along their lane: `lane_blocked` |
-| Is this report too old to act on? | 10 s against missiles, 30 s for an attack | 30 s, 60 s, 2 min or 15 min | GR-078 says when a contact is lost. Neither asks it |
-| Whom first? | Known enemies, then the nearest. Missiles: the nearest | The nearest enemy | Close defense: the missile fired at least, then the first to arrive |
-| Ship, aircraft or missile? | The contact's type, and in part the real unit | Speed above 60 kt, and the contact's domain | GR-078: 80 kt |
+| Whom first? | Known enemies, then the nearest. Missiles: the nearest | The nearest enemy | The missile fired at least, then the first to arrive |
 | How much to fire? | The rounds that the rules set, then 20 s | Four rounds, then until they have arrived, and 60 s more | |
 | From how far? | The share of the range that the rules set | 70% of it, 40% for a submarine's torpedoes | |
-| Is the target still there? | **The real unit is asked** | Its side's picture | Close defense and torpedo decoys also ask the real unit |
 
-What the ship still takes from the real unit instead of from its side's contact all goes through `OwnShip::truth`.
+## What a unit knows
+
+A unit decides by the picture of its side, as if every ship had a perfect data link. Its own sensors matter for bearings, for fire control, and for drones out of contact.
+
+Close-in guns with a director fire only at a missile that somebody has reported; a mount with a radar of its own finds it alone. Torpedo decoys are released only against a torpedo that somebody has reported. A towed one is always out.
+
+One thing is still asked of the real unit: whether the weapon can hit it at all. The game has no result for a ship-to-ship missile that meets a helicopter taken for a ship, so it is not fired.
 
 ## Steps
 
-1. The decisions stand in one place, with their reasons. **Done.** The battles are the same: 17 scenarios with two seeds, four hours each, compared before and after.
-2. One answer to each shared question, and no more `truth`.
-3. Lost contacts ([GR-078](GR-078-lost-contacts.md)), sunk ships ([GR-079](GR-079-sunk-ships.md)) and breaking-up noises ([GR-080](GR-080-breaking-up-noises.md)) count in decisions.
+1. The decisions stand in one place, with their reasons. **Done**, without any change to the battles.
+2. One answer to each shared question, and nothing that the side does not know. **Done**, except for the three above.
+3. Sunk ships and breaking-up noises ([GR-080](GR-080-breaking-up-noises.md)) count in the commander's decisions.
 4. New doctrine: when to use radar, which threat comes first, how submarines react.
 
-Still outside, for step 2: which missile the close-in weapons take (`shared/sim/close_defence.cpp`), and whether a spread may be fired and decoys released (`shared/sim/torpedoes.cpp`). Going home for fuel ([GR-049](GR-049-flight-and-fuel.md)) is a rule, not a choice, and stays where it is.
+Going home for fuel ([GR-049](GR-049-flight-and-fuel.md)) is a rule, not a choice, and stays where it is.

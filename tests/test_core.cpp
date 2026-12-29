@@ -6807,6 +6807,14 @@ int main() {
             check(fires(WeaponControlStatus::Free, ContactAffiliation::Unknown, 0.1));
             check(!fires(WeaponControlStatus::Free, ContactAffiliation::Neutral, 0.1));
             check(!fires(WeaponControlStatus::Free, ContactAffiliation::Hostile, 20.0));
+            { // GR-081: friends are spared even on Free, the unknown are not.
+                Entity friend_ship = other; friend_ship.id = sim.next_id++; friend_ship.side = perry.side; friend_ship.x_nm += 1.0;
+                const uint32_t near_id = friend_ship.id;
+                sim.entities.push_back(friend_ship);
+                check(!fires(WeaponControlStatus::Free, ContactAffiliation::Hostile, 0.1) && why() == "somebody else is near it");
+                std::erase_if(sim.entities, [&](const Entity& e) { return e.id == near_id; });
+                check(fires(WeaponControlStatus::Free, ContactAffiliation::Hostile, 0.1));
+            }
             other.side = Side::Neutral; // The truth protects nobody.
             check(fires(WeaponControlStatus::Free, ContactAffiliation::Unknown, 0.1));
         }

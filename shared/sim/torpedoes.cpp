@@ -1,6 +1,7 @@
 // Torpedoes. Torpedoes, spreads, decoys and weapons that carry a torpedo.
 // Part of class Simulation (sim_core.hpp).
 #include "sim_core.hpp"
+#include "doctrine/assess.hpp"
 
 void Simulation::make_torpedo_body(Entity& torpedo) {
     torpedo.vertical.domain = OperatingDomain::Submerged;
@@ -191,13 +192,13 @@ bool Simulation::lane_blocked(const Entity& ship, uint32_t target_id, double cou
     };
     if (std::any_of(entities.begin(), entities.end(), [&](const Entity& e) {
             return e.id != ship.id && e.side == ship.side && struck_by_spread(e) && in_lane(e.x_nm, e.y_nm, e.course_made_good_deg(), e.speed_kts); })) return true;
-    if (ship.doctrine[DoctrineField::WeaponsSurface] == static_cast<uint8_t>(WeaponControlStatus::Free)) return false;
+    const bool free = ship.doctrine[DoctrineField::WeaponsSurface] == static_cast<uint8_t>(WeaponControlStatus::Free);
     const auto& contacts = ship.side == Side::Blue ? blue_contacts : ship.side == Side::Red ? red_contacts : neutral_contacts;
     return std::any_of(contacts.begin(), contacts.end(), [&](const auto& entry) {
         const SideContact& c = entry.second;
-        if (entry.first == target_id || c.affiliation == ContactAffiliation::Hostile || !is_positional(c.kind) ||
-            game_auto_classification::is_missile(c.contact_type) || c.contact_type == "torpedo" || c.contact_type == "air" || c.contact_type == "land" ||
-            c.contact_type == "subsurface") return false;
+        const auto kind = contact_aging::kind_of(c);
+        if (entry.first == target_id || c.ended || !doctrine::to_be_spared(c.affiliation, free) || !is_positional(c.kind) ||
+            (kind != contact_aging::Kind::Ship && kind != contact_aging::Kind::Unknown)) return false;
         return in_lane(c.estimated_x_nm, c.estimated_y_nm, c.estimated_heading_deg, c.motion_known ? c.estimated_speed_kts : 0.0);
     });
 }
@@ -278,7 +279,8 @@ void Simulation::update_torpedo(Entity& torpedo, double dt_sec) {
                     return;
                 }
             }
-            if (!profile.decoy_attempted && range <= rules::DECOY_RANGE_NM) {
+            // GR-081: a decoy is released only against a torpedo that somebody has reported. A towed one is out already.
+            if (!profile.decoy_attempted && range <= rules::DECOY_RANGE_NM && (target->towed_decoy_generation > 0 || knows_of(target->side, torpedo.id))) {
                 profile.decoy_attempted = true;
                 deploy_torpedo_decoy(*target, profile, wake);
             }

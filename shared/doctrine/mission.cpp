@@ -173,7 +173,7 @@ void ComputerCommander::fly(const TrackState& unit, Unit& memory) {
     // A torpedo attack needs a low pass over the submarine.
     if (std::any_of(unit.weapons, unit.weapons + unit.weapon_count, [](const WeaponState& w) { return w.weapon_type == 4 && w.ammo > 0; }))
         if (const TrackState* boat = nearest(unit, [&](const TrackState& c) {
-                return style().enemy == EnemyAction::Attack && allowed(unit, true) != WeaponControlStatus::Hold && c.platform_domain == PlatformDomain::Subsurface && fair_game(unit, c) && c.solution_age_sec < 120.0f; });
+                return style().enemy == EnemyAction::Attack && allowed(unit, true) != WeaponControlStatus::Hold && c.platform_domain == PlatformDomain::Subsurface && fair_game(unit, c) && doctrine::current(c); });
             boat && distance(unit, *boat) < 40.0) {
             because(unit, doctrine::Stage::Fight, "attacks submarine", boat);
             return go(unit, bearing(unit, *boat), speed, distance(unit, *boat) < 5.0 ? 60.0 : memory.cruise_elevation);

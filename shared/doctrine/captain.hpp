@@ -21,10 +21,6 @@ struct Known {
     const SideContact* contact = nullptr;
 };
 
-// What today's decisions still take from the real unit instead of from the contact.
-// Every use is a place where a ship acts on something its side does not know.
-struct Truth { bool alive = false, base = false, missile = false; const char* domain = ""; };
-
 class OwnShip {
 public:
     virtual ~OwnShip() = default;
@@ -32,12 +28,11 @@ public:
     virtual Entity& self() = 0;
     virtual double now() const = 0;
     virtual const std::map<uint32_t, SideContact>& contacts() const = 0;
-    virtual std::vector<Known> known() const = 0;
+    virtual std::vector<Known> known() const = 0; // Without those it knows to be destroyed.
     virtual double range_nm(const Known& target) const = 0;
     virtual FireControlQuality quality(const Known& target) const = 0;
     virtual bool hears(uint32_t id) const = 0; // It has a bearing of its own to it.
     virtual bool any_friend(const std::function<bool(const Entity&)>& is) const = 0; // Of the side's units, itself included.
-    virtual Truth truth(const Known& target) const = 0;
     // What its weapons can do.
     virtual int on_the_way(const Known& target) const = 0;
     virtual int own_spreads(const Known& target) const = 0;

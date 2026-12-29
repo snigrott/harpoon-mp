@@ -31,7 +31,7 @@ void load(Simulation& sim, int ship) {
 }
 
 // A missile already locked on the first ship, at a bearing and distance from it.
-Entity& attack(Simulation& sim, double bearing, double range, double knots, double height = 100.0) {
+Entity& attack(Simulation& sim, double bearing, double range, double knots, double height = 100.0, bool reported = true) {
     const Entity& own = sim.entities[0];
     Entity m{};
     m.id = sim.next_id++; m.side = Side::Red; m.is_missile = true; m.target_id = own.id;
@@ -40,6 +40,10 @@ Entity& attack(Simulation& sim, double bearing, double range, double knots, doub
     m.x_nm = own.x_nm + range * std::sin(bearing * game_esm::rad); m.y_nm = own.y_nm + range * std::cos(bearing * game_esm::rad);
     m.heading_deg = std::fmod(bearing + 180.0, 360.0); m.speed_kts = knots; m.fuel_remaining_nm = 50.0;
     std::snprintf(m.name, sizeof(m.name), "Test missile");
+    SideContact seen{}; // GR-081: guns with a director fire only at what somebody has reported.
+    seen.target_id = m.id; seen.kind = ContactKind::ActiveRadar; seen.contact_type = "hostile_anti_ship_missile"; seen.classified = true;
+    seen.last_update_sec = seen.last_evidence_sec = seen.last_position_sec = sim.sim_time; seen.look_interval_sec = 3600.0;
+    if (reported) sim.blue_contacts[m.id] = seen;
     sim.entities.push_back(m);
     return sim.entities.back();
 }
@@ -119,6 +123,13 @@ void saturation() {
         for (int i = 0; i < 290; ++i) { sim.defend_close_in(sim.entities[0]); sim.sim_time += 0.1; }
         CHECK(attacks(sim) == 1 && said(sim, "AK-176") == 1 && said(sim, " and ") >= 1);
         CHECK(gun(sim.entities[0], "AK-630").quantity == 4 && gun(sim.entities[0], "AK-176").quantity == 152 - 20);
+        { // Nobody has reported these. Only a mount with a radar of its own finds them.
+            Simulation dark; load(dark, 999000057); attack(dark, 180.0, 2.0, 561.0, 100.0, false); dark.defend_close_in(dark.entities[0]);
+            CHECK(attacks(dark) == 0);
+            Simulation alone; load(alone, 999000055); for (auto& radar : alone.entities[0].radars) radar.fire_control_director = false;
+            attack(alone, 90.0, 2.0, 594.0, 100.0, false); alone.defend_close_in(alone.entities[0]);
+            CHECK(attacks(alone) == 1);
+        }
         // Nothing without the director, and nothing dead ahead, where the guns do not point.
         for (const bool blind : {true, false}) {
             Simulation other; load(other, 999000057);

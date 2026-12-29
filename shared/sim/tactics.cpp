@@ -19,7 +19,7 @@ public:
         std::vector<Known> all;
         for (size_t i = 0; i < sim_.entities.size(); ++i)
             if (const Entity& e = sim_.entities[i]; e.side != ship_.side)
-                if (const SideContact* contact = sim_.contact_for(ship_.side, e.id)) all.push_back({i, e.id, contact});
+                if (const SideContact* contact = sim_.contact_for(ship_.side, e.id); contact && !contact->ended) all.push_back({i, e.id, contact});
         return all;
     }
     double range_nm(const Known& target) const override { return sim_.contact_range_nm(ship_.side, ship_, unit(target)); }
@@ -28,17 +28,13 @@ public:
     bool any_friend(const std::function<bool(const Entity&)>& is) const override {
         return std::any_of(sim_.entities.begin(), sim_.entities.end(), [&](const Entity& e) { return e.side == ship_.side && is(e); });
     }
-    doctrine::Truth truth(const Known& target) const override {
-        const Entity& e = unit(target);
-        return {e.alive, e.land_base, e.is_missile, domain_name(e.vertical.domain)};
-    }
     int on_the_way(const Known& target) const override { return sim_.weapons_in_flight(ship_.side, target.id); }
     int own_spreads(const Known& target) const override {
         return static_cast<int>(std::count_if(sim_.entities.begin(), sim_.entities.end(), [&](const Entity& e) {
             return e.alive && e.is_missile && e.missile_launcher_id == ship_.id && e.munition.straight && e.munition.intended_target_id == target.id; }));
     }
     bool gun_can_fire(WeaponInventoryItem& gun, const Known& target, double range_nm) override {
-        return sim_.gun_can_fire_at(ship_, gun, unit(target), range_nm) && !sim_.gun_held_back(ship_, gun, unit(target), range_nm);
+        return mechanically_possible(gun, target) && sim_.gun_can_fire_at(ship_, gun, unit(target), range_nm) && !sim_.gun_held_back(ship_, gun, unit(target), range_nm);
     }
     double air_limit_nm(const WeaponInventoryItem& weapon, const Known& target) const override { return air_launch_limit_nm(ship_, weapon, *target.contact); }
     bool gets_there(const WeaponInventoryItem& weapon, const Known& target, bool at_air) const override {
@@ -51,7 +47,7 @@ public:
     }
     void fire_gun(WeaponInventoryItem& gun, const Known& target, double range_nm) override { sim_.fire_gun_salvo(ship_, unit(target), gun, range_nm, true); }
     bool launch(WeaponInventoryItem& weapon, const Known& target, Munition kind) override { return sim_.launch_gr017_weapon(ship_, unit(target), weapon, kind, true); }
-    bool launch_missile(WeaponInventoryItem& weapon, const Known& target) override { return sim_.launch_single_missile(ship_, unit(target), weapon, true); }
+    bool launch_missile(WeaponInventoryItem& weapon, const Known& target) override { return mechanically_possible(weapon, target) && sim_.launch_single_missile(ship_, unit(target), weapon, true); }
     bool chaff() override { return sim_.try_deploy_chaff(ship_, true, true); }
     void because(doctrine::Stage stage, const char* why, const Known& about) override {
         auto& last = sim_.decisions[ship_.id];
@@ -61,6 +57,12 @@ public:
             sim_.contact_designators.format(about.contact->contact_type, about.contact->track_number).c_str(), why);
     }
 private:
+    // The game has no result for a weapon that meets something it cannot hit at all: a gun aimed at a missile
+    // (close defense does that) or a ship-to-ship missile at a helicopter taken for a ship. It is not fired then.
+    bool mechanically_possible(const WeaponInventoryItem& weapon, const Known& target) const {
+        const Entity& e = unit(target);
+        return !e.is_missile && !e.land_base && game_weapon_employment::lists(weapon.target_domains, domain_name(e.vertical.domain));
+    }
     Entity& unit(const Known& target) const { return sim_.entities[target.unit]; }
     Simulation& sim_;
     Entity& ship_;
