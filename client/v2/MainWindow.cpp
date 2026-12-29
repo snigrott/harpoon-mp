@@ -823,6 +823,14 @@ void MainWindow::buildInterface() {
             ClientSettings().setValue("map/link_lines", i);
         });
     }
+    QAction* reference = mapMenu->addAction("Place Names and Borders");
+    reference->setCheckable(true);
+    reference->setChecked(settings.value("map/reference", true).toBool());
+    plot_->setReference(reference->isChecked());
+    connect(reference, &QAction::toggled, this, [this](bool on) {
+        plot_->setReference(on);
+        ClientSettings().setValue("map/reference", on);
+    });
     auto* gridMenu = mapMenu->addMenu("Latitude and Longitude Grid");
     auto* gridGroup = new QActionGroup(gridMenu);
     int shownGrid = settings.value("map/grid", graticule::AUTOMATIC).toInt();
@@ -891,7 +899,7 @@ void MainWindow::buildInterface() {
     // Before themes existed, only ONC and Dark Blue were a choice of their own.
     const int earlier = settings.value("map/scheme", -1).toInt();
     mapScheme_ = settings.value("map/colors", earlier == 0 || earlier == 1 ? earlier : -1).toInt();
-    if (mapScheme_ < -1 || mapScheme_ > static_cast<int>(MapColorScheme::Cmo)) mapScheme_ = -1;
+    if (!map_scheme_choice(mapScheme_)) mapScheme_ = -1;
     applyMapScheme();
     auto* colorSchemeMenu = mapMenu->addMenu("Map Color Scheme");
     colorSchemes_ = colorSchemeMenu->menuAction();
@@ -900,7 +908,8 @@ void MainWindow::buildInterface() {
     const std::pair<const char*, int> schemes[] = {{"Match Theme", -1},
         {"CMO Style", static_cast<int>(MapColorScheme::Cmo)},
         {"Night", static_cast<int>(MapColorScheme::Night)},
-        {"CADRG Chart", static_cast<int>(MapColorScheme::ONC)},
+        {"CADRG Modern Chart", static_cast<int>(MapColorScheme::CadrgModern)},
+        {"CADRG Classic Chart", static_cast<int>(MapColorScheme::CadrgClassic)},
         {"Dark Blue", static_cast<int>(MapColorScheme::DefaultMap)}};
     for (const auto& [text, scheme] : schemes) {
         QAction* action = colorSchemeMenu->addAction(text);
@@ -2539,8 +2548,8 @@ void MainWindow::applyMapScheme() {
     const auto scheme = mapScheme_ < 0 || theme::current().classic ? theme::current().chart : static_cast<MapColorScheme>(mapScheme_);
     plot_->setMapColorScheme(scheme);
     // Paper-chart land goes with filled symbols, except on the dark Night map. Lines need a dark background.
-    plot_->setCadrgLand(scheme == MapColorScheme::ONC || (mapScheme_ < 0 && scheme != MapColorScheme::Classic && scheme != MapColorScheme::Night &&
-        plot_->symbolFill() == SymbolFill::Filled));
+    plot_->setCadrgLand(mapScheme_ < 0 && scheme != MapColorScheme::Classic && scheme != MapColorScheme::Night &&
+        plot_->symbolFill() == SymbolFill::Filled);
 }
 
 void MainWindow::setTheme(const Theme& choice) {

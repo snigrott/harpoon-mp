@@ -16,6 +16,19 @@
       "source_sha256": "e547d749445eaa0964aba76738090ec88f5e63c4585122170f98c67a7ea922dc"
     },
     {
+      "id": "reference_10m",
+      "name": "Towns, sea names, borders, rivers, lakes and built-up areas",
+      "file": "regional/reference.json",
+      "format": "JSON; see tools/map_import/generate_reference.py",
+      "source": "Natural Earth",
+      "source_version": "5.1.2",
+      "license": "Public domain",
+      "coordinate_reference": "WGS84; longitude, latitude in thousandths of a degree",
+      "purpose": "Orientation on the map",
+      "navigational_use": false,
+      "source_url": "https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson"
+    },
+    {
       "id": "world_sea_depth_etopo2022",
       "name": "World sea depth bands",
       "file": "depth/world_depth_bands.bin",
