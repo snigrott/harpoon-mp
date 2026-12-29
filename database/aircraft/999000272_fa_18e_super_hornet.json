@@ -1,0 +1,137 @@
+{
+  "aircraft_id": 999000272,
+  "name": "F/A-18E Super Hornet",
+  "year": 2010,
+  "era": "Modern",
+  "category": "fixed_wing",
+  "map_symbol": "01110104",
+  "operator_country": "United States",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Boeing_F/A-18E/F_Super_Hornet"
+  },
+  "description": "U.S. Navy single-seat carrier fighter, Block II.",
+  "notes": "Aerospaceweb: Mach 1.8, 1,350 km/h at sea level, 14,400 lb of fuel, 50,000 ft; empty weight from GlobalMilitary.net. Range 1,275 nm and cruise 482 kt: Aerocorner. Range of a 480-gallon tank by the weight of its fuel. Block II with the AN/APG-79. Load: four AIM-120C and two AIM-9X. Radar size: about 1 square metre from the front is often written but not measured. Its attack weapons are not in the load. Estimates: maneuver rating, countermeasures, runway need, damage points, radar size, speeds in bands for which no figure was found, and a practical climb rate. The gun and the infrared search set are not modelled.",
+  "characteristics": {
+    "crew": 1,
+    "length_m": 18.3,
+    "wingspan_m": 13.6,
+    "height_m": 4.9,
+    "empty_weight_kg": 14550,
+    "max_takeoff_weight_kg": 29937,
+    "max_payload_kg": 8050,
+    "engine_model": "F414-GE-400",
+    "engine_count": 2,
+    "fuel_kg": 6530,
+    "best_climb_mps": 228
+  },
+  "game_attributes": {
+    "data_link": {
+      "type": "real_time",
+      "name": "Link 16",
+      "family": "NATO",
+      "basis": "published"
+    },
+    "max_speed_kts": 1034,
+    "max_range_nm": 1275,
+    "climb_rate_mps": 45,
+    "max_altitude_ft": 50000,
+    "damage_points": 10,
+    "agility": 4,
+    "radar_signature": "small",
+    "role": "fighter",
+    "missile_countermeasures": {
+      "radar_jammer": 4,
+      "decoys": 4,
+      "basis": "estimated",
+      "notes": "AN/ALQ-214 and AN/ALE-47. Its towed decoys are counted in."
+    },
+    "flight": {
+      "engine": "jet",
+      "size": "medium",
+      "maneuver_rating": 4.0,
+      "speeds_kts": {
+        "low": {
+          "cruise": 450,
+          "full_military": 590,
+          "afterburner": 729
+        },
+        "medium": {
+          "cruise": 482,
+          "full_military": 600,
+          "afterburner": 850
+        },
+        "high": {
+          "cruise": 482,
+          "full_military": 560,
+          "afterburner": 1034
+        }
+      },
+      "cruise_range_nm": 1275,
+      "takes_fuel": "drogue",
+      "minimum_speed_kts": 120,
+      "drop_tanks": {
+        "max": 3,
+        "added_range_nm": 289
+      },
+      "runway_m": 1200,
+      "carrier_gear": true,
+      "data_quality": "estimated"
+    }
+  },
+  "sensor_fit": [
+    {
+      "model": "AN/APG-79",
+      "type": "air-to-air fire-control radar"
+    },
+    {
+      "model": "AN/ALR-67(V)3",
+      "type": "radar warning receiver"
+    }
+  ],
+  "references": [
+    {
+      "title": "Wikipedia, Boeing F/A-18E/F Super Hornet",
+      "url": "https://en.wikipedia.org/wiki/Boeing_F/A-18E/F_Super_Hornet"
+    },
+    {
+      "title": "Aerospaceweb, F/A-18E/F",
+      "url": "https://aerospaceweb.org/aircraft/fighter/f18ef"
+    },
+    {
+      "title": "Aerocorner, F-18 Super Hornet",
+      "url": "https://aerocorner.com/aircraft/f-18-super-hornet/"
+    },
+    {
+      "title": "GlobalMilitary.net, F/A-18 E/F",
+      "url": "https://www.globalmilitary.net/aircraft/fa-18ef-super-hornet"
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_id": 999000265,
+      "quantity": 1,
+      "label": "AN/APG-79"
+    },
+    {
+      "sensor_id": 999000267,
+      "quantity": 1,
+      "label": "AN/ALR-67(V)3"
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000259,
+      "label": "AIM-120C AMRAAM",
+      "quantity": 4,
+      "notes": "Representative load."
+    },
+    {
+      "weapon_id": 999000260,
+      "label": "AIM-9X Sidewinder",
+      "quantity": 2,
+      "notes": "Representative load."
+    }
+  ]
+}

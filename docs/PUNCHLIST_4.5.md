@@ -9,7 +9,7 @@ This is the project's list of open work. It replaces the gate-by-gate list of De
 
 1. [x] **Chapter 6** (combat systems and fire control): compared and built (GR-082 to GR-084)
 2. [ ] **Chapter 7** (weapons): compared and mostly built (GR-087, GR-088). Left: W17 and W18, after sonobuoys and MAD
-3. [ ] **Dogfights and the rest of chapter 9** (A1–A5). Compared; missiles built (GR-090); next A1, A2 and A9.
+3. [ ] **Dogfights and the rest of chapter 9** (A1–A5). Compared; missiles built (GR-090), modern and Chinese fighters added (A14); next A1, A2 and A9.
 4. [ ] **Magnetic detection (MAD)** (S1)
 5. [ ] **Sonobuoys** (S2)
 6. [ ] **Infrared sensors** (S3)
@@ -49,6 +49,8 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. The ot
 - [ ] A1. Dogfights: guns, defensive maneuvers, escape, fuel used (4.1, 9.4). From the real positions, turn rates and speeds of the aircraft, not from the circle and the position throw of the rulebook.
 - [ ] A2. Aircraft maneuver and damage ratings (9.1, 9.2)
 - [x] A3. Air-to-air missiles hit by their rating against the target's maneuver rating, with radar, speed, size and countermeasures (GR-090)
+- [x] A14. Modern fighters: J-11B, J-15, F/A-18E and Su-35S, with PL-8, PL-12, AIM-9X, AIM-120C, R-73 and R-77-1, and the base Lingshui (GR-090)
+- [ ] A15. A Chinese carrier with a ski-jump for the J-15 (GR-057), and its anti-ship load
 - [ ] A9. Heat seekers that need the tail of the target, for older aircraft; missiles that are at their best in a dogfight (7.4.2, 9.5). Done: not through solid cloud (GR-090).
 - [ ] A10. Surprise: attackers from behind that nobody has seen get a first shot (9.4.7)
 - [ ] A13. Missiles of ships against aircraft and missiles by the same table (8.1.1). Changes every air defense battle, so on its own.

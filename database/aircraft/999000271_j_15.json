@@ -1,0 +1,121 @@
+{
+  "aircraft_id": 999000271,
+  "name": "Flanker X2",
+  "year": 2013,
+  "era": "Modern",
+  "national_designation": "J-15",
+  "category": "fixed_wing",
+  "map_symbol": "01110104",
+  "operator_country": "China",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Shenyang_J-15"
+  },
+  "description": "Chinese carrier fighter, built from the Su-33.",
+  "notes": "Wikipedia: weights, 2,300 km/h, 3,500 km, 9,800 kg of fuel, 18,000 m, 8 g. The first version, with the Type 1493 radar and without the PL-15 of the J-15T. Load: four PL-12 and two PL-8; heavier ones have hardly been seen from the ski-jump. A tail hook, but no fittings for a catapult, so for now it flies only from bases: the game has no ski-jump yet. Anti-ship missiles are not in the load. Estimates: maneuver rating, countermeasures, runway need, damage points, radar size, speeds in bands for which no figure was found, and a practical climb rate. The gun and the infrared search set are not modelled.",
+  "characteristics": {
+    "crew": 1,
+    "length_m": 22.28,
+    "wingspan_m": 14.7,
+    "height_m": 5.92,
+    "empty_weight_kg": 17500,
+    "max_takeoff_weight_kg": 33000,
+    "max_payload_kg": 6500,
+    "engine_model": "AL-31F",
+    "engine_count": 2,
+    "fuel_kg": 9800,
+    "best_climb_mps": 246
+  },
+  "game_attributes": {
+    "data_link": {
+      "type": "near_real_time",
+      "name": "Fighter data link",
+      "family": "China",
+      "basis": "estimated"
+    },
+    "max_speed_kts": 1242,
+    "max_range_nm": 1890,
+    "climb_rate_mps": 45,
+    "max_altitude_ft": 59000,
+    "damage_points": 10,
+    "agility": 4,
+    "radar_signature": "medium",
+    "role": "fighter",
+    "missile_countermeasures": {
+      "radar_jammer": 3,
+      "decoys": 3,
+      "basis": "estimated",
+      "notes": "No source; taken like the J-11B."
+    },
+    "flight": {
+      "engine": "jet",
+      "size": "medium",
+      "maneuver_rating": 4.0,
+      "speeds_kts": {
+        "low": {
+          "cruise": 430,
+          "full_military": 600,
+          "afterburner": 750
+        },
+        "medium": {
+          "cruise": 450,
+          "full_military": 610,
+          "afterburner": 900
+        },
+        "high": {
+          "cruise": 450,
+          "full_military": 570,
+          "afterburner": 1242
+        }
+      },
+      "cruise_range_nm": 1890,
+      "takes_fuel": "drogue",
+      "minimum_speed_kts": 130,
+      "runway_m": 1200,
+      "data_quality": "estimated"
+    }
+  },
+  "sensor_fit": [
+    {
+      "model": "Type 1493",
+      "type": "air-to-air fire-control radar"
+    },
+    {
+      "model": "Designation not known",
+      "type": "radar warning receiver"
+    }
+  ],
+  "references": [
+    {
+      "title": "Wikipedia, Shenyang J-15",
+      "url": "https://en.wikipedia.org/wiki/Shenyang_J-15"
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_id": 999000264,
+      "quantity": 1,
+      "label": "Type 1493"
+    },
+    {
+      "sensor_id": 999000268,
+      "quantity": 1,
+      "label": "J-11B radar warning receiver"
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000261,
+      "label": "PL-12 [CH-AA-7 Adze]",
+      "quantity": 4,
+      "notes": "Representative load."
+    },
+    {
+      "weapon_id": 999000262,
+      "label": "PL-8B",
+      "quantity": 2,
+      "notes": "Representative load."
+    }
+  ]
+}

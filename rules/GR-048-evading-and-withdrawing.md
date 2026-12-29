@@ -42,8 +42,8 @@ A target that runs may also leave the torpedo behind; keep it on its wire and at
 - One that does not is hit 10 points more often, up to 95% (provisional). So is a drone, always.
 - While it evades, and for up to eight seconds after, it cannot drop or fire anything. It also loses the missiles it is
   guiding, except those with a radar of their own ([GR-017](GR-017-sam-torpedo-asw-employment.md)).
-- Its crew notices the radar that guides a missile onto it. A missile that needs no radar comes as a
-  surprise, unless the side has it on the plot, hostile and within 15 nm.
+- Its crew notices the radar that guides a missile onto it, or the missile's own, but not one that only follows it
+  ([GR-090](GR-090-air-to-air-missiles.md)). A missile that needs no radar comes as a surprise, unless the side has it on the plot, hostile and within 15 nm.
 
 ## Corrected here
 

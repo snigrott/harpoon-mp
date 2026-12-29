@@ -1,0 +1,55 @@
+{
+  "weapon_id": 999000259,
+  "name": "AIM-120C AMRAAM",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/AIM-120_AMRAAM"
+  },
+  "description": "Medium-range air-to-air missile with a radar of its own.",
+  "game_attributes": {
+    "target_domains": [
+      "air"
+    ],
+    "min_range_nm": 1,
+    "max_range_nm": 53,
+    "speed_kts": 2296,
+    "damage_dp": 8,
+    "guidance": "Inertial with radio corrections, active radar homing in the last phase",
+    "role": "air_to_air",
+    "air_to_air_rating": 4.0,
+    "guidance_generation": 4,
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "air_tracking"
+      ],
+      "post_launch_support": [
+        "midcourse_update"
+      ],
+      "terminal_seeker": [
+        "active_radar"
+      ],
+      "confidence": "medium",
+      "notes": "The launching aircraft's radar must follow the target, without lighting it up, until the missile's own radar takes over."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "semi_active_radar"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "high",
+      "notes": "Its own radar works only in the last miles and is not yet a signal that others can hear."
+    },
+    "radar_signature": "very_small",
+    "reload_sec": 5,
+    "sea_skimmer_capable": true,
+    "target_altitude_max_m": 25000
+  },
+  "notes": "Wikipedia: Mach 4, a 20 kg warhead; 49 nm in one edition of the article and 57 nm in another for the AIM-120C, here the middle. Its own radar takes over 10 nm from the target (estimate, GR-017). Hits by its rating (GR-090). Damage from the warheads of the other air-to-air missiles here. Minimum range and launch interval are estimates. Rating and seeker generation ESTIMATED like its version fired from the ground, which Annex D of America's Navy gives 4.0. Altitude limit estimated. Its ability against sea-skimmers is ESTIMATED: made to be fired down at small, low targets."
+}

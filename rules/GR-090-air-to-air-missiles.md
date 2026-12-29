@@ -30,6 +30,14 @@ A missile has a rating. This is added up, and each point is worth 10 in 100. A s
 | AIM-54A from an F-14A | 1 / 38 | 6 / 50 | 35 / 60 | 45 / 55 | 70 / 75 |
 | R-73 from an Su-27 | 25 / 75 | 30 / 78 | 65 / 85 | 70 / 80 | 85 / 85 |
 
+| The modern fighters | F/A-18E | J-11B | J-15 | Su-35S | F-15C | Su-27 |
+|---|---|---|---|---|---|---|
+| AIM-120C from an F/A-18E | 20 / 78 | 35 / 85 | 40 / 85 | 30 / 85 | 35 / 85 | 50 / 85 |
+| AIM-9X from an F/A-18E | 45 / 85 | 50 / 85 | 55 / 85 | 45 / 85 | 50 / 85 | 55 / 85 |
+| PL-12 from a J-11B | 8 / 68 | 20 / 78 | 25 / 78 | 15 / 78 | 20 / 78 | 40 / 85 |
+| PL-8B from a J-11B | 30 / 80 | 35 / 85 | 40 / 85 | 30 / 85 | 35 / 85 | 40 / 85 |
+| R-77-1 from an Su-35S | 15 / 73 | 30 / 82 | 35 / 82 | 25 / 82 | 30 / 82 | 45 / 85 |
+
 ## Countermeasures
 
 `missile_countermeasures` in the record of an aircraft gives generations for `radar_jammer`, `infrared_jammer` and `decoys` (flares and chaff). Radar jammers work against radar homing, infrared jammers against heat seekers, decoys against both. A newer seeker is harder to deceive. The game uses a formula fitted to the published tables, within half a point for one kind and one point for two together.
@@ -39,6 +47,20 @@ They are not used up. Generation 1 stands for equipment before 1970, 2 for the s
 ## Launching
 
 - A heat seeker cannot be fired at a target inside or behind solid cloud, or from inside one.
+
+## Missiles with a radar of their own
+
+The AIM-120C, PL-12 and R-77-1 need the launching fighter's radar only to follow the target, and only until they are 10 nm from it. A fighter can therefore guide several at once: as many as `engagement_channels` in the record of its radar.
+
+**When the target notices:**
+
+| Missile | The first sign |
+|---|---|
+| AIM-7M, R-27R, R-33, AIM-54A: the fighter's radar lights up the target | The launch |
+| AIM-120C, PL-12, R-77-1: the target is only followed, which looks like any search | The missile's own radar, 10 nm out |
+| Heat seekers | None, unless its side has the missile on the plot within 15 nm |
+
+It is the same for missiles of ships. Until December 29, 2026 any missile that needed the fighter's radar gave itself away at the launch, so that a target 57 nm away turned aside at once and never fired back.
 
 ## A missile coming at an aircraft
 
@@ -76,6 +98,8 @@ Both follow its rules of engagement: *Self-defense* and *Evade when attacked*. A
 - The weight of weapons does not lower the maneuver rating yet (A6 on the punch list).
 - All heat seekers in the catalogue can be fired from any side. Older ones, which need the tail of the target, are not in it.
 - Rain and snow do not disturb heat seekers.
+- A heat seeker cannot be fired far to the side by looking through the helmet, as the AIM-9X and R-73 can.
+- The figures of the modern radars, missiles and jammers are thin guesses from public claims; each record says how it was made. The PL-12's own radar and the Type 1493 are the weakest.
 - A target that flies into a cloud after the launch is not lost.
 - No dogfights with guns yet, nor missiles that are better or worse in one.
 

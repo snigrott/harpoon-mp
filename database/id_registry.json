@@ -5,7 +5,7 @@
     "last": 999999999
   },
   "allocation_policy": "Sequential, globally unique across ships, sensors, weapons, and other catalogue entities. Never recycle an allocated ID.",
-  "next_id": 999000259,
+  "next_id": 999000275,
   "allocated": [
     {
       "id": 999000000,
@@ -1818,6 +1818,118 @@
       "entity_type": "sensor",
       "path": "database/sensors/orca_forward_looking_sonar.json",
       "name": "Orca forward-looking sonar",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000259,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000259_aim_120c_amraam.json",
+      "name": "AIM-120C AMRAAM",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000260,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000260_aim_9x_sidewinder.json",
+      "name": "AIM-9X Sidewinder",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000261,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000261_pl_12.json",
+      "name": "PL-12 [CH-AA-7 Adze]",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000262,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000262_pl_8b.json",
+      "name": "PL-8B",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000263,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000263_r_77_1_adder.json",
+      "name": "AA-12B Adder [R-77-1]",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000264,
+      "entity_type": "sensor",
+      "path": "database/sensors/type_1493.json",
+      "name": "Type 1493",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000265,
+      "entity_type": "sensor",
+      "path": "database/sensors/an_apg_79.json",
+      "name": "AN/APG-79",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000266,
+      "entity_type": "sensor",
+      "path": "database/sensors/irbis_e_n035.json",
+      "name": "Irbis-E [N035]",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000267,
+      "entity_type": "sensor",
+      "path": "database/sensors/an_alr_67_v3.json",
+      "name": "AN/ALR-67(V)3",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000268,
+      "entity_type": "sensor",
+      "path": "database/sensors/j_11b_warning_receiver.json",
+      "name": "J-11B radar warning receiver",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000269,
+      "entity_type": "sensor",
+      "path": "database/sensors/l_150_pastel.json",
+      "name": "L-150 Pastel",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000270,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000270_j_11b.json",
+      "name": "Flanker L",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000271,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000271_j_15.json",
+      "name": "Flanker X2",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000272,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000272_fa_18e_super_hornet.json",
+      "name": "F/A-18E Super Hornet",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000273,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000273_su_35s.json",
+      "name": "Flanker E",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000274,
+      "entity_type": "facility",
+      "path": "database/facilities/lingshui.json",
+      "name": "Lingshui",
       "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
     }
   ]

@@ -1,0 +1,54 @@
+{
+  "weapon_id": 999000260,
+  "name": "AIM-9X Sidewinder",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/AIM-9_Sidewinder"
+  },
+  "description": "Short-range air-to-air missile with an imaging seeker.",
+  "game_attributes": {
+    "target_domains": [
+      "air"
+    ],
+    "min_range_nm": 0.5,
+    "max_range_nm": 14,
+    "speed_kts": 1434,
+    "damage_dp": 5,
+    "guidance": "Infrared homing",
+    "role": "air_to_air",
+    "air_to_air_rating": 4.5,
+    "guidance_generation": 4,
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "infrared"
+      ],
+      "confidence": "medium",
+      "notes": "Homes on heat by itself after launch."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "infrared"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "high",
+      "notes": "The missile does not transmit."
+    },
+    "rail_launched": true,
+    "radar_signature": "very_small",
+    "reload_sec": 5,
+    "sea_skimmer_capable": false,
+    "target_altitude_max_m": 25000
+  },
+  "notes": "Rocket motor and warhead of the AIM-9M (U.S. Air Force), so speed and damage are the same. Range: published figures run from more than 10 miles (Air & Space Forces Magazine) to 22 miles (Wikipedia, for the family); here the middle, about 16 statute miles. Hits by its rating (GR-090). Damage from the warheads of the other air-to-air missiles here. Minimum range and launch interval are estimates. Rating and seeker generation are ESTIMATED: imaging seeker and vanes in the jet; above the R-73. That it can be fired far to the side is not modelled yet."
+}

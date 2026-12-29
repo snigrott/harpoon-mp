@@ -65,9 +65,25 @@ void records() {
         CHECK(ga.contains("air_to_air_rating") && ga.contains("guidance_generation"));
         ++rated;
     }
-    CHECK(rated >= 7);
+    CHECK(rated >= 12);
     Simulation sim; load(sim, TOMCAT, FULCRUM);
     CHECK(sim.entities[0].missile_countermeasures.radar_jammer == 2 && sim.entities[1].missile_countermeasures.decoys == 2 && !sim.entities[1].missile_countermeasures.radar_jammer);
+}
+
+// The modern fighters: from which decks and runways they fly.
+void homes() {
+    constexpr int J_11B = 999000270, J_15 = 999000271, SUPER_HORNET = 999000272, SU_35S = 999000273, LINGSHUI = 999000274, NIMITZ = 999000118;
+    Simulation sim; load(sim, SUPER_HORNET, J_15);
+    const auto hornet = sim.entities[0].flight.spec, shark = sim.entities[1].flight.spec;
+    const Json file{{"schema_version", "1.1"}, {"map", {{"center_lat", 18.5}, {"center_lon", 110.5}}}, {"environment", {{"sea_state", 1}}}, {"units", Json::array({
+        {{"unit_id", 1}, {"ship_id", LINGSHUI}, {"name", "Base"}, {"side", "RED"}, {"position", {{"latitude", 18.4963}, {"longitude", 109.9881}}}},
+        {{"unit_id", 2}, {"ship_id", NIMITZ}, {"name", "Carrier"}, {"side", "BLUE"}, {"position", {{"latitude", 18.0}, {"longitude", 114.5}}}},
+        {{"unit_id", 3}, {"ship_id", J_11B}, {"name", "Three"}, {"side", "RED"}, {"based_on", 1}}, {{"unit_id", 4}, {"ship_id", SU_35S}, {"name", "Four"}, {"side", "RED"}, {"based_on", 1}}})}};
+    Simulation bases;
+    if (!bases.load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", bases.load_error.c_str()); std::exit(1); }
+    const auto& runway = bases.entities[0].host; const auto& deck = bases.entities[1].host;
+    CHECK(runway.takes(hornet) && runway.takes(shark) && deck.takes(hornet));
+    CHECK(!deck.takes(shark)); // It needs a ski-jump, not a catapult.
 }
 
 void in_flight() {
@@ -143,13 +159,35 @@ void clouds() {
     };
     CHECK(refused(5000, 7000, "AIM-9") && !refused(5000, 7000, "AIM-7") && !refused(1000, 2000, "AIM-9"));
 }
+// A crew notices the radar that guides a missile onto them, but not one that only follows them: then
+// the first sign is the missile's own radar, in the last miles.
+void warning() {
+    const auto noticed = [](std::vector<std::string> roles, double missile_y) {
+        Simulation sim; load(sim, TOMCAT, FULCRUM);
+        Entity& fighter = sim.entities[0]; Entity& target = sim.entities[1];
+        fighter.radar_active = true; fighter.doctrine[DoctrineField::Radar] = static_cast<uint8_t>(EmconMode::Active);
+        target.y_nm = 40;
+        Entity shot{};
+        shot.id = 900; shot.is_missile = true; shot.side = Side::Blue; shot.missile_launcher_id = 1; shot.target_id = 2; shot.speed_kts = 2000; shot.fuel_remaining_nm = 60; shot.y_nm = missile_y;
+        shot.vertical.domain = OperatingDomain::Air; shot.vertical.altitude_m = 6000;
+        shot.munition.kind = Munition::Sam; shot.munition.own_radar = true; shot.munition.director_roles = std::move(roles);
+        sim.update_sam(shot, 0.1);
+        CHECK(shot.alive);
+        return target.guided_on_until_sec > sim.sim_time;
+    };
+    CHECK(noticed({"air_tracking", "radar_illumination"}, 10)); // Like the Phoenix.
+    CHECK(!noticed({"air_tracking"}, 10));                      // Like the AMRAAM, PL-12 and R-77.
+    CHECK(noticed({"air_tracking"}, 35));                       // Now on its own radar.
+}
 } // namespace
 
 int main() {
     settings();
     records();
+    homes();
     in_flight();
     clouds();
     missile_against_missile();
+    warning();
     std::puts("GR-090 air-to-air missiles: ok");
 }

@@ -40,7 +40,7 @@ If she cannot make 30 kt even into the wind, aeroplanes stay aboard, and those i
 ## Data
 
 - Ships: `characteristics.flight_deck` with `type` (`straight`, `angled`, `dual`), `catapults`, `bow_catapults`, `arresting_gear` and `helicopter_spots`.
-- Aircraft: `carrier_gear`. The F-14A and A-6E have it.
+- Aircraft: `carrier_gear`. The F-14A, A-6E and F/A-18E have it. The J-15 does not: it leaves over a ski-jump, which the game does not have yet, so for now it flies from bases.
 - Many figures of the new ships, aircraft, missiles and radars are estimates ([GR-032](GR-032-estimates.md)); each record says which.
   No public range was found for the Top Sail and Head Lights radars or the radar of the Intruder.
 

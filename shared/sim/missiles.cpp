@@ -95,10 +95,17 @@ void Simulation::update_sam(Entity& sam, double dt_sec) {
     }
     if (Entity* launcher = sam.munition.director_roles.empty() ? nullptr : find_by_id(sam.missile_launcher_id)) {
         mark_director_guiding(*launcher, sam.munition.director_roles, distance(*launcher, *target));
-        // The crew notices the radar on them. A missile without one comes as a surprise.
-        if (!target->is_missile && target->vertical.domain == OperatingDomain::Air && !target->unmanned.fitted) {
+    }
+    // The crew notices the radar that guides a missile onto them: the launcher's, or the missile's own at the
+    // end. One that only follows them looks like any search. A missile without a radar comes as a surprise.
+    if (!target->is_missile && target->vertical.domain == OperatingDomain::Air && !target->unmanned.fitted) {
+        const auto& roles = sam.munition.director_roles;
+        const bool tracked_only = roles.size() == 1 && roles.front() == "air_tracking";
+        const Entity* radar = !roles.empty() && !tracked_only ? find_by_id(sam.missile_launcher_id)
+            : roles.empty() && sam.munition.own_radar ? &sam : nullptr;
+        if (radar) {
             target->guided_on_until_sec = sim_time + 1.0;
-            target->guided_on_deg = heading_to(*target, launcher->x_nm, launcher->y_nm);
+            target->guided_on_deg = heading_to(*target, radar->x_nm, radar->y_nm);
         }
     }
     const double closing = (sam.speed_kts + target->speed_kts) * dt_sec / 3600.0;
