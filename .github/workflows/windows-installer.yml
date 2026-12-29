@@ -1,29 +1,10 @@
 # Builds the Windows installer, installs it on a clean Windows computer and starts it.
-# Every merge into version-2.6 that changes the game also replaces the installer of the R2.6
-# release, once it has passed. Run by hand, it does so only with "publish".
+# Only by hand (owner's decision, 2026-12-29), when the play testers are to get a new version:
+# Actions > Windows installer > Run workflow on version-2.6, with "publish" ticked. That replaces the
+# installer of the R2.6 release once it has passed. Without "publish" it is only built and tried.
 name: Windows installer
 
 on:
-  push:
-    branches: [version-2.6]
-    paths: # What is in the installer or makes it.
-      - "assets/**"
-      - "client/**"
-      - "cmake/**"
-      - "config/**"
-      - "database/**"
-      - "maps/**"
-      - "scenarios/**"
-      - "server/**"
-      - "shared/**"
-      - "CMakeLists.txt"
-      - "packaging/windows/**"
-      - ".github/workflows/windows-installer.yml"
-  pull_request:
-    branches: [version-2.6]
-    paths:
-      - "packaging/windows/**"
-      - ".github/workflows/windows-installer.yml"
   workflow_dispatch:
     inputs:
       publish:
@@ -31,11 +12,10 @@ on:
         type: boolean
         default: false
 
-# One at a time, so that an older build never replaces a newer one. Of the merges that
-# come in while one runs, only the newest is built. Pull requests do not wait.
+# One at a time, so that an older build never replaces a newer one.
 concurrency:
   group: windows-installer-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -129,7 +109,7 @@ jobs:
   publish:
     name: Publish
     needs: installer
-    if: github.ref == 'refs/heads/version-2.6' && (github.event_name == 'push' || inputs.publish)
+    if: github.ref == 'refs/heads/version-2.6' && inputs.publish
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -155,7 +155,7 @@ A build you made yourself reads scenarios, maps and data from the `harpoon-mp` f
 
 ## 8. Make the installer
 
-GitHub does this by itself. After every merge into `version-2.6` that changes the game, the [Windows installer workflow](https://github.com/snigrott/harpoon-mp/actions/workflows/windows-installer.yml) builds the installer, installs it on a clean Windows computer, starts a game, and only then replaces the file in the [R2.6 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.6). The last line there says which commit it was built from. The rest of that text is yours to edit. The steps below make an installer yourself.
+GitHub does this when asked: open the [Windows installer workflow](https://github.com/snigrott/harpoon-mp/actions/workflows/windows-installer.yml), choose **Run workflow** on `version-2.6` and tick **Replace the installer of the R2.6 release**. It builds the installer, installs it on a clean Windows computer, starts a game, and only then replaces the file in the [R2.6 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.6). The last line there says which commit it was built from. The rest of that text is yours to edit. The steps below make an installer yourself.
 
 The installer is built on macOS or Linux; a Windows PC is not needed. Commit your changes first: the game data comes from the last commit.
 
