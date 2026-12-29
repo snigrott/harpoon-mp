@@ -46,31 +46,34 @@ The grid of latitude and longitude (`client/v2/Graticule.hpp`) is the same in ev
 
 - **Night** is a low-contrast dark chart, so units, rings and labels are the brightest things on the map. It keeps the full depth sequence and also replaces the land, coastline and elevation colors. Its values are in the optional `night` section of the palette file; a file without that section still loads and uses the built-in values.
 - **Dark Blue** (formerly listed as Default Map) retains the original dark blue depth palette.
-- **CADRG Chart** (formerly ONC) uses paper-chart land, below, and a lighter coastal/shelf blue that transitions to progressively darker blue offshore. Its graticule is a restrained blue overprint, coordinate labels and scale lettering use a pale blue-gray ink with a dark contrast stroke. Tactical contact colours remain independent.
+- **CADRG Modern Chart** and **CADRG Classic Chart** follow the paper charts that CADRG was scanned from; see below.
 
-The historical ONC specification is MIL-O-89102 (now superseded by NGA product specifications). ONC cartography distinguishes black cultural/man-made features, green vegetation, brown relief and blue hydrography; aeronautical information uses purple, while military grid overprints use black or blue. The game uses a dark-screen adaptation: blue-gray for the geographic graticule and readable light blue-gray lettering rather than literal print RGB values. Purple is reserved for future aeronautical overlays, not used for ordinary grid or scale text. The scale bar is a game UI element, not an ONC-prescribed chart marginal item. This is an ONC-inspired display treatment, not a claim of exact ONC print reproduction or compliance.
+## CADRG charts (2026-12-29)
 
-The bathymetry palette retains the full sequence of depth tints (0, 10, 50, 200, 1,000, 2,000, 3,000 and 6,000 m). The checked-in Natural Earth Norwegian Sea source supplies actual vector boundaries at 200, 1,000, 2,000 and 3,000 m; the shallower bands are palette transitions and the 6,000 m tint is available for future deeper source data. The renderer retains every supplied source boundary, even though game units do not operate at the deepest depths, because the deep-ocean bands provide essential cartographic context. The current dataset remains regional, not global.
+The owner chose both from screenshots of four options. The values are in `cadrg_modern` and `cadrg_classic` of the palette file.
 
-## CADRG land tints (2026-12-26)
+| | Modern | Classic |
+|---|---|---|
+| Land | TPC height tints at every zoom, level ground green as on an ONC | ONC below 10 pixels per nm, the browner older TPC above |
+| Height lines | Yes | Yes, fainter |
+| Sea | Six faint steps of blue | One grey-blue, as printed |
+| Depth lines, m | 50, 200, 1,000 and then each 1,000 to 6,000 | 200, 2,000, 4,000 |
 
-Land uses the elevation tints of the paper charts that CADRG was scanned from. The series follows the zoom; on a normal screen the change comes at about the scale of the chart.
+The colors are medians measured from scans at the [Perry-Castañeda Library](https://maps.lib.utexas.edu/maps/onc/) (ONC D-2, H-7, J-12, K-11; TPC D-2A, H-7D, K-11C), all US government charts. Scans differ in paper and fading, so these are typical values, not ink values. An ONC shows no depths; a TPC has thin lines at 100 and 1,000 fathoms. The faint steps of depth are ours. The bounds of the height tints follow [MIL-O-89102](https://everyspec.com/MIL-SPECS/MIL-SPECS-MIL-O/MIL-O-89102_13076/), 3.14.2 (0, 5,000 and 9,000 ft; level ground green at any height), and [MIL-T-89101](https://everyspec.com/MIL-SPECS/MIL-SPECS-MIL-T/MIL-T-89101_26055/), 3.14.2 (0, 500, 1,000, 2,000, 5,000 and 9,000 ft), rounded to the bands of the data. Level ground is judged on a one-mile grid, so its edges are approximate. Charts also show vegetation and ice, for which the game has no data. This is a display in the style of these charts, not a claim of compliance.
 
-| Series | Pixels per nm | Tints (lower bound, ft) | Source of the bands |
-|---|---|---|---|
-| ONC, 1:1,000,000 | under 10 | 0, 5,000, 9,000; level ground is green at any height | [MIL-O-89102](https://everyspec.com/MIL-SPECS/MIL-SPECS-MIL-O/MIL-O-89102_13076/), 3.14.2 |
-| TPC, 1:500,000 | 10 to 20 | 0, 500, 1,000, 2,000, 5,000, 9,000 | [MIL-T-89101](https://everyspec.com/MIL-SPECS/MIL-SPECS-MIL-T/MIL-T-89101_26055/), 3.14.2 (six-band system) |
-| JOG, 1:250,000 | over 20 | 0, 330, 660, 985, 1,970, 3,940, 5,905, 8,860 | [Sheet NE 19-1](https://store.usgs.gov/assets/MOD/StoreFiles/NGA/1501ANE1901_geo.pdf) |
+**Match Theme** in CMO Style uses the modern land over the theme's own sea when the contact symbols are MIL-STD-2525 Filled. It does not with MIL-STD-2525 Line, which needs a dark background, nor in the Night theme.
 
-The colors were measured from the legends of that JOG sheet, [ONC G-10](https://commons.wikimedia.org/wiki/File:Operational_Navigation_Chart_G-10,_13th_edition.jpg) and [TPC G-10A](https://commons.wikimedia.org/wiki/File:Txu-pclmaps-oclc-22834566_g-10a.jpg), all US government charts. They are scans, not ink values. The two highest TPC tints are calculated from the specified ink screens, because that sheet has no ground so high. The data rounds the bounds to 100, 150, 200, 300, 600, 1,200, 1,500, 1,800 and 2,700 m. Level ground is judged on a one-mile grid, so its edges are approximate. Shaded relief is drawn in every scheme.
+## Bathymetric style
 
-The JNC (1:2,000,000) and GNC (1:5,000,000) have no series of their own: no specification for them was found, so the ONC tints are used there.
+Every scheme gets depth lines at 10, 50, 100, 200, 500 and 1,000 m and then each 1,000 m to 6,000. Zoomed out, the shallow ones are left out: under 50 m below 4 pixels per nm, under 200 m below 1.5, under 1,000 m below 0.6. Land is flat brown, #C9B97A, and #867B51 at night: the land color (LANDA) of the S-52 electronic chart in its bright day and black background tables, read from [OpenCPN](https://github.com/OpenCPN/OpenCPN/blob/master/data/s57data/chartsymbols.xml). The values are in `bathymetric_chart`.
 
-**Match Theme** uses this land, over the theme's own sea, when the contact symbols are MIL-STD-2525 Filled. It does not with MIL-STD-2525 Line, which needs a dark background, or the Night theme. Choosing **CMO Style** gives its own land. The tints are in the optional `cadrg` section of the palette file.
+## Names and borders
+
+`client/v2/ReferenceMapLayer.cpp` draws [Natural Earth](../maps/README.md) places in every scheme, on by default. What appears at which zoom is Natural Earth's own choice. It is reference only and means nothing to the rules.
 
 ## User configuration
 
-The default style is Tactical. Select **Map > Map Style > Tactical / Topographic / Bathymetric**. The style and colour scheme are client-local and are kept between sessions (since 2.5). Tactical uses muted flat geography; Topographic is intended for land elevation shading; Bathymetric is intended for water depth shading. All preserve the same tactical symbols and affiliation colors. The open-water background responds to the selected style now; the last two styles explicitly report that geographic data is not loaded.
+The default style is Tactical. Select **Map > Map Style > Tactical / Topographic / Bathymetric**. The style and colour scheme are client-local and are kept between sessions (since 2.5). Tactical uses muted flat geography; Topographic is intended for land elevation shading; Bathymetric shows depth lines, above. All preserve the same tactical symbols and affiliation colors. 
 
 Edit [config/map_palette.json](../config/map_palette.json) on each client; loaded at client startup or use Map > Reload Map Palette. Client first looks in the process working directory's config folder, then the build-time source folder if not found. Malformed or missing files retain the last good values (built-ins at startup). Reload errors display a warning. No server restart, network changes, or game behavior changes. Use opaque #RRGGBB strings; palettes should retain adequate contrast for existing plot labels and tracks.
 

@@ -7,6 +7,7 @@
 #include "display_diagnostics.hpp"
 #include "map_palette.hpp"
 #include "GeographicMapLayer.hpp"
+#include "ReferenceMapLayer.hpp"
 #include "ElevationMapLayer.hpp"
 #include "BathymetryMapLayer.hpp"
 #include "contact_presentation.hpp"
@@ -66,6 +67,7 @@ public:
     void setCadrgLand(bool on); // Paper-chart land tints instead of the scheme's own.
     void setSymbolFill(SymbolFill fill);
     SymbolFill symbolFill() const { return symbolFill_; }
+    void setReference(bool on); // Names of places, borders, rivers and lakes.
     void setGrid(int minutes) { grid_ = minutes; update(); } // Of arc between the lines, or see Graticule.hpp.
     void setLinkLines(link_presentation::Lines lines) { linkLines_ = lines; update(); }
     void setContactDisplayOptions(const ContactDisplayOptions& options);
@@ -179,8 +181,10 @@ private:
     uint64_t hoveredId_{0};
     GeographicMapLayer geographicMap_{};
     ElevationMapLayer elevationMap_{};
-    bool cadrgLand_{false};
-    void drawLand(QPainter& painter, const QRectF& area, double lat, double lon, const QPointF& center, double pixelsPerNm);
+    ReferenceMapLayer referenceMap_{};
+    bool cadrgLand_{false}, reference_{true};
+    void drawLand(QPainter& painter, const QRectF& area, double lat, double lon, const QPointF& center, double pixelsPerNm, bool names);
+    BathymetryMapLayer::Lines depthLines() const;
     void drawGeography(QPainter& painter, double lat, double lon);
     struct GeographyView {
         double lat{0}, lon{0}, pixelsPerNm{0}, pixelRatio{0};
@@ -192,6 +196,8 @@ private:
     GeographyView geographyView_{};
     QPixmap geography_{};
     QPointF geographyCenterNm_{};
+    double geographyScale_{0.0};
+    qint64 geographyScaleMs_{0};
     BathymetryMapLayer bathymetry_{};
     MapStyle mapStyle_{MapStyle::Tactical};
     MapColorScheme mapColorScheme_{MapColorScheme::Cmo};

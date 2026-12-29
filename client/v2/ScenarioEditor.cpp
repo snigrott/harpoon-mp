@@ -97,6 +97,7 @@ ScenarioEditor::ScenarioEditor(QWidget* parent)
     plot_->setOverviewVisible(false);
     const ClientSettings settings;
     plot_->setSymbolFill(settings.value("map/symbol_lines", false).toBool() ? SymbolFill::Line : SymbolFill::Filled);
+    plot_->setReference(settings.value("map/reference", true).toBool());
     if (const int grid = settings.value("map/grid", 0).toInt(); graticule::valid(grid)) plot_->setGrid(grid);
     plot_->setMapStyle(static_cast<MapStyle>(std::clamp(settings.value("map/style", 0).toInt(), 0, 2)));
 
