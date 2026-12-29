@@ -116,7 +116,7 @@ void BathymetryMapLayer::draw(QPainter& painter, const QRectF& viewport, double 
         const auto segments = field.contour(static_cast<float>(level) - 0.5f, [&](double x, double y) { return screen(left + x, top + y); });
         const bool heavy = depth == 200.0 || depth == 1000.0 || depth == 4000.0;
         QColor ink = lines.ink;
-        ink.setAlpha(heavy ? 230 : 170);
+        ink.setAlpha(static_cast<int>((heavy ? 230 : 170) * lines.strength));
         painter.setPen(QPen(ink, heavy ? 1.3 : 0.8));
         painter.drawLines(segments);
         const QString text = QString::number(depth, 'f', 0);
