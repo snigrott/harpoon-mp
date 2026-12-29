@@ -375,6 +375,60 @@
       }
     ]
   },
+  "classic": {
+    "land": "#808080",
+    "topographic_land": "#8C8458",
+    "coastline": "#404040",
+    "below_sea_level": "#6E6E6E",
+    "elevation_bands": [
+      {
+        "from_m": 0,
+        "color": "#6F7F45"
+      },
+      {
+        "from_m": 100,
+        "color": "#7C8449"
+      },
+      {
+        "from_m": 200,
+        "color": "#8C8458"
+      },
+      {
+        "from_m": 300,
+        "color": "#9A8A60"
+      },
+      {
+        "from_m": 600,
+        "color": "#A58E68"
+      },
+      {
+        "from_m": 1200,
+        "color": "#A08660"
+      },
+      {
+        "from_m": 1800,
+        "color": "#957A5C"
+      },
+      {
+        "from_m": 2700,
+        "color": "#A8957F"
+      },
+      {
+        "from_m": 3600,
+        "color": "#C4BBB0"
+      },
+      {
+        "from_m": 5000,
+        "color": "#E8E6E2"
+      }
+    ],
+    "depth_bands": [
+      {
+        "from_m": 0,
+        "color": "#00FFFF"
+      }
+    ]
+  },
   "cadrg": {
     "onc": {
       "level": "#ADC5AB",

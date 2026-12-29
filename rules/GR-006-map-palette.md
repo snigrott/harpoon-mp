@@ -30,11 +30,15 @@ These references inform the original game's dark cartographic palette; exact GCC
 
 ## Themes and map color schemes
 
-The client has three themes under **Map > Theme** (2.5, 2026-12-25): CMO Style, the
+The client has four themes under **Map > Theme** (2.5, 2026-12-25): CMO Style, the
 default, Harpoon Style, and Night. A theme sets the panels, lists, unit colors, range
 rings and map together; see `client/v2/Theme.hpp`. Harpoon Style takes its ring colors
 from the Harpoon Classic 97 manual (weapons red, active sensors yellow); its sea, land and
 panel colors are an approximation. `test_theme` checks that every theme is readable.
+
+Harpoon Classic (2026-12-29) has the colors of the Windows editions, read from published screenshots: cyan sea at every
+depth, grey land, dark units. Its chart (`classic` in `config/map_palette.json`) goes with it alone, because dark units
+vanish on the other charts. Heights show only in the Topographic style. The depth under the pointer is still written on the map.
 
 **Map > Map Color Scheme** follows the theme, or is one of:
 

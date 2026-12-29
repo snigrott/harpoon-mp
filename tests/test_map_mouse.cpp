@@ -11,8 +11,8 @@
 #define CHECK(expr) do { if (!(expr)) { std::fprintf(stderr, "Failed: %s (line %d)\n", #expr, __LINE__); return 1; } } while (false)
 
 namespace {
-void send(QWidget& w, QEvent::Type type, const QPointF& at, Qt::MouseButton button, Qt::MouseButtons held) {
-    QMouseEvent event(type, at, w.mapToGlobal(at), button, held, Qt::NoModifier);
+void send(QWidget& w, QEvent::Type type, const QPointF& at, Qt::MouseButton button, Qt::MouseButtons held, Qt::KeyboardModifiers keys = Qt::NoModifier) {
+    QMouseEvent event(type, at, w.mapToGlobal(at), button, held, keys);
     QApplication::sendEvent(&w, &event);
 }
 void press(QWidget& w, const QPointF& at) { send(w, QEvent::MouseButtonPress, at, Qt::LeftButton, Qt::LeftButton); }
@@ -56,6 +56,49 @@ int main(int argc, char** argv) {
         CHECK(changed(searching, 34, 0) && changed(searching, 27, 20) && !changed(searching, -34, 0) && !changed(searching, 0, 34) && !changed(searching, 60, 0));
         CHECK(!changed(off, 34, 0));
         CHECK(shown(SeekerState::Locked, true).pixel(274, 200) != searching.pixel(274, 200));
+    }
+
+    // A box takes the own units inside it: no contacts, weapons or bases, and it neither pans nor orders.
+    {
+        TacticalPlotWidget many;
+        many.resize(800, 600);
+        many.setOverviewVisible(false);
+        SnapshotPacket fleet{};
+        fleet.track_count = 5;
+        for (size_t i = 0; i < 5; ++i) {
+            auto& t = fleet.tracks[i];
+            t.id = i + 1; t.solution = i == 2 ? ContactSolution::RadarTrack : ContactSolution::Exact; t.x_nm = static_cast<float>(i) * 5.0f;
+        }
+        fleet.tracks[3].is_base = 1;
+        many.setWorldState(fleet, DisplayHistory{});
+        many.centerOn({0.0, 0.0});
+        std::vector<uint64_t> boxed; std::vector<uint64_t> toggled; int boxes = 0; bool added = false; int orders = 0;
+        QObject::connect(&many, &TacticalPlotWidget::unitsBoxed, [&](const std::vector<uint64_t>& own, bool add) { boxed = own; added = add; ++boxes; });
+        QObject::connect(&many, &TacticalPlotWidget::unitToggled, [&](uint64_t id) { toggled.push_back(id); });
+        QObject::connect(&many, &TacticalPlotWidget::coursePlotted, [&](double, double) { ++orders; });
+        const QPointF middle(many.rect().center());
+        const auto drag = [&](const QPointF& from, const QPointF& to, Qt::KeyboardModifiers keys) {
+            send(many, QEvent::MouseButtonPress, from, Qt::LeftButton, Qt::LeftButton, keys);
+            send(many, QEvent::MouseMove, (from + to) / 2.0, Qt::NoButton, Qt::LeftButton, keys);
+            send(many, QEvent::MouseMove, to, Qt::NoButton, Qt::LeftButton, keys);
+            send(many, QEvent::MouseButtonRelease, to, Qt::LeftButton, Qt::NoButton, keys);
+        };
+        const QPointF view = many.viewCenter();
+        drag(middle + QPointF(150, 40), middle - QPointF(40, 40), Qt::ShiftModifier); // From any corner.
+        CHECK(boxes == 1 && !added && boxed == (std::vector<uint64_t>{1, 2, 5}) && many.viewCenter() == view);
+        drag(middle, middle + QPointF(40, 40), Qt::ControlModifier); // Starts on a ship, yet gives no order.
+        CHECK(boxes == 2 && added && orders == 0);
+        many.setTool(MapTool::SelectBox);
+        drag(middle - QPointF(20, 20), middle + QPointF(10, 10), Qt::NoModifier);
+        CHECK(boxes == 3 && boxed == std::vector<uint64_t>{1} && many.tool() == MapTool::Select);
+        send(many, QEvent::MouseButtonPress, middle, Qt::LeftButton, Qt::LeftButton, Qt::ShiftModifier);
+        send(many, QEvent::MouseButtonRelease, middle, Qt::LeftButton, Qt::NoButton, Qt::ShiftModifier);
+        CHECK(toggled == std::vector<uint64_t>{1} && boxes == 3);
+        send(many, QEvent::MouseButtonPress, middle, Qt::LeftButton, Qt::LeftButton, Qt::ShiftModifier);
+        send(many, QEvent::MouseMove, middle + QPointF(60, 60), Qt::NoButton, Qt::LeftButton, Qt::ShiftModifier);
+        CHECK(many.cancelDrag());
+        send(many, QEvent::MouseButtonRelease, middle + QPointF(60, 60), Qt::LeftButton, Qt::NoButton, Qt::ShiftModifier);
+        CHECK(boxes == 3);
     }
 
     std::vector<uint64_t> selected, activated;

@@ -29,7 +29,7 @@ class QKeyEvent;
 class QPaintEvent;
 
 // What the next left click on the map means.
-enum class MapTool : uint8_t { Select = 0, PlotCourse = 1, Measure = 2, PickPoint = 3, PlotPath = 4 };
+enum class MapTool : uint8_t { Select = 0, PlotCourse = 1, Measure = 2, PickPoint = 3, PlotPath = 4, SelectBox = 5 };
 
 // GR-047. A weapon for which a path is plotted: from its ship, or a torpedo from where it is.
 struct WeaponPlot { uint64_t from{0}, target{0}; int points{0}; double range_nm{0.0}, sharpest_deg{0.0}; /* Zero: not known, no limit. */ };
@@ -37,7 +37,7 @@ struct WeaponPlot { uint64_t from{0}, target{0}; int points{0}; double range_nm{
 // Where a side has been sent (GR-038).
 struct MapArea { Strategy strategy; QColor color; QString label; };
 
-enum class SymbolFill : uint8_t { Filled = 0, Line = 1 }; // GR-005: two forms of the same MIL-STD-2525 symbols.
+enum class SymbolFill : uint8_t { Filled = 0, Line = 1, Classic = 2 }; // GR-005: two forms of the same MIL-STD-2525 symbols, or silhouettes.
 
 class TacticalPlotWidget final : public QWidget {
     Q_OBJECT
@@ -47,6 +47,14 @@ public:
     void addEffects(const std::vector<MapEffect>& effects); // GR-073: drawn for a moment.
     void clearEffects() { effects_.clear(); }
     void setSelectedId(uint64_t id);
+    void setGroup(const std::vector<uint64_t>& units) { group_ = units; update(); } // Own units that take orders together.
+    // For the second map of Harpoon Classic: the same picture and choices, but its own place and scale.
+    void copyDisplay(const TacticalPlotWidget& from);
+    // The whole theater, drawn into another widget, and a click on it there.
+    void paintStrategic(QPainter& painter, const QSizeF& size);
+    void clickStrategic(const QPointF& at, const QSizeF& size);
+    double pixelsPerNm() const { return pixelsPerNm_; }
+    void setPixelsPerNm(double scale) { zoomBy(scale / pixelsPerNm_); }
     void setDebugView(bool enabled);
     void setDebugTruth(const SnapshotPacket& snapshot);
     void setControlledId(uint64_t id);
@@ -99,6 +107,8 @@ public:
 signals:
     void contactSelected(uint64_t id);
     void contactActivated(uint64_t id); // Double-clicked.
+    void unitsBoxed(const std::vector<uint64_t>& own, bool add); // Own units inside a box drawn around them.
+    void unitToggled(uint64_t id); // Clicked with Ctrl or Shift.
     void coursePlotted(double worldXNm, double worldYNm);
     void routePlotted(const RoutePacket& route); // Drawn, or changed on the map.
     void weaponPathPlotted(const WeaponPath& path); // Without points: straight there.
@@ -142,7 +152,7 @@ private:
     void stayOnWorld();
     void panByPixels(const QPointF& delta);
     void updatePointer();
-    void drawOverview(QPainter& painter);
+    void drawOverview(QPainter& painter, const QRectF& area);
     void drawAreas(QPainter& painter);
     // Where the icon of a contact known only by direction goes, on its line.
     QPointF bearingAnchor(const QPointF& origin, const QPointF& end) const;
@@ -198,6 +208,8 @@ private:
     std::vector<ShownEffect> effects_{};
     DisplayDiagnosticSampler displayDiagnostics_{};
     uint64_t selectedId_{0};
+    std::vector<uint64_t> group_{};
+    bool boxAdds_{false};
     uint64_t controlledId_{0};
     link_presentation::Lines linkLines_{link_presentation::Lines::Selected};
     void drawLinks(QPainter& p);
@@ -212,7 +224,7 @@ private:
     bool rightDragged_{false};
     // Left button: a press on an own ship may become a course, and a press on
     // open water may become a pan. Neither starts until the pointer has moved.
-    enum class LeftDrag : uint8_t { None, MayPlot, Plotting, MayPan, Panning, MayBend, Bending };
+    enum class LeftDrag : uint8_t { None, MayPlot, Plotting, MayPan, Panning, MayBend, Bending, MayBox, Boxing };
     LeftDrag leftDrag_{LeftDrag::None};
     QPointF leftPressPosition_{};
     bool pointerInside_{false};
