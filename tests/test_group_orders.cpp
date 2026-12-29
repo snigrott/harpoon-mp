@@ -1,5 +1,6 @@
 #include "GroupOrders.hpp"
 #include "Formation.hpp"
+#include "Graticule.hpp"
 #include <cstdio>
 
 // Orders for several units at once: what the client sends for each of them.
@@ -81,5 +82,16 @@ int main() {
     order = formation::order(escort, 0, {}, true);
     CHECK(order.set_follow && order.follow_count == 0);
     CHECK(!formation::keeps_station(escort, 1)); escort.station = Station::True; CHECK(formation::keeps_station(escort, 1));
+
+    // The grid: as chosen, coarser when it would crowd, and by itself when left to the game.
+    CHECK(graticule::step(60, 5.0) == 60 && graticule::step(60, 0.1) == 300 && graticule::step(5, 0.01) == 3600);
+    CHECK(graticule::step(graticule::OFF, 5.0) == 0 && graticule::step(graticule::AUTOMATIC, 5.8) == 30 && graticule::step(graticule::AUTOMATIC, 0.1) == 1800);
+    for (double px = 0.02; px < 200.0; px *= 1.3) {
+        const int step = graticule::step(graticule::AUTOMATIC, px), tick = graticule::ticks(step, px);
+        CHECK(step > 0 && (!tick || (step % tick == 0 && tick < step && tick * px >= graticule::TICK_PX)));
+    }
+    CHECK(graticule::latitude(61 * 60 + 30) == "61°30'N" && graticule::latitude(-5) == "0°05'S" && graticule::latitude(0) == "0°");
+    CHECK(graticule::longitude(181 * 60) == "179°W" && graticule::longitude(-180 * 60) == "180°" && graticule::longitude(180 * 60) == "180°" && graticule::longitude(-90) == "1°30'W");
+    CHECK(graticule::valid(15) && !graticule::valid(7));
     return 0;
 }

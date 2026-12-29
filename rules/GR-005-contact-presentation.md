@@ -165,9 +165,8 @@ Presentation only. No detection, tracking, release, protocol or database change.
 
 ## 2.5 themes and wording (2026-12-25)
 
-- Unit and ring colors come from the client theme (GR-006). In CMO Style and
-  Harpoon Style the radar ring is yellow and weapon rings are red, as those
-  games draw them; this replaces the ring colors listed above, which remain in
+- Unit and ring colors come from the client theme (GR-006). In CMO Style
+  the radar ring is yellow and weapon rings are red, as in CMO; this replaces the ring colors listed above, which remain in
   the Night theme. Rings are dashed or labelled, so they are not told apart
   from contacts by color alone.
 - Wording follows CMO and Harpoon: Contact Report, Magazine, Active and Passive
@@ -248,4 +247,6 @@ and modifiers for surface, subsurface, air and missiles are built in, and an unk
   them to `client/v2/Symbols2525.inc`.
 - **Classic Silhouettes** (`client/v2/ClassicSymbols.hpp`) are a separate choice, for the Harpoon Classic theme: a ship, submarine, aircraft,
   helicopter, missile, torpedo or base, and a question mark until the domain is known. Color alone shows the affiliation.
+- The colors of lines, letters and frames follow the chart, not the theme (`theme::inks`): dark ones on a light sea such as that of Harpoon
+  Classic, the theme's own on a dark one. Line symbols have a light or dark ground to match, and filled ones the standard's light colors under black.
 - This is not a certified MIL-STD-2525 implementation: there are no text fields or echelon marks around the symbols.
