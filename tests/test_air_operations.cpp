@@ -915,27 +915,27 @@ void land_attack_path() {
             if (name.find("Harpoon") != std::string::npos) CHECK(weapon.path_points == 3);
             if (name.find("TLAM") != std::string::npos) { CHECK(weapon.path_points == 8); c.weapon_slot = weapon.weapon_id; }
         }
-    // Four points: past the base on the way, and back at it from the far side.
-    const float xs[]{20, 40, 60, 60}, ys[]{10, 0, 10, 0};
-    for (int i = 0; i < 4; ++i) { c.path.x_nm[i] = xs[i]; c.path.y_nm[i] = ys[i]; }
-    c.path.count = 4;
+    // Five points: over the base on the way, and back at it from the far side.
+    const float xs[]{20, 40, 60, 60, 50}, ys[]{10, 0, 0, 12, 12};
+    for (int i = 0; i < 5; ++i) { c.path.x_nm[i] = xs[i]; c.path.y_nm[i] = ys[i]; }
+    c.path.count = 5;
     const int before = g.at(2).dp;
     g.send(Side::Blue, c);
     const auto flying = [&]() -> const Entity* { for (const auto& e : g.sim.entities) if (e.alive && e.is_missile) return &e; return nullptr; };
-    CHECK(flying() && flying()->missile_launch.path.size() == 4);
+    CHECK(flying() && flying()->missile_launch.path.size() == 5);
     const uint32_t id = flying()->id;
     const auto shown = g.sim.build_snapshot(Side::Blue);
-    for (size_t i = 0; i < shown.track_count; ++i) if (shown.tracks[i].id == id) CHECK(shown.tracks[i].route_count == 5);
-    double nearest[]{99, 99, 99, 99}, last = 0.0;
+    for (size_t i = 0; i < shown.track_count; ++i) if (shown.tracks[i].id == id) CHECK(shown.tracks[i].route_count == 6);
+    double nearest[]{99, 99, 99, 99, 99}, last = 0.0;
     for (int n = 0; n < 9000 && flying(); ++n) {
         const auto* m = flying();
-        for (int i = 0; i < 4; ++i) nearest[i] = std::min(nearest[i], std::hypot(m->x_nm - xs[i], m->y_nm - ys[i]));
+        for (int i = 0; i < 5; ++i) nearest[i] = std::min(nearest[i], std::hypot(m->x_nm - xs[i], m->y_nm - ys[i]));
         if (!m->missile_launch.path.empty()) CHECK(g.at(2).dp == before); // Over the base, but not there yet.
         last = m->heading_deg;
         g.sim.tick(0.1);
     }
     for (const double miss : nearest) CHECK(miss < 0.3);
-    CHECK(g.at(2).dp == before - 50 && std::abs(last - 270.0) < 5.0);
+    CHECK(g.at(2).dp == before - 50 && std::abs(last - 219.8) < 5.0);
 }
 
 // GR-071: the Iowa of 1943 has guns only, and her light ones can be fired at an aircraft by order.
