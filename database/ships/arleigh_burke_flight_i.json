@@ -221,6 +221,10 @@
     }
   ],
   "game_attributes": {
+    "combat_system": {
+      "generation": 5,
+      "basis": "published"
+    },
     "data_link": {
       "type": "real_time",
       "name": "Link 16",

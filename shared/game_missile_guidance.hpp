@@ -171,7 +171,8 @@ inline std::pair<double, double> predicted_aim_point(double ship_x, double ship_
         double speed_kts, double missile_kts, double flown_before_nm = 0.0) {
     double x = track_x, y = track_y;
     if (!motion_known || missile_kts <= 0.0 || speed_kts >= missile_kts) return {x, y};
-    for (int i = 0; i < 8; ++i) {
+    // A weapon hardly faster than its target needs many steps; fewer would aim short.
+    for (int i = 0; i < 100; ++i) {
         const double travel = speed_kts * (flown_before_nm + std::hypot(x - ship_x, y - ship_y)) / missile_kts;
         x = track_x + std::sin(heading_deg * game_esm::rad) * travel;
         y = track_y + std::cos(heading_deg * game_esm::rad) * travel;

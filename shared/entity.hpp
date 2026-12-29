@@ -190,6 +190,7 @@ struct Entity {
     bool is_submarine = false; // Internal search-domain eligibility; never copied to contact knowledge.
     std::string contact_type = "surface";
     bool radar_active = false;
+    int combat_generation = 4;          // GR-083: 1 to 6, of the combat system.
     game_comms::DataLink data_link;     // GR-082.
     double voice_sent_sec = -1.0, data_sent_sec = -1.0, radio_heard_sec = -1.0, data_heard_sec = -1.0;
     game_comms::WireAntenna wire;

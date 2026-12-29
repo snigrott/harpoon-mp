@@ -248,6 +248,11 @@ if(BUILD_TESTING)
     target_compile_definitions(test_computer PRIVATE HARPOON_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\")
     add_test(NAME computer COMMAND test_computer)
 
+    add_executable(test_uncertainty tests/test_uncertainty.cpp)
+    target_link_libraries(test_uncertainty PRIVATE sim_core)
+    target_compile_definitions(test_uncertainty PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME uncertainty COMMAND test_uncertainty)
+
     add_executable(test_comms tests/test_comms.cpp)
     target_link_libraries(test_comms PRIVATE sim_core)
     target_compile_definitions(test_comms PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

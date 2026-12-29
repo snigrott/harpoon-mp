@@ -1,5 +1,6 @@
 #pragma once
 
+#include "game_uncertainty.hpp"
 #include "game_sensor_evidence.hpp"
 #include "sensors/esm_rules.hpp"
 #include <limits>
@@ -87,6 +88,7 @@ const RadarReportSource<Platform>* primary_radar(
 }
 
 struct RadarFusion {
+    game_uncertainty::Ellipse error;
     double x = 0.0, y = 0.0, total_weight = 0.0;
     double primary_x = 0.0, primary_y = 0.0, primary_range = 0.0;
 };
@@ -152,25 +154,22 @@ correlate_radar_esm(const std::vector<game_esm::Bearing>& observations,
 // maintained track; no new accuracy or sensor parameters are introduced.
 inline RadarFusion fuse_radar(const std::vector<RadarObservation>& samples,
                              uint32_t observer_id, int sensor_id) {
+    using game_uncertainty::Matrix;
     RadarFusion result;
+    Matrix total;
     double weighted_x = 0.0, weighted_y = 0.0;
     for (const auto& observation : samples) {
-        const double angle = observation.measured_bearing_deg *
-            3.14159265358979323846 / 180.0;
-        const double estimate_x = observation.observer_x_nm +
-            observation.measured_range_nm * std::sin(angle);
-        const double estimate_y = observation.observer_y_nm +
-            observation.measured_range_nm * std::cos(angle);
-        const double bearing_sigma_rad = observation.bearing_sigma_deg *
-            3.14159265358979323846 / 180.0;
-        const double cross_track_sigma = observation.measured_range_nm * bearing_sigma_rad;
-        const double variance = std::max(1.0e-6,
-            observation.range_sigma_nm * observation.range_sigma_nm +
-            cross_track_sigma * cross_track_sigma);
-        const double weight = 1.0 / variance;
-        weighted_x += estimate_x * weight;
-        weighted_y += estimate_y * weight;
-        result.total_weight += weight;
+        const double angle = observation.measured_bearing_deg * game_uncertainty::RAD;
+        const double estimate_x = observation.observer_x_nm + observation.measured_range_nm * std::sin(angle);
+        const double estimate_y = observation.observer_y_nm + observation.measured_range_nm * std::cos(angle);
+        // Good in range and worse across (GR-083). Each counts most where it is best.
+        auto error = game_uncertainty::polar(observation.measured_range_nm, observation.measured_bearing_deg, observation.range_sigma_nm, observation.bearing_sigma_deg);
+        error.major_nm = std::max(error.major_nm, 1.0e-3); error.minor_nm = std::max(error.minor_nm, 1.0e-3);
+        const Matrix weight = game_uncertainty::covariance(error).inverse();
+        weighted_x += weight.xx * estimate_x + weight.xy * estimate_y;
+        weighted_y += weight.yx * estimate_x + weight.yy * estimate_y;
+        total = total + weight;
+        result.total_weight += 1.0;
         if (observation.observer_id == observer_id && observation.sensor_id == sensor_id) {
             result.primary_x = estimate_x;
             result.primary_y = estimate_y;
@@ -178,8 +177,10 @@ inline RadarFusion fuse_radar(const std::vector<RadarObservation>& samples,
         }
     }
     if (result.total_weight > 0.0) {
-        result.x = weighted_x / result.total_weight;
-        result.y = weighted_y / result.total_weight;
+        const Matrix covariance = total.inverse();
+        result.x = covariance.xx * weighted_x + covariance.xy * weighted_y;
+        result.y = covariance.yx * weighted_x + covariance.yy * weighted_y;
+        result.error = game_uncertainty::ellipse(covariance);
     }
     return result;
 }

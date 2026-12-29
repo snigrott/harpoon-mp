@@ -7,7 +7,7 @@ This is the project's list of open work. It replaces the gate-by-gate list of De
 
 ## 1. Next, in the agreed order
 
-1. [ ] **Compare chapter 6** (combat systems and fire control) with the code, section by section
+1. [ ] **Chapter 6** (combat systems and fire control): compared; build F1–F4 below
 2. [ ] **Compare chapter 7** (weapons) in the same way
 3. [ ] **Dogfights and the rest of chapter 9** (A1–A5). First step: compare chapter 9 with the code.
 4. [ ] **Magnetic detection (MAD)** (S1)
@@ -32,7 +32,7 @@ Chapters 2 to 5 were compared with the code section by section. The later ones w
 | 2–3 Turn, ships and submarines | Yes | Nearly all | M1–M3 |
 | 4 Aircraft and missile movement | Yes | Most | A1, A6–A8 |
 | 5 Detection | Yes | Most | S1–S8 |
-| 6 Combat systems and fire control | No | In part; data links and sharing (6.3.9, 6.3.10) in GR-082 | Not yet listed |
+| 6 Combat systems and fire control | Yes | Most; data links in GR-082, solutions that take time in GR-083 | F1–F4 |
 | 7 Weapons | No | In part | W1, W2 |
 | 8 Surface warfare | No | Point defense, gunnery, missiles, torpedoes | W3–W6 |
 | 9 Air warfare | No | Evading missiles, missile reach, torpedoes from aircraft | A1–A5 |
@@ -85,6 +85,13 @@ Detection, classification and identification change only where they break the ga
 - [ ] W7. Defenses that destroy torpedoes; Shkval (10.4, 10.5)
 - [ ] W8. A submarine that carries the SS-N-21 (the missile has a record, no boat has it)
 - [x] W9. The 1980s Iowa's Tomahawks and helicopter
+
+### Fire control (chapter 6)
+
+- [ ] F1. Crossing bearings between ships needs a near-real-time data link (6.3.3). Today a voice report is enough.
+- [ ] F2. One gun director serves one target (6.2.2); optical directors are lost with the sensors
+- [ ] F3. Submarines: how many contacts they can track and how many wire-guided torpedoes they can control (6.4)
+- [ ] F4. Data links help to find a contact, and alert a sonar operator once (6.3.9)
 
 ### Strikes, mines
 

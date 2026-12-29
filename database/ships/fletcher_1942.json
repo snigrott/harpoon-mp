@@ -97,6 +97,10 @@
     }
   ],
   "game_attributes": {
+    "combat_system": {
+      "generation": 1,
+      "basis": "estimated"
+    },
     "data_link": {
       "type": "voice",
       "name": "Voice and teletype",

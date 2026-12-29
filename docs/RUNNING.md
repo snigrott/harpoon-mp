@@ -41,6 +41,7 @@ Everything you make or choose is in the folder `player` in the game's folder:
 | `scenarios/` | scenarios you made or changed |
 | `database/` | ships, weapons and other records you made, and your versions of the game's ([more](DATABASE_EDITOR.md)) |
 | `doctrines.json` | your doctrines, and `defaults` for sides whose scenario sets no rules of engagement |
+| `fire_control.json` | your changes to how long a distant target has to be tracked ([GR-083](../rules/GR-083-settling-positions.md)) |
 | `communications.json` | your changes to how units report to each other ([GR-082](../rules/GR-082-communications.md)) |
 | `settings.ini` | colors, window layout, your name and other choices |
 | `games/` | saved games |

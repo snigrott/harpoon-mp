@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 78;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 79;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -481,6 +481,8 @@ struct TrackState {
     float bearing_deg;
     float uncertainty_major_nm;
     float uncertainty_minor_nm;
+    float uncertainty_axis_deg = 0.0f; // GR-083: true bearing of the major axis.
+    float settling_sec = 0.0f;         // How much longer it has to be tracked until its position is good.
     float bearing_origin_x_nm;
     float bearing_origin_y_nm;
     uint8_t esm_bearing_count;       // Persisted geometry for plotting/history
