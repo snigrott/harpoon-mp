@@ -1,14 +1,17 @@
 // Setup. Loading a scenario: units, weapons, sensors and the map around them.
 // Part of class Simulation (sim_core.hpp).
 #include "sim_core.hpp"
+#include "comms_settings.hpp"
 
 Simulation::Simulation() {
     std::string ignored_error;
 #ifdef HARPOON_SOURCE_DIR
+    try { comms = game_comms::load_settings(HARPOON_SOURCE_DIR, ignored_error); } catch (const std::exception&) {}
     contact_designators.load(
         std::filesystem::path(HARPOON_SOURCE_DIR) / "config" / "contact_designators.json",
         ignored_error);
 #else
+    try { comms = game_comms::load_settings(".", ignored_error); } catch (const std::exception&) {}
     contact_designators.load("config/contact_designators.json", ignored_error);
 #endif
 }
@@ -194,6 +197,11 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
             throw std::runtime_error("scenario JSON must contain a non-empty units array");
         doctrines = game_strategy::Catalog::load(project_root);
         if (!doctrines.user_problem.empty()) log_event("[WARN] Own doctrines not read: %s", doctrines.user_problem.c_str());
+        for (const Side side : {Side::Blue, Side::Red, Side::Neutral}) side_doctrine[side] = doctrines.defaults;
+        std::string comms_problem;
+        try { comms = game_comms::load_settings(project_root, comms_problem); }
+        catch (const std::exception& error) { throw std::runtime_error(std::string("config/communications.json: ") + error.what()); }
+        if (!comms_problem.empty()) log_event("[WARN] player/communications.json not used: %s", comms_problem.c_str());
         if (root.contains("sides") && root.at("sides").is_array())
             for (const auto& entry : root.at("sides")) {
                 if (!entry.is_object() || !(entry.contains("doctrine") || entry.contains("rules_of_engagement") ||

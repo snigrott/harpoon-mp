@@ -910,7 +910,7 @@ void ScenarioEditor::refreshSide() {
         if (text_of(u, "side").toStdString() == id && text_of(u, "mission").toStdString() == chosenMission_) units << text_of(u, "name");
     missionUnits_->setText("Units: " + (units.isEmpty() ? QString(found ? "none yet. Choose the mission on the Units page." : "none") : units.join(", ")));
     strategy_->display(orders);
-    Doctrine rules;
+    Doctrine rules = document_->doctrines.defaults;
     guarded([&] { document_->read_rules(entry, rules); });
     ruleScope_->setItemText(1, found ? "Mission: " + QString::fromStdString(chosenMission_) : QString("Units without a mission"));
     if (ruleScope_->currentIndex() == 1) rules_->displayMission(orders, rules);

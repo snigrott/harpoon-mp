@@ -83,11 +83,23 @@ Harpoon's annexes name a data link for few ships. `basis` says where each comes 
 
 All others have voice only.
 
+## Settings
+
+All values are read from files when a game is loaded; the code holds only the logic. To change some, put only those in the player's file, which updates leave alone.
+
+| What | Supplied in | The player's |
+|---|---|---|
+| Report times, added doubt, lamp ranges, time to stream a wire | `config/communications.json` | `player/communications.json` |
+| Rules of engagement of a side whose scenario sets none, with Radio and its interval | `defaults` in `config/doctrines.json` | `defaults` in `player/doctrines.json` |
+| Data link and wire antenna of a class | its record in `database/` | a copy of the record, made in the Database Editor |
+
+Example of `player/communications.json`: `{ "links": { "voice": { "active_report_sec": 90 } } }`. A file that cannot be used is left out, and the server's log says why. In a network game the server's files count.
+
 ## Where it is
 
 | Question | Answered in |
 |---|---|
-| Links, times, lamp ranges | `shared/game_comms.hpp` |
+| What there is | `shared/game_comms.hpp`, read by `shared/comms_settings.hpp` |
 | Who has heard what, and how well | `shared/sim/comms.cpp` |
 | What the ship and the commander do with it | `shared/doctrine/` ([GR-081](GR-081-decisions.md)) |
 

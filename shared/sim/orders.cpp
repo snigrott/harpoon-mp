@@ -703,7 +703,7 @@ void Simulation::apply_vertical_order(Entity& unit, const CommandPacket& cmd) {
             log_event("HELM: [%s] %s must slow to %.0f kt to stream its wire antenna", side_str(unit.side), unit.name, unit.wire.max_speed_kts);
         else if (unit.wire.streamed != out) {
             unit.wire.streamed = out;
-            unit.wire.ready_sec = sim_time + game_comms::STREAM_SEC;
+            unit.wire.ready_sec = sim_time + comms.wire_stream_sec;
             log_event("HELM: [%s] %s %s its wire antenna", side_str(unit.side), unit.name, out ? "streams" : "reels in");
         }
     }

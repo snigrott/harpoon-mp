@@ -1,0 +1,18 @@
+{
+  "_comment": "How units report to each other (GR-082). Read when a game is loaded. To change something, put only that in player/communications.json: updates leave it alone. What each unit is fitted with is in its database record (data_link, wire_antenna). The default for Radio and its report interval is in doctrines.json.",
+  "links": {
+    "_comment": "active_report_sec: seconds between the reports of a unit whose radio is Active; 0 is all the time. added_doubt_nm: what the receiver adds to the doubt about a position it has been told.",
+    "voice": { "active_report_sec": 60, "added_doubt_nm": 2.0 },
+    "slow": { "active_report_sec": 30, "added_doubt_nm": 2.0 },
+    "near_real_time": { "active_report_sec": 0, "added_doubt_nm": 0.5 },
+    "real_time": { "active_report_sec": 0, "added_doubt_nm": 0.0 }
+  },
+  "report_covers_sec": 30,
+  "attack_reports_sec": 60,
+  "wire_antenna_stream_sec": 180,
+  "lamp_range_kyd": {
+    "_comment": "Thousands of yards at which a signal lamp is read, by visibility in per cent. Between two rows the lower one counts by night; by day the range is in proportion.",
+    "day": [[100, 16.0], [90, 14.4], [80, 12.8], [70, 11.2], [60, 9.6], [50, 8.0], [40, 6.4], [30, 4.8], [20, 3.2], [10, 1.6], [5, 0.8], [2, 0.3]],
+    "night": [[20, 20.0], [10, 10.0], [5, 5.0], [2, 2.0]]
+  }
+}

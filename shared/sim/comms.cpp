@@ -1,5 +1,5 @@
 // Communications (GR-082). Which unit knows of what: by its own sensors, by lamp, by radio or by data link.
-// Part of class Simulation (sim_core.hpp). The tables are in game_comms.hpp.
+// Part of class Simulation (sim_core.hpp). The values are in config/communications.json.
 #include "sim_core.hpp"
 #include "doctrine/assess.hpp"
 
@@ -34,7 +34,7 @@ void Simulation::find_signal_groups() {
     std::vector<Entity*> units;
     for (Entity& e : entities) if (e.alive && !e.is_missile && e.side != Side::Neutral) { e.signal_group = e.id; units.push_back(&e); }
     const bool night = sighting.is_night(sim_time, map_center_lat, map_center_lon);
-    const double lamp_nm = game_comms::lamp_kyd(sighting.visibility(night, game_sensor_environment.rain, sim_time), night) * game_visual::NM_PER_KYD;
+    const double lamp_nm = comms.lamp_kyd(sighting.visibility(night, game_sensor_environment.rain, sim_time), night) * game_visual::NM_PER_KYD;
     const auto join = [&](uint32_t from, uint32_t to) { for (Entity* e : units) if (e->signal_group == from) e->signal_group = to; };
     const auto signals = [](const Entity& e) { return !e.submerged() && !e.damage.abandoned() && !e.unmanned.fitted; };
     for (size_t i = 0; i < units.size(); ++i)
@@ -72,10 +72,10 @@ void Simulation::exchange_reports() {
         sender.data_heard_sec = sim_time;
         const EmconMode mode = radio_of(sender);
         if (mode == EmconMode::Passive) continue;
-        const bool attacked = sender.return_fire_sec >= 0.0 && sim_time - sender.return_fire_sec <= game_comms::URGENT_SEC;
+        const bool attacked = sender.return_fire_sec >= 0.0 && sim_time - sender.return_fire_sec <= comms.attack_reports_sec;
         const bool steady = mode == EmconMode::Active || (attacked && sender.doctrine[DoctrineField::UrgentReports]);
         const auto due = [&](double last, Link link) {
-            return last < 0.0 || sim_time - last + 1e-6 >= (steady ? game_comms::active_interval_sec(link) : 60.0 * sender.doctrine[DoctrineField::RadioInterval]);
+            return last < 0.0 || sim_time - last + 1e-6 >= (steady ? comms.of(link).active_report_sec : 60.0 * sender.doctrine[DoctrineField::RadioInterval]);
         };
         const bool voice = due(sender.voice_sent_sec, Link::Voice);
         const bool data = sender.data_link.type > Link::Voice && due(sender.data_sent_sec, sender.data_link.type);
@@ -94,7 +94,7 @@ void Simulation::exchange_reports() {
             const Entity* seer = observer == sender.id ? &sender : find_by_id(observer);
             if (!seer || seer->signal_group != sender.signal_group) continue;
             for (const auto& [target, record] : records) {
-                if (sim_time - record.last_evidence_sec > game_comms::FRESH_SEC) continue;
+                if (sim_time - record.last_evidence_sec > comms.report_covers_sec) continue;
                 if (voice) post(net[""], target, record.last_evidence_sec, Link::Voice);
                 if (data) post(net[sender.data_link.family], target, record.last_evidence_sec, sender.data_link.type);
             }
@@ -137,7 +137,7 @@ std::optional<SideContact> Simulation::told_of(const Entity& unit, uint32_t targ
     known.last_evidence_sec -= late;
     known.last_update_sec = std::min(known.last_update_sec, heard.seen_sec);
     known.last_position_sec = std::min(known.last_position_sec, heard.seen_sec);
-    const double doubt = game_comms::added_doubt_nm(heard.link) + (contact.motion_known ? contact.estimated_speed_kts : 20.0) * late / 3600.0;
+    const double doubt = comms.of(heard.link).added_doubt_nm + (contact.motion_known ? contact.estimated_speed_kts : 20.0) * late / 3600.0;
     known.uncertainty_major_nm += doubt;
     known.uncertainty_minor_nm += doubt;
     if (heard.link != Link::Own) known.esm_live_bearing_count = 0;

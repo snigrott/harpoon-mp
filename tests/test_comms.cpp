@@ -1,9 +1,11 @@
 // GR-082: who knows of what, and how it reaches the other units.
 #include "computer_players.hpp"
+#include "comms_settings.hpp"
 #include "contact_presentation.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 
 #define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "CHECK failed line %d: %s\n", __LINE__, #x); std::exit(1); } } while (0)
 
@@ -52,10 +54,41 @@ struct Game {
 
 void tables() {
     using namespace game_comms;
-    CHECK(std::abs(lamp_kyd(100, false) - 16.0) < 1e-9 && std::abs(lamp_kyd(40, false) - 6.4) < 1e-9 && lamp_kyd(5, false) == 0.8 && lamp_kyd(2, false) == 0.3);
-    CHECK(lamp_kyd(50, true) == 20.0 && lamp_kyd(10, true) == 10.0 && lamp_kyd(5, true) == 5.0 && lamp_kyd(2, true) == 2.0);
+    const auto own = player_folder::of(root) / "communications.json";
+    std::error_code ignored;
+    std::filesystem::remove(own, ignored);
+    std::string problem;
+    const Settings s = load_settings(root, problem);
+    CHECK(problem.empty());
+    CHECK(std::abs(s.lamp_kyd(100, false) - 16.0) < 1e-9 && std::abs(s.lamp_kyd(35, false) - 5.6) < 1e-9 && s.lamp_kyd(5, false) == 0.8 && s.lamp_kyd(0, false) == 0.3);
+    CHECK(s.lamp_kyd(50, true) == 20.0 && s.lamp_kyd(15, true) == 10.0 && s.lamp_kyd(5, true) == 5.0 && s.lamp_kyd(2, true) == 2.0);
     CHECK(Link::Voice < Link::Slow && Link::Slow < Link::NearRealTime && Link::NearRealTime < Link::RealTime);
-    CHECK(added_doubt_nm(Link::RealTime) == 0.0 && added_doubt_nm(Link::NearRealTime) < added_doubt_nm(Link::Voice));
+    CHECK(s.of(Link::Own).added_doubt_nm == 0.0 && s.of(Link::NearRealTime).added_doubt_nm < s.of(Link::Voice).added_doubt_nm);
+    // The player's file changes only what it names, and a bad one is left out.
+    std::filesystem::create_directories(own.parent_path());
+    const auto with = [&](const char* text) { std::ofstream(own) << text; std::string why; const Settings got = load_settings(root, why); return std::pair{got, why}; };
+    const auto [changed, fine] = with(R"({"links": {"voice": {"active_report_sec": 90}}, "wire_antenna_stream_sec": 60})");
+    CHECK(fine.empty() && changed.of(Link::Voice).active_report_sec == 90.0 && changed.of(Link::Voice).added_doubt_nm == s.of(Link::Voice).added_doubt_nm && changed.wire_stream_sec == 60.0);
+    for (const char* bad : {"{", R"({"wire_antenna_stream_sec": -1})", R"({"links": {"voice": null}})", R"({"lamp_range_kyd": {"day": [[5, 1], [10, 2]]}})"}) {
+        const auto [kept, why] = with(bad);
+        CHECK(!why.empty() && kept.wire_stream_sec == s.wire_stream_sec);
+    }
+    { with(R"({"wire_antenna_stream_sec": 60})"); Game g(BURKE, SUBMARINE, 40, 0); CHECK(g.sim.comms.wire_stream_sec == 60.0); }
+    std::filesystem::remove(own, ignored);
+    // So do the rules of engagement of a side that sets none. The file says what the program would.
+    const auto rules = player_folder::doctrines(root);
+    CHECK(game_strategy::Catalog::load(root).defaults == Doctrine{});
+    CHECK(!std::filesystem::exists(rules));
+    std::ofstream(rules) << R"({"defaults": {"radio": "passive", "radio_interval": 5}, "doctrines": []})";
+    {
+        auto catalog = game_strategy::Catalog::load(root);
+        CHECK(catalog.user_problem.empty() && catalog.defaults[DoctrineField::Radio] == 1 && catalog.defaults[DoctrineField::RadioInterval] == 5);
+        catalog.save_user(root); // Saving a doctrine keeps them.
+        CHECK(game_strategy::Catalog::load(root).defaults == catalog.defaults);
+        Simulation sim; CHECK(sim.load_scenario((root / "scenarios" / "default.json").string().c_str(), root));
+        CHECK(sim.side_doctrine[Side::Blue][DoctrineField::RadioInterval] == 5);
+    }
+    std::filesystem::remove(rules, ignored);
     const Doctrine d{};
     CHECK(d[DoctrineField::Radio] == static_cast<uint8_t>(EmconMode::Intermittent) && d[DoctrineField::RadioInterval] == 3 && d[DoctrineField::UrgentReports] == 1);
 }
@@ -160,6 +193,10 @@ void commander() {
 }
 
 int main() {
+    // A folder of its own, so that nobody's settings are touched.
+    player_folder::elsewhere() = std::filesystem::temp_directory_path() / "harpoon_comms_player";
+    std::error_code ignored;
+    std::filesystem::remove_all(player_folder::elsewhere(), ignored);
     tables(); silence_and_lamp(); intervals(); kinds_of_link(); submarine_and_orders(); wire_antenna(); commander();
     std::puts("comms: ok");
 }

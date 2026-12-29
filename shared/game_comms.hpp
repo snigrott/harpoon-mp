@@ -1,12 +1,12 @@
 #pragma once
-#include <algorithm>
 #include <array>
-#include <cmath>
 #include <stdexcept>
 #include <string>
+#include <utility>
+#include <vector>
 
 // GR-082: how reports travel between the units of a side (Harpoon V 5.8.10, 6.3.9, 6.3.10).
-// The tables only. Who has heard what is worked out in shared/sim/comms.cpp.
+// What there is; the values are in config/communications.json (comms_settings.hpp). Who has heard what is worked out in shared/sim/comms.cpp.
 namespace game_comms {
 
 // In the order of their worth. Own: seen with the unit's own sensors.
@@ -28,14 +28,31 @@ struct DataLink {
     std::string family; // Whose net it is on: "NATO".
 };
 
-// Seconds between two reports of a unit whose radio is on Active. PROVISIONAL.
-inline constexpr double VOICE_SEC = 60.0, SLOW_SEC = 30.0;
-inline double active_interval_sec(Link link) { return link == Link::Voice ? VOICE_SEC : link == Link::Slow ? SLOW_SEC : 0.0; }
+// The values of config/communications.json, and of the player's own file. None is in the code.
+struct Settings {
+    struct PerLink { double active_report_sec = 0.0, added_doubt_nm = 0.0; };
+    std::array<PerLink, 6> links{}; // By Link. None and Own stay zero.
+    double report_covers_sec = 0.0;  // A report tells what was noticed in this time.
+    double attack_reports_sec = 0.0; // It goes on calling this long after an attack.
+    double wire_stream_sec = 0.0;    // Until a wire antenna is all out.
+    std::vector<std::pair<double, double>> lamp_day, lamp_night; // Visibility in per cent, thousands of yards; best first.
 
-// What a receiver has to add to the doubt about a position it has only been told. PROVISIONAL.
-inline double added_doubt_nm(Link link) {
-    return link == Link::Own || link == Link::RealTime ? 0.0 : link == Link::NearRealTime ? 0.5 : 2.0;
-}
+    const PerLink& of(Link link) const { return links[static_cast<size_t>(link)]; }
+
+    // How far a signal lamp is read. By day in proportion between two rows, by night the lower row counts.
+    double lamp_kyd(double visibility_pct, bool night) const {
+        const auto& table = night ? lamp_night : lamp_day;
+        if (table.empty()) return 0.0;
+        for (size_t i = 0; i < table.size(); ++i) {
+            if (visibility_pct < table[i].first) continue;
+            if (night || i == 0) return table[i].second;
+            const auto [low, near] = table[i];
+            const auto [high, far] = table[i - 1];
+            return near + (far - near) * (visibility_pct - low) / (high - low);
+        }
+        return table.back().second;
+    }
+};
 
 // A wire that a submerged boat streams, so that its end floats at the surface. It hears
 // broadcasts, in the quality of teletype, and cannot send. Without limits none is fitted.
@@ -49,15 +66,5 @@ struct WireAntenna {
         return streamed && now >= ready_sec && speed_kts <= max_speed_kts && depth_m <= max_depth_m;
     }
 };
-inline constexpr double STREAM_SEC = 180.0; // One tactical turn. PROVISIONAL.
-
-inline constexpr double FRESH_SEC = 30.0;  // A unit reports what it has noticed in this time.
-inline constexpr double URGENT_SEC = 60.0; // It goes on calling this long after an attack.
-
-// 5-25: how far a signal lamp is read, in thousands of yards, by the visibility in per cent.
-inline double lamp_kyd(double visibility_pct, bool night) {
-    if (night) return visibility_pct >= 20.0 ? 20.0 : visibility_pct >= 10.0 ? 10.0 : visibility_pct >= 5.0 ? 5.0 : 2.0;
-    return visibility_pct >= 10.0 ? 0.16 * std::min(visibility_pct, 100.0) : visibility_pct >= 5.0 ? 0.8 : 0.3;
-}
 
 } // namespace game_comms
