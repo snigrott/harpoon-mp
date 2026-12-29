@@ -194,6 +194,12 @@ void Simulation::steer_seeker_missile(Entity& missile, double dt_sec) {
         if (score < best) { chosen = &ship; best = score; heading = hit->measured_bearing_deg; }
     }
     if (!chosen) return;
+    if (land_draws(seeker, missile.x_nm, missile.y_nm, missile.heading_deg, chosen->x_nm, chosen->y_nm)) { // GR-088.
+        log_event("SEEKER DRAWN TO LAND: #%u %s near #%u %s", missile.id, missile.name, chosen->id, chosen->name);
+        side_weapon_event(missile.side, std::string("WEAPON LOST: ") + missile.name + " went for land near its target");
+        missile.alive = false;
+        return;
+    }
     missile.missile_guidance = MissileGuidance::Terminal;
     missile.target_id = chosen->id;
     missile.missile_missed_scans = 0;

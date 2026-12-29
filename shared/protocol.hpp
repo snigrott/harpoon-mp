@@ -329,10 +329,12 @@ inline JoinResultCode evaluate_join(const JoinPacket& request, bool joined) {
 inline constexpr size_t MAX_WEAPON_POINTS = 15;
 static_assert(MAX_WEAPON_POINTS < MAX_ROUTE_POINTS, "A path and its target are shown as one route.");
 inline constexpr uint8_t SEEKER_AUTOMATIC = 0, SEEKER_AT_DISTANCE = 255; // In between: at that waypoint, from 1.
+enum class SearchLayer : uint8_t { Automatic = 0, Above = 1, Below = 2 }; // GR-087.
 struct WeaponPath {
     uint8_t count = 0;
     uint8_t seeker_at = SEEKER_AUTOMATIC; // When it starts to search.
     uint8_t popup = 0;                    // GR-051: climbs and dives at the end. Goes with or without points.
+    SearchLayer search_layer = SearchLayer::Automatic; // Torpedoes. Goes with or without points, and by itself to one on its wire.
     float seeker_nm = 0.0f;               // Way left to the target then, for SEEKER_AT_DISTANCE.
     float x_nm[MAX_WEAPON_POINTS]{};
     float y_nm[MAX_WEAPON_POINTS]{};

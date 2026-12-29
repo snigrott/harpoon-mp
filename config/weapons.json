@@ -1,0 +1,19 @@
+{
+  "_comment": "What keeps weapons from being fired, or spoils them (GR-088). Read when a game is loaded. To change something, put only that in player/weapons.json.",
+  "sea": {
+    "_comment": "From this sea state on they cannot be fired from the deck of a ship: launchers that turn or are raised, the same on small craft (size F and G), and fixed or vertical launchers.",
+    "turning_launchers": 7,
+    "turning_launchers_small_craft": 5,
+    "fixed_launchers": 9
+  },
+  "sam": {
+    "_comment": "Not fired at a target at or below low_m while a friendly ship is within friendly_deg of its bearing.",
+    "low_m": 30,
+    "friendly_deg": 5
+  },
+  "seeker_near_land": {
+    "_comment": "Active radar seekers up to this generation take land within within_nm of the ship for the ship.",
+    "generation": 3,
+    "within_nm": 5
+  }
+}
