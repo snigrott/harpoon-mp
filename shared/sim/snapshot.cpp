@@ -209,6 +209,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 ? static_cast<float>(std::max(0.0, sim_time - persisted_contact->last_update_sec))
                 : 0.0f;
             t.lost = persisted_contact && contact_aging::lost(*persisted_contact, sim_time) ? 1 : 0;
+            t.unshared = persisted_contact && kept_to_itself(viewer_side, e.id) ? 1 : 0; // GR-082.
             t.aging = persisted_contact ? static_cast<uint8_t>(contact_aging::kind_of(*persisted_contact)) : 0;
             t.bearing_deg = static_cast<float>(bearing_deg);
             t.bearing_origin_x_nm = static_cast<float>(bearing_origin_x);
@@ -271,6 +272,8 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 t.routes_finished = e.routes_finished;
                 describe_flight(e, t);
                 t.computer_commanded = e.computer_commanded ? 1 : 0;
+                t.radio = e.land_base || e.is_missile ? RadioState::Reports : !radio_works(e) ? RadioState::CutOff :
+                    e.doctrine[DoctrineField::Radio] == static_cast<uint8_t>(EmconMode::Passive) ? RadioState::Silent : RadioState::Reports;
                 t.follow_nm = static_cast<float>(e.follow_nm);
                 for (const uint32_t followed : e.following) {
                     const Entity* unit = find_by_id(followed);

@@ -758,6 +758,9 @@ void Simulation::apply_planned_actions(Side side, const CommandPacket& cmd) {
             selected && selected->surface_to_air);
         if (!target) {
             log_event("WEAPON RELEASE REJECTED: [%s] unavailable contact", side_str(side));
+        } else if (!unit_knows(ship->id, cmd.target_contact_handle)) { // GR-082.
+            log_event("WEAPON RELEASE REJECTED: [%s] %s has had no report of this contact", side_str(side), ship->name);
+            side_weapon_event(side, std::string("NOT FIRED: ") + ship->name + " has had no report of this contact");
         } else if (!selected) {
             log_event("WEAPON RELEASE REJECTED: [%s] no inventory item selected", side_str(side));
         } else if (selected->category == WeaponInventoryCategory::Gun) {

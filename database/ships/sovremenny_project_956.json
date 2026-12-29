@@ -224,6 +224,12 @@
     }
   ],
   "game_attributes": {
+    "data_link": {
+      "type": "real_time",
+      "name": "Mineral",
+      "family": "Soviet",
+      "basis": "published"
+    },
     "gunnery_standard": 5,
     "armor": {
       "component_cm": 2,

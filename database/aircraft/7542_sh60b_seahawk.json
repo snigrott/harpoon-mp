@@ -27,6 +27,12 @@
     "fuel_capacity_l": 1810
   },
   "game_attributes": {
+    "data_link": {
+      "type": "real_time",
+      "name": "Hawklink",
+      "family": "NATO",
+      "basis": "published"
+    },
     "max_speed_kts": 145,
     "combat_radius_nm": 35,
     "damage_points": 5,

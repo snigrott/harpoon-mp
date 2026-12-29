@@ -86,6 +86,11 @@
     }
   ],
   "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
     "gunnery_standard": 4,
     "armor": {
       "belt_cm": 11.4,

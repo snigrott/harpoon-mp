@@ -26,6 +26,11 @@
     "fuel_capacity_l": 2120
   },
   "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
     "max_speed_kts": 135,
     "max_range_nm": 432,
     "combat_radius_nm": 200,

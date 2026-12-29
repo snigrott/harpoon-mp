@@ -79,6 +79,7 @@ add_library(sim_core STATIC
     shared/doctrine/identify.cpp
     shared/doctrine/mission.cpp
     shared/sim/contacts.cpp
+    shared/sim/comms.cpp
     shared/sim/tactics.cpp
     shared/sim/launch.cpp
     shared/sim/missiles.cpp
@@ -246,6 +247,11 @@ if(BUILD_TESTING)
     target_link_libraries(test_computer PRIVATE sim_core)
     target_compile_definitions(test_computer PRIVATE HARPOON_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\")
     add_test(NAME computer COMMAND test_computer)
+
+    add_executable(test_comms tests/test_comms.cpp)
+    target_link_libraries(test_comms PRIVATE sim_core)
+    target_compile_definitions(test_comms PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME comms COMMAND test_comms)
 
     add_executable(test_close_defence tests/test_close_defence.cpp)
     target_link_libraries(test_close_defence PRIVATE sim_core)

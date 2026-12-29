@@ -157,6 +157,12 @@
     }
   ],
   "game_attributes": {
+    "data_link": {
+      "type": "near_real_time",
+      "name": "Link 11",
+      "family": "NATO",
+      "basis": "estimated"
+    },
     "gunnery_standard": 5,
     "armor": {
       "component_cm": 2,

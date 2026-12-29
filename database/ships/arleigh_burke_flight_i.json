@@ -221,6 +221,12 @@
     }
   ],
   "game_attributes": {
+    "data_link": {
+      "type": "real_time",
+      "name": "Link 16",
+      "family": "NATO",
+      "basis": "estimated"
+    },
     "gunnery_standard": 6,
     "towed_torpedo_decoy": {
       "name": "AN/SLQ-25 Nixie",

@@ -341,6 +341,22 @@ public:
     // ---- Contacts: sim/contacts.cpp ----
     std::string reported_name(Side side, uint32_t id) const;
 
+    // ---- Communications: sim/comms.cpp ----
+    struct NetReport { double first_sec = -1.0, seen_sec = -1.0; game_comms::Link link = game_comms::Link::Voice; };
+    struct Heard { game_comms::Link link = game_comms::Link::None; double seen_sec = -1.0e9; };
+    std::map<Side, std::map<std::string, std::map<uint32_t, NetReport>>> nets; // By family of data links, "" for voice; then by target.
+    std::map<uint32_t, std::map<uint32_t, Heard>> noticed; // By unit and target: seen itself, or read from a lamp. Kept as long as the side has the contact.
+    bool radio_works(const Entity& e) const;
+    void find_signal_groups();
+    void notice();
+    void exchange_reports();
+    Heard heard_of(const Entity& unit, uint32_t target_id) const;
+    std::optional<SideContact> told_of(const Entity& unit, uint32_t target_id, const SideContact& contact) const;
+    std::map<uint32_t, SideContact> picture_of(const Entity& unit) const;
+    bool aware_of(const Entity& unit, uint32_t target_id) const; // Has a contact that is not lost.
+    bool unit_knows(uint32_t unit_id, uint64_t public_handle);
+    bool kept_to_itself(Side side, uint32_t target_id) const;
+
     // ---- Tactics: sim/tactics.cpp. The decisions are in doctrine/captain.cpp ----
     class ShipForCaptain;
     std::map<uint32_t, std::pair<std::string, uint32_t>> decisions; // GR-081: each unit's last reason, and whom it was about.
@@ -627,11 +643,11 @@ private:
                               std::map<uint32_t, SideContact>& contacts);
     void describe_threat(Side side, const SideContact& contact, TrackState& t) const;
     void settle_losses();
-    bool knows_of(Side side, uint32_t id) const; // Has a contact that is not lost.
     std::string sunk_name(const Entity& e, const SideContact& contact) const;
     void mark_sunk(Side side, const Entity& e, SideContact* contact);
     void learn_of_sinking(const Entity& listener, const Entity& hull, const SonarObservation& heard);
     std::map<uint32_t, SideContact>& contacts_of(Side side) { return side == Side::Blue ? blue_contacts : side == Side::Red ? red_contacts : neutral_contacts; }
+    const std::map<uint32_t, SideContact>& contacts_of(Side side) const { return const_cast<Simulation*>(this)->contacts_of(side); }
     SideContact* contact_for_handle(Side viewer_side, uint64_t public_handle);
     Entity* resolve_contact_target(Side viewer_side, uint64_t public_handle, bool allow_missiles = false);
     uint64_t allocate_public_handle();

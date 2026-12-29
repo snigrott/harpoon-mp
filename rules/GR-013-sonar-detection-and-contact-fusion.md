@@ -47,7 +47,7 @@ The first detection increment uses open-water paths only. It must expose a propa
 - Sensor-specific evidence is retained even when radar or another sonar currently provides a better contact solution.
 - No observation copies authoritative target type, affiliation or identity into side-owned knowledge.
 
-For now, platform-to-side sharing remains perfect and instantaneous, matching the radar/ESM model. Datalink delay, range, outage, routing and capacity are deferred.
+The side's picture on the map gets every report at once, as for radar and ESM. Which units have heard it, and when, is in [GR-082](GR-082-communications.md).
 
 ## Detection phase
 

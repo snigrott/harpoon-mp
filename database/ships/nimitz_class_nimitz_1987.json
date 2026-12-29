@@ -143,6 +143,12 @@
     }
   ],
   "game_attributes": {
+    "data_link": {
+      "type": "near_real_time",
+      "name": "Link 11",
+      "family": "NATO",
+      "basis": "estimated"
+    },
     "armor": {
       "belt_cm": 0,
       "deck_cm": 5,

@@ -150,13 +150,13 @@ inline PlatformDomain map_contact_domain(const TrackState& track) {
 inline std::string map_contact_name(const TrackState& track) {
     std::string name(track.label);
     if (track.lost) return name + "  [" + contact_aging::text(track) + "]";
-    return name + map_esm_suffix(track);
+    return name + (track.unshared ? "  [not shared]" : "") + map_esm_suffix(track); // GR-082.
 }
 
 // Short label for a unit that is neither selected nor under the pointer.
 inline std::string map_contact_short_name(const TrackState& track) {
     std::string name(track.label);
-    return track.lost ? name + " (" + contact_aging::text(track) + ")" : name;
+    return track.lost ? name + " (" + contact_aging::text(track) + ")" : track.unshared ? name + " (not shared)" : name;
 }
 
 // GR-018: height or depth beside the name, as the side knows it: its own units, and

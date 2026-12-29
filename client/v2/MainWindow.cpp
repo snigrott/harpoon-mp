@@ -1843,6 +1843,9 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
         if (fuel == game_flight::Fuel::Unreachable) warnings << (own->home_id ? "TOO LITTLE FUEL TO REACH A BASE" : "LOW FUEL, no base can take it");
     }
     if (own->computer_commanded) warnings << "Under the computer's command: steer it to take it back";
+    if (own->radio == RadioState::Silent) warnings << "Radio silence: hears reports, sends none"; // GR-082.
+    if (own->radio == RadioState::CutOff && static_cast<game_unmanned::Control>(own->unmanned_control) == game_unmanned::Control::Manned)
+        warnings << (own->is_submarine ? "No radio contact: raise the mast to send and receive" : "NO RADIO CONTACT");
     if (own->follow_count) {
         QStringList names;
         for (size_t i = 0; i < std::min<size_t>(own->follow_count, MAX_FOLLOWED); ++i) {
@@ -2419,6 +2422,7 @@ void MainWindow::refreshInspector() {
     details += bearingRange + "<br>";
 
     if (!friendly) {
+        if (track->unshared) details += "Not shared: some of your units have had no report of it, and cannot fire at it<br>"; // GR-082.
         details += QString("Game track quality: %1<br>")
                        .arg(QString::fromLatin1(contact_quality_name(track->fcs_quality)));
         if (!historical)

@@ -14,16 +14,22 @@ public:
     ShipForCaptain(Simulation& sim, Entity& ship) : sim_(sim), ship_(ship) {}
     Entity& self() override { return ship_; }
     double now() const override { return sim_.sim_time; }
-    const std::map<uint32_t, SideContact>& contacts() const override { return sim_.contacts_of(ship_.side); }
+    const std::map<uint32_t, SideContact>& contacts() const override { // What has reached this ship (GR-082).
+        if (!picture_) picture_ = sim_.picture_of(ship_);
+        return *picture_;
+    }
     std::vector<Known> known() const override {
         std::vector<Known> all;
+        const auto& picture = contacts();
         for (size_t i = 0; i < sim_.entities.size(); ++i)
             if (const Entity& e = sim_.entities[i]; e.side != ship_.side)
-                if (const SideContact* contact = sim_.contact_for(ship_.side, e.id); contact && !contact->ended) all.push_back({i, e.id, contact});
+                if (const auto found = picture.find(e.id); found != picture.end() && !found->second.ended) all.push_back({i, e.id, &found->second});
         return all;
     }
     double range_nm(const Known& target) const override { return sim_.contact_range_nm(ship_.side, ship_, unit(target)); }
-    FireControlQuality quality(const Known& target) const override { return sim_.side_fcs_quality(ship_.side, unit(target)); }
+    FireControlQuality quality(const Known& target) const override {
+        return contact_aging::gone(*target.contact, sim_.sim_time) ? FireControlQuality::None : target.contact->fcs_quality;
+    }
     bool hears(uint32_t id) const override { return sim_.platform_bearing(ship_, id).has_value(); }
     bool any_friend(const std::function<bool(const Entity&)>& is) const override {
         return std::any_of(sim_.entities.begin(), sim_.entities.end(), [&](const Entity& e) { return e.side == ship_.side && is(e); });
@@ -64,6 +70,7 @@ private:
         return !e.is_missile && !e.land_base && game_weapon_employment::lists(weapon.target_domains, domain_name(e.vertical.domain));
     }
     Entity& unit(const Known& target) const { return sim_.entities[target.unit]; }
+    mutable std::optional<std::map<uint32_t, SideContact>> picture_;
     Simulation& sim_;
     Entity& ship_;
 };

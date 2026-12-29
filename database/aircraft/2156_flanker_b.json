@@ -29,6 +29,12 @@
     "best_climb_mps": 300
   },
   "game_attributes": {
+    "data_link": {
+      "type": "near_real_time",
+      "name": "Fighter data link",
+      "family": "Soviet",
+      "basis": "estimated"
+    },
     "max_speed_kts": 1350,
     "max_range_nm": 1906,
     "climb_rate_mps": 50,

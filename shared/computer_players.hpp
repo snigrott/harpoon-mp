@@ -40,7 +40,7 @@ public:
                 announce(sim, players, std::string("COMPUTER: now commands ") + player_side_name(seat.side));
             }
             if (!seat.commander->due(sim.sim_time)) continue; // A picture is costly to draw.
-            for (const auto& order : seat.commander->think(sim.build_snapshot(seat.side))) sim.queue_command(seat.side, order);
+            for (const auto& order : seat.commander->think(sim.build_snapshot(seat.side), false, knows(sim))) sim.queue_command(seat.side, order);
             for (const auto& route : seat.commander->take_routes()) sim.order_route(seat.side, route, true);
             seat.commander->take_notices(); // Nobody there to read them.
             write_down(sim, seat.side, *seat.commander);
@@ -52,6 +52,11 @@ public:
         return false;
     }
 
+    // Whether a unit has had a report of a contact (GR-082).
+    static ComputerCommander::Knows knows(Simulation& sim) {
+        return [&sim](uint64_t unit, uint64_t contact) { return sim.unit_knows(static_cast<uint32_t>(unit), contact); };
+    }
+
 private:
     struct Seat { Side side; double vacant_since = -1.0; std::optional<ComputerCommander> commander, guard, helper; };
 
@@ -60,7 +65,7 @@ private:
         assist(sim, seat);
         if (!seat.guard) seat.guard.emplace();
         if (!seat.guard->due(sim.sim_time)) return;
-        for (const auto& order : seat.guard->protect(sim.build_snapshot(seat.side))) sim.queue_command(seat.side, order);
+        for (const auto& order : seat.guard->protect(sim.build_snapshot(seat.side), knows(sim))) sim.queue_command(seat.side, order);
         for (const auto& route : seat.guard->take_routes()) sim.order_route(seat.side, route, true);
         for (const auto& notice : seat.guard->take_notices()) sim.queue_side_event(seat.side, notice);
         write_down(sim, seat.side, *seat.guard);
@@ -73,7 +78,7 @@ private:
         if (!wanted && !seat.helper) return;
         if (!seat.helper) seat.helper.emplace();
         if (!seat.helper->due(sim.sim_time)) return;
-        for (const auto& order : seat.helper->think(sim.build_snapshot(seat.side), true)) sim.queue_command(seat.side, order);
+        for (const auto& order : seat.helper->think(sim.build_snapshot(seat.side), true, knows(sim))) sim.queue_command(seat.side, order);
         for (const auto& route : seat.helper->take_routes()) sim.order_route(seat.side, route, true);
         for (const auto& notice : seat.helper->take_notices()) sim.queue_side_event(seat.side, notice);
         write_down(sim, seat.side, *seat.helper);

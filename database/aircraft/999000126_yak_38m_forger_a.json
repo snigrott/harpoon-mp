@@ -27,6 +27,11 @@
     "best_climb_mps": 75
   },
   "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
     "max_speed_kts": 570,
     "max_range_nm": 700,
     "climb_rate_mps": 40,

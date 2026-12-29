@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 75;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 76;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -134,14 +134,14 @@ inline EmconDisplayMode summarize_ship_emcon(const SensorState* sensors, size_t 
 enum class DoctrineField : uint8_t {
     WeaponsAir, WeaponsSurface, WeaponsSubsurface, SelfDefense, AutoChaff, AutoPointDefense, RadarWhenAttacked,
     ReturnFire, Evade, ChaffReserve, AutoGuns, UncertainTargets, MissileReserve, RoundsMissile, RoundsAir, RoundsSurface,
-    RoundsSubsurface, RangeAir, RangeSurface, RangeSubsurface, Radar, Sonar, WithdrawBelow, Aggressiveness, Count
+    RoundsSubsurface, RangeAir, RangeSurface, RangeSubsurface, Radar, Sonar, Radio, RadioInterval, UrgentReports, WithdrawBelow, Aggressiveness, Count
 };
 inline constexpr size_t DOCTRINE_FIELDS = static_cast<size_t>(DoctrineField::Count);
 constexpr uint32_t doctrine_bit(DoctrineField field) { return 1u << static_cast<unsigned>(field); }
 
 struct Doctrine {
     // Weapons start on Hold so that opening fire stays deliberate.
-    uint8_t value[DOCTRINE_FIELDS]{0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 85, 85, 85, 1, 1, 40, 0};
+    uint8_t value[DOCTRINE_FIELDS]{0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 85, 85, 85, 1, 1, 2, 3, 1, 40, 0};
     bool operator==(const Doctrine&) const = default;
     uint8_t& operator[](DoctrineField field) { return value[static_cast<size_t>(field)]; }
     uint8_t operator[](DoctrineField field) const { return value[static_cast<size_t>(field)]; }
@@ -443,6 +443,9 @@ enum class InboundThreat : uint8_t {
     InWeaponRange = 2  // A missile inside an own unit's air-defense range; course unknown or elsewhere.
 };
 
+// GR-082. Silent: hears everything, says nothing. CutOff: neither.
+enum class RadioState : uint8_t { Reports = 0, Silent = 1, CutOff = 2 };
+
 struct TrackState {
     uint64_t id; // Own units: Entity.id. Non-friendly contacts: opaque side-scoped handle.
     Side side; // Authoritative side is populated for own units only; do not infer contact affiliation from this.
@@ -459,6 +462,8 @@ struct TrackState {
     FireControlQuality fcs_quality = FireControlQuality::None; // Server-assessed game track quality.
     uint8_t lost = 0;  // GR-078: overdue, by the server's judgement; drawn dimmed whatever sensor held it.
     uint8_t aging = 0; // contact_aging::Kind.
+    uint8_t unshared = 0; // GR-082: other units of the side have not been told of this contact.
+    RadioState radio = RadioState::Reports; // Own units.
     float solution_age_sec; // Age of side-owned selected observation; presentation only
     float bearing_deg;
     float uncertainty_major_nm;

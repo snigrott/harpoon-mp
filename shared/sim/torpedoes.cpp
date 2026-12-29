@@ -280,7 +280,7 @@ void Simulation::update_torpedo(Entity& torpedo, double dt_sec) {
                 }
             }
             // GR-081: a decoy is released only against a torpedo that somebody has reported. A towed one is out already.
-            if (!profile.decoy_attempted && range <= rules::DECOY_RANGE_NM && (target->towed_decoy_generation > 0 || knows_of(target->side, torpedo.id))) {
+            if (!profile.decoy_attempted && range <= rules::DECOY_RANGE_NM && (target->towed_decoy_generation > 0 || aware_of(*target, torpedo.id))) {
                 profile.decoy_attempted = true;
                 deploy_torpedo_decoy(*target, profile, wake);
             }
