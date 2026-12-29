@@ -1,0 +1,475 @@
+{
+  "ship_id": 240,
+  "name": "Victor III [1988, S-10 Granat]",
+  "year": 1988,
+  "era": "Cold War",
+  "national_designation": "Project 671RTMK Shchuka",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 240,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/submarine/240"
+  },
+  "notes": "The Soviet boat of 1988, CMO DB3000 platform record 240, which CMO weapon 1115 lists as a user of the S-10 Granat. PROVISIONAL: a copy of the 1992 boat (record 130) except for the load, as its own CMO page could not be read on 2026-12-29. Four S-10 take the place of four USET-80K; their number is assumed.",
+  "class_name": "Victor III",
+  "hull_number": null,
+  "ship_type": "Nuclear Powered Attack Submarine",
+  "map_symbol": "351101000806",
+  "operator_country": "Soviet Union",
+  "characteristics": {
+    "year_commissioned": 1992,
+    "year_decommissioned": null,
+    "length_m": 107.2,
+    "beam_m": 10.8,
+    "draft_m": 7.2,
+    "displacement_standard_t": 5000,
+    "displacement_full_t": 7000,
+    "crew": 115,
+    "propulsion": {
+      "name": "2x VM-4T nuclear reactors, 22.7 MW",
+      "shaft_count": 2
+    },
+    "hypothetical": false,
+    "submarine_capabilities": [
+      "Shock Resistant",
+      "Double Hull"
+    ],
+    "signatures": [
+      {
+        "type": "Passive Sonar VLF",
+        "front": 110,
+        "side": 111,
+        "rear": 112
+      },
+      {
+        "type": "Passive Sonar LF",
+        "front": 80.5,
+        "side": 81,
+        "rear": 82
+      },
+      {
+        "type": "Passive Sonar MF",
+        "front": 72.5,
+        "side": 73,
+        "rear": 74
+      },
+      {
+        "type": "Passive Sonar HF",
+        "front": 64,
+        "side": 65,
+        "rear": 66
+      },
+      {
+        "type": "Active Sonar VLF-HF",
+        "front": 18,
+        "side": 100,
+        "rear": 18
+      },
+      {
+        "type": "Visual Detection Range",
+        "front": 2.71,
+        "side": 4.52,
+        "rear": 2.71
+      },
+      {
+        "type": "Visual Classification Range",
+        "front": 0.68,
+        "side": 1.13,
+        "rear": 0.68
+      },
+      {
+        "type": "Infrared Detection Range",
+        "front": 2.71,
+        "side": 4.52,
+        "rear": 2.71
+      },
+      {
+        "type": "Infrared Classification Range",
+        "front": 0.68,
+        "side": 1.13,
+        "rear": 0.68
+      },
+      {
+        "type": "Radar A-D Band",
+        "front": 36,
+        "side": 40.8,
+        "rear": 36
+      },
+      {
+        "type": "Radar E-M Band",
+        "front": 36,
+        "side": 40.8,
+        "rear": 36
+      }
+    ],
+    "cmo_configuration_year": 1992
+  },
+  "sensors": [
+    {
+      "sensor_id": 29,
+      "label": "Shark Tail [MG-541 Skat-1]",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 458,
+      "label": "Shark Gill [MGK-500 Skat-1]",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 1502,
+      "label": "Park Lamp",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 4541,
+      "label": "Mouse Roar [MG-519 Arfa-M]",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 2394,
+      "label": "Brick Pulp [MRP-21 Zaliv-P]",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 3432,
+      "label": "Snoop Tray 2 [MRK-50 Kaskad]",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 4402,
+      "label": "Generic Acoustic Intercept",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 5843,
+      "label": "Generic Submarine Periscope, Optical",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 5851,
+      "label": "Generic Submarine Periscope, LLTV",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 114,
+      "label": "MG-74",
+      "quantity": 2,
+      "notes": "Two MG-74 expendable acoustic decoys; tube-launched and counted against the shared 18-item 533mm magazine (not an independent external magazine).",
+      "magazine_id": "victor_533mm"
+    },
+    {
+      "weapon_id": 1680,
+      "firing_arc": "BOW",
+      "firing_arc_status": "estimated",
+      "label": "65-76 Kit WH",
+      "quantity": 6,
+      "notes": "Six 65-76 Kit WH heavy torpedoes in the dedicated six-item 650mm magazine; two 650mm bow tubes.",
+      "magazine_id": "victor_650mm"
+    },
+    {
+      "weapon_id": 999000024,
+      "firing_arc": "BOW",
+      "firing_arc_status": "estimated",
+      "label": "USET-80K",
+      "quantity": 12,
+      "notes": "Four fewer than on record 130, for the four S-10. Shares the 18-item 533mm magazine.",
+      "magazine_id": "victor_533mm",
+      "mounts": 2
+    },
+    {
+      "firing_arc": "BOW",
+      "firing_arc_status": "estimated",
+      "magazine_id": "victor_533mm",
+      "mounts": 2,
+      "weapon_id": 1115,
+      "quantity": 4,
+      "label": "S-10 Granat",
+      "notes": "Load assumed."
+    },
+    {
+      "weapon_id": 3624,
+      "firing_arc": "ALL",
+      "firing_arc_status": "estimated",
+      "label": "SA-N-8 Gremlin [9M36 / 9K34 Strela-3]",
+      "quantity": 6,
+      "notes": "Six SA-N-8 missiles loaded for the surfaced mast/bridge launcher. User-specified game load; this profile does not use the 12-round launcher maximum as the carried quantity."
+    }
+  ],
+  "mounts": [
+    {
+      "label": "650mm Bow Torpedo Tubes",
+      "quantity": 2,
+      "capacity": 1,
+      "magazine_id": "victor_650mm",
+      "weapons": [
+        {
+          "weapon_id": 1680,
+          "label": "65-76 Kit WH",
+          "quantity": 6
+        }
+      ],
+      "notes": "Two 650mm bow tubes; dedicated 650mm magazine capacity 6 total."
+    },
+    {
+      "label": "533mm Bow Torpedo Tubes",
+      "quantity": 4,
+      "capacity": 1,
+      "magazine_id": "victor_533mm",
+      "weapons": [
+        {
+          "weapon_id": 999000024,
+          "label": "USET-80K",
+          "quantity": 12
+        },
+        {
+          "weapon_id": 1115,
+          "quantity": 4,
+          "label": "S-10 Granat"
+        },
+        {
+          "weapon_id": 114,
+          "label": "MG-74 Korund acoustic decoy",
+          "quantity": 2
+        }
+      ],
+      "notes": "Four 533mm bow tubes draw from one shared 18-item pool. This load carries 12 USET-80K, 4 S-10 and 2 MG-74 decoys. Other compatible 533mm ordnance can replace items within the same pool."
+    },
+    {
+      "label": "SA-N-8 Gremlin Mast/Bridge Launcher",
+      "quantity": 1,
+      "capacity": 6,
+      "weapons": [
+        {
+          "weapon_id": 3624,
+          "label": "SA-N-8 Gremlin [9M36 / 9K34 Strela-3]",
+          "quantity": 6
+        }
+      ],
+      "notes": "Six missiles carried for surfaced use, per user-specified game load."
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 3,
+      "basis": "estimated"
+    },
+    "wire_antenna": {
+      "max_speed_kts": 8,
+      "max_depth_m": 100,
+      "basis": "estimated"
+    },
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "damage_points": 145,
+    "max_depth_m": 400,
+    "max_speed_kts": 30,
+    "acoustic_model": {
+      "passive_noise_class": "quiet",
+      "propulsion_type": "nuclear",
+      "anechoic_coating": true,
+      "data_quality": "estimated",
+      "notes": "Provisional quiet-class estimate for a late Victor III nuclear attack submarine; not a measured acoustic signature. CMO sonar detection-range signatures remain source data and are not target-noise modifiers. Anechoic coating: published descriptions of the class agree that it had one."
+    },
+    "game_horizon_category": "low",
+    "double_hull": true
+  },
+  "equipment_fit": {
+    "source": {
+      "system": "CMO DB3000",
+      "original_id": 130,
+      "database_version": 519,
+      "url": "https://cmo-db.com/en/cmo/submarine/130"
+    },
+    "launchers": [
+      {
+        "model": "650mm Bow Torpedo Tubes",
+        "capacity": 2,
+        "fire_interval_sec": 5,
+        "comments": "Two bow tubes; dedicated six-item magazine.",
+        "magazine_id": "victor_650mm",
+        "payloads": [
+          {
+            "model": "65-76 Kit WH",
+            "original_id": 1680,
+            "quantity": 6,
+            "status": "verified"
+          }
+        ]
+      },
+      {
+        "model": "533mm Bow Torpedo Tubes",
+        "capacity": 4,
+        "fire_interval_sec": 5,
+        "comments": "Four bow tubes; shared 18-item magazine.",
+        "magazine_id": "victor_533mm",
+        "payloads": [
+          {
+            "model": "USET-80K",
+            "original_id": null,
+            "quantity": 16,
+            "status": "verified"
+          },
+          {
+            "model": "MG-74 Korund",
+            "original_id": 114,
+            "quantity": 2,
+            "status": "verified"
+          }
+        ]
+      },
+      {
+        "model": "SA-N-8 Gremlin Mast/Bridge Launcher",
+        "capacity": 6,
+        "fire_interval_sec": 5,
+        "comments": "Six missiles carried for surfaced employment.",
+        "payloads": [
+          {
+            "model": "SA-N-8 Gremlin [9M36 / 9K34 Strela-3]",
+            "original_id": 3624,
+            "quantity": 6,
+            "status": "verified"
+          }
+        ]
+      }
+    ],
+    "magazines": [
+      {
+        "model": "Victor III 650mm Torpedo Magazine",
+        "capacity": 6,
+        "comments": "Dedicated heavy-torpedo magazine for two 650mm bow tubes.",
+        "magazine_id": "victor_650mm",
+        "contents": [
+          {
+            "model": "65-76 Kit WH",
+            "original_id": 1680,
+            "quantity": 6,
+            "status": "verified",
+            "weapon_id": 1680
+          }
+        ],
+        "compatible_categories": [
+          "torpedo"
+        ],
+        "caliber_mm": 650
+      },
+      {
+        "model": "Victor III 533mm Mixed Ordnance Magazine",
+        "capacity": 18,
+        "comments": "One shared pool for all 533mm-compatible torpedoes, missiles, and tube-launched decoys. Current game load: 12 USET-80K + 4 S-10 + 2 MG-74.",
+        "magazine_id": "victor_533mm",
+        "contents": [
+          {
+            "model": "USET-80K",
+            "original_id": null,
+            "quantity": 12,
+            "status": "verified",
+            "weapon_id": 999000024
+          },
+          {
+            "status": "unresolved",
+            "weapon_id": 1115,
+            "quantity": 4,
+            "model": "S-10 Granat",
+            "original_id": 1115
+          },
+          {
+            "model": "MG-74 Korund",
+            "original_id": 114,
+            "quantity": 2,
+            "status": "verified",
+            "weapon_id": 114
+          }
+        ],
+        "compatible_categories": [
+          "torpedo",
+          "countermeasure",
+          "missile"
+        ],
+        "caliber_mm": 533
+      }
+    ],
+    "datalinks": [
+      {
+        "id": 8002,
+        "type": "Two-Way Wire Guidance",
+        "model": "Torpedo Wire Control [2 Wires]",
+        "range_nm": 30,
+        "channels": 2
+      },
+      {
+        "id": 7001,
+        "type": "Radio",
+        "model": "HF Radio [Secure]",
+        "range_nm": 300,
+        "channels": 10
+      },
+      {
+        "id": 7001,
+        "type": "Radio",
+        "model": "LF Radio [Unsecure]",
+        "range_nm": 100,
+        "channels": 10
+      },
+      {
+        "id": 7001,
+        "type": "Radio",
+        "model": "VHF Radio [Secure]",
+        "range_nm": 100,
+        "channels": 0
+      },
+      {
+        "id": 7001,
+        "type": "Radio",
+        "model": "UHF Radio [Secure]",
+        "range_nm": 100,
+        "channels": 0
+      }
+    ]
+  },
+  "aircraft": [],
+  "contact_type": "subsurface",
+  "harpoon_v": {
+    "source": "Admiralty Trilogy 2012 Standard Damage Point Summary, 17 February 2015, Admiralty Trilogy Group (Harpoon section; predates Harpoon V)",
+    "source_url": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf",
+    "listed_as": "Pr. 671RTM Shchuka [Victor III]",
+    "size_class": "B",
+    "displacement_basis": "submerged",
+    "damage_modifiers_pct": {
+      "submarine": -50
+    },
+    "damage_steps": [
+      {
+        "damage_points": 0
+      },
+      {
+        "damage_points": 36
+      },
+      {
+        "damage_points": 73
+      },
+      {
+        "damage_points": 109
+      },
+      {
+        "damage_points": 131
+      },
+      {
+        "damage_points": 145
+      }
+    ]
+  }
+}

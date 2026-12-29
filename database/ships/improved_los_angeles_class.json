@@ -357,5 +357,89 @@
         "damage_points": 159
       }
     ]
-  }
+  },
+  "loadouts": [
+    {
+      "id": "fit_2005",
+      "name": "2005 fit: older receivers, TB-16D array and ADC Mk2 decoys",
+      "notes": "These receivers, the array and the decoy are listed on CMO platform record 549, the same boat in 2005. PROVISIONAL: other sensors and the torpedoes are as in the 2021 fit; the Mod 7 stands for the Mk48 of 2005.",
+      "sensors": [
+        {
+          "sensor_id": 1530,
+          "label": "AN/TB-29A",
+          "quantity": 1
+        },
+        {
+          "sensor_id": 3870,
+          "label": "AN/WLR-8(V)6",
+          "quantity": 1
+        },
+        {
+          "sensor_id": 1658,
+          "label": "AN/WLR-10",
+          "quantity": 1
+        },
+        {
+          "sensor_id": 1146,
+          "label": "AN/BRD-7",
+          "quantity": 1
+        },
+        {
+          "sensor_id": 3857,
+          "label": "AN/BLD-1",
+          "quantity": 1
+        },
+        {
+          "sensor_id": 271,
+          "label": "AN/WLR-9A",
+          "quantity": 1
+        },
+        {
+          "sensor_id": 991,
+          "label": "AN/BPS-15A",
+          "quantity": 1
+        },
+        {
+          "sensor_id": 4572,
+          "label": "AN/TB-16D",
+          "quantity": 1
+        },
+        {
+          "sensor_id": 2401,
+          "label": "AN/BQQ-10 A-RCI",
+          "quantity": 1,
+          "notes": "Main hull sonar in the CMO Columbia fit."
+        },
+        {
+          "sensor_id": 1663,
+          "label": "AN/BQS-15",
+          "quantity": 1,
+          "notes": "Los Angeles-class close-range sonar (Wikipedia)."
+        },
+        {
+          "sensor_id": 5888,
+          "label": "Type 18 periscope",
+          "quantity": 1,
+          "notes": "Existing catalogue record."
+        }
+      ],
+      "weapons": [
+        {
+          "weapon_id": 128,
+          "label": "ADC Mk2 Mod 1 Torpedo Decoy",
+          "quantity": 7,
+          "notes": "As many as the ADC Mk4 of the 2021 fit. PROVISIONAL."
+        },
+        {
+          "weapon_id": 999000025,
+          "firing_arc": "BOW",
+          "firing_arc_status": "estimated",
+          "label": "Mk48 Mod 7 ADCAP CBASS (representative variant)",
+          "quantity": 24,
+          "notes": "Representative Mod 7 variant; 24 is the CMO platform 685 torpedo-room capacity.",
+          "mounts": 2
+        }
+      ]
+    }
+  ]
 }

@@ -601,5 +601,56 @@
         "damage_points": 143
       }
     ]
-  }
+  },
+  "loadouts": [
+    {
+      "id": "without_cort",
+      "name": "Without the CORT refit: AN/SPS-49(V)4 and Mk92 Mod 2",
+      "notes": "Most ships of the class never had the Mk92 Mod 6 with AN/SPS-49(V)5. The (V)4 belongs to this class (https://www.globalsecurity.org/military/systems/ship/systems/an-sps-49-variants.htm). PROVISIONAL: the Mk92 Mod 2 is that of the long-hull record; the rest is unchanged.",
+      "sensors": [
+        {
+          "sensor_id": 1615,
+          "label": "Mk92 Mod 2 CAS",
+          "quantity": 1,
+          "notes": "As on the long-hull record."
+        },
+        {
+          "sensor_id": 1380,
+          "label": "AN/SQS-56",
+          "quantity": 1
+        },
+        {
+          "sensor_id": 4578,
+          "label": "AN/SQR-19A(V)2 TACTAS",
+          "quantity": 1
+        },
+        {
+          "sensor_id": 1622,
+          "label": "AN/SPG-60 STIR [Mk86 FCS, Radar]",
+          "quantity": 1
+        },
+        {
+          "sensor_id": 3304,
+          "label": "Furuno Radar",
+          "quantity": 1
+        },
+        {
+          "sensor_id": 1488,
+          "label": "AN/SPS-55",
+          "quantity": 1
+        },
+        {
+          "sensor_id": 1410,
+          "label": "AN/SPS-49(V)4",
+          "quantity": 1
+        },
+        {
+          "sensor_id": 3012,
+          "label": "AN/SLQ-32(V)2 [ESM]",
+          "quantity": 2,
+          "notes": "Two CMO AN/SLQ-32(V)2 sensor-group instances; each group has an ESM component."
+        }
+      ]
+    }
+  ]
 }
