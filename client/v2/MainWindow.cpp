@@ -1619,11 +1619,11 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 auto* name = new QTableWidgetItem(QString::fromUtf8(sensor.name)); name->setData(Qt::UserRole, sensor.sensor_id);
                 name->setToolTip(QString("<span>%1</span>").arg(QString::fromUtf8(sensor.name).toHtmlEscaped()));
                 sensorTable_->setItem(i, 0, name);
-                sensorTable_->setItem(i, 1, new QTableWidgetItem(sensor.family == SensorFamily::Radar ? "Radar" : sensor.family == SensorFamily::Sonar ? "Sonar" : "ESM"));
+                sensorTable_->setItem(i, 1, new QTableWidgetItem(sensor.family == SensorFamily::Radar ? "Radar" : sensor.family == SensorFamily::Sonar ? "Sonar" : sensor.family == SensorFamily::Jammer ? "Jammer" : "ESM"));
                 auto* button = new QPushButton(sensorTable_); sensorTable_->setCellWidget(i, 2, button);
                 const uint32_t id = sensor.sensor_id; const SensorFamily family = sensor.family;
                 connect(button, &QPushButton::clicked, this, [this, id, family] {
-                    if (!syncedOrders_ || !connected_ || family == SensorFamily::ESM) return;
+                    if (!syncedOrders_ || !connected_ || family == SensorFamily::ESM || family == SensorFamily::Jammer) return;
                     const TrackState* current = findTrack(controlledId_); if (!current) return;
                     for (uint8_t n = 0; n < current->sensor_count; ++n) {
                         const auto& item = current->sensors[n]; if (item.sensor_id != id || item.family != family) continue;
@@ -1640,7 +1640,12 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 .arg(sensor.sensor_id)
                 .arg(sensor.emitting ? "Transmitting" : "Not transmitting")
                 .arg(sensor.controllable ? "Click for Passive, Intermittent or Active" : "Read only"));
-            if (!sensor.controllable) { button->setText(sensor.family == SensorFamily::Radar ? "UNAVAILABLE" : "PASSIVE"); button->setStyleSheet(theme::stateFixed()); }
+            if (sensor.family == SensorFamily::Jammer) { // GR-085.
+                button->setText(sensor.emitting ? "JAMMING" : sensor.mode == EmconMode::Active ? "READY" : "OFF");
+                button->setToolTip("Switches itself on when a missile locks on to the ship. Off without power or with missile defense on Hold.");
+                button->setStyleSheet(sensor.emitting ? theme::stateActive() : theme::stateFixed());
+            }
+            else if (!sensor.controllable) { button->setText(sensor.family == SensorFamily::Radar ? "UNAVAILABLE" : "PASSIVE"); button->setStyleSheet(theme::stateFixed()); }
             else if (sensor.mode == EmconMode::Active) { button->setText("ACTIVE"); button->setStyleSheet(theme::stateActive()); }
             else if (sensor.mode == EmconMode::Intermittent) { button->setText("INTERMITTENT"); button->setStyleSheet(theme::stateIntermittent()); }
             else { button->setText("PASSIVE"); button->setStyleSheet(theme::statePassive()); }
@@ -1898,6 +1903,8 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     if (own->control_link == static_cast<uint8_t>(game_unmanned::Link::Satellite)) warnings << (own->link_jammed ? "Satellite link, line of sight jammed" : "Satellite link");
     if (own->control_link == static_cast<uint8_t>(game_unmanned::Link::Acoustic)) warnings << "Acoustic link: reports one contact at a time";
     if (own->link_jammer == 2) warnings << "Jamming control links";
+    for (uint8_t i = 0; i < own->sensor_count; ++i)
+        if (own->sensors[i].family == SensorFamily::Jammer && own->sensors[i].emitting) warnings << "JAMMING A MISSILE SEEKER";
     if (own->engine_readiness)
         warnings << (own->underway_min > 0.0f ? QString("GETTING UNDERWAY: engines ready in about %1 min").arg(std::ceil(own->underway_min), 0, 'f', 0)
             : own->engine_readiness == 1 ? QString("ENGINES COLD: order a speed to get underway") : QString("IN-PORT STEAMING: order a speed to raise full steam"));

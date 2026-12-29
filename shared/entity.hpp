@@ -478,6 +478,9 @@ struct Entity {
     void record_magazine_expenditure(const std::string& magazine_id, int rounds) { if (!magazine_id.empty() && rounds > 0) magazine_expenditures[magazine_id] += rounds; }
     int ecm_generation = game_countermeasures::DEFAULT_GENERATION; // GR-059.
     bool jammer_fitted = false;
+    char jammer_name[48]{};
+    bool jamming = false;      // A missile has locked on to this ship and the jammer is at work.
+    double jammed_sec = -1.0;  // When it last was.
 
     // Naval Gun Battery (short-range surface gunfire)
     char gun_name[32]{};

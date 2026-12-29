@@ -235,6 +235,11 @@ void prepare(Platform& platform, bool electromagnetic_exposed, double now_sec, E
             platform.link_jammer.fitted && platform.link_jammer.on)
             emissions[platform.id].push_back({platform.id, 0,
                 game_esm::Emission::Standard, false, "Noise jammer"});
+    // GR-085: a ship's own jammer, while it works against a missile.
+    if constexpr (requires { platform.jamming; })
+        if (platform.alive && platform.jamming && !platform.damage.power_out && electromagnetic_exposed)
+            emissions[platform.id].push_back({platform.id, 0,
+                game_esm::Emission::Standard, false, "Deception jammer"});
 }
 
 inline bool due(const sensor_common::Pair& pair, const RadarSensorRuntime& radar) {

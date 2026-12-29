@@ -56,7 +56,7 @@ enum class EmconModeOrder : uint8_t { Preserve = 0, Active = 1, Passive = 2, Int
 constexpr EmconModeOrder emcon_order_for_mode(EmconMode mode) {
     return static_cast<EmconModeOrder>(static_cast<uint8_t>(mode) + 1);
 }
-enum class SensorFamily : uint8_t { None = 0, Radar = 1, Sonar = 2, ESM = 3 };
+enum class SensorFamily : uint8_t { None = 0, Radar = 1, Sonar = 2, ESM = 3, Jammer = 4 };
 constexpr uint8_t MAX_TRACK_SENSORS = 32;
 
 
@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 80;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 81;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -111,6 +111,8 @@ enum class WeaponControlStatus : uint8_t {
 // The typical target a range ring is measured against (GR-023).
 enum class RangeBasis : uint8_t { None = 0, Ship = 1, Aircraft = 2, Submarine = 3 };
 struct SensorState { uint32_t sensor_id = 0; SensorFamily family = SensorFamily::None; EmconMode mode = EmconMode::Passive; uint8_t emitting = 0; uint8_t controllable = 0; char name[48]{}; float range_nm = 0.0f; uint8_t range_requires_emission = 0; RangeBasis range_basis = RangeBasis::None; float nominal_range_nm = 0.0f; /* Catalogue range; truth view only. */ };
+
+inline constexpr int JAMMER_ROW_ID = 0x7FFFFFFE; // GR-085: a ship has one jammer; it stands for no sensor record.
 
 enum class EmconDisplayMode : uint8_t { Active = 0, Passive = 1, Intermittent = 2, Mixed = 3, Unavailable = 4 };
 

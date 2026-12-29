@@ -474,6 +474,8 @@ public:
     bool gun_attack(Entity& ship, Entity& missile, double strength, bool sea_skimmer_capable, double caliber_mm, const std::string& guns);
     void spend_on_missile(Entity& ship, WeaponInventoryItem& gun, double relative_deg);
     void defend_close_in(Entity& ship);
+    static bool jammer_works(const Entity& ship);
+    void run_jammers();
     int mounts_aimed(const WeaponInventoryItem& gun) const;
     size_t free_directors(const Entity& ship, const std::vector<int>& busy, size_t radar_index, size_t channel_index) const;
     void strike_with_debris(const Entity& missile, double caliber_mm);
