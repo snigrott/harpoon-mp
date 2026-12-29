@@ -15,7 +15,7 @@
     "max_range_nm": 250,
     "speed_kts": 475,
     "damage_dp": 50,
-    "waypoints": 8,
+    "waypoints": 15,
     "guidance": "Inertial + active radar homing",
     "role": "anti_ship",
     "fire_control": {
@@ -31,7 +31,7 @@
         "active_radar"
       ],
       "confidence": "medium",
-      "notes": "Inertial flight in the general direction of the target, then its own active-radar search. No shipboard illumination or tracking after launch. 2026-12-29: waypoints. The Tomahawk flies a planned route with several of them (https://designation-systems.net/dusrm/m-109.html). PROVISIONAL: their number, eight, the most a path can hold in the game; no figure is published for the anti-ship version."
+      "notes": "Inertial flight in the general direction of the target, then its own active-radar search. No shipboard illumination or tracking after launch. 2026-12-29: waypoints. The Tomahawk flies a planned route with several of them (https://designation-systems.net/dusrm/m-109.html). PROVISIONAL: their number, 15, the most a path can hold in the game; no figure is published for the anti-ship version."
     },
     "seeker_emission": {
       "seeker_types": [

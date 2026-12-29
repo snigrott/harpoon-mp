@@ -1,0 +1,46 @@
+{
+  "sensor_id": 999000249,
+  "name": "Cross Dome [Pozitiv-M]",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Buyan-class_corvette"
+  },
+  "description": "Russian air and surface search radar of small ships.",
+  "game_attributes": {
+    "max_range_nm": 43,
+    "active": true,
+    "passive": false,
+    "radar_generation": 5
+  },
+  "source_parameters": {
+    "scan_interval_sec": 2,
+    "capabilities": [
+      "air_search",
+      "surface_search",
+      "low_altitude_search"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Maximum range taken against a medium target (GR-032)",
+    "model_version": "harpoon-mp-estimates-v1",
+    "air_detection_range_nm": {
+      "large": 43,
+      "medium": 43,
+      "small": 31,
+      "very_small": 12,
+      "stealthy": 3.7
+    },
+    "surface_detection_range_nm": {
+      "large": 43,
+      "medium": 43,
+      "small": 25,
+      "very_small": 14,
+      "stealthy": 7.9
+    },
+    "notes": "Estimates, not published figures."
+  },
+  "notes": "ESTIMATED (GR-032). Fit of the Buyan-M: Pozitiv-M1 (Wikipedia). Only the 80 km instrumented range of the related Pozitiv-ME1 was found, so it is used. Surface range as for the Type 364, up to that limit. PROVISIONAL: 2 s scan interval."
+}

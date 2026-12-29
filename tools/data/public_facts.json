@@ -2,6 +2,8 @@
   "about": "Public facts behind the estimated records. Run tools/harpoon_estimates.py check to compare the records with the formulas (GR-032).",
   "ships": [
     {"record": "ships/arleigh_burke_flight_i.json", "full_t": 8400},
+    {"record": "ships/buyan_m_project_21631.json", "full_t": 949},
+    {"record": "ships/kilo_project_636_3.json", "full_t": 3950, "submerged": true, "modifiers": ["submarine"], "submerged_range_nm": 400},
     {
       "record": "ships/udaloy_project_1155.json",
       "standard_t": 6930,
@@ -457,6 +459,11 @@
       "record": "weapons/999000127_kh_23m_grom.json",
       "warhead_kg": 111
     },
+    {"record": "weapons/999000250_kalibr_3m54.json", "warhead_kg": 200},
+    {"record": "weapons/999000251_kalibr_3m14.json", "warhead_kg": 450},
+    {"record": "weapons/999000252_club_3m54e.json", "warhead_kg": 200},
+    {"record": "weapons/999000253_club_3m54e1.json", "warhead_kg": 400},
+    {"record": "weapons/999000254_club_3m14e.json", "warhead_kg": 450},
     {"record": "weapons/999000247_kh_22m.json", "warhead_kg": 1000},
     {
       "record": "weapons/999000234_rgm_109b_tasm.json",
