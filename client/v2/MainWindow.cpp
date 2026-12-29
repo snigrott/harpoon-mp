@@ -18,6 +18,9 @@
 #include "../../shared/game_vertical_motion.hpp"
 #include "../../shared/game_weapon_employment.hpp"
 #include "TacticalPlotWidget.hpp"
+#include "ClassicView.hpp"
+#include "GroupOrders.hpp"
+#include "game_route.hpp"
 #include "database_maintenance.hpp"
 #include "contact_presentation.hpp"
 #include "StaffMessagePanel.hpp"
@@ -121,7 +124,7 @@ void MainWindow::closeEvent(QCloseEvent* event) {
     settings.setValue("layout/geometry", saveGeometry());
     // Leave "map only" first, so that the next start is not a bare map.
     for (PanelSection* section : sections_) section->saveWindow();
-    settings.setValue("layout/panels", mapOnlyState_.isEmpty() ? saveState(LayoutVersion) : mapOnlyState_);
+    settings.setValue(layoutKey(), mapOnlyState_.isEmpty() ? saveState(LayoutVersion) : mapOnlyState_);
     QMainWindow::closeEvent(event);
 }
 
@@ -156,7 +159,8 @@ void MainWindow::buildInterface() {
     setMinimumSize(1000, 650);
 
     plot_ = new TacticalPlotWidget(this);
-    setCentralWidget(plot_);
+    classic_ = new ClassicView(this, plot_);
+    setCentralWidget(classic_->central());
     turnBar_ = new QToolBar("Turn", this);
     turnBar_->setObjectName("TurnBar");
     turnBar_->setMovable(false);
@@ -172,11 +176,8 @@ void MainWindow::buildInterface() {
     turnBar_->addWidget(turnReady_);
     addToolBar(Qt::TopToolBarArea, turnBar_);
     turnBar_->hide();
-    connect(plot_, &TacticalPlotWidget::contactSelected, this, &MainWindow::pickOnMap);
-    // Queued, because these open a dialog and the mouse event must finish first.
-    connect(plot_, &TacticalPlotWidget::contactActivated, this, &MainWindow::activateOnMap, Qt::QueuedConnection);
-    connect(plot_, &TacticalPlotWidget::contextMenuRequested,
-            this, &MainWindow::showTacticalContextMenu);
+    connectMap(plot_);
+    connectMap(classic_->unitMap());
     staffPanel_ = new StaffMessagePanel(plot_);
     connect(staffPanel_, &StaffMessagePanel::showRequested, this, [this](uint64_t id) {
         if (debugView_ || !findTrack(id)) {
@@ -557,6 +558,10 @@ void MainWindow::buildInterface() {
             [this] { beginPlotCourse(); });
     command(ordersMenu, "Set Course…", {QKeySequence("Shift+F3")}, [this] { askCourse(); });
     command(ordersMenu, "Clear Route", {}, [this] { clearRoute(); });
+    ordersMenu->addSeparator();
+    command(ordersMenu, "Join Group", {QKeySequence("F7"), QKeySequence("Ctrl+7")}, [this] { joinGroup(); });
+    command(ordersMenu, "Split Group", {QKeySequence("F8"), QKeySequence("Ctrl+8")}, [this] { splitGroup(); });
+    ordersMenu->addSeparator();
     command(ordersMenu, "Emergency Blow (Submarine)", {}, [this] { emergencyBlow(); });
     command(ordersMenu, "Crash Dive (Submarine)", {}, [this] { crashDive(); });
     command(ordersMenu, "Call Up to Report (Underwater Vehicle)", {}, [this] { callUp(); });
@@ -641,16 +646,27 @@ void MainWindow::buildInterface() {
     mapCommand(selectMenu, "Next Contact", {QKeySequence("Space")}, [this] { stepSelection(1, false); });
     mapCommand(selectMenu, "Previous Contact", {QKeySequence("Backspace")}, [this] { stepSelection(-1, false); });
     mapCommand(selectMenu, "Command Next Own Unit", {QKeySequence("U")}, [this] { stepSelection(1, true); });
+    selectMenu->addSeparator();
+    mapCommand(selectMenu, "Select Units with a Box", {QKeySequence("B")}, [this] {
+        if (debugView_) return;
+        plot_->setTool(MapTool::SelectBox);
+        plot_->setFocus();
+    });
     command(mapMenu, "Measure Range and Bearing", {QKeySequence("Ctrl+F")}, [this] {
         if (debugView_) return;
         plot_->setTool(MapTool::Measure);
         plot_->setFocus();
     });
-    auto* overviewAction = mapMenu->addAction("Overview Map");
+    auto* overviewAction = overviewAction_ = mapMenu->addAction("Overview Map");
     overviewAction->setCheckable(true);
     plot_->setOverviewVisible(ClientSettings().value("map/overview", true).toBool());
     overviewAction->setChecked(plot_->overviewVisible());
     overviewAction->setShortcut(QKeySequence("Ctrl+M"));
+    if (theme::current().classic) { // The Strategic window has it.
+        classic_->setShown(true);
+        plot_->setOverviewVisible(false);
+        overviewAction->setEnabled(false);
+    }
     connect(overviewAction, &QAction::toggled, this, [this](bool on) {
         plot_->setOverviewVisible(on);
         ClientSettings().setValue("map/overview", on);
@@ -662,37 +678,29 @@ void MainWindow::buildInterface() {
     addAction(cancelAction);
     connect(cancelAction, &QAction::triggered, this, [this] {
         plot_->setFocus();
-        if (plot_->cancelDrag()) return;
+        if (plot_->cancelDrag() || classic_->unitMap()->cancelDrag()) return;
         if (plot_->tool() != MapTool::Select) {
             plot_->clearMeasurement();
             plot_->setTool(MapTool::Select);
-        } else if (!plot_->clearMeasurement()) {
+        } else if (plot_->clearMeasurement()) {
+        } else if (!group_.empty()) {
+            setGroup({});
+        } else {
             staffPanel_->dismissNewest();
         }
     });
     connect(plot_, &TacticalPlotWidget::toolChanged, this, [this](MapTool tool) {
         toolLabel_->setText(tool == MapTool::PlotCourse ? "DRAW ROUTE: click each waypoint, Backspace takes one back. Double-click, right-click, Enter or Esc to finish"
             : tool == MapTool::PlotPath ? "WEAPON PATH: click where it is to turn, then the target. Backspace takes one back. Nothing is fired yet"
+            : tool == MapTool::SelectBox ? "SELECT UNITS: drag a box around them, Esc to cancel"
             : tool == MapTool::Measure ? "MEASURE: click start and end, Esc to cancel" : QString());
         toolLabel_->setVisible(tool != MapTool::Select);
     });
-    connect(plot_, &TacticalPlotWidget::coursePlotted, this, &MainWindow::orderCourseTo);
-    connect(plot_, &TacticalPlotWidget::routePlotted, this, &MainWindow::sendRoute);
     connect(plot_, &TacticalPlotWidget::weaponPathPlotted, this, &MainWindow::weaponPathPlotted, Qt::QueuedConnection);
-    // Queued: a dialog must not open inside the map's mouse event.
-    connect(plot_, &TacticalPlotWidget::waypointActivated, this, [this](int index) {
-        const TrackState* own = canCommand() ? findTrack(controlledId_) : nullptr;
-        if (own) route_editor::askOrders(this, TrackState(*own), static_cast<size_t>(index), [this](const RoutePacket& route) { sendRoute(route); });
-    }, Qt::QueuedConnection);
-    connect(plot_, &TacticalPlotWidget::waypointMenuRequested, this, [this](int index, const QPoint& at) {
-        const TrackState* own = findTrack(controlledId_);
-        if (own) route_editor::showMenu(this, TrackState(*own), static_cast<size_t>(index), at, canCommand(),
-            [this](const RoutePacket& route) { sendRoute(route); }, [this](const RoutePacket& kept) { plot_->startRoute(kept); plot_->setFocus(); });
-    });
-
     auto* panelsMenu = new QMenu("&Panels", this);
     for (auto* group : {&lowerPanels_, &upperPanels_})
         for (QDockWidget* dock : *group) panelsMenu->addAction(dock->toggleViewAction());
+    for (QDockWidget* dock : classic_->docks()) panelsMenu->addAction(dock->toggleViewAction());
     panelsMenu->addSeparator();
     mapOnlyAction_ = command(panelsMenu, "Map Only", {QKeySequence("F11"), QKeySequence("Ctrl+0")},
                              [this] { setMapOnly(mapOnlyState_.isEmpty()); });
@@ -813,26 +821,26 @@ void MainWindow::buildInterface() {
             ClientSettings().setValue("map/style", static_cast<int>(style));
         });
     }
-    const auto shownFill = static_cast<SymbolFill>(storedChoice("map/symbol_lines", 0, 2));
-    plot_->setSymbolFill(shownFill);
     auto* symbolMenu = mapMenu->addMenu("Contact Symbols");
-    auto* symbolGroup = new QActionGroup(symbolMenu);
+    auto* symbolGroup = symbolChoices_ = new QActionGroup(symbolMenu);
     symbolGroup->setExclusive(true);
     const std::pair<QString, SymbolFill> symbolChoices[] = {
         {QStringLiteral("MIL-STD-2525 Filled"), SymbolFill::Filled},
-        {QStringLiteral("MIL-STD-2525 Line"), SymbolFill::Line}
+        {QStringLiteral("MIL-STD-2525 Line"), SymbolFill::Line},
+        {QStringLiteral("Classic Silhouettes"), SymbolFill::Classic}
     };
     for (const auto& choice : symbolChoices) {
         QAction* action = symbolMenu->addAction(choice.first);
         action->setCheckable(true);
         symbolGroup->addAction(action);
-        action->setChecked(choice.second == shownFill);
+        action->setData(static_cast<int>(choice.second));
         connect(action, &QAction::triggered, this, [this, fill = choice.second]() {
             plot_->setSymbolFill(fill);
             applyMapScheme();
-            ClientSettings().setValue("map/symbol_lines", static_cast<int>(fill));
+            ClientSettings().setValue(theme::current().classic ? "map/classic_symbols" : "map/symbol_lines", static_cast<int>(fill));
         });
     }
+    applySymbols();
 
     auto* themeMenu = mapMenu->addMenu("Theme");
     auto* themeGroup = new QActionGroup(themeMenu);
@@ -851,6 +859,8 @@ void MainWindow::buildInterface() {
     if (mapScheme_ < -1 || mapScheme_ > static_cast<int>(MapColorScheme::Harpoon)) mapScheme_ = -1;
     applyMapScheme();
     auto* colorSchemeMenu = mapMenu->addMenu("Map Color Scheme");
+    colorSchemes_ = colorSchemeMenu->menuAction();
+    colorSchemes_->setEnabled(!theme::current().classic);
     auto* colorSchemeGroup = new QActionGroup(colorSchemeMenu);
     const std::pair<const char*, int> schemes[] = {{"Match Theme", -1},
         {"CMO Style", static_cast<int>(MapColorScheme::Cmo)},
@@ -930,11 +940,23 @@ void MainWindow::buildInterface() {
     statusBar()->showMessage(QStringLiteral("Version ") + QStringLiteral(HARPOON_MP_VERSION) + QStringLiteral(" Qt client — waiting for server"));
     plot_->setFocus();
 
+    const auto always = [](const TrackState*) { return true; };
+    const auto moves = [](const TrackState* own) { return own && !own->is_base; };
+    classic_->setCommands([this](int step) { stepTimeRate(step); }, {
+        {"Attack", "Engage the selected contact (F1)", [this] { allocateWeapons(); }, always},
+        {"Speed", "Set speed (F2)", [this] { askSpeed(); }, moves},
+        {"Course", "Draw a route on the map (F3)", [this] { beginPlotCourse(); }, moves},
+        {"Ready Air", "Ready and launch aircraft (F6)", [this] { showAirOperations(controlledId_); }, [](const TrackState* own) { return own && own->air_capacity; }},
+        {"Land Air", "Return and land", [this] { orderAircraft(controlledId_, AirOrder::Return); }, [](const TrackState* own) { return own && own->has_flight && !own->returning_to; }},
+        {"Sensors", "Sensors and EMCON (F9)", [this] { showSection(sensorSection_); }, always}},
+        [this] { if (selectedId_) inspectContact(selectedId_); }, [this] { showPanel(commandDock_); }, [this] { centerOnSelected(); });
+
     // Unknown or outdated values are ignored, which leaves the default stack.
     restoreGeometry(settings.value("layout/geometry").toByteArray());
     // Panels wait for this window: shown any earlier, popped-out ones end up behind it.
     QTimer::singleShot(0, this, [this] {
-        restoreLayout(ClientSettings().value("layout/panels").toByteArray());
+        if (theme::current().classic) stackPanels();
+        restoreLayout(ClientSettings().value(layoutKey()).toByteArray());
         for (PanelSection* section : sections_) section->restoreWindow();
         plot_->setFocus();
     });
@@ -1115,9 +1137,11 @@ void MainWindow::pollNetwork() {
                                     PacketType::DebugTruthSnapshot) && truth.game == game_) {
                     for (auto& track : truth.tracks) track.label[sizeof(track.label) - 1] = 0;
                     plot_->setDebugTruth(truth);
+                    if (classic_->shown()) classic_->unitMap()->setDebugTruth(truth);
                 }
             } else if (std::vector<MapEffect> effects; connected_ && decode_effects(event.packet->data, event.packet->dataLength, game_, effects)) {
                 plot_->addEffects(effects);
+                if (classic_->shown()) classic_->unitMap()->addEffects(effects);
                 if (!debugView_) for (const auto& effect : effects) {
                     if (effect.from_known) sounds_->play(media::gun_cue(effect));
                     sounds_->play(media::fall_cue(effect), effect.from_known ? 700 : 0); // The shells take a moment.
@@ -1197,6 +1221,8 @@ void MainWindow::resetGame() {
     staffPanel_->clear();
     orderList_->clear();
     selectedId_ = controlledId_ = 0;
+    group_.clear(); joined_.clear();
+    plot_->setGroup({});
     plot_->clearEffects();
     plot_->clearMeasurement();
     plot_->setTool(MapTool::Select);
@@ -1730,6 +1756,12 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     refreshTurn();
     refreshUnitList();
     refreshInspector();
+    if (!group_.empty()) { // Those that are gone take no more orders.
+        auto left = group_;
+        std::erase_if(left, [this](uint64_t id) { const TrackState* t = findTrack(id); return !t || t->abandoned; });
+        if (left.size() != group_.size() || std::find(left.begin(), left.end(), controlledId_) == left.end()) setGroup(std::move(left), false);
+    }
+    classic_->update(snapshot_, history_, controlled, selectedId_ ? findTrack(selectedId_) : nullptr, canCommand());
 }
 
 // Not sendPacket(): that waits until the server has let us in.
@@ -2020,6 +2052,12 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     const TrackState* own = findTrack(controlledId_);
     const bool panel = newSpeed || !own || (lastOrder_.isValid() && lastOrder_.elapsed() <= 1500);
     command.target_speed_kts = panel ? static_cast<float>(speed_->value()) : own->ordered_speed_kts;
+    const auto group = own ? groupUnits() : group_orders::Units{};
+    if (newSpeed && !group.empty()) {
+        command.target_speed_kts = group_orders::together_kts(command.target_speed_kts, *own, group);
+        const QSignalBlocker blocker(speed_);
+        speed_->setValue(command.target_speed_kts);
+    }
     command.set_elevation = elevation ? 1 : 0;
     command.target_elevation_m = elevation.value_or(0.0f);
     command.mast_order = mast;
@@ -2060,7 +2098,12 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     }
     enet_host_flush(client_);
     lastOrder_.start();
-    if (action == 0) statusBar()->showMessage("Ship control updated", 1200);
+    int others = 0;
+    for (const TrackState* unit : group)
+        if (const auto next = group_orders::for_member(command, newSpeed, *own, *unit, group))
+            others += sendPacket(&*next, sizeof(*next), "Order for the group not sent") ? 1 : 0;
+    if (others) statusBar()->showMessage(QString("Order given to %1 units").arg(others + 1), 2500);
+    else if (action == 0) statusBar()->showMessage("Ship control updated", 1200);
 }
 
 // Set up the depth or altitude controls for a newly selected own unit.
@@ -2228,6 +2271,7 @@ void MainWindow::selectContact(uint64_t id, bool takeCommand) {
     if (debugView_) return;
     selectedId_ = id;
     const TrackState* selected = findTrack(id);
+    if (takeCommand && selected && selected->solution == ContactSolution::Exact && !selected->is_missile) groupFor(id);
     if (takeCommand && selected && selected->solution == ContactSolution::Exact && !selected->is_missile && controlledId_ != id) {
         controlledId_ = id;
         syncedOrders_ = false;
@@ -2238,18 +2282,143 @@ void MainWindow::selectContact(uint64_t id, bool takeCommand) {
     refreshInspector();
     refreshWeaponControls();
     refreshUnitList();
+    if (receivedSnapshot_) classic_->update(snapshot_, history_, controlledId_ ? findTrack(controlledId_) : nullptr, findTrack(id), canCommand());
+}
+
+// Orders given on a map, whichever of the two it is.
+void MainWindow::connectMap(TacticalPlotWidget* map) {
+    connect(map, &TacticalPlotWidget::contactSelected, this, &MainWindow::pickOnMap);
+    // Queued, because these open a dialog and the mouse event must finish first.
+    connect(map, &TacticalPlotWidget::contactActivated, this, &MainWindow::activateOnMap, Qt::QueuedConnection);
+    connect(map, &TacticalPlotWidget::contextMenuRequested, this, [this, map](uint64_t id, const QPoint& at) { showTacticalContextMenu(id, at, map); });
+    connect(map, &TacticalPlotWidget::coursePlotted, this, &MainWindow::orderCourseTo);
+    connect(map, &TacticalPlotWidget::routePlotted, this, &MainWindow::sendRoute);
+    connect(map, &TacticalPlotWidget::unitsBoxed, this, [this](std::vector<uint64_t> units, bool add) {
+        if (add) for (const uint64_t id : group_) if (std::find(units.begin(), units.end(), id) == units.end()) units.push_back(id);
+        if (units.empty()) return setGroup({});
+        // Stay with the unit under command when it is one of them.
+        if (std::find(units.begin(), units.end(), controlledId_) == units.end()) selectContact(units.front());
+        setGroup(std::move(units));
+    });
+    connect(map, &TacticalPlotWidget::unitToggled, this, [this](uint64_t id) {
+        const TrackState* unit = findTrack(id);
+        if (!unit || unit->solution != ContactSolution::Exact || unit->is_missile || unit->is_base) return pickOnMap(id);
+        auto units = group_;
+        if (units.empty() && controlledId_) units.push_back(controlledId_);
+        if (const auto at = std::find(units.begin(), units.end(), id); at == units.end()) units.push_back(id);
+        else if (id != controlledId_) units.erase(at);
+        setGroup(std::move(units));
+    });
+    // Queued: a dialog must not open inside the map's mouse event.
+    connect(map, &TacticalPlotWidget::waypointActivated, this, [this](int index) {
+        const TrackState* own = canCommand() ? findTrack(controlledId_) : nullptr;
+        if (own) route_editor::askOrders(this, TrackState(*own), static_cast<size_t>(index), [this](const RoutePacket& route) { sendRoute(route); });
+    }, Qt::QueuedConnection);
+    connect(map, &TacticalPlotWidget::waypointMenuRequested, this, [this](int index, const QPoint& at) {
+        const TrackState* own = findTrack(controlledId_);
+        if (own) route_editor::showMenu(this, TrackState(*own), static_cast<size_t>(index), at, canCommand(),
+            [this](const RoutePacket& route) { sendRoute(route); }, [this](const RoutePacket& kept) { plot_->startRoute(kept); plot_->setFocus(); });
+    });
+}
+
+void MainWindow::setGroup(std::vector<uint64_t> units, bool tell) {
+    // One unit is no group, and orders are given through the one under command.
+    if (units.size() < 2 || std::find(units.begin(), units.end(), controlledId_) == units.end()) units.clear();
+    const bool ended = units.empty() && !group_.empty();
+    group_ = std::move(units);
+    plot_->setGroup(group_);
+    classic_->unitMap()->setGroup(group_);
+    if (tell && !group_.empty()) statusBar()->showMessage(QString("%1 units selected: course, speed, routes, EMCON and rules of engagement go to all of them. F7 keeps them together, Esc lets go").arg(group_.size()), 6000);
+    else if (tell && ended) statusBar()->showMessage("Orders go to one unit again", 2500);
+}
+
+void MainWindow::groupFor(uint64_t id) {
+    if (std::find(group_.begin(), group_.end(), id) != group_.end()) return;
+    for (const auto& kept : joined_)
+        if (std::find(kept.begin(), kept.end(), id) != kept.end()) {
+            controlledId_ == id ? setGroup(kept) : QTimer::singleShot(0, this, [this, kept] { setGroup(kept); }); // Once it has command.
+            return;
+        }
+    setGroup({}, false);
+}
+
+std::vector<const TrackState*> MainWindow::groupUnits() const {
+    std::vector<const TrackState*> units;
+    if (std::find(group_.begin(), group_.end(), controlledId_) == group_.end()) return units;
+    for (const uint64_t id : group_)
+        if (const TrackState* t = findTrack(id); t && t->solution == ContactSolution::Exact && !t->is_missile && !t->abandoned) units.push_back(t);
+    return units;
+}
+
+void MainWindow::joinGroup() {
+    if (group_.size() < 2) {
+        statusBar()->showMessage("Select several units first: hold Shift and drag a box around them, or Shift-click each", 5000);
+        return;
+    }
+    for (auto& kept : joined_) std::erase_if(kept, [this](uint64_t id) { return std::find(group_.begin(), group_.end(), id) != group_.end(); });
+    std::erase_if(joined_, [](const auto& kept) { return kept.size() < 2; });
+    joined_.push_back(group_);
+    statusBar()->showMessage(QString("%1 units joined: click one of them to command them all, F8 splits them").arg(group_.size()), 5000);
+}
+
+void MainWindow::splitGroup() {
+    const size_t before = joined_.size();
+    std::erase_if(joined_, [this](const auto& kept) { return std::find(kept.begin(), kept.end(), controlledId_) != kept.end(); });
+    const bool had = joined_.size() != before || !group_.empty();
+    setGroup({}, false);
+    statusBar()->showMessage(had ? "Group split" : "This unit is in no group", 3000);
+}
+
+void MainWindow::addGroupItems(QMenu* menu) {
+    const bool kept = std::any_of(joined_.begin(), joined_.end(), [this](const auto& units) { return std::find(units.begin(), units.end(), controlledId_) != units.end(); });
+    connect(menu->addAction("Join Group"), &QAction::triggered, this, [this] { joinGroup(); });
+    QAction* split = menu->addAction("Split Group");
+    split->setEnabled(kept || !group_.empty());
+    connect(split, &QAction::triggered, this, [this] { splitGroup(); });
+    menu->addSeparator();
+    connect(menu->addAction("Select Units with a Box"), &QAction::triggered, this, [this] { plot_->setTool(MapTool::SelectBox); plot_->setFocus(); });
+}
+
+// Each kind of theme remembers its own symbols: silhouettes for Classic, MIL-STD-2525 for the rest.
+void MainWindow::applySymbols() {
+    const bool classic = theme::current().classic;
+    const int stored = ClientSettings().value(classic ? "map/classic_symbols" : "map/symbol_lines", classic ? 2 : 0).toInt();
+    const auto fill = static_cast<SymbolFill>(std::clamp(stored, 0, 2));
+    plot_->setSymbolFill(fill);
+    for (QAction* action : symbolChoices_->actions()) action->setChecked(action->data().toInt() == static_cast<int>(fill));
+}
+
+QString MainWindow::layoutKey() const { return classic_->shown() ? "layout/classic" : "layout/panels"; }
+
+std::vector<QDockWidget*> MainWindow::allPanels() const {
+    std::vector<QDockWidget*> all(upperPanels_);
+    all.insert(all.end(), lowerPanels_.begin(), lowerPanels_.end());
+    if (classic_->shown()) all.insert(all.end(), classic_->docks().begin(), classic_->docks().end());
+    return all;
 }
 
 void MainWindow::applyMapScheme() {
-    const auto scheme = mapScheme_ < 0 ? theme::current().chart : static_cast<MapColorScheme>(mapScheme_);
+    // Dark units need the cyan sea of Classic, so there its own chart always applies.
+    const auto scheme = mapScheme_ < 0 || theme::current().classic ? theme::current().chart : static_cast<MapColorScheme>(mapScheme_);
     plot_->setMapColorScheme(scheme);
     // Paper-chart land goes with filled symbols, except on the dark Night map. Lines need a dark background.
-    plot_->setCadrgLand(scheme == MapColorScheme::ONC || (mapScheme_ < 0 && scheme != MapColorScheme::Night &&
+    plot_->setCadrgLand(scheme == MapColorScheme::ONC || (mapScheme_ < 0 && scheme != MapColorScheme::Classic && scheme != MapColorScheme::Night &&
         plot_->symbolFill() == SymbolFill::Filled));
 }
 
 void MainWindow::setTheme(const Theme& choice) {
-    theme::apply(*qApp, choice);
+    if (choice.classic != theme::current().classic) { // Other windows, so each has a layout of its own.
+        setMapOnly(false);
+        ClientSettings().setValue(layoutKey(), saveState(LayoutVersion));
+        theme::apply(*qApp, choice);
+        classic_->setShown(choice.classic);
+        stackPanels();
+        restoreLayout(ClientSettings().value(layoutKey()).toByteArray());
+        plot_->setOverviewVisible(!choice.classic && ClientSettings().value("map/overview", true).toBool());
+        overviewAction_->setEnabled(!choice.classic);
+        colorSchemes_->setEnabled(!choice.classic);
+        applySymbols();
+    } else theme::apply(*qApp, choice);
     ClientSettings().setValue("theme", choice.key);
     applyMapScheme();
     staffPanel_->refreshTheme();
@@ -2269,6 +2438,11 @@ void MainWindow::stackPanels() {
     splitDockWidget(upperPanels_.front(), lowerPanels_.front(), Qt::Vertical);
     for (auto* group : {&upperPanels_, &lowerPanels_}) {
         for (size_t i = 1; i < group->size(); ++i) tabifyDockWidget((*group)[i - 1], (*group)[i]);
+    }
+    if (classic_->shown()) { // The usual panels wait behind the buttons of the Report window.
+        for (auto* group : {&upperPanels_, &lowerPanels_}) for (QDockWidget* dock : *group) dock->hide();
+        classic_->arrange();
+        return;
     }
     commandDock_->raise(); // Until something is selected.
     unitDock_->raise();
@@ -2303,8 +2477,7 @@ void MainWindow::setMapOnly(bool on) {
     if (on == mapOnlyState_.isEmpty()) {
         if (on) {
             mapOnlyState_ = saveState(LayoutVersion);
-            for (auto* group : {&upperPanels_, &lowerPanels_})
-                for (QDockWidget* dock : *group) dock->hide();
+            for (QDockWidget* dock : allPanels()) dock->hide();
             for (PanelSection* section : sections_) section->setWindowShown(false);
         } else {
             restoreLayout(std::exchange(mapOnlyState_, QByteArray{}));
@@ -2612,13 +2785,13 @@ void MainWindow::showDatabaseMaintenance() {
     dialog.exec();
 }
 
-void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPosition) {
+void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPosition, const TacticalPlotWidget* map) {
     if (debugView_) return;
     if (id) pickOnMap(id);
     QMenu menu(this);
     const TrackState* track = id ? findTrack(id) : nullptr;
     if (!track) {
-        const QPointF here = plot_->worldFromGlobal(globalPosition);
+        const QPointF here = (map ? map : plot_)->worldFromGlobal(globalPosition);
         QAction* course = menu.addAction("Set Course Here");
         course->setEnabled(canCommand());
         connect(course, &QAction::triggered, this, [this, here] { orderCourseTo(here.x(), here.y()); });
@@ -2653,6 +2826,15 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         }
     }
     if (own && track->is_missile && track->on_wire) {
+        for (const auto& [layer, name] : {std::pair{SearchLayer::Above, "Search Above the Layer"}, std::pair{SearchLayer::Below, "Search Below the Layer"}}) {
+            QAction* depth = menu.addAction(name);
+            depth->setEnabled(canCommand());
+            connect(depth, &QAction::triggered, this, [this, layer = layer, torpedo = static_cast<uint32_t>(track->id)] {
+                pendingTorpedoId_ = torpedo;
+                pendingPath_.search_layer = layer;
+                sendCommand();
+            });
+        }
         QAction* path = menu.addAction("Plot New Path…");
         path->setEnabled(canCommand() && track->weapon_target_id && findTrack(track->weapon_target_id));
         connect(path, &QAction::triggered, this, [this, torpedo = uint64_t{track->id}] { plotTorpedoPath(torpedo); });
@@ -2723,6 +2905,8 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         if (track->air_capacity)
             connect(menu.addAction("Air Operations…"), &QAction::triggered, this, [this, host = static_cast<uint32_t>(id)] { showAirOperations(host); });
         if (track->is_base) { movement->setEnabled(false); followed->setEnabled(false); computer->setEnabled(false); }
+        const auto units = groupUnits();
+        addGroupItems(menu.addMenu(units.empty() ? QString("Group") : QString("Group (%1 units)").arg(units.size())));
         menu.addSeparator();
         connect(menu.addAction("Unit Status"), &QAction::triggered, this, [this] { showPanel(commandDock_); });
     } else if (!own) {
@@ -2833,7 +3017,13 @@ void MainWindow::addMissionItems(QMenu* menu, const TrackState& unit) {
         connect(action, &QAction::triggered, this, [this, id, mission] {
             StrategyPacket order;
             order.order = MissionOrder::Assign; order.unit = id; order.mission = mission;
-            if (canCommand()) sendPacket(&order, sizeof(order), "Mission order not sent");
+            if (!canCommand() || !sendPacket(&order, sizeof(order), "Mission order not sent")) return;
+            if (id != controlledId_) return;
+            for (const TrackState* other : groupUnits()) {
+                if (other->id == id) continue;
+                order.unit = static_cast<uint32_t>(other->id);
+                sendPacket(&order, sizeof(order), "Mission order not sent");
+            }
         });
     };
     item("None: the side's own doctrine", 0);
@@ -2875,7 +3065,13 @@ void MainWindow::sendRules(DoctrineScope scope, uint32_t id, uint32_t set, uint3
     command.doctrine_set = set;
     command.doctrine_reset = scope == DoctrineScope::Side ? 0 : reset;
     command.doctrine = values;
-    sendPacket(&command, sizeof(command), "Rules of engagement not sent");
+    if (!sendPacket(&command, sizeof(command), "Rules of engagement not sent")) return;
+    if (scope != DoctrineScope::Unit || id != controlledId_) return;
+    for (const TrackState* other : groupUnits()) {
+        if (other->id == id) continue;
+        command.controlled_id = static_cast<uint32_t>(other->id);
+        sendPacket(&command, sizeof(command), "Rules of engagement not sent");
+    }
 }
 
 void MainWindow::refreshDoctrine(const TrackState* controlled) {
@@ -2976,8 +3172,17 @@ void MainWindow::addWaypoint(double xNm, double yNm) {
     route.count = 1;
     route.x_nm[0] = static_cast<float>(xNm);
     route.y_nm[0] = static_cast<float>(yNm);
-    if (sendPacket(&route, sizeof(route), "Waypoint not sent"))
-        statusBar()->showMessage(QString("%1: waypoint added").arg(QString::fromUtf8(own->label)), 3000);
+    if (!sendPacket(&route, sizeof(route), "Waypoint not sent")) return;
+    sendGroupRoute(route);
+    statusBar()->showMessage(QString("%1: waypoint added").arg(QString::fromUtf8(own->label)), 3000);
+}
+
+void MainWindow::sendGroupRoute(const RoutePacket& route) {
+    const TrackState* own = route.controlled_id == controlledId_ ? findTrack(controlledId_) : nullptr;
+    if (!own) return;
+    const auto group = groupUnits();
+    for (const TrackState* unit : group)
+        if (const auto next = group_orders::route_for(route, *own, *unit, group)) sendPacket(&*next, sizeof(*next), "Route for the group not sent");
 }
 
 void MainWindow::sendRoute(const RoutePacket& route) {
@@ -2988,6 +3193,7 @@ void MainWindow::sendRoute(const RoutePacket& route) {
         return;
     }
     if (!sendPacket(&route, sizeof(route), "Route not sent")) return;
+    sendGroupRoute(route);
     const bool still = !own->is_aircraft && own->ordered_speed_kts == 0.0f && own->route_hold_min <= 0.0f;
     statusBar()->showMessage(route.count == 0 ? QString("Route cleared, holding course")
         : QString("%1: route of %2 waypoint%3%4").arg(QString::fromUtf8(own->label)).arg(route.count).arg(route.count == 1 ? "" : "s",
@@ -2998,7 +3204,9 @@ void MainWindow::clearRoute() {
     if (!canCommand()) return;
     RoutePacket route{};
     route.controlled_id = controlledId_;
-    if (sendPacket(&route, sizeof(route), "Order not sent")) statusBar()->showMessage("Route cleared, holding course", 3000);
+    if (!sendPacket(&route, sizeof(route), "Order not sent")) return;
+    sendGroupRoute(route);
+    statusBar()->showMessage("Route cleared, holding course", 3000);
 }
 
 void MainWindow::emergencyBlow() {
@@ -3182,8 +3390,10 @@ void MainWindow::weaponPathPlotted(const WeaponPath& path) {
         return;
     }
     const uint8_t popup = engagement_->path.popup;
+    const SearchLayer layer = engagement_->path.search_layer;
     engagement_->path = path;
     engagement_->path.popup = popup;
+    engagement_->path.search_layer = layer;
     selectContact(engagement_->target, false);
     allocateWeapons();
 }
@@ -3234,6 +3444,12 @@ void MainWindow::allocateWeapons() {
     torpedoSpeed->addItem("Fast, short range", static_cast<int>(TorpedoSpeed::Fast));
     torpedoSpeed->setToolTip("Automatic takes the fastest speed that reaches the target with something to spare. Every torpedo speeds up once it finds a target.");
     form->addRow("Torpedo speed", torpedoSpeed);
+    auto* searchLayer = new QComboBox(&dialog); // GR-087.
+    searchLayer->addItem("Automatic", static_cast<int>(SearchLayer::Automatic));
+    searchLayer->addItem("Above the layer", static_cast<int>(SearchLayer::Above));
+    searchLayer->addItem("Below the layer", static_cast<int>(SearchLayer::Below));
+    searchLayer->setToolTip("Where the torpedo looks for its target. It hears only half as far through the layer. Makes no difference where there is none.");
+    form->addRow("Search depth", searchLayer);
     // GR-047. Left alone, the weapon goes straight there and searches when it usually does.
     auto* pathRow = new QWidget(&dialog);
     auto* pathLayout = new QHBoxLayout(pathRow);
@@ -3295,6 +3511,7 @@ void MainWindow::allocateWeapons() {
     if (resumed) {
         weaponChoice->setCurrentIndex(std::max(0, weaponChoice->findData(static_cast<uint>(resumed->weapon))));
         torpedoSpeed->setCurrentIndex(std::max(0, torpedoSpeed->findData(static_cast<int>(resumed->speed))));
+        searchLayer->setCurrentIndex(std::max(0, searchLayer->findData(static_cast<int>(resumed->path.search_layer))));
     }
     // The panel follows this choice, and the range ring follows the panel.
     const auto showChoice = [&] {
@@ -3338,6 +3555,8 @@ void MainWindow::allocateWeapons() {
             form->labelForField(searchRow)->setVisible(false);
         }
         popUp->setVisible(weapon && weapon->popup == 1);
+        const bool homes = weapon && weapon->weapon_type == 4 && weapon->spread == 0;
+        searchLayer->setVisible(homes); form->labelForField(searchLayer)->setVisible(homes);
         searchNm->setVisible(search->currentData().toInt() == SEEKER_AT_DISTANCE);
         straight->setVisible(path.count > 0);
         game_weapon_path::Shape way;
@@ -3420,6 +3639,7 @@ void MainWindow::allocateWeapons() {
             weapon->weapon_type == 4 ? 0.0 : game_weapon_path::SHARPEST_TURN_DEG});
         engagement_ = Engagement{shooterId, targetId, weapon->weapon_id, quantity->value(), speed, WeaponPath()};
         engagement_->path.popup = popUp->isChecked() ? 1 : 0;
+        engagement_->path.search_layer = static_cast<SearchLayer>(searchLayer->currentData().toInt());
         pathTorpedo_ = 0;
         plot_->setFocus();
         return;
@@ -3439,6 +3659,7 @@ void MainWindow::allocateWeapons() {
             pendingPath_.seeker_nm = pendingPath_.seeker_at == SEEKER_AT_DISTANCE ? static_cast<float>(searchNm->value()) : 0.0f;
         }
         pendingPath_.popup = !popUp->isHidden() && popUp->isChecked() ? 1 : 0;
+        pendingPath_.search_layer = searchLayer->isHidden() ? SearchLayer::Automatic : static_cast<SearchLayer>(searchLayer->currentData().toInt());
         sendCommand(1, weaponId, targetId);
     } // The server checks each round.
 }
@@ -3513,6 +3734,8 @@ void MainWindow::showKeyboardShortcuts() {
     add("Engage, then Plot on Map", "Give a weapon waypoints of its own on the way to the target");
     add("Double-click a waypoint", "Orders to carry out there: speed, depth, radar, sonar, weapons, hold");
     add("Drag open water", "Move the map");
+    add("Shift+drag, or B then drag", "Select own units with a box; orders then go to all of them. " + ctrl + "drag adds to them");
+    add("Shift-click an own unit", "Add it to the selected units, or take it out");
     add("Right-click", "All orders for that unit or place");
     add("Point at a unit", "Show its details");
     add("Wheel", "Zoom");
@@ -3522,6 +3745,7 @@ void MainWindow::showKeyboardShortcuts() {
     add("F2 or " + ctrl + "2", "Set speed");
     add("F3 or " + ctrl + "3", "Draw a route: click each waypoint, double-click the last");
     add("Shift+F3", "Type a course");
+    add("F7 / F8", "Join the selected units into a group / split it");
     add("F9 or " + ctrl + "9", "Sensors and EMCON, in Unit Status");
     heading("Map (click the map or press Esc first)");
     add("Space / Backspace", "Next / previous contact");
@@ -3543,7 +3767,7 @@ void MainWindow::showKeyboardShortcuts() {
     add(ctrl + "B", "Order of battle");
     add(ctrl + "M", "Overview map");
     add("F11 or " + ctrl + "0", "Map only: hide or restore all panels");
-    add("Esc", "Cancel a drag or tool, clear a measurement or dismiss a staff message");
+    add("Esc", "Cancel a drag or tool, clear a measurement, let go of a group or dismiss a staff message");
     add(QKeySequence("Ctrl+Shift+G").toString(QKeySequence::NativeText), "God Mode (server truth), when the server allows it");
     QMessageBox box(QMessageBox::NoIcon, "Keyboard Shortcuts", "<table>" + rows + "</table>", QMessageBox::Close, this);
     box.setTextFormat(Qt::RichText);

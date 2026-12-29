@@ -8,8 +8,8 @@ This is the project's list of open work. It replaces the gate-by-gate list of De
 ## 1. Next, in the agreed order
 
 1. [x] **Chapter 6** (combat systems and fire control): compared and built (GR-082 to GR-084)
-2. [ ] **Chapter 7** (weapons): compared and mostly built (GR-087, GR-088). Left: choosing the search depth (W13); W17 and W18 after sonobuoys and MAD
-3. [ ] **Dogfights and the rest of chapter 9** (A1–A5). First step: compare chapter 9 with the code.
+2. [ ] **Chapter 7** (weapons): compared and mostly built (GR-087, GR-088). Left: W17 and W18, after sonobuoys and MAD
+3. [ ] **Dogfights and the rest of chapter 9** (A1–A5). Compared; build A1–A3 and A9–A12.
 4. [ ] **Magnetic detection (MAD)** (S1)
 5. [ ] **Sonobuoys** (S2)
 6. [ ] **Infrared sensors** (S3)
@@ -25,7 +25,7 @@ This is the project's list of open work. It replaces the gate-by-gate list of De
 
 ## 3. Rulebook chapters
 
-Chapters 2 to 5 were compared with the code section by section. The later ones were not, although parts of them are built. Compare each with the code before working on it.
+Chapters 2 to 7, 9 and 10 were compared with the code section by section. The others were not, although parts of them are built. Compare each with the code before working on it.
 
 | Chapter | Compared | Built | Known gaps |
 |---|---|---|---|
@@ -33,10 +33,10 @@ Chapters 2 to 5 were compared with the code section by section. The later ones w
 | 4 Aircraft and missile movement | Yes | Most | A1, A6–A8 |
 | 5 Detection | Yes | Most | S1–S8 |
 | 6 Combat systems and fire control | Yes | All of it that fits real time: GR-082 to GR-084 | Choosing which sonar contacts to follow |
-| 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W13, W17, W18 |
+| 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W17, W18 |
 | 8 Surface warfare | No | Point defense, gunnery, missiles, torpedoes | W3–W6 |
-| 9 Air warfare | No | Evading missiles, missile reach, torpedoes from aircraft | A1–A5 |
-| 10 Submarine warfare | No | Torpedo attacks, guided and unguided | W7 |
+| 9 Air warfare | Yes | Evading missiles, missile reach by speed of the launch, own radar of missiles, torpedoes from aircraft | A1–A5, A9–A12 |
+| 10 Submarine warfare | 10.1–10.5 | Torpedo attacks, guided and unguided | W7, W20, W21 |
 | 11 Strikes on land targets | No | Bases, shelling by guns | X1–X3 |
 | 12 Electronic warfare | No | Jammers and decoys of ships and submarines | E1–E3 |
 | 13 Mines | No | Nothing | X4 |
@@ -48,7 +48,11 @@ Chapters 2 to 5 were compared with the code section by section. The later ones w
 
 - [ ] A1. Dogfights: position, guns, defensive maneuvers, escape, fuel used (4.1, 9.4)
 - [ ] A2. Aircraft maneuver and damage ratings (9.1, 9.2)
-- [ ] A3. Air-to-air missiles compared with 9.5; flares have no effect yet
+- [ ] A3. Air-to-air missiles hit by their rating against the target's maneuver rating, with radar, speed, size and countermeasures (9.5). Today all of them hit 70 of 100. Flares and chaff of aircraft have no effect yet.
+- [ ] A9. Infrared missiles by generation: the first only from behind, not into clouds; only missiles made for it are at their best in a dogfight (7.4.2, 9.5)
+- [ ] A10. Surprise: attackers from behind that nobody has seen get a first shot (9.4.7)
+- [ ] A11. Guided bombs and missiles from aircraft hit by seeker generation, target size and countermeasures (9.6.8)
+- [ ] A12. Aircraft drop torpedoes at no more than half their full speed (9.7.1). Today only the height counts.
 - [ ] A4. Bombs, rockets, cluster bombs and strafing (9.6). The catalogue has no bombs.
 - [ ] A5. Depth charges from aircraft (9.7.2)
 - [ ] A6. Weight of weapons and its effect on range (needs weapon weights); choosing the load before a flight
@@ -88,13 +92,15 @@ Detection, classification and identification change only where they break the ga
 - [x] W10. Wires break: 20% at launch, then each three minutes if the submarine goes faster than 10 kt, turns more than 45° or changes depth (7.5.4). (GR-087)
 - [x] W11. What a torpedo hears: shallow water and ice, anechoic coating and the target's own noise change its seeker range (7.5.6). (GR-087)
 - [x] W12. Two homing torpedoes of a kind close together find each other (7.5.2, 7.5.3); launches keep them apart (GR-087)
-- [ ] W13. The player chooses the depth of a search (7.5.2). Done: torpedoes dropped into the water search below and above the layer in turn (GR-087). Waits for the longer weapon paths, which change the same order.
+- [x] W13. The player chooses the depth of a search; torpedoes dropped into the water search below and above the layer in turn (GR-087)
 - [x] W14. A gun salvo that misses can hit a ship near the target (7.3): was in the game already (GR-069)
 - [x] W15. No SAM at a low target within 5° of a friendly ship (7.3) (GR-088)
 - [x] W16. Active seekers of generation 1 to 3 lock on to land within 5 nm of the target (7.4.4) (GR-088)
 - [ ] W17. Scout missile of the P-700, which finds targets for the rest of its salvo (7.4.8). The sprint of the YJ-18 is in the game: it really flies faster.
 - [ ] W18. Anti-radiation missiles and home on jam (7.4.2). No such weapon is in the catalogue yet.
 - [x] W19. Sea state 7 stops trainable launchers and ahead-thrown weapons, 9 the fixed and vertical ones (7.6). (GR-088)
+- [ ] W20. A torpedo that missed can be steered back by its wire, with 40% that the wire breaks (10.2.7)
+- [ ] W21. Torpedo tubes: what each is loaded with, one reloaded each three minutes, two at a time in Western and four in Russian boats (10.1)
 
 ### Fire control (chapter 6)
 

@@ -24,6 +24,8 @@
 #include <cstdint>
 
 class TacticalPlotWidget;
+class ClassicView;
+enum class SymbolFill : uint8_t;
 class QDockWidget;
 class QCloseEvent;
 class QProgressBar;
@@ -72,7 +74,7 @@ private slots:
     void activateOnMap(uint64_t id);
     void showDatabaseMaintenance();
     void openDatabase();
-    void showTacticalContextMenu(uint64_t id, const QPoint& globalPosition);
+    void showTacticalContextMenu(uint64_t id, const QPoint& globalPosition, const TacticalPlotWidget* map = nullptr);
 
 private:
     void buildInterface();
@@ -100,6 +102,22 @@ private:
     void appendEvent(const QString& event);
     void selectContact(uint64_t id, bool takeCommand = true);
     void stackPanels();
+    void connectMap(TacticalPlotWidget* map); // Clicks and orders on the main map or the Unit map.
+    // Several own units that take orders together. Kept by this client only.
+    void setGroup(std::vector<uint64_t> units, bool tell = true);
+    void groupFor(uint64_t id); // Taking command of a unit takes those joined to it.
+    void joinGroup();
+    void splitGroup();
+    void addGroupItems(QMenu* menu);
+    std::vector<const TrackState*> groupUnits() const; // Empty unless the unit under command is one of them.
+    std::vector<uint64_t> group_;
+    std::vector<std::vector<uint64_t>> joined_;
+    ClassicView* classic_{nullptr};
+    QActionGroup* symbolChoices_{nullptr};
+    QAction *overviewAction_{nullptr}, *colorSchemes_{nullptr};
+    void applySymbols();
+    QString layoutKey() const;
+    std::vector<QDockWidget*> allPanels() const;
     void showPanel(QDockWidget* dock);
     void showSection(PanelSection* section);
     void refreshUnitCard(const TrackState* own);
@@ -125,6 +143,7 @@ private:
     void addWaypoint(double xNm, double yNm);
     void clearRoute();
     void sendRoute(const RoutePacket& route);
+    void sendGroupRoute(const RoutePacket& route);
     void emergencyBlow();
     void crashDive();
     void callUp();

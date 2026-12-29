@@ -149,6 +149,18 @@ double Simulation::torpedo_search_depth_m(const MunitionProfile& torpedo, bool a
     return water > 0.0 ? std::min(depth, water) : depth;
 }
 
+// 7.5.2: above or below the layer, as the player wants. It means nothing without a layer.
+void Simulation::order_search_layer(MunitionProfile& torpedo, SearchLayer layer, double at_x_nm, double at_y_nm) const {
+    if (layer == SearchLayer::Automatic || thermal_layer == ThermalLayer::None || torpedo.straight) return;
+    torpedo.search_layer = static_cast<int>(layer);
+    const double boundary = game_acoustic_layer::layer_depth_m(thermal_layer);
+    double depth = layer == SearchLayer::Above ? std::min(0.5 * boundary, game_vertical_motion::TORPEDO_RUN_DEPTH_M)
+        : boundary + game_weapon_employment::TORPEDO_BELOW_LAYER_M;
+    if (torpedo.max_target_depth_m > 0.0) depth = std::min(depth, torpedo.max_target_depth_m);
+    const double water = water_depth_m(at_x_nm, at_y_nm);
+    torpedo.search_depth_m = water > 0.0 ? std::min(depth, water) : depth;
+}
+
 double Simulation::torpedo_reach_nm(const Entity& torpedo, const Entity& target) const {
     const bool hears = !torpedo.munition.wake_homing_only; // A wake is followed, not heard.
     if (!hears) return torpedo.munition.seeker_range_nm;
@@ -457,7 +469,7 @@ void Simulation::update_torpedo(Entity& torpedo, double dt_sec) {
         }
     }
     if (profile.search_depth_m > 0.0 && torpedo.missile_guidance != MissileGuidance::Terminal)
-        game_vertical_motion::advance_torpedo(torpedo.vertical, profile.dropped && torpedo_rules.search.above_layer(torpedo.missile_distance_travelled_nm)
+        game_vertical_motion::advance_torpedo(torpedo.vertical, profile.dropped && !profile.search_layer && torpedo_rules.search.above_layer(torpedo.missile_distance_travelled_nm)
                 ? std::min(profile.search_depth_m, 0.5 * game_acoustic_layer::layer_depth_m(thermal_layer)) : profile.search_depth_m,
             units::knots_to_mps(torpedo.speed_kts), dt_sec);
     advance_munition(torpedo, dt_sec);

@@ -130,6 +130,10 @@ add_executable(sim_client
     client/v2/PanelSection.hpp
     client/v2/MainWindow.hpp
     client/v2/MainWindow.cpp
+    client/v2/ClassicSymbols.hpp
+    client/v2/ClassicView.hpp
+    client/v2/ClassicView.cpp
+    client/v2/GroupOrders.hpp
     client/v2/StaffPicture.hpp
     client/v2/StaffMessagePanel.hpp
     client/v2/StaffMessagePanel.cpp
@@ -397,6 +401,10 @@ if(BUILD_TESTING)
     target_include_directories(test_staff_picture PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
     target_link_libraries(test_staff_picture PRIVATE sim_core)
     add_test(NAME staff_picture COMMAND test_staff_picture)
+    add_executable(test_group_orders tests/test_group_orders.cpp)
+    target_include_directories(test_group_orders PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
+    target_link_libraries(test_group_orders PRIVATE sim_core)
+    add_test(NAME group_orders COMMAND test_group_orders)
 
     add_executable(test_media_cues tests/test_media_cues.cpp)
     target_include_directories(test_media_cues PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
@@ -414,7 +422,7 @@ if(BUILD_TESTING)
     target_link_libraries(test_picture_file PRIVATE webpdecoder Qt6::Gui)
     add_test(NAME picture_file COMMAND test_picture_file)
 
-    harpoon_windows_executable(test_connection test_staff_picture test_media_cues test_audio_player test_picture_file test_network_state test_units test_core test_display_history
+    harpoon_windows_executable(test_connection test_staff_picture test_group_orders test_media_cues test_audio_player test_picture_file test_network_state test_units test_core test_display_history
         test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer test_scenario_tools test_air_operations test_start_game test_local_server test_database_catalog test_database_editor)
 
     # What a player made must not decide whether the game's tests pass.

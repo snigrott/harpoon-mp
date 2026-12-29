@@ -7,7 +7,9 @@
 #include <QPixmap>
 #include <QProxyStyle>
 #include <QString>
+#include <QStringList>
 #include <array>
+#include <optional>
 
 // The one place that defines the client's look. Every widget and the map read
 // the current theme, so that it can be changed while playing.
@@ -23,11 +25,14 @@ struct Theme {
     QColor friendly, hostile, unknown, neutral;
     QColor listFriendly, listHostile, listUnknown, listNeutral;
     QColor ringRadar, ringSonar, ringGun, ringWeapon;
+    // Lines and letters on the map itself, and the edge that sets letters off from it.
+    QColor mapInk{255, 255, 255}, mapEdge{6, 14, 19, 215};
+    bool classic = false; // Bevelled controls, the font of the time and the windows of Harpoon Classic.
 };
 
 namespace theme {
-inline const std::array<Theme, 3>& all() {
-    static const std::array<Theme, 3> themes{{
+inline const std::array<Theme, 4>& all() {
+    static const std::array<Theme, 4> themes{{
         // Charcoal panels with bright blue accents. Rings: yellow surface radar,
         // green sonar and red weapons.
         {"cmo", "CMO Style", MapColorScheme::Cmo,
@@ -54,6 +59,16 @@ inline const std::array<Theme, 3>& all() {
          {70, 185, 255}, {255, 75, 75}, {255, 226, 103}, {80, 220, 128},
          {70, 185, 255}, "#ff6b6b", {255, 226, 103}, {80, 220, 128},
          "#cdd8dd", "#50ff78", "#deb894", "#f0954c"},
+        // The Windows editions of the nineties: grey bevels, pale blue title bars, black
+        // letters and dark units on a cyan sea.
+        {"classic", "Harpoon Classic", MapColorScheme::Classic,
+         "#c0c0c0", "#ffffff", "#f4f4f4", "#c0c0c0", "#a6caf0", "#808080", "#404040",
+         "#000000", "#303030", "#6a6a6a",
+         "#000080", "#ffffff", "#000080", "#a00000",
+         "#000080", "#c00000", "#6b3a00", "#00591c",
+         "#000080", "#b00000", "#6b3a00", "#00591c",
+         "#5a5a00", "#007a00", "#a03000", "#c00000",
+         {0, 0, 0}, {200, 255, 255, 220}, true},
     }};
     return themes;
 }
@@ -85,6 +100,9 @@ inline QString styled(QString css) {
 }
 
 inline QString stateButton(const QString& background, const QString& text) {
+    if (current().classic)
+        return styled(QString("QPushButton { background: %1; color: %2; border: 2px outset #e0e0e0; font-weight: bold; }"
+                              "QPushButton:pressed { border-style: inset; }").arg(background, text));
     return styled(QString("QPushButton { background: %1; color: %2; border: 1px solid @border; border-radius: 3px; font-weight: bold; }"
                           "QPushButton:hover:enabled { border-color: @accent; }").arg(background, text));
 }
@@ -97,7 +115,7 @@ inline QString stateFixed() { return stateButton("@window", "@quiet"); }
 // Its own panel title buttons vanish on mid-grey, so draw them in the text color.
 class ClientStyle : public QProxyStyle {
 public:
-    ClientStyle() : QProxyStyle("Fusion") {}
+    ClientStyle() : QProxyStyle(current().classic ? "Windows" : "Fusion") {}
     QIcon standardIcon(StandardPixmap which, const QStyleOption* option, const QWidget* widget) const override {
         const bool close = which == SP_TitleBarCloseButton || which == SP_DockWidgetCloseButton;
         if (!close && which != SP_TitleBarNormalButton) return QProxyStyle::standardIcon(which, option, widget);
@@ -117,8 +135,51 @@ public:
     }
 };
 
+// MS Sans Serif where the system has it, or else its nearest relative. None is shipped with the game.
+inline void applyFont(QApplication& app, const Theme& t) {
+    static std::optional<QFont> usual; // Set once Classic has been used, to go back to.
+    if (t.classic) {
+        if (!usual) usual = app.font();
+        QFont font = *usual;
+        font.setFamilies({"MS Sans Serif", "Microsoft Sans Serif", "Geneva", "Arial", "Liberation Sans", "Helvetica"});
+        app.setFont(font);
+    } else if (usual) app.setFont(*usual);
+}
+
+// Only what differs from the common sheet below.
+inline QString classicSheet() {
+    return "QMenuBar { background: white; border-bottom: 1px solid black; }"
+           "QMenuBar::item { padding: 3px 8px; }"
+           "QMenu { background: white; border: 1px solid black; }"
+           "QMenu::item:selected { background: @selection; color: white; }"
+           "QMenu::item:disabled { color: @disabled; }"
+           "QDockWidget { font-weight: bold; }"
+           "QDockWidget::title { background: @title; padding: 3px 6px; border: 1px solid black; text-align: center; }"
+           "QHeaderView::section { background: @window; border: 2px outset #e0e0e0; padding: 2px 4px; }"
+           "QToolBar { background: @window; border-bottom: 1px solid @line; spacing: 2px; padding: 2px; }"
+           "QStatusBar { background: @window; border-top: 1px solid @line; }"
+           "#ClassicBar { background: @title; border: 1px solid black; }"
+           "#ClassicBar QLabel { font-weight: bold; }"
+           "#ZoomBox { background: white; color: black; border: 1px solid black; padding: 0; }"
+           "#ZoomBox:checked { background: #6b6b2a; color: white; }"
+           "#NavPad { background: #c0c0c0; }"
+           "#NavButton { background: black; color: #00ff00; border: 2px outset #a0a000; font-weight: bold; font-size: 17px; padding: 0; }"
+           "#NavButton:pressed { border-style: inset; }"
+           "#ClassicReport { background: @window; border: 2px inset #e0e0e0; padding: 6px; }"
+           "#CommandButton { padding: 2px 9px; min-width: 40px; }";
+}
+
+// Classic has the plain boxes with a tick of its style.
+inline QString checkBoxes() {
+    return "QCheckBox::indicator, QListView::indicator { width: 13px; height: 13px; border: 1px solid @quiet; border-radius: 2px; background: @field; }"
+           "QCheckBox::indicator:checked, QListView::indicator:checked { border-color: @accent; background: @accent; }"
+           "QCheckBox::indicator:disabled { border-color: @disabled; }"
+           "QCheckBox::indicator:checked:disabled { background: @disabled; }";
+}
+
 inline void apply(QApplication& app, const Theme& t) {
     active() = &t;
+    applyFont(app, t);
     QPalette p;
     p.setColor(QPalette::Window, t.window);
     p.setColor(QPalette::WindowText, t.text);
@@ -138,6 +199,13 @@ inline void apply(QApplication& app, const Theme& t) {
         p.setColor(QPalette::Disabled, role, t.disabled);
     p.setColor(QPalette::Disabled, QPalette::Highlight, t.border);
     p.setColor(QPalette::Disabled, QPalette::Light, t.window); // No embossed edge on disabled text.
+    if (t.classic) { // The bevels.
+        p.setColor(QPalette::Light, Qt::white);
+        p.setColor(QPalette::Midlight, "#dfdfdf");
+        p.setColor(QPalette::Mid, "#a0a0a0");
+        p.setColor(QPalette::Dark, "#808080");
+        p.setColor(QPalette::Shadow, Qt::black);
+    }
     app.setStyle(new ClientStyle); // A new one also redraws the title buttons.
     app.setPalette(p);
     app.setStyleSheet(styled(
@@ -149,10 +217,6 @@ inline void apply(QApplication& app, const Theme& t) {
         "QHeaderView::section { background: @title; color: @text; border: 0;"
         " border-bottom: 1px solid @border; padding: 4px 6px; }"
         "QTableWidget { gridline-color: @line; border: 1px solid @line; }"
-        "QCheckBox::indicator, QListView::indicator { width: 13px; height: 13px; border: 1px solid @quiet; border-radius: 2px; background: @field; }"
-        "QCheckBox::indicator:checked, QListView::indicator:checked { border-color: @accent; background: @accent; }"
-        "QCheckBox::indicator:disabled { border-color: @disabled; }"
-        "QCheckBox::indicator:checked:disabled { background: @disabled; }"
         "#SectionBar { background: @title; border-bottom: 1px solid @line; }"
         "#SectionToggle { background: transparent; color: @text; border: 0; padding: 6px 4px; font-weight: bold; }"
         "#SectionToggle:hover, #SectionPopOut:hover { background: @selection; color: white; }"
@@ -166,6 +230,6 @@ inline void apply(QApplication& app, const Theme& t) {
         "#HullBar[state=\"damaged\"]::chunk { background: #d29922; }"
         "#HullBar[state=\"critical\"]::chunk { background: #d04040; }"
         "QMainWindow::separator { background: @line; width: 4px; height: 4px; }"
-        "QMainWindow::separator:hover { background: @accent; }"));
+        "QMainWindow::separator:hover { background: @accent; }") + styled(t.classic ? classicSheet() : checkBoxes()));
 }
 }
