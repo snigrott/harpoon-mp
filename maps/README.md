@@ -12,6 +12,14 @@ To rebuild it, unpack
 
 Ships run aground on it ([GR-041](../rules/GR-041-grounding.md)). The server warns when a ship starts on land.
 
+## Names, borders and rivers
+
+`regional/reference.json` has 7,342 towns, the names of seas, land borders, rivers, lakes and built-up areas, all from
+Natural Earth 1:10m, version 5.1.2, simplified to a few hundred metres. Only the client uses it, for orientation.
+Borders are Natural Earth's, which shows who holds the ground, not who claims it.
+
+To rebuild it, download the six files named in `tools/map_import/generate_reference.py` and run that. License: public domain.
+
 ## World sea depths
 
 `depth/world_depth_bands.bin` holds the depth of the sea for the whole world, one value to the

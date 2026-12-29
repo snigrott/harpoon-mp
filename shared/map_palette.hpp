@@ -10,7 +10,9 @@
 #include <utility>
 
 enum class MapStyle { Tactical, Topographic, Bathymetric };
-enum class MapColorScheme { DefaultMap, ONC, Night, Cmo, Classic };
+// The numbers are kept in the client settings. Classic goes with its own theme alone.
+enum class MapColorScheme { DefaultMap, CadrgModern, Night, Cmo, Classic, CadrgClassic };
+inline bool map_scheme_choice(int number) { return number >= 0 && number <= 5 && number != static_cast<int>(MapColorScheme::Classic); }
 
 // Client presentation only. Values are not terrain data or navigation limits.
 struct MapPalette {
@@ -38,29 +40,58 @@ struct MapPalette {
         {2700,"#967A64"},{3600,"#AD9D91"},{5000,"#D7D7D7"}};
     std::vector<Band> depth{{0,"#345A76"},{10,"#2D506B"},{50,"#24445E"},
         {200,"#1B354B"},{1000,"#142B40"},{2000,"#10263A"},{3000,"#0D2233"},{6000,"#061522"}};
-    std::vector<Band> depth_onc{{0,"#8FB7C8"},{10,"#79AFC4"},{50,"#5E9BB7"},
-        {200,"#3D789B"},{1000,"#285B7D"},{2000,"#1D4566"},{3000,"#153650"},{6000,"#0B2238"}};
 
-    // Land tints of the paper charts behind CADRG, by scale; see GR-006. The
-    // series follows the zoom. "level" is for nearly level ground at any height;
+    // Land tints for one range of the zoom. "level" is for nearly level ground at any height;
     // empty means the height tint applies there too.
     struct LandTints {
-        std::string series;
         double from_pixels_per_nm = 0.0;
         std::string level;
         std::vector<Band> elevation;
     };
-    std::vector<LandTints> cadrg{
-        {"onc", 0, "#ADC5AB", {{0,"#D4DED5"},{1500,"#E8E9AF"},{2700,"#FFFFA4"}}},
-        {"tpc", 10, "", {{0,"#FFFFFD"},{150,"#FFFEDA"},{300,"#FFFFA4"},{600,"#FEF683"},{1500,"#FDF06B"},{2700,"#FCE950"}}},
-        {"jog", 20, "", {{0,"#FCFCDE"},{100,"#FCFBAD"},{200,"#F3F2B0"},{300,"#EDE445"},{600,"#EFEBD0"},{1200,"#E3D691"},{1800,"#D9DAD3"},{2700,"#A8AA9C"}}}};
+    struct ReliefInks { // Shaded relief and height lines; no contour color, no lines.
+        std::string relief = "#000000";
+        double relief_strength = 0.11;
+        std::string contour{};
+        double contour_strength = 0.0;
+    };
+    // The look of the paper charts that CADRG was scanned from; see GR-006.
+    struct PaperChart {
+        std::vector<Band> sea;
+        std::vector<double> depth_lines;
+        std::vector<LandTints> land;
+        ReliefInks inks;
+        std::string coastline, depth_line, grid, text, water_text, river, border, urban;
 
-    const LandTints& cadrg_tints(double pixels_per_nm) const {
-        const LandTints* chosen = &cadrg.front();
-        for (const auto& tints : cadrg)
-            if (pixels_per_nm >= tints.from_pixels_per_nm) chosen = &tints;
-        return *chosen;
+        const LandTints& tints(double pixels_per_nm) const {
+            const LandTints* chosen = &land.front();
+            for (const auto& tints : land)
+                if (pixels_per_nm >= tints.from_pixels_per_nm) chosen = &tints;
+            return *chosen;
+        }
+    };
+    // Modern: heights as on a TPC, level ground green as on an ONC, faint steps of depth.
+    PaperChart cadrg_modern{
+        {{0,"#CBE0EF"},{50,"#C1D9EB"},{200,"#B3CEE4"},{1000,"#A8C6DF"},{2000,"#9EBED9"},{3000,"#95B6D3"}},
+        {50, 200, 1000, 2000, 3000, 4000, 5000, 6000},
+        {{0, "#CCDDBC", {{0,"#FFFCE8"},{150,"#FFF9BE"},{300,"#FEF08C"},{600,"#FBD668"},{1500,"#F8B650"},{2700,"#F2903C"}}}},
+        {"#6B4E28", 0.15, "#9A6A35", 0.55},
+        "#2B3A44", "#3A76AA", "#10161A", "#1A1A1A", "#1F5FA8", "#3F7FB5", "#9A6FA8", "#F2C230"};
+    // Classic: the ONC of 1:1,000,000, and closer in the older TPC of 1:500,000. The sea is one color.
+    PaperChart cadrg_classic{
+        {{0,"#B6CADA"}},
+        {200, 2000, 4000},
+        {{0, "#B4C8B4", {{0,"#DCE3D6"},{1500,"#E8E7AD"},{2700,"#E3DE93"}}},
+         {10, "", {{0,"#D8C9B0"},{150,"#CFBA80"},{300,"#CDAD51"},{600,"#C89536"},{1500,"#C37422"},{2700,"#C16018"}}}},
+        {"#6E524E", 0.2, "#7A5A50", 0.45},
+        "#2B3A44", "#5C86A8", "#061415", "#1A1A1A", "#2968AF", "#3F7FB5", "#8A7A8E", "#E8D44E"};
+
+    const PaperChart* paper_chart(MapColorScheme scheme) const {
+        return scheme == MapColorScheme::CadrgModern ? &cadrg_modern : scheme == MapColorScheme::CadrgClassic ? &cadrg_classic : nullptr;
     }
+
+    // The Bathymetric style: depth lines in every scheme, and land in the brown of nautical charts.
+    std::string chart_land = "#C9B97A", chart_land_night = "#867B51";
+    std::vector<double> chart_depth_lines{10, 50, 100, 200, 500, 1000, 2000, 3000, 4000, 5000, 6000};
 
     // A chart that belongs to a client theme. Unlike the depth-only schemes
     // above it also replaces the land colors.
@@ -97,6 +128,7 @@ struct MapPalette {
     MapPalette for_scheme(MapColorScheme scheme) const {
         MapPalette result = *this;
         const Chart* colors = chart(scheme);
+        if (const PaperChart* paper = paper_chart(scheme)) result.coastline = paper->coastline;
         if (!colors) return result;
         result.land = result.bathymetric.land = colors->land;
         result.topographic.land = colors->topographic_land;
@@ -108,7 +140,8 @@ struct MapPalette {
 
     const std::vector<Band>& depth_bands(MapColorScheme scheme) const {
         if (const Chart* colors = chart(scheme)) return colors->depth;
-        return scheme == MapColorScheme::ONC ? depth_onc : depth;
+        const PaperChart* paper = paper_chart(scheme);
+        return paper ? paper->sea : depth;
     }
 
     static std::string read_color(const nlohmann::json& v) {
@@ -117,6 +150,22 @@ struct MapPalette {
             color.find_first_not_of("0123456789abcdefABCDEF",1) != std::string::npos)
             throw std::runtime_error("expected an opaque #RRGGBB color");
         return color;
+    }
+
+    static double read_number(const nlohmann::json& v) {
+        const double number = v.get<double>();
+        if (!std::isfinite(number) || number < 0.0) throw std::runtime_error("expected a number of zero or more");
+        return number;
+    }
+
+    static std::vector<double> read_depths(const nlohmann::json& v) {
+        std::vector<double> depths;
+        for (const auto& entry : v) {
+            depths.push_back(read_number(entry));
+            if (depths.size() > 1 && depths.back() <= depths[depths.size() - 2]) throw std::runtime_error("depth lines must increase");
+        }
+        if (depths.size() > 40) throw std::runtime_error("too many depth lines");
+        return depths;
     }
 
     static BaseColors read_base_colors(const nlohmann::json& v) {
@@ -170,9 +219,6 @@ struct MapPalette {
             next.no_data = read_color(root.at("no_data"));
             next.elevation = read_bands(root.at("elevation_bands"));
             next.depth = read_bands(root.at("depth_bands"));
-            next.depth_onc = root.contains("depth_schemes") &&
-                root.at("depth_schemes").contains("onc")
-                    ? read_bands(root.at("depth_schemes").at("onc")) : next.depth;
             // Optional, so that a palette edited before these existed still loads.
             for (const auto& [key, colors] : {std::pair{"night", &next.night}, std::pair{"cmo", &next.cmo},
                                               std::pair{"classic", &next.classic}}) {
@@ -185,12 +231,28 @@ struct MapPalette {
                 colors->elevation = read_bands(v.at("elevation_bands"));
                 colors->depth = read_bands(v.at("depth_bands"));
             }
-            if (root.contains("cadrg"))
-                for (auto& tints : next.cadrg) {
-                    const auto& v = root.at("cadrg").at(tints.series);
-                    tints.level = v.contains("level") ? read_color(v.at("level")) : std::string{};
-                    tints.elevation = read_bands(v.at("elevation_bands"));
-                }
+            for (const auto& [key, chart] : {std::pair{"cadrg_modern", &next.cadrg_modern}, std::pair{"cadrg_classic", &next.cadrg_classic}}) {
+                if (!root.contains(key)) continue;
+                const auto& v = root.at(key);
+                chart->sea = read_bands(v.at("sea_bands"));
+                chart->depth_lines = read_depths(v.at("depth_lines_m"));
+                chart->land.clear();
+                for (const auto& tints : v.at("land"))
+                    chart->land.push_back({read_number(tints.at("from_pixels_per_nm")), tints.contains("level") ? read_color(tints.at("level")) : std::string{},
+                        read_bands(tints.at("elevation_bands"))});
+                if (chart->land.empty()) throw std::runtime_error("a chart needs land tints");
+                chart->inks = {read_color(v.at("relief")), read_number(v.at("relief_strength")), read_color(v.at("contour")), read_number(v.at("contour_strength"))};
+                for (const auto& [name, color] : {std::pair{"coastline", &chart->coastline}, std::pair{"depth_line", &chart->depth_line}, std::pair{"grid", &chart->grid},
+                         std::pair{"text", &chart->text}, std::pair{"water_text", &chart->water_text}, std::pair{"river", &chart->river},
+                         std::pair{"border", &chart->border}, std::pair{"urban", &chart->urban}})
+                    *color = read_color(v.at(name));
+            }
+            if (root.contains("bathymetric_chart")) {
+                const auto& v = root.at("bathymetric_chart");
+                next.chart_land = read_color(v.at("land"));
+                next.chart_land_night = read_color(v.at("land_night"));
+                next.chart_depth_lines = read_depths(v.at("depth_lines_m"));
+            }
             if (root.at("schema_version") == 2) {
                 const auto& styles = root.at("styles");
                 next.topographic = read_base_colors(styles.at("topographic"));

@@ -30,8 +30,8 @@ Except for the first row, a band counts as its middle depth. The rules themselve
 
 ## On the map
 
-The sea is colored by depth all over the world, in the colors of [GR-006](GR-006-map-palette.md), with depth
-lines when zoomed in. The depth under the mouse is at the bottom left; that of a submarine is in Unit Status.
+The sea is colored by depth all over the world, in the colors of [GR-006](GR-006-map-palette.md), with labelled depth
+lines. The Bathymetric map style shows the most of them. The depth under the mouse is at the bottom left; that of a submarine is in Unit Status.
 
 ## Limitations
 

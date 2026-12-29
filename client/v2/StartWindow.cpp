@@ -412,7 +412,7 @@ void StartWindow::openEditor(const QString& file) {
     if (!editor_) {
         editor_ = new ScenarioEditor(this);
         const int scheme = ClientSettings().value("map/colors", -1).toInt();
-        editor_->setMapScheme(!theme::current().classic && scheme >= 0 && scheme <= static_cast<int>(MapColorScheme::Cmo)
+        editor_->setMapScheme(!theme::current().classic && map_scheme_choice(scheme)
             ? static_cast<MapColorScheme>(scheme) : theme::current().chart);
         connect(editor_, &ScenarioEditor::playRequested, this, [this](const QString& saved) {
             search_->clear();
