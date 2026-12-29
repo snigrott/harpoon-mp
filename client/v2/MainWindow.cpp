@@ -943,7 +943,8 @@ void MainWindow::buildInterface() {
     simple(settingsMenu->menuAction());
     settingsMenu->addMenu(controlsMenu);
     settingsMenu->addSeparator();
-    for (QMenu* menu : {themeMenu, styleMenu, symbolMenu, gridMenu, rangeMenu}) settingsMenu->addMenu(menu);
+    for (QMenu* menu : {themeMenu, colorSchemeMenu, styleMenu, symbolMenu, gridMenu, rangeMenu}) settingsMenu->addMenu(menu);
+    settingsMenu->addAction(reference);
     settingsMenu->addAction(overviewAction_);
     settingsMenu->addSeparator();
     settingsMenu->addMenu(moveMenu);
