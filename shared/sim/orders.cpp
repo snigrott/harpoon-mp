@@ -18,6 +18,16 @@ void Simulation::order_follow(Entity& e, const CommandPacket& cmd) {
     std::vector<uint32_t> wanted; std::string names;
     for (size_t i = 0; i < cmd.follow_count; ++i) {
         const Entity* own = cmd.follow[i] <= std::numeric_limits<uint32_t>::max() ? find_by_id(static_cast<uint32_t>(cmd.follow[i])) : nullptr;
+        // GR-089: back to a formation that has another guide by now.
+        if (cmd.by_computer && cmd.station != Station::AnySide && own && own->side == e.side && (!own->alive || own->damage.abandoned())) {
+            const auto left = std::exchange(e.left_station, std::nullopt);
+            const Entity* guide = left && left->guide != own->id ? find_by_id(left->guide) : nullptr;
+            if (!guide || !guide->alive || guide->id == e.id || follows(*guide, e.id)) return;
+            e.following = {guide->id}; e.follow_nm = left->nm; e.station_deg = left->deg; e.station = left->station;
+            e.route.clear(); e.ramming_id = 0;
+            tell_damage(e, "HELM", std::string("takes station on ") + guide->name + ", the new guide");
+            return;
+        }
         uint32_t id = 0; std::string name;
         if (own && own->side == e.side) {
             if (own->id == e.id || !own->alive || own->is_missile) return refuse("no such unit");
@@ -36,6 +46,7 @@ void Simulation::order_follow(Entity& e, const CommandPacket& cmd) {
         names += (names.empty() ? "" : ", ") + name;
     }
     e.following = std::move(wanted);
+    e.left_station.reset();
     e.follow_nm = std::clamp<double>(cmd.follow_nm, game_follow::MIN_NM, game_follow::MAX_NM);
     e.station = cmd.station;
     e.station_deg = cmd.station_deg;
@@ -626,9 +637,16 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
     }
     if (homeward && !cmd.new_course) return ship;
     if (cmd.new_course) stop_returning(*ship);
-    if (cmd.new_course) { ship->route.clear(); ship->ramming_id = 0; ship->following.clear(); }
+    if (cmd.new_course) {
+        if (!cmd.by_computer) ship->left_station.reset();
+        else if (ship->station != Station::AnySide && ship->following.size() == 1)
+            ship->left_station = Entity::LeftStation{ship->following.front(), ship->follow_nm, ship->station_deg, ship->station};
+        ship->route.clear(); ship->ramming_id = 0; ship->following.clear();
+    }
     if (cmd.helm == HelmMode::CrashStop) { ship->ramming_id = 0; ship->following.clear(); }
     if (ship->handles_as_ship()) {
+        if (cmd.by_computer && cmd.evading_missile) ship->runs_until_sec = sim_time + RUNNING_SEC;
+        else if (cmd.new_course || std::abs(cmd.target_speed_kts - ship->ordered_speed_kts.value_or(ship->speed_kts)) > 0.5) ship->runs_until_sec = -1.0;
         apply_helm_order(*ship, orders);
     } else if (ship->flight.fitted()) {
         ship->ordered_heading_deg = orders.target_heading_deg;

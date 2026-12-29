@@ -52,4 +52,30 @@ inline Helm steer(double x_nm, double y_nm, double heading_deg, const Motion& le
     return helm_for(east, north, heading_deg, max_kts);
 }
 
+// GR-089. What the guide allows its escorts. Provisional.
+inline constexpr double LEFT_BEHIND_KTS = 5.0; // Nobody waits for a ship that makes less.
+inline constexpr double IN_STATION_NM = 0.25, WAIT_FULLY_NM = 1.0, WAIT_SHARE = 0.2;
+
+// How fast the guide may go for one escort: as fast as it can go, and up to a fifth less while it
+// has to catch up. One ahead of its place only has to slow down.
+inline double guide_limit_kts(double escort_kts, double x_nm, double y_nm, const Motion& place) {
+    const double off_x = place.x_nm - x_nm, off_y = place.y_nm - y_nm, off = std::hypot(off_x, off_y);
+    const double course = place.course_deg * 3.14159265358979323846 / 180.0;
+    const bool ahead = off_x * std::sin(course) + off_y * std::cos(course) < -0.7 * off;
+    const double late = ahead ? 0.0 : std::clamp((off - IN_STATION_NM) / (WAIT_FULLY_NM - IN_STATION_NM), 0.0, 1.0);
+    return std::max(LEFT_BEHIND_KTS, std::round(escort_kts * (1.0 - WAIT_SHARE * late) * 2.0) / 2.0);
+}
+
+// The same place counted from another guide: both places are given from the old one, whose course was
+// `course_deg`.
+struct Place { double nm = 0.0, deg = 0.0; bool relative = false; };
+inline Place recount(const Place& escort, const Place& guide, double course_deg) {
+    constexpr double DEG = 3.14159265358979323846 / 180.0;
+    const auto bearing = [&](const Place& p) { return (p.deg + (p.relative ? course_deg : 0.0)) * DEG; };
+    const double x = std::sin(bearing(escort)) * escort.nm - std::sin(bearing(guide)) * guide.nm;
+    const double y = std::cos(bearing(escort)) * escort.nm - std::cos(bearing(guide)) * guide.nm;
+    const double deg = std::hypot(x, y) > 1.0e-6 ? std::atan2(x, y) / DEG - (escort.relative ? course_deg : 0.0) : escort.deg;
+    return {std::clamp(std::hypot(x, y), MIN_NM, MAX_NM), std::fmod(std::round(std::fmod(deg, 360.0)) + 720.0, 360.0), escort.relative};
+}
+
 } // namespace game_follow

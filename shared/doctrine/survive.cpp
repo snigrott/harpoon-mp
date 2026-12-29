@@ -2,6 +2,15 @@
 // Part of class ComputerCommander (commander.hpp).
 #include "commander.hpp"
 
+// GR-089: a ship that runs for its life does not wait for its escorts.
+bool ComputerCommander::saves_itself(const TrackState& unit, Unit& memory) {
+    const size_t before = orders_.size();
+    if (!survive(unit, memory)) return false;
+    if (!unit.is_aircraft)
+        for (size_t i = before; i < orders_.size(); ++i) if (orders_[i].controlled_id == unit.id) orders_[i].evading_missile = 1;
+    return true;
+}
+
 // The ship comes first: away from torpedoes, then away from whoever is
 // shooting at it or could finish it off. True while that decides the course.
 bool ComputerCommander::survive(const TrackState& unit, Unit& memory) {

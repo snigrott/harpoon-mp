@@ -31,7 +31,7 @@ std::vector<CommandPacket> ComputerCommander::think(const SnapshotPacket& pictur
             memory.follow_nm = unit->follow_nm;
             memory.station = unit->station; memory.station_deg = unit->station_deg;
         }
-        const bool surviving = survive(*unit, memory);
+        const bool surviving = saves_itself(*unit, memory);
         if (!armed(*unit) && !unit->is_aircraft) { // Supply ships otherwise keep to their course.
             if (!surviving && keep_company(*unit, memory)) continue;
             if (!surviving && style().supply_ships && game_strategy::bounded(task_)) hold_station(*unit, memory, cruise_speed(memory));
@@ -73,7 +73,7 @@ std::vector<CommandPacket> ComputerCommander::protect(const SnapshotPacket& pict
             memory.follow_nm = unit->follow_nm;
             memory.station = unit->station; memory.station_deg = unit->station_deg;
         }
-        if (survive(*unit, memory)) {
+        if (saves_itself(*unit, memory)) {
             memory.evading = true;
         } else if (memory.evading) {
             memory.evading = false;

@@ -262,6 +262,75 @@ int main() {
         CHECK(at(2).station == Station::True && at(2).station_deg == 0.0 && at(2).follow_nm == 4.0);
         CHECK(station(3.0f, 0.0f, Station::AnySide) && at(2).station == Station::AnySide && at(2).following.size() == 1); // Plain following.
     }
+    // GR-089: the guide goes at the pace of its escorts, and another takes over when it is lost.
+    {
+        using game_follow::recount;
+        const auto place = recount({4.0, 270.0, true}, {4.0, 90.0, true}, 30.0); // From port of the old guide to port of the new.
+        CHECK(std::abs(place.nm - 8.0) < 0.01 && place.deg == 270.0 && place.relative);
+        const auto mixed = recount({3.0, 0.0, false}, {3.0, 180.0, true}, 90.0); // The new guide was west of the old one, this one north.
+        CHECK(std::abs(mixed.nm - std::sqrt(18.0)) < 0.01 && mixed.deg == 45.0 && !mixed.relative);
+        CHECK(recount({4.0, 90.0, true}, {4.0, 90.0, true}, 0.0).nm == game_follow::MIN_NM);
+        const game_follow::Motion north{0.0, 0.0, 0.0, 0.0, 0.0};
+        CHECK(game_follow::guide_limit_kts(20.0, 0.0, 0.1, north) == 20.0 && game_follow::guide_limit_kts(20.0, 0.0, -3.0, north) == 16.0);
+        CHECK(game_follow::guide_limit_kts(20.0, 0.0, 3.0, north) == 20.0 && game_follow::guide_limit_kts(5.5, 0.0, -3.0, north) == 5.0);
+
+        Simulation sim;
+        const std::filesystem::path root = HARPOON_SOURCE_DIR;
+        CHECK(sim.load_scenario((root / "scenarios/default.json").string().c_str(), root));
+        std::erase_if(sim.entities, [](const Entity& e) { return e.side == Side::Red || (e.id != 1 && e.id != 2); });
+        const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
+        { // A third ship like the second.
+            Entity third = at(2);
+            third.id = 77; std::snprintf(third.name, sizeof(third.name), "Third");
+            third.max_dp += 1000; third.dp = third.max_dp;
+            sim.entities.push_back(third);
+        }
+        const auto run = [&](double seconds) { for (double t = 0.0; t < seconds; t += 0.5) sim.tick(0.5); };
+        const auto put = [&](uint32_t id, double x, double y) { Entity& e = at(id); e.x_nm = at(1).x_nm + x; e.y_nm = at(1).y_nm + y; e.heading_deg = 0.0; e.following.clear(); e.route.clear(); };
+        const auto send = [&](CommandPacket cmd) { CHECK(sim.queue_command(Side::Blue, cmd)); sim.tick(0.5); };
+        const auto station = [&](uint32_t id, float nm, float deg) {
+            CommandPacket cmd{};
+            cmd.controlled_id = id; cmd.set_follow = 1; cmd.follow_count = 1; cmd.follow[0] = 1; cmd.follow_nm = nm; cmd.station = Station::Relative; cmd.station_deg = deg;
+            send(cmd);
+        };
+        const auto steer = [&](uint32_t id, float course, float speed, bool computer = false, bool runs = false) {
+            CommandPacket cmd{};
+            cmd.controlled_id = id; cmd.new_course = 1; cmd.target_heading_deg = course; cmd.target_speed_kts = speed;
+            if (!computer) return send(cmd);
+            cmd.by_computer = 1; cmd.evading_missile = runs;
+            sim.queue_command(Side::Blue, cmd); sim.tick(0.5);
+        };
+        sim.sea_state = 0;
+        const auto slow = [&](Entity& e, double knots) { e.base_max_speed_kts = e.max_speed_kts = knots; };
+        put(1, 0.0, 0.0); put(2, 3.0, 0.0); put(77, -3.0, 0.0);
+        slow(at(2), 14.0);
+        steer(1, 0.0f, 25.0f); station(2, 3.0f, 90.0f); station(77, 3.0f, 270.0f);
+        run(2400.0);
+        CHECK(at(1).speed_kts > 12.5 && at(1).speed_kts < 14.6 && at(1).ordered_speed_kts == 25.0); // The order is kept.
+        CHECK(std::hypot(at(2).x_nm - at(1).x_nm - 3.0, at(2).y_nm - at(1).y_nm) < 0.6);
+        slow(at(2), 9.0); run(900.0); CHECK(at(1).speed_kts < 9.6); // Damaged: slower still.
+        slow(at(2), 3.0); run(900.0); CHECK(at(1).speed_kts > 20.0); // Left behind.
+        slow(at(2), 14.0); run(900.0); CHECK(at(1).speed_kts < 14.6);
+        steer(1, 0.0f, 24.0f, true, true); run(600.0); CHECK(at(1).speed_kts > 20.0); // Runs for its life.
+        steer(1, 0.0f, 25.0f); run(900.0); CHECK(at(1).speed_kts < 14.6);
+
+        // The guide is lost while one escort is dodging: the strongest takes over course, speed and route.
+        put(2, 3.0, 0.0); put(77, -3.0, 0.0); station(2, 3.0f, 90.0f); station(77, 3.0f, 270.0f);
+        RoutePacket route{}; route.controlled_id = 1; route.count = 1;
+        route.x_nm[0] = static_cast<float>(at(1).x_nm); route.y_nm[0] = static_cast<float>(at(1).y_nm + 200.0);
+        CHECK(sim.order_route(Side::Blue, route)); sim.tick(0.5);
+        steer(2, 120.0f, 14.0f, true);
+        CHECK(at(2).following.empty() && at(2).left_station);
+        at(1).alive = false; sim.tick(0.5);
+        CHECK(at(77).following.empty() && at(77).route.size() == 1 && at(77).ordered_speed_kts == 25.0);
+        CommandPacket back{};
+        back.controlled_id = 2; back.by_computer = 1; back.set_follow = 1; back.follow_count = 1; back.follow[0] = 1; back.follow_nm = 3.0f; back.station = Station::Relative; back.station_deg = 90.0f;
+        sim.queue_command(Side::Blue, back); sim.tick(0.5);
+        CHECK(at(2).following == std::vector<uint32_t>{77} && std::abs(at(2).follow_nm - 6.0) < 0.05 && at(2).station_deg == 90.0);
+        run(3600.0);
+        CHECK(std::abs(at(2).x_nm - at(77).x_nm - 6.0) < 0.7 && at(77).speed_kts < 14.6);
+        at(77).alive = false; sim.tick(0.5); CHECK(at(2).following.empty() && at(2).route.size() == 1); // The last one goes on alone.
+    }
     // GR-045: following others, and handing single units to the computer.
     {
         const auto still = game_follow::steer(0.0, 0.0, 90.0, {0.0, 5.0, 0.0, 0.0}, 2.0, 240.0, 30.0);

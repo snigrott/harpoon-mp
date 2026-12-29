@@ -76,9 +76,16 @@ void ComputerCommander::start_route(const TrackState& unit, double speed) {
 // more pressing for it, and goes back to them afterwards.
 bool ComputerCommander::keep_company(const TrackState& unit, Unit& memory) {
     if (unit.follow_count > 0) return true;
+    const auto there = [&](uint64_t id) { return [id](const TrackState* t) { return t->id == id && t->solution != ContactSolution::BearingOnly; }; };
+    // GR-089: its guide is gone. The formation may have another one, which the server knows. It is asked once.
+    if (memory.station != Station::AnySide && memory.resume_follow.size() == 1 && std::none_of(own_.begin(), own_.end(), there(memory.resume_follow[0])) &&
+        std::none_of(contacts_.begin(), contacts_.end(), there(memory.resume_follow[0]))) {
+        orders_.push_back(follow_order(unit, memory));
+        memory.resume_follow.clear();
+        return true;
+    }
     std::erase_if(memory.resume_follow, [&](uint64_t id) {
-        const auto there = [&](const TrackState* t) { return t->id == id && t->solution != ContactSolution::BearingOnly; };
-        return std::none_of(own_.begin(), own_.end(), there) && std::none_of(contacts_.begin(), contacts_.end(), there); });
+        return std::none_of(own_.begin(), own_.end(), there(id)) && std::none_of(contacts_.begin(), contacts_.end(), there(id)); });
     if (memory.resume_follow.empty()) return false;
     orders_.push_back(follow_order(unit, memory));
     return true;

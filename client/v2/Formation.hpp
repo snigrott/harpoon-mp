@@ -27,6 +27,18 @@ inline bool keeps_station(const TrackState& unit, uint64_t guide) {
     return unit.station != Station::AnySide && unit.follow_count == 1 && unit.follow[0] == guide;
 }
 
+// The escort that decides how fast the guide goes, as on the server (keep_formations). Nullptr without one.
+inline const TrackState* slowest(const SnapshotPacket& snapshot, uint64_t guide) {
+    const TrackState* found = nullptr;
+    for (size_t i = 0; i < snapshot.track_count; ++i) {
+        const TrackState& t = snapshot.tracks[i];
+        if (t.solution != ContactSolution::Exact || t.is_missile || t.is_aircraft || t.is_base || t.abandoned || t.unmanned_control || !keeps_station(t, guide) ||
+            t.speed_limit_kts < game_follow::LEFT_BEHIND_KTS) continue;
+        if (!found || t.speed_limit_kts < found->speed_limit_kts) found = &t;
+    }
+    return found;
+}
+
 inline CommandPacket order(const TrackState& unit, uint64_t guide, const Place& p, bool relative) {
     CommandPacket command{};
     command.controlled_id = static_cast<uint32_t>(unit.id);
