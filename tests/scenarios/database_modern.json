@@ -872,6 +872,70 @@
       },
       "operating_domain": "AIR",
       "altitude_m": 6000
+    },
+    {
+      "unit_id": 54,
+      "ship_id": 999000270,
+      "name": "Flanker L",
+      "side": "RED",
+      "position": {
+        "x_nm": 24,
+        "y_nm": -10
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 380
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 6000
+    },
+    {
+      "unit_id": 55,
+      "ship_id": 999000271,
+      "name": "Flanker X2",
+      "side": "RED",
+      "position": {
+        "x_nm": 24,
+        "y_nm": -6
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 380
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 6000
+    },
+    {
+      "unit_id": 56,
+      "ship_id": 999000272,
+      "name": "F/A-18E Super Hornet",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -24,
+        "y_nm": -6
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 380
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 6000
+    },
+    {
+      "unit_id": 57,
+      "ship_id": 999000273,
+      "name": "Flanker E",
+      "side": "RED",
+      "position": {
+        "x_nm": 24,
+        "y_nm": -2
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 380
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 6000
     }
   ]
 }

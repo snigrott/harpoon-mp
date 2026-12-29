@@ -100,6 +100,9 @@
     {"record": "ships/suffolk_1941.json", "standard_t": 9906}
   ],
   "radars": [
+    {"record": "sensors/type_1493.json", "kind": "air", "year": 2007, "fighter_km": 150, "source": "https://en.wikipedia.org/wiki/Shenyang_J-11"},
+    {"record": "sensors/an_apg_79.json", "kind": "air", "year": 2005, "target_km": 150, "target_m2": 1, "source": "https://en.wikipedia.org/wiki/AN/APG-79"},
+    {"record": "sensors/irbis_e_n035.json", "kind": "air", "year": 2014, "soviet": true, "target_km": 200, "target_m2": 3, "source": "https://en.wikipedia.org/wiki/Irbis-E"},
     {"record": "sensors/an_spy_1d.json", "kind": "air", "medium_km": 370, "maximum_km": 370, "year": 1991},
     {
       "record": "sensors/top_plate_fregat_ma.json",

@@ -1,0 +1,45 @@
+{
+  "sensor_id": 999000265,
+  "name": "AN/APG-79",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/AN/APG-79"
+  },
+  "description": "Fighter radar with an active array.",
+  "notes": "Range 150 km (Wikipedia), which other writers give for a target of 1 square metre. In new aircraft since 2005. PROVISIONAL: 8 targets at once, like the other array radars here. Radar generation by year (GR-032). Scan interval and arc are estimates.",
+  "game_attributes": {
+    "max_range_nm": 179,
+    "active": true,
+    "passive": false,
+    "radar_generation": 5,
+    "arc_deg": 120,
+    "engagement_channels": 8
+  },
+  "source_parameters": {
+    "scan_interval_sec": 1,
+    "max_detection_range_nm": null,
+    "capabilities": [
+      "air_search",
+      "3d",
+      "fire_control",
+      "weapon_director",
+      "air_tracking",
+      "radar_illumination"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Public detection range spread over target sizes (GR-032)",
+    "model_version": "harpoon-mp-estimates-v1",
+    "air_detection_range_nm": {
+      "large": 179,
+      "medium": 149,
+      "small": 107,
+      "very_small": 43,
+      "stealthy": 13
+    },
+    "notes": "Harpoon-MP calculation, not CMO values."
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "sensor_id": 999000268,
+  "name": "J-11B radar warning receiver",
+  "category": "esm",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Shenyang_J-11"
+  },
+  "description": "Chinese radar warning receiver, designation not known",
+  "notes": "ESTIMATED: no range was found in public; that of the other warning receivers in this catalogue. Generation by year (GR-032).",
+  "game_attributes": {
+    "max_range_nm": 120,
+    "active": false,
+    "passive": true,
+    "esm_generation": 3,
+    "bearing_error_deg": 11
+  },
+  "source_parameters": {
+    "scan_interval_sec": 5,
+    "max_detection_range_nm": 120,
+    "capabilities": [
+      "radar_warning"
+    ]
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "aircraft_id": 999000270,
+  "name": "Flanker L",
+  "year": 2008,
+  "era": "Modern",
+  "national_designation": "J-11B",
+  "category": "fixed_wing",
+  "map_symbol": "01110104",
+  "operator_country": "China",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Shenyang_J-11"
+  },
+  "description": "Chinese land-based air-superiority fighter, built from the Su-27.",
+  "notes": "Wikipedia: weights, Mach 2.35, 3,530 km, 9,400 kg of fuel, 18,500 m; WS-10A engines in later aircraft. Low-level speed like the Su-27. Load: four PL-12 and two PL-8. Estimates: maneuver rating, countermeasures, runway need, damage points, radar size, speeds in bands for which no figure was found, and a practical climb rate. The gun and the infrared search set are not modelled.",
+  "characteristics": {
+    "crew": 1,
+    "length_m": 21.9,
+    "wingspan_m": 14.7,
+    "height_m": 5.92,
+    "empty_weight_kg": 16380,
+    "max_takeoff_weight_kg": 33000,
+    "max_payload_kg": 6500,
+    "engine_model": "WS-10A",
+    "engine_count": 2,
+    "fuel_kg": 9400,
+    "best_climb_mps": 300
+  },
+  "game_attributes": {
+    "data_link": {
+      "type": "near_real_time",
+      "name": "Fighter data link",
+      "family": "China",
+      "basis": "estimated"
+    },
+    "max_speed_kts": 1350,
+    "max_range_nm": 1906,
+    "climb_rate_mps": 50,
+    "max_altitude_ft": 60700,
+    "damage_points": 10,
+    "agility": 5,
+    "radar_signature": "medium",
+    "role": "fighter",
+    "missile_countermeasures": {
+      "radar_jammer": 3,
+      "decoys": 3,
+      "basis": "estimated",
+      "notes": "Wikipedia names an internal jammer without a type. Generation one behind the newest American equipment."
+    },
+    "flight": {
+      "engine": "jet",
+      "size": "medium",
+      "maneuver_rating": 4.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 430,
+          "full_military": 600,
+          "afterburner": 756
+        },
+        "medium": {
+          "cruise": 450,
+          "full_military": 610,
+          "afterburner": 950
+        },
+        "high": {
+          "cruise": 450,
+          "full_military": 570,
+          "afterburner": 1350
+        }
+      },
+      "cruise_range_nm": 1906,
+      "minimum_speed_kts": 130,
+      "runway_m": 1200,
+      "data_quality": "estimated"
+    }
+  },
+  "sensor_fit": [
+    {
+      "model": "Type 1493",
+      "type": "air-to-air fire-control radar"
+    },
+    {
+      "model": "Designation not known",
+      "type": "radar warning receiver"
+    }
+  ],
+  "references": [
+    {
+      "title": "Wikipedia, Shenyang J-11",
+      "url": "https://en.wikipedia.org/wiki/Shenyang_J-11"
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_id": 999000264,
+      "quantity": 1,
+      "label": "Type 1493"
+    },
+    {
+      "sensor_id": 999000268,
+      "quantity": 1,
+      "label": "J-11B radar warning receiver"
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000261,
+      "label": "PL-12 [CH-AA-7 Adze]",
+      "quantity": 4,
+      "notes": "Representative load."
+    },
+    {
+      "weapon_id": 999000262,
+      "label": "PL-8B",
+      "quantity": 2,
+      "notes": "Representative load."
+    }
+  ]
+}

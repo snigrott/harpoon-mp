@@ -1,0 +1,128 @@
+{
+  "aircraft_id": 999000273,
+  "name": "Flanker E",
+  "year": 2014,
+  "era": "Modern",
+  "national_designation": "Su-35S",
+  "category": "fixed_wing",
+  "map_symbol": "01110104",
+  "operator_country": "Russia",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Sukhoi_Su-35"
+  },
+  "description": "Russian air-superiority fighter with movable jet nozzles.",
+  "notes": "Aerocorner and MiGFlug: 2,400 km/h, 3,600 km and 11,500 kg of fuel without tanks, 18,000 m, 34,500 kg. Low-level speed like the Su-27. Load: six R-77-1 and two R-73. Radar size: 1 to 3 square metres from the front is reported, not measured. Estimates: maneuver rating, countermeasures, runway need, damage points, radar size, speeds in bands for which no figure was found, and a practical climb rate. The gun and the infrared search set are not modelled.",
+  "characteristics": {
+    "crew": 1,
+    "length_m": 21.9,
+    "wingspan_m": 15.3,
+    "height_m": 5.9,
+    "max_takeoff_weight_kg": 34500,
+    "max_payload_kg": 8000,
+    "engine_model": "AL-41F1S",
+    "engine_count": 2,
+    "fuel_kg": 11500,
+    "best_climb_mps": 280
+  },
+  "game_attributes": {
+    "data_link": {
+      "type": "near_real_time",
+      "name": "Fighter data link",
+      "family": "Soviet",
+      "basis": "estimated"
+    },
+    "max_speed_kts": 1296,
+    "max_range_nm": 1944,
+    "climb_rate_mps": 50,
+    "max_altitude_ft": 59000,
+    "damage_points": 10,
+    "agility": 5,
+    "radar_signature": "small",
+    "role": "fighter",
+    "missile_countermeasures": {
+      "radar_jammer": 3,
+      "decoys": 3,
+      "basis": "estimated",
+      "notes": "L175M Khibiny-M. One behind the newest American equipment."
+    },
+    "flight": {
+      "engine": "jet",
+      "size": "medium",
+      "maneuver_rating": 5.0,
+      "speeds_kts": {
+        "low": {
+          "cruise": 430,
+          "full_military": 600,
+          "afterburner": 756
+        },
+        "medium": {
+          "cruise": 450,
+          "full_military": 610,
+          "afterburner": 950
+        },
+        "high": {
+          "cruise": 480,
+          "full_military": 570,
+          "afterburner": 1296
+        }
+      },
+      "cruise_range_nm": 1944,
+      "takes_fuel": "drogue",
+      "minimum_speed_kts": 130,
+      "runway_m": 1200,
+      "data_quality": "estimated"
+    }
+  },
+  "sensor_fit": [
+    {
+      "model": "Irbis-E [N035]",
+      "type": "air-to-air fire-control radar"
+    },
+    {
+      "model": "L-150 Pastel",
+      "type": "radar warning receiver"
+    }
+  ],
+  "references": [
+    {
+      "title": "Wikipedia, Sukhoi Su-35",
+      "url": "https://en.wikipedia.org/wiki/Sukhoi_Su-35"
+    },
+    {
+      "title": "Aerocorner, Sukhoi Su-35",
+      "url": "https://aerocorner.com/aircraft/sukhoi-su-35/"
+    },
+    {
+      "title": "MiGFlug, Su-35",
+      "url": "https://migflug.com/afterburner/aircraft/su-35-flanker-e/"
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_id": 999000266,
+      "quantity": 1,
+      "label": "Irbis-E [N035]"
+    },
+    {
+      "sensor_id": 999000269,
+      "quantity": 1,
+      "label": "L-150 Pastel"
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000263,
+      "label": "AA-12B Adder [R-77-1]",
+      "quantity": 6,
+      "notes": "Representative load."
+    },
+    {
+      "weapon_id": 1896,
+      "label": "AA-11 Archer [R-73]",
+      "quantity": 2,
+      "notes": "Representative load."
+    }
+  ]
+}

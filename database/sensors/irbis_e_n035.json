@@ -1,0 +1,45 @@
+{
+  "sensor_id": 999000266,
+  "name": "Irbis-E [N035]",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Irbis-E"
+  },
+  "description": "Su-35S radar with a passive array.",
+  "notes": "200 km against 3 square metres in normal search. The often quoted 400 km needs a narrow beam on a known direction, which is not modelled. Attacks up to 8 targets at once (Wikipedia, after its maker). In service since 2014. Radar generation by year (GR-032). Scan interval and arc are estimates.",
+  "game_attributes": {
+    "max_range_nm": 182,
+    "active": true,
+    "passive": false,
+    "radar_generation": 5,
+    "arc_deg": 120,
+    "engagement_channels": 8
+  },
+  "source_parameters": {
+    "scan_interval_sec": 1,
+    "max_detection_range_nm": null,
+    "capabilities": [
+      "air_search",
+      "3d",
+      "fire_control",
+      "weapon_director",
+      "air_tracking",
+      "radar_illumination"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Public detection range spread over target sizes (GR-032)",
+    "model_version": "harpoon-mp-estimates-v1",
+    "air_detection_range_nm": {
+      "large": 182,
+      "medium": 151,
+      "small": 108,
+      "very_small": 43,
+      "stealthy": 13
+    },
+    "notes": "Harpoon-MP calculation, not CMO values."
+  }
+}

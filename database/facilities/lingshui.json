@@ -1,0 +1,38 @@
+{
+  "facility_id": 999000274,
+  "name": "Lingshui",
+  "class_name": "Air Base",
+  "category": "air_base",
+  "map_symbol": "20121301",
+  "operator_country": "China",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Chinese naval air base on Hainan.",
+  "notes": "Position from Wikipedia; J-15 seen there by Janes. ESTIMATED: runway length and elevation, for which no source was found; damage points and aircraft capacity as for every base (GR-052). Its radar is not known, so it has none.",
+  "location": {
+    "latitude": 18.4963,
+    "longitude": 109.9881,
+    "elevation_m": 10
+  },
+  "runways_m": [
+    2500
+  ],
+  "game_attributes": {
+    "damage_points": 300,
+    "aircraft_capacity": 40,
+    "helicopter_spots": 4,
+    "game_horizon_category": "high"
+  },
+  "references": [
+    {
+      "title": "Wikipedia, Lingshui Air Base",
+      "url": "https://en.wikipedia.org/wiki/Lingshui_Air_Base"
+    },
+    {
+      "title": "Janes, PLANAF J-15 fighters seen operating from Lingshui",
+      "url": "https://www.janes.com/osint-insights/defence-news/planaf-j-15-fighters-seen-operating-from-lingshui-airbase-in-south-china-sea"
+    }
+  ]
+}
