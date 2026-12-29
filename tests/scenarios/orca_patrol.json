@@ -3,7 +3,7 @@
   "scenario": {
     "id": "orca_patrol",
     "title": "Orca: a strait under watch",
-    "description": "For automated tests only, not for play. A frigate with an Orca underwater vehicle, a Sea Hunter surface vessel and two MQ-8Bs, one with radar and one with rockets, watch a shipping lane for a submarine and a missile boat. Invented situation to try GR-043. The Orca's sonar is assumed, and the frigate's weapons are those of its older record."
+    "description": "For automated tests only, not for play. A frigate with an Orca underwater vehicle, a Sea Hunter surface vessel and two MQ-8Bs, one with radar and one with rockets, watch a shipping lane for a submarine and a missile boat. Invented situation to try GR-043. The frigate's weapons are those of its older record."
   },
   "environment": {
     "sea_state": 2,
