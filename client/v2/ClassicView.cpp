@@ -252,7 +252,8 @@ void ClassicView::update(const SnapshotPacket& snapshot, const DisplayHistory& h
                 ++listed;
             }
             if (shown->route_count) lines << QString("Course legs: %1").arg(shown->route_count);
-            if (shown->follow_count) lines << QString("Following %1 at %2 nm").arg(shown->follow_count).arg(shown->follow_nm);
+            if (shown->follow_count) lines << (shown->station == Station::AnySide ? QString("Following %1 at %2 nm").arg(shown->follow_count).arg(shown->follow_nm)
+                : QString("Station: %1 nm, %2 degrees %3").arg(shown->follow_nm).arg(shown->station_deg, 3, 'f', 0, QChar('0')).arg(shown->station == Station::Relative ? "from the bow" : "true"));
         } else if (shown->solution == ContactSolution::BearingOnly) lines << QString("Bearing only: %1 degrees").arg(shown->bearing_deg, 0, 'f', 0);
         else if (shown->uncertainty_major_nm > 0.05f) lines << QString("Position within %1 nm").arg(shown->uncertainty_major_nm, 0, 'f', 1);
     }

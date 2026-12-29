@@ -55,6 +55,7 @@ private:
         double ordered_course = 0.0, resume_course = 0.0, resume_speed = 0.0, hands_off_until = -1.0;
         RoutePacket resume_route;
         std::vector<uint64_t> resume_follow;
+        Station station = Station::AnySide; float station_deg = 0.0f; // GR-089.
         float follow_nm = 0.0f;
         double search_bearing = 0.0;
         double quiet_speed = 100.0; // Just below where the propeller was heard to cavitate.

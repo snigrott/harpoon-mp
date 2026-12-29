@@ -47,6 +47,7 @@ inline std::optional<CommandPacket> for_member(const CommandPacket& given, bool 
         next.set_follow = 1;
         next.follow_count = given.follow_count;
         next.follow_nm = given.follow_nm;
+        next.station = given.station; next.station_deg = given.station_deg;
         std::copy(std::begin(given.follow), std::end(given.follow), std::begin(next.follow));
     }
     const bool any = next.new_course || (new_speed && alike && steered) || next.helm != HelmMode::Preserve || next.press_on_order != SwitchOrder::Preserve ||

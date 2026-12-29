@@ -25,6 +25,7 @@
 
 class TacticalPlotWidget;
 class ClassicView;
+class FormationEditor;
 enum class SymbolFill : uint8_t;
 class QDockWidget;
 class QCloseEvent;
@@ -108,6 +109,8 @@ private:
     void groupFor(uint64_t id); // Taking command of a unit takes those joined to it.
     void joinGroup();
     void splitGroup();
+    void showFormation();
+    FormationEditor* formation_{nullptr};
     void addGroupItems(QMenu* menu);
     std::vector<const TrackState*> groupUnits() const; // Empty unless the unit under command is one of them.
     std::vector<uint64_t> group_;

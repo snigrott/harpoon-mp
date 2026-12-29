@@ -1044,6 +1044,11 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                 const auto& follow = unit.at("follow");
                 ent.following = follow.at("units").get<std::vector<uint32_t>>();
                 ent.follow_nm = follow.value("distance_nm", 2.0);
+                if (follow.contains("bearing_deg")) { // GR-089.
+                    ent.station_deg = follow.at("bearing_deg").get<double>();
+                    if (!(ent.station_deg >= 0.0 && ent.station_deg < 360.0)) throw std::runtime_error(std::string(ent.name) + ": the bearing of its station must be from 0 to below 360 degrees");
+                    ent.station = follow.value("bearing_true", false) ? Station::True : Station::Relative;
+                }
                 if (ent.following.empty() || ent.following.size() > MAX_FOLLOWED || !(ent.follow_nm >= game_follow::MIN_NM && ent.follow_nm <= game_follow::MAX_NM))
                     throw std::runtime_error(std::string(ent.name) + ": follow needs 1 to 4 units and a distance of 0.5 to 50 nm");
                 if (!ent.route.empty()) throw std::runtime_error(std::string(ent.name) + ": has both a route and somebody to follow");

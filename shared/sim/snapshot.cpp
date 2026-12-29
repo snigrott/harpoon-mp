@@ -299,6 +299,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 t.radio = e.land_base || e.is_missile ? RadioState::Reports : !hears_broadcasts(e) ? RadioState::CutOff : !radio_works(e) ? RadioState::Wire :
                     e.doctrine[DoctrineField::Radio] == static_cast<uint8_t>(EmconMode::Passive) ? RadioState::Silent : RadioState::Reports;
                 t.follow_nm = static_cast<float>(e.follow_nm);
+                t.station = e.station; t.station_deg = static_cast<float>(e.station_deg);
                 for (const uint32_t followed : e.following) {
                     const Entity* unit = find_by_id(followed);
                     const SideContact* contact = unit && unit->side != e.side ? contact_for(e.side, followed) : nullptr;

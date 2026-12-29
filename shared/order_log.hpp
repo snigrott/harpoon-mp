@@ -93,7 +93,7 @@ inline std::string describe(const CommandPacket& c, const Before& before, const 
         static const char* const names[] = {"unknown", "friendly", "neutral", "hostile"};
         return "Mark " + (contact.empty() ? std::string("a contact") : contact) + " as " + names[static_cast<unsigned>(c.contact_affiliation) & 3];
     }
-    if (c.set_follow) return c.follow_count ? "Follow" : "Stop following";
+    if (c.set_follow) return !c.follow_count ? "Stop following" : c.station == Station::AnySide ? "Follow" : "Take station";
     if (c.computer_order != SwitchOrder::Preserve) return c.computer_order == SwitchOrder::On ? "Hand over to the computer" : "Take back from the computer";
     if (c.fire_missile) parts.push_back("Fire " + (weapon.empty() ? std::string("a weapon") : weapon) + at);
     if (c.fire_gun) parts.push_back("Fire the gun" + at);

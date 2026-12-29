@@ -643,7 +643,9 @@
             "description": "Units of its own side to keep a distance from (GR-045). Not together with a route.",
             "properties": {
               "units": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "type": "integer", "minimum": 1 } },
-              "distance_nm": { "type": "number", "minimum": 0.5, "maximum": 50 }
+              "distance_nm": { "type": "number", "minimum": 0.5, "maximum": 50 },
+              "bearing_deg": { "type": "number", "minimum": 0, "exclusiveMaximum": 360, "description": "GR-089: its station, from the bow of those it follows, clockwise. Omitted: it stays on the side where it is." },
+              "bearing_true": { "type": "boolean", "description": "The bearing is from north instead. Default false." }
             }
           },
           "computer": { "type": "boolean", "description": "The computer commands this unit even when a player commands its side, until the player takes it back (GR-045)." },

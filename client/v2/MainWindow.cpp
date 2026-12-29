@@ -20,6 +20,7 @@
 #include "TacticalPlotWidget.hpp"
 #include "ClassicView.hpp"
 #include "GroupOrders.hpp"
+#include "FormationEditor.hpp"
 #include "game_route.hpp"
 #include "database_maintenance.hpp"
 #include "contact_presentation.hpp"
@@ -559,6 +560,7 @@ void MainWindow::buildInterface() {
     command(ordersMenu, "Set Course…", {QKeySequence("Shift+F3")}, [this] { askCourse(); });
     command(ordersMenu, "Clear Route", {}, [this] { clearRoute(); });
     ordersMenu->addSeparator();
+    command(ordersMenu, "Formation Editor…", {QKeySequence("F4"), QKeySequence("Ctrl+4")}, [this] { showFormation(); });
     command(ordersMenu, "Join Group", {QKeySequence("F7"), QKeySequence("Ctrl+7")}, [this] { joinGroup(); });
     command(ordersMenu, "Split Group", {QKeySequence("F8"), QKeySequence("Ctrl+8")}, [this] { splitGroup(); });
     ordersMenu->addSeparator();
@@ -946,6 +948,7 @@ void MainWindow::buildInterface() {
         {"Attack", "Engage the selected contact (F1)", [this] { allocateWeapons(); }, always},
         {"Speed", "Set speed (F2)", [this] { askSpeed(); }, moves},
         {"Course", "Draw a route on the map (F3)", [this] { beginPlotCourse(); }, moves},
+        {"Formation", "Formation Editor (F4)", [this] { showFormation(); }, moves},
         {"Ready Air", "Ready and launch aircraft (F6)", [this] { showAirOperations(controlledId_); }, [](const TrackState* own) { return own && own->air_capacity; }},
         {"Land Air", "Return and land", [this] { orderAircraft(controlledId_, AirOrder::Return); }, [](const TrackState* own) { return own && own->has_flight && !own->returning_to; }},
         {"Sensors", "Sensors and EMCON (F9)", [this] { showSection(sensorSection_); }, always}},
@@ -1222,6 +1225,7 @@ void MainWindow::resetGame() {
     orderList_->clear();
     selectedId_ = controlledId_ = 0;
     group_.clear(); joined_.clear();
+    if (formation_) formation_->close();
     plot_->setGroup({});
     plot_->clearEffects();
     plot_->clearMeasurement();
@@ -1761,6 +1765,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         std::erase_if(left, [this](uint64_t id) { const TrackState* t = findTrack(id); return !t || t->abandoned; });
         if (left.size() != group_.size() || std::find(left.begin(), left.end(), controlledId_) == left.end()) setGroup(std::move(left), false);
     }
+    if (formation_ && formation_->isVisible()) formation_->update(snapshot_, canCommand());
     classic_->update(snapshot_, history_, controlled, selectedId_ ? findTrack(selectedId_) : nullptr, canCommand());
 }
 
@@ -2361,6 +2366,19 @@ void MainWindow::joinGroup() {
     statusBar()->showMessage(QString("%1 units joined: click one of them to command them all, F8 splits them").arg(group_.size()), 5000);
 }
 
+// GR-089. The unit under command is the guide, the others of its group take station on it.
+void MainWindow::showFormation() {
+    const TrackState* own = canCommand() ? findTrack(controlledId_) : nullptr;
+    if (!own || own->is_base) {
+        statusBar()->showMessage("Take command of the ship the others are to keep station on first", 4000);
+        return;
+    }
+    if (!formation_) formation_ = new FormationEditor([this](const CommandPacket& order) {
+        return canCommand() && sendPacket(&order, sizeof(order), "Station not ordered");
+    }, this);
+    formation_->open(snapshot_, controlledId_, group_, true);
+}
+
 void MainWindow::splitGroup() {
     const size_t before = joined_.size();
     std::erase_if(joined_, [this](const auto& kept) { return std::find(kept.begin(), kept.end(), controlledId_) != kept.end(); });
@@ -2375,6 +2393,7 @@ void MainWindow::addGroupItems(QMenu* menu) {
     QAction* split = menu->addAction("Split Group");
     split->setEnabled(kept || !group_.empty());
     connect(split, &QAction::triggered, this, [this] { splitGroup(); });
+    connect(menu->addAction("Formation Editor…"), &QAction::triggered, this, [this] { showFormation(); });
     menu->addSeparator();
     connect(menu->addAction("Select Units with a Box"), &QAction::triggered, this, [this] { plot_->setTool(MapTool::SelectBox); plot_->setFocus(); });
 }
@@ -3723,6 +3742,7 @@ void MainWindow::showKeyboardShortcuts() {
     add("F2 or " + ctrl + "2", "Set speed");
     add("F3 or " + ctrl + "3", "Draw a route: click each waypoint, double-click the last");
     add("Shift+F3", "Type a course");
+    add("F4 or " + ctrl + "4", "Formation editor: give the others places around this unit");
     add("F7 / F8", "Join the selected units into a group / split it");
     add("F9 or " + ctrl + "9", "Sensors and EMCON, in Unit Status");
     heading("Map (click the map or press Esc first)");

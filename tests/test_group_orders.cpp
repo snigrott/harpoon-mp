@@ -1,4 +1,5 @@
 #include "GroupOrders.hpp"
+#include "Formation.hpp"
 #include <cstdio>
 
 // Orders for several units at once: what the client sends for each of them.
@@ -67,5 +68,18 @@ int main() {
     clear.controlled_id = 1;
     legs = group_orders::route_for(clear, lead, slow, group);
     CHECK(legs && legs->count == 0);
+
+    // Places in a formation: from the bow or from north, and back.
+    lead.heading_deg = 90.0f; escort.x_nm = 14.0f; escort.y_nm = 10.0f; // Four miles ahead of it.
+    auto place = formation::now(escort, lead, true);
+    CHECK(place.nm == 4.0 && place.deg == 0.0 && formation::now(escort, lead, false).deg == 90.0);
+    CHECK(formation::recount(place, 90.0, false).deg == 90.0 && formation::recount({4.0, 10.0}, 90.0, true).deg == 280.0);
+    CHECK(formation::place(0.0, 0.0, 30.0, false).nm == game_follow::MIN_NM && formation::place(300.0, 0.0, 0.0, false).nm == game_follow::MAX_NM);
+    auto order = formation::order(escort, 1, {6.0, 315.0}, true);
+    CHECK(order.controlled_id == 3 && order.set_follow && order.follow_count == 1 && order.follow[0] == 1 && order.follow_nm == 6.0f &&
+          order.station == Station::Relative && order.station_deg == 315.0f && !order.new_course);
+    order = formation::order(escort, 0, {}, true);
+    CHECK(order.set_follow && order.follow_count == 0);
+    CHECK(!formation::keeps_station(escort, 1)); escort.station = Station::True; CHECK(formation::keeps_station(escort, 1));
     return 0;
 }
