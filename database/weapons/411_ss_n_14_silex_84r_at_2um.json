@@ -9,7 +9,7 @@
     "url": "https://cmo-db.com/en/cmo/weapon/411"
   },
   "description": "Submarine-targeting anti-submarine missile with torpedo payload.",
-  "notes": "CMO weapon record 411 lists the 1980 Kirov configuration as a user. The CMO platform record 153 also lists an SS-N-14 Silex Twin Rail launcher, but the public carried/used-by table does not explicitly expose that exact platform-record association; treat it as a matching model, not a confirmed record-153 link. CMO weapon 411 identifies AT-2UM as payload weapon ID 410; the separate torpedo payload profile is catalogued as weapon 410. 2026-12-25 data review: speed taken from the same airframe (CMO 1136; Wikipedia gives about Mach 0.95); 400 m ASW cruise altitude from Wikipedia. GR-017: payload added so the shot releases the AT-2UM. 3.8 nm run is the NavWeaps AT-2 range of 7,000 m. 2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile.",
+  "notes": "CMO weapon record 411 lists the 1980 Kirov configuration as a user. The CMO platform record 153 also lists an SS-N-14 Silex Twin Rail launcher, but the public carried/used-by table does not explicitly expose that exact platform-record association; treat it as a matching model, not a confirmed record-153 link. CMO weapon 411 identifies AT-2UM as payload weapon ID 410; the separate torpedo payload profile is catalogued as weapon 410. 2026-12-25 data review: speed taken from the same airframe (CMO 1136; Wikipedia gives about Mach 0.95); 400 m ASW cruise altitude from Wikipedia. GR-017: payload added so the shot releases the AT-2UM. 3.8 nm run is the NavWeaps AT-2 range of 7,000 m. 2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile. 2026-12-29: damage 64, that of its torpedo (record 410), as for the ASROC records. Bearing-only launch set to false: GR-015 allows it only for a modelled active-radar seeker. Carried by the 1973 fit of the Krivak I (record 664, loadout fit_1973).",
   "game_attributes": {
     "target_domains": [
       "subsurface"
@@ -20,7 +20,7 @@
     "fire_control": {
       "status": "partial",
       "launch_solution": "positional",
-      "bearing_only_launch": null,
+      "bearing_only_launch": false,
       "director_required": null,
       "director_roles": [
         "asw_fire_control"
@@ -53,7 +53,8 @@
       "carrier_altitude_m": 400,
       "run_nm": 3.8
     },
-    "radar_signature": "very_small"
+    "radar_signature": "very_small",
+    "damage_dp": 64
   },
   "source_parameters": {
     "warheads": [

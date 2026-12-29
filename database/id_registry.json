@@ -31,16 +31,16 @@
     {
       "id": 999000003,
       "entity_type": "weapon",
-      "path": "database/weapons/9001_iowa_main_battery_test.json",
-      "name": "Iowa 16-inch main battery (test)",
-      "purpose": "Synthetic Harpoon-MP gunnery fixture"
+      "path": "database/weapons/999000003_16in50_mk7.json",
+      "name": "16-inch/50 Mk 7",
+      "purpose": "Real gun; public facts in tools/data/public_facts.json."
     },
     {
       "id": 999000004,
       "entity_type": "weapon",
-      "path": "database/weapons/9002_iowa_secondary_battery_test.json",
-      "name": "Iowa 5-inch secondary battery (test)",
-      "purpose": "Synthetic Harpoon-MP gunnery fixture"
+      "path": "database/weapons/999000004_5in38_mk12.json",
+      "name": "5-inch/38 Mk 12",
+      "purpose": "Real gun; public facts in tools/data/public_facts.json."
     },
     {
       "id": 999000005,
