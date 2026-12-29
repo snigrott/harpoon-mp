@@ -4,6 +4,7 @@
 #include "contact_presentation.hpp"
 #include "ContactSymbolRenderer.hpp"
 #include "ClassicSymbols.hpp"
+#include "CellField.hpp"
 #include "Graticule.hpp"
 #include "sensors/esm_rules.hpp"
 #include "game_strategy.hpp"
@@ -77,6 +78,13 @@ TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
     if (elevationMap_.load(elevationPath, elevationError)) qInfo() << "World land elevation loaded:" << elevationPath;
     else qWarning() << "World land elevation unavailable:" << elevationError;
 
+    QString referencePath = QStringLiteral("maps/regional/reference.json");
+#ifdef HARPOON_SOURCE_DIR
+    if (!QFile::exists(referencePath)) referencePath = QString::fromUtf8(HARPOON_SOURCE_DIR) + '/' + referencePath;
+#endif
+    QString referenceError;
+    if (!referenceMap_.load(referencePath, referenceError)) qWarning() << "Place names unavailable:" << referenceError;
+
     QString depthPath = QString::fromLatin1(SeaDepths::MAP_FILE);
 #ifdef HARPOON_SOURCE_DIR
     if (!QFile::exists(depthPath)) depthPath = QString::fromUtf8(HARPOON_SOURCE_DIR) + '/' + depthPath;
@@ -121,6 +129,13 @@ void TacticalPlotWidget::setCadrgLand(bool on) {
     if (cadrgLand_ == on) return;
     cadrgLand_ = on;
     geography_ = overviewMap_ = QPixmap();
+    update();
+}
+
+void TacticalPlotWidget::setReference(bool on) {
+    if (reference_ == on) return;
+    reference_ = on;
+    geography_ = QPixmap();
     update();
 }
 
@@ -219,6 +234,7 @@ void TacticalPlotWidget::copyDisplay(const TacticalPlotWidget& from) {
     if (mapStyle_ != from.mapStyle_) setMapStyle(from.mapStyle_);
     if (mapColorScheme_ != from.mapColorScheme_) setMapColorScheme(from.mapColorScheme_);
     if (cadrgLand_ != from.cadrgLand_) setCadrgLand(from.cadrgLand_);
+    setReference(from.reference_);
     update();
 }
 
@@ -267,7 +283,7 @@ void TacticalPlotWidget::setDebugTruth(const SnapshotPacket& snapshot) {
 }
 
 // The land in view with its heights and coastline.
-void TacticalPlotWidget::drawLand(QPainter& p, const QRectF& area, double lat, double lon, const QPointF& center, double pixelsPerNm) {
+void TacticalPlotWidget::drawLand(QPainter& p, const QRectF& area, double lat, double lon, const QPointF& center, double pixelsPerNm, bool names) {
     geographicMap_.setOrigin(lat, lon);
     const QPainterPath land = geographicMap_.visiblePath(area, center, pixelsPerNm);
     if (land.isEmpty()) return;
@@ -276,21 +292,46 @@ void TacticalPlotWidget::drawLand(QPainter& p, const QRectF& area, double lat, d
     QImage surface((area.size() * ratio).toSize(), QImage::Format_ARGB32_Premultiplied);
     surface.setDevicePixelRatio(ratio);
     surface.fill(Qt::transparent);
-    QPainter ground(&surface);
-    ground.setRenderHint(QPainter::Antialiasing, true);
-    ground.translate(-area.topLeft());
-    const MapPalette::LandTints tints = cadrgLand_ ? shownPalette_.cadrg_tints(pixelsPerNm)
-        : MapPalette::LandTints{"theme", 0.0, "", shownPalette_.elevation};
-    const std::string base = !cadrgLand_ ? shownPalette_.base_colors(mapStyle_).land
-        : tints.level.empty() ? tints.elevation.front().color : tints.level;
-    ground.fillPath(land, QColor(QString::fromStdString(base)));
-    ground.setCompositionMode(QPainter::CompositionMode_SourceAtop);
+    QPainter onto(&surface);
+    onto.setRenderHint(QPainter::Antialiasing, true);
+    onto.translate(-area.topLeft());
+    const bool chartLand = mapStyle_ == MapStyle::Bathymetric; // Flat brown: the sea is what matters.
+    const MapPalette::PaperChart* paper = shownPalette_.paper_chart(mapColorScheme_);
+    if (!paper && cadrgLand_) paper = &shownPalette_.cadrg_modern;
+    const MapPalette::LandTints tints = paper ? paper->tints(pixelsPerNm) : MapPalette::LandTints{0.0, "", shownPalette_.elevation};
+    const std::string base = chartLand ? mapColorScheme_ == MapColorScheme::Night ? shownPalette_.chart_land_night : shownPalette_.chart_land
+        : !paper ? shownPalette_.base_colors(mapStyle_).land : tints.level.empty() ? tints.elevation.front().color : tints.level;
+    const QColor ground(QString::fromStdString(base));
+    onto.fillPath(land, ground);
+    onto.setCompositionMode(QPainter::CompositionMode_SourceAtop);
     // Harpoon Classic had flat land; its relief came later and is the Topographic style here.
-    if (mapColorScheme_ != MapColorScheme::Classic || mapStyle_ == MapStyle::Topographic)
-        elevationMap_.draw(ground, area, lat, lon, center, pixelsPerNm, tints);
-    ground.end();
+    if (!chartLand && (mapColorScheme_ != MapColorScheme::Classic || mapStyle_ == MapStyle::Topographic))
+        elevationMap_.draw(onto, area, lat, lon, center, pixelsPerNm, tints, paper ? paper->inks : MapPalette::ReliefInks{});
+    onto.end();
     p.drawImage(area.topLeft(), surface);
-    p.strokePath(land, QPen(QColor(QString::fromStdString(shownPalette_.coastline)), 0.65));
+    p.strokePath(land, QPen(QColor(QString::fromStdString(shownPalette_.coastline)), 0.8));
+    if (!names) return;
+    const QColor sea(QString::fromStdString(shownPalette_.depth_color(0.0, mapColorScheme_)));
+    const bool lightLand = theme::luminance(ground) > 0.2, lightSea = theme::luminance(sea) > 0.4;
+    const auto ink = [](const std::string& color) { return QColor(QString::fromStdString(color)); };
+    const MapPalette::PaperChart& chart = paper ? *paper : shownPalette_.cadrg_modern;
+    referenceMap_.draw(p, area, lat, lon, center, pixelsPerNm, land,
+        {lightLand ? ink(chart.text) : QColor(226, 228, 218), lightLand ? QColor(255, 255, 255) : QColor(20, 24, 22), sea,
+         lightSea ? ink(chart.water_text) : QColor(140, 178, 212), lightLand ? ink(chart.river) : QColor(92, 130, 160),
+         ink(chart.border), lightLand ? ink(chart.urban) : QColor(150, 135, 70, 130)});
+}
+
+// Lines of equal depth: those of the paper chart, those of the tints, or all of them in the Bathymetric style.
+BathymetryMapLayer::Lines TacticalPlotWidget::depthLines() const {
+    BathymetryMapLayer::Lines lines;
+    const MapPalette::PaperChart* paper = shownPalette_.paper_chart(mapColorScheme_);
+    if (mapStyle_ == MapStyle::Bathymetric) lines.depths_m = shownPalette_.chart_depth_lines;
+    else if (paper) lines.depths_m = paper->depth_lines;
+    else for (const auto& band : shownPalette_.depth_bands(mapColorScheme_)) if (band.from_m > 0.0) lines.depths_m.push_back(band.from_m);
+    const QColor sea(QString::fromStdString(shownPalette_.depth_color(0.0, mapColorScheme_)));
+    lines.ink = paper ? QColor(QString::fromStdString(paper->depth_line)) : theme::luminance(sea) > 0.4 ? QColor("#1F5F9A")
+        : mapStyle_ == MapStyle::Bathymetric ? QColor("#8DB6D8") : QColor("#5F86AA");
+    return lines;
 }
 
 // Sea, land and coastline change only with the view, so they are kept as a
@@ -298,6 +339,19 @@ void TacticalPlotWidget::drawLand(QPainter& p, const QRectF& area, double lat, d
 void TacticalPlotWidget::drawGeography(QPainter& p, double lat, double lon) {
     const double ratio = devicePixelRatioF(), margin = std::round(std::max(width(), height()) / 4.0);
     const GeographyView view{lat, lon, pixelsPerNm_, ratio, mapColorScheme_, mapStyle_, size()};
+    // While the zoom is changing the last picture is stretched, and drawn anew once it rests.
+    constexpr qint64 RestMs = 120;
+    constexpr double MostStretch = 3.0;
+    if (geographyScale_ != pixelsPerNm_) { geographyScale_ = pixelsPerNm_; geographyScaleMs_ = paintFrameMs_; }
+    GeographyView rescaled = geographyView_;
+    rescaled.pixelsPerNm = pixelsPerNm_;
+    if (const double stretch = geographyView_.pixelsPerNm > 0.0 ? pixelsPerNm_ / geographyView_.pixelsPerNm : 0.0;
+        !geography_.isNull() && rescaled == view && stretch != 1.0 && stretch < MostStretch && stretch > 1.0 / MostStretch && paintFrameMs_ - geographyScaleMs_ < RestMs) {
+        const QSizeF size = geography_.deviceIndependentSize() * stretch;
+        const QPointF middle = QPointF(width() / 2.0, height() / 2.0) + QPointF((geographyCenterNm_.x() - panNm_.x()) * pixelsPerNm_, -(geographyCenterNm_.y() - panNm_.y()) * pixelsPerNm_);
+        p.drawPixmap(QRectF(middle - QPointF(size.width() / 2.0, size.height() / 2.0), size), geography_, QRectF(geography_.rect()));
+        return;
+    }
     QPointF shift = (geographyCenterNm_ - panNm_) * pixelsPerNm_;
     if (geography_.isNull() || view != geographyView_ || std::abs(shift.x()) > margin || std::abs(shift.y()) > margin) {
         geographyView_ = view;
@@ -310,8 +364,8 @@ void TacticalPlotWidget::drawGeography(QPainter& p, double lat, double lon) {
         QPainter map(&geography_);
         map.setRenderHint(QPainter::Antialiasing, true);
         map.translate(margin, margin);
-        bathymetry_.draw(map, area, lat, lon, panNm_, pixelsPerNm_, shownPalette_.depth_bands(mapColorScheme_), true);
-        drawLand(map, area, lat, lon, panNm_, pixelsPerNm_);
+        bathymetry_.draw(map, area, lat, lon, panNm_, pixelsPerNm_, shownPalette_.depth_bands(mapColorScheme_), depthLines());
+        drawLand(map, area, lat, lon, panNm_, pixelsPerNm_, reference_);
     }
     p.drawPixmap(QPointF(std::round(shift.x() * ratio) / ratio - margin, std::round(-shift.y() * ratio) / ratio - margin), geography_);
 }
@@ -360,15 +414,13 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     const double bottomNm = panNm_.y() - (height() - centerY) / pixelsPerNm_;
     const double minLat = centerLat + bottomNm / 60.0;
     const double maxLat = centerLat + topNm / 60.0;
-    // ONC-derived annotation colors: muted blue for graticule overprints,
-    // brighter blue-gray for coordinate lettering. The dark halo is a
-    // screen adaptation for this dark water palette, not printed ink values.
-    const bool night = palette_.chart(mapColorScheme_) != nullptr; // A theme's own chart.
+    const MapPalette::PaperChart* paper = shownPalette_.paper_chart(mapColorScheme_);
+    const bool themed = palette_.chart(mapColorScheme_) != nullptr; // A theme's own chart.
     const bool classic = mapColorScheme_ == MapColorScheme::Classic;
-    const QColor gridColor = classic ? QColor(0, 90, 90, 120) : night ? QColor(150, 175, 185, 75) : mapColorScheme_ == MapColorScheme::ONC
-        ? QColor(91, 139, 166, 125) : QColor(242, 239, 224, 105);
-    const QColor gridLabelColor = classic ? QColor(0, 70, 70) : night ? QColor(150, 172, 182, 210) : mapColorScheme_ == MapColorScheme::ONC
-        ? QColor(190, 216, 229, 220) : QColor(248, 245, 232, 190);
+    const QColor paperInk = paper ? QColor(QString::fromStdString(paper->grid)) : QColor();
+    const QColor gridColor = classic ? QColor(0, 90, 90, 120) : themed ? QColor(150, 175, 185, 75)
+        : paper ? QColor(paperInk.red(), paperInk.green(), paperInk.blue(), 140) : QColor(242, 239, 224, 105);
+    const QColor gridLabelColor = classic ? QColor(0, 70, 70) : themed ? QColor(150, 172, 182, 210) : paper ? paperInk : QColor(248, 245, 232, 190);
     p.save();
     p.setClipRect(rect());
     p.setPen(QPen(gridColor, 0.8, Qt::SolidLine));
@@ -400,18 +452,23 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
         if (at % lonStep) lines.append(QLineF(xOf(at), yOf(row) - length(at, lonTick), xOf(at), yOf(row) + length(at, lonTick)));
     if (latTick) for (const int column : meridians) for (int at = first(south, latTick); at <= north; at += latTick)
         if (at % latStep) lines.append(QLineF(xOf(column) - length(at, latTick), yOf(at), xOf(column) + length(at, latTick), yOf(at)));
+    if (!inks().light) { // Seen on pale land; on the dark sea it does not show.
+        p.setPen(QPen(QColor(0, 0, 0, 70), 0.8));
+        p.drawLines(lines);
+        p.setPen(QPen(gridColor, 0.8));
+    }
     p.drawLines(lines);
-    p.setPen(gridLabelColor);
+    const QColor gridEdge = inks().light ? QColor(QString::fromStdString(shownPalette_.depth_color(0.0, mapColorScheme_))) : QColor(6, 14, 19);
     for (const int at : parallels) {
         const QString label = QString::fromStdString(graticule::latitude(at));
-        p.drawText(QPointF(5, yOf(at) - 3), label);
-        p.drawText(QPointF(width() - gridMetrics.horizontalAdvance(label) - 5, yOf(at) - 3), label);
+        chart_text::draw(p, QPointF(5, yOf(at) - 3), label, gridLabelColor, gridEdge);
+        chart_text::draw(p, QPointF(width() - gridMetrics.horizontalAdvance(label) - 5, yOf(at) - 3), label, gridLabelColor, gridEdge);
     }
     for (const int at : meridians) {
         const QString label = QString::fromStdString(graticule::longitude(at));
         const double x = xOf(at) - gridMetrics.horizontalAdvance(label) / 2.0;
-        p.drawText(QPointF(x, gridMetrics.ascent() + 4), label);
-        p.drawText(QPointF(x, height() - 8), label);
+        chart_text::draw(p, QPointF(x, gridMetrics.ascent() + 4), label, gridLabelColor, gridEdge);
+        chart_text::draw(p, QPointF(x, height() - 8), label, gridLabelColor, gridEdge);
     }
     p.restore();
 
@@ -501,10 +558,8 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
 
         // A dark under-stroke preserves contrast over both land and water
         // without painting a background over the map.
-        const QColor scaleInk = classic ? inks().edge : mapColorScheme_ == MapColorScheme::ONC
-            ? QColor(7, 28, 43, 235) : QColor(18, 25, 30, 220);
-        const QColor scaleText = classic ? inks().line : mapColorScheme_ == MapColorScheme::ONC
-            ? QColor(205, 225, 235, 250) : QColor(245, 244, 232, 245);
+        const QColor scaleInk = inks().light ? inks().edge : QColor(18, 25, 30, 220);
+        const QColor scaleText = inks().light ? inks().line : QColor(245, 244, 232, 245);
         p.setPen(QPen(scaleInk, 4.0, Qt::SolidLine, Qt::SquareCap));
         p.drawLine(QPointF(scaleX, scaleY), QPointF(scaleX + scaleWidth, scaleY));
         p.setPen(QPen(scaleText, 2.0, Qt::SolidLine, Qt::SquareCap));
@@ -1891,9 +1946,9 @@ void TacticalPlotWidget::drawOverview(QPainter& p, const QRectF& area) {
             geographicMap_.setOrigin(snapshot_.map_center_lat, snapshot_.map_center_lon);
             map.fillPath(geographicMap_.visiblePath(whole, center, overviewPixelsPerNm_), Qt::black);
         } else {
-        bathymetry_.draw(map, whole, snapshot_.map_center_lat, snapshot_.map_center_lon, center, overviewPixelsPerNm_, shownPalette_.depth_bands(mapColorScheme_), false);
+        bathymetry_.draw(map, whole, snapshot_.map_center_lat, snapshot_.map_center_lon, center, overviewPixelsPerNm_, shownPalette_.depth_bands(mapColorScheme_), {});
         map.fillRect(whole, QColor(0, 0, 0, 50));
-        drawLand(map, whole, snapshot_.map_center_lat, snapshot_.map_center_lon, center, overviewPixelsPerNm_);
+        drawLand(map, whole, snapshot_.map_center_lat, snapshot_.map_center_lon, center, overviewPixelsPerNm_, false);
         }
     }
     const auto place = [&](const QPointF& worldNm) {

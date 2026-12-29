@@ -42,17 +42,32 @@ int main() {
         }
         CHECK(p.band_color(bands, bands.back().from_m + 1000) == expected.back().at("color").get<std::string>());
     }
-    for (const auto& tints : p.cadrg) {
-        const auto& bands = root.at("cadrg").at(tints.series).at("elevation_bands");
-        CHECK(tints.elevation.size() == bands.size() && MapPalette{}.cadrg_tints(tints.from_pixels_per_nm).elevation.size() == bands.size());
-        for (size_t i = 0; i < bands.size(); ++i) CHECK(tints.elevation[i].color == bands[i].at("color").get<std::string>());
+    // Both paper charts: the file and the built-in values agree.
+    const MapPalette builtin;
+    for (const auto& [key, scheme] : {std::pair{"cadrg_modern", MapColorScheme::CadrgModern}, std::pair{"cadrg_classic", MapColorScheme::CadrgClassic}}) {
+        const auto& chart = *p.paper_chart(scheme);
+        const auto& own = *builtin.paper_chart(scheme);
+        const auto same = [](const auto& a, const auto& b) {
+            if (a.size() != b.size()) return false;
+            for (size_t i = 0; i < a.size(); ++i) if (a[i].from_m != b[i].from_m || a[i].color != b[i].color) return false;
+            return true;
+        };
+        CHECK(same(chart.sea, own.sea) && chart.depth_lines == own.depth_lines && chart.land.size() == own.land.size());
+        CHECK(p.depth_color(0, scheme) == root.at(key).at("sea_bands").at(0).at("color").get<std::string>());
+        for (size_t i = 0; i < chart.land.size(); ++i)
+            CHECK(same(chart.land[i].elevation, own.land[i].elevation) && chart.land[i].level == own.land[i].level &&
+                  &chart.tints(chart.land[i].from_pixels_per_nm + 0.01) == &chart.land[i]);
+        CHECK(chart.inks.relief == own.inks.relief && chart.inks.contour == own.inks.contour && chart.inks.relief_strength == own.inks.relief_strength);
+        for (const auto field : {&MapPalette::PaperChart::coastline, &MapPalette::PaperChart::depth_line, &MapPalette::PaperChart::grid, &MapPalette::PaperChart::text,
+                                 &MapPalette::PaperChart::water_text, &MapPalette::PaperChart::river, &MapPalette::PaperChart::border, &MapPalette::PaperChart::urban})
+            CHECK(chart.*field == own.*field);
+        CHECK(p.for_scheme(scheme).coastline == chart.coastline);
     }
+    CHECK(p.chart_land == builtin.chart_land && p.chart_land_night == builtin.chart_land_night && p.chart_depth_lines == builtin.chart_depth_lines);
+    CHECK(map_scheme_choice(1) && map_scheme_choice(5) && !map_scheme_choice(4) && !map_scheme_choice(-1) && !map_scheme_choice(6));
     CHECK(p.elevation_color(-1) == root.at("below_sea_level").get<std::string>());
     CHECK(p.elevation_color(std::numeric_limits<double>::quiet_NaN()) == p.no_data);
     CHECK(p.depth_color(-1) == p.no_data);
-    CHECK(p.depth_color(0, MapColorScheme::ONC) == "#8FB7C8");
-    CHECK(p.depth_color(200, MapColorScheme::ONC) == "#3D789B");
-    CHECK(p.depth_color(1000, MapColorScheme::ONC) == "#285B7D");
     CHECK(p.depth_color(0, MapColorScheme::DefaultMap) == "#345A76");
     for (const auto& [key, scheme] : {std::pair{"cmo", MapColorScheme::Cmo}, std::pair{"classic", MapColorScheme::Classic}}) {
         CHECK(p.depth_color(0, scheme) == root.at(key).at("depth_bands").at(0).at("color").get<std::string>());
@@ -61,12 +76,11 @@ int main() {
     }
     // Night comes from its own section and replaces the land colors too.
     CHECK(p.depth_color(200, MapColorScheme::Night) == root.at("night").at("depth_bands").at(3).at("color").get<std::string>());
-    CHECK(p.for_scheme(MapColorScheme::ONC).land == p.land);
+    CHECK(p.for_scheme(MapColorScheme::CadrgModern).land == p.land);
     CHECK(p.for_scheme(MapColorScheme::Night).land == root.at("night").at("land").get<std::string>());
     CHECK(p.for_scheme(MapColorScheme::Night).elevation_color(150) ==
           root.at("night").at("elevation_bands").at(1).at("color").get<std::string>());
     CHECK(p.depth.size() == 8 && p.depth.back().from_m == 6000.0);
-    CHECK(p.depth_onc.size() == 8 && p.depth_onc.back().from_m == 6000.0);
     CHECK(p.band_color(p.depth, std::numeric_limits<double>::quiet_NaN()) == p.no_data);
 
     auto temp = std::filesystem::temp_directory_path() /
@@ -101,7 +115,13 @@ int main() {
     bad["night"]["land"] = "invalid";
     write(bad);
     CHECK(!p.load(temp, error));
+    bad = root;
+    bad["cadrg_modern"]["depth_lines_m"] = {200, 50};
+    write(bad);
+    CHECK(!p.load(temp, error));
     auto without = root;
+    without.erase("cadrg_modern"); // Nor the charts.
+    without.erase("bathymetric_chart");
     without.erase("night"); // A palette file from before the Night scheme.
     write(without);
     CHECK(p.load(temp, error) && p.for_scheme(MapColorScheme::Night).land == MapPalette{}.night.land);

@@ -145,6 +145,9 @@ add_executable(sim_client
     client/v2/TacticalPlotWidget.cpp
     client/v2/GeographicMapLayer.hpp
     client/v2/GeographicMapLayer.cpp
+    client/v2/ReferenceMapLayer.hpp
+    client/v2/ReferenceMapLayer.cpp
+    client/v2/CellField.hpp
     client/v2/ElevationMapLayer.hpp
     client/v2/ElevationMapLayer.cpp
     client/v2/BathymetryMapLayer.hpp
@@ -210,6 +213,7 @@ if(BUILD_TESTING)
     add_executable(test_geographic_map_layer
         tests/test_geographic_map_layer.cpp
         client/v2/GeographicMapLayer.cpp
+        client/v2/ReferenceMapLayer.cpp
         client/v2/ElevationMapLayer.cpp
         client/v2/BathymetryMapLayer.cpp
     )
@@ -228,6 +232,7 @@ if(BUILD_TESTING)
         client/v2/TacticalPlotWidget.hpp
         client/v2/TacticalPlotWidget.cpp
         client/v2/GeographicMapLayer.cpp
+        client/v2/ReferenceMapLayer.cpp
         client/v2/ElevationMapLayer.cpp
         client/v2/BathymetryMapLayer.cpp
     )
@@ -240,7 +245,7 @@ if(BUILD_TESTING)
     target_link_libraries(test_theme PRIVATE sim_core Qt6::Widgets)
     add_test(NAME theme COMMAND test_theme)
     if(NOT WIN32) # Windows deployments carry only the normal platform plugin.
-        set_tests_properties(contact_symbols map_mouse theme PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        set_tests_properties(contact_symbols geographic_map_layer map_mouse theme PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()
 
     # GR-032: the estimated records must match the formulas and facts they came from.
