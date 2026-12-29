@@ -25,6 +25,8 @@ from pathlib import Path
 SERVICE = "https://kystdatahuset.kystverket.no/ws/api/ais/"
 CREDIT = "Shipping: contains data under the Norwegian licence for Open Government data (NLOD) distributed by the Norwegian Coastal Administration."
 MOST_LEGS = 8  # As in the scenario editor.
+OFFSHORE_NM = 8.0  # A ship lying still this far from land is at work, not in port.
+MOST_AT_WORK = 0.3  # Of the ships that are kept.
 NAMES = ["Astrid", "Bjarne", "Cecilie", "Dagny", "Eirik", "Frida", "Gunnar", "Hedda", "Ingrid", "Jorunn", "Kristin", "Leif",
          "Marit", "Nils", "Oddny", "Peder", "Ragnhild", "Solveig", "Torbjorn", "Unni", "Vidar", "Ylva", "Asbjorn", "Berit"]
 
@@ -90,6 +92,21 @@ def platform(kind, length):
     return "Generic Offshore Supply Ship" if 50 <= length <= 170 else None
 
 
+def coast(root, lat0, lon0, lon_nm, reach):
+    """Points of the coastline near the map, in its nautical miles."""
+    land = json.loads((root / "maps" / "regional" / "ne_10m_land.geojson").read_text(encoding="utf-8"))
+    found = []
+    for feature in land["features"]:
+        shape = feature["geometry"]
+        for polygon in [shape["coordinates"]] if shape["type"] == "Polygon" else shape["coordinates"]:
+            for ring in polygon:
+                for lon, lat, *_ in ring:
+                    x, y = (lon - lon0) * lon_nm, (lat - lat0) * 60.0
+                    if abs(x) < reach and abs(y) < reach:
+                        found.append((x, y))
+    return found
+
+
 def simplify(points, legs):
     """The corners that matter most, at most `legs` after the first."""
     keep = [0, len(points) - 1]
@@ -133,11 +150,12 @@ def main():
         classes[record["name"]] = record
     lat0, lon0 = scenario["map"]["center_lat"], scenario["map"]["center_lon"]
     lon_nm = 60.0 * math.cos(math.radians(lat0))  # The game's own flat map (GR-007).
-    reach = options.radius + 25.0 * options.hours
+    reach = options.radius + 15.0 * options.hours
     box = (lon0 - reach / lon_nm, lat0 - reach / 60.0, lon0 + reach / lon_nm, lat0 + reach / 60.0)
     print(f"Ships from {start:%Y-%m-%d %H:%M} UTC, {options.hours} h:")
     everything = tracks(start, options.hours, box)
 
+    shore = coast(root, lat0, lon0, lon_nm, reach)
     left_out = collections.Counter()
     moving = {}
     for ship, points in everything.items():
@@ -153,7 +171,10 @@ def main():
         elif span < 0.75 * options.hours:
             left_out["gone from the data too soon"] += 1
         elif sailed / span < 3.0 or math.dist(points[0][1:], points[-1][1:]) < 2.0 * span:
-            left_out["anchored, moored or working in one place"] += 1
+            if min((math.dist(points[0][1:], p) for p in shore), default=100.0) > OFFSHORE_NM:
+                moving[ship] = (points, 0.0)
+            else:
+                left_out["in port, at anchor or calling at many places"] += 1
         else:
             moving[ship] = (points, sailed / span)
     known = particulars(sorted(moving), start) if moving else {}
@@ -170,18 +191,23 @@ def main():
     places = [(u["position"].get("x_nm", 0.0), u["position"].get("y_nm", 0.0)) for u in scenario["units"]
               if u.get("position") and "lat" not in u["position"]]
     chosen, kinds = [], collections.Counter()
+    at_work = 0
     while candidates and len(chosen) < options.count:
-        # Far from the others and of a kind that there are few of.
+        # Passing near the middle, away from the others, and of a kind that there are few of.
         def worth(candidate):
             gap = min((math.dist(candidate[1][0][1:], p) for p in places), default=100.0)
-            return -1.0 if gap < options.apart else min(gap, 40.0) / (1.0 + kinds[candidate[0]])
+            if gap < options.apart or (not candidate[2] and at_work >= MOST_AT_WORK * options.count):
+                return -1.0
+            closest = min(math.hypot(x, y) for _, x, y in candidate[1])  # To the middle, some time or other.
+            return min(gap, 20.0) / (1.0 + 0.5 * kinds[candidate[0]]) / (1.0 + (closest / 25.0) ** 2)
         best = max(candidates, key=worth)
         if worth(best) < 0.0:
-            left_out["too close to another ship"] += len(candidates)
+            left_out["too close to another ship, or enough of its kind"] += len(candidates)
             break
         candidates.remove(best)
         chosen.append(best)
         kinds[best[0]] += 1
+        at_work += not best[2]
         places.append(best[1][0][1:])
     else:
         left_out["enough without them"] += len(candidates)
@@ -189,8 +215,9 @@ def main():
     unit_id = max((u["unit_id"] for u in scenario["units"]), default=0) + 1
     for number, (name, points, speed) in enumerate(chosen):
         record = classes[name]
-        corners = simplify(points, MOST_LEGS)
-        (_, x, y), (_, nx, ny) = corners[0], corners[1]
+        corners = simplify(points, MOST_LEGS) if speed else points[:1]
+        _, x, y = corners[0]
+        _, nx, ny = corners[1] if speed else (0, x + 1.0, y)
         course = round(math.degrees(math.atan2(nx - x, ny - y)) % 360.0, 1) % 360.0
         prefix = "FV" if "Trawler" in name else "MT" if "Tanker" in name else "MV"
         called = NAMES[number % len(NAMES)] + (" II" if number >= len(NAMES) else "")
@@ -199,12 +226,12 @@ def main():
             "position": {"x_nm": round(x, 2), "y_nm": round(y, 2)},
             "navigation": {"course_deg": course, "heading_deg": course, "speed_kts": round(min(speed, record["game_attributes"]["max_speed_kts"]), 1)},
             "emcon": {"radar": "active"},
-            "route": [{"x_nm": round(px, 2), "y_nm": round(py, 2)} for _, px, py in corners[1:]]})
+            **({"route": [{"x_nm": round(px, 2), "y_nm": round(py, 2)} for _, px, py in corners[1:]]} if speed else {})})
     notes = scenario["scenario"]
     if CREDIT not in notes.get("description", ""):
         notes["description"] = (notes.get("description", "") + " " + CREDIT).strip()
     options.out.write_text(json.dumps(scenario, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"{len(everything)} ships in the data, {len(chosen)} added:")
+    print(f"{len(everything)} ships in the data, {len(chosen)} added, {at_work} of them lying still at sea:")
     for name, count in kinds.most_common():
         print(f"  {count:3} {name}")
     print("Left out:")
