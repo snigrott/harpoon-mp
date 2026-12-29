@@ -1,7 +1,6 @@
 # GR-010 — Multiplayer state and presentation boundaries
 
-Version 2.4 development; protocol 6. No change to the five-event game loop
-or authored game-model assumptions.
+No change to the five-event game loop or authored game-model assumptions.
 
 - Join is explicitly accepted or rejected on reliable channel 1. A transport
   connection alone is not authorization. Side selection is still unauthenticated.
