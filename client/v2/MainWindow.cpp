@@ -45,6 +45,7 @@
 #include <QKeySequence>
 #include <QFormLayout>
 #include <QLabel>
+#include <QListView>
 #include <QPlainTextEdit>
 #include <QDoubleSpinBox>
 #include <QScrollArea>
@@ -81,6 +82,10 @@
 #include <cstring>
 
 namespace {
+constexpr std::pair<const char*, double> SPEED_PRESETS[]{ // Negative: all it can do.
+    {"Stop", 0.0}, {"Creep (5 kt)", 5.0}, {"Cruise (15 kt)", 15.0}, {"Flank (maximum)", -1.0}};
+constexpr DoctrineField WEAPON_CONTROLS[]{DoctrineField::WeaponsAir, DoctrineField::WeaponsSurface, DoctrineField::WeaponsSubsurface};
+
 // GR-054: "90.0 / 25.0 nm" when a missile reaches less far against ships than against aircraft.
 QString weaponRangeText(const WeaponState& weapon) {
     if (weapon.range_nm <= 0.0f) return QString("—");
@@ -237,6 +242,12 @@ void MainWindow::buildInterface() {
     unitLink_->setTextFormat(Qt::RichText);
     unitLink_->setToolTip("Green: reports all the time. Blue: at intervals. Yellow: hears, but does not report. Red: no contact.");
     facts->addWidget(unitLink_, 4, 0, 1, 4);
+    unitCustom_ = new QLabel(header);
+    unitCustom_->setObjectName("UnitFact");
+    unitCustom_->setWordWrap(true);
+    unitCustom_->setToolTip("Settings that Simple Controls do not show. They stay in force. Settings > Controls > Advanced shows them.");
+    unitCustom_->hide();
+    facts->addWidget(unitCustom_, 6, 0, 1, 4);
     facts->setColumnStretch(1, 1);
     facts->setColumnStretch(3, 1);
     cardLayout->addWidget(header);
@@ -266,7 +277,20 @@ void MainWindow::buildInterface() {
     radarEmission_ = new QLabel("No controlled ship", statusGroup);
     statusForm->addRow("Course", heading_);
     statusForm->addRow("Speed", speed_);
+    speedPresets_ = new QWidget(statusGroup); // With Simple Controls, in place of the exact speed.
+    auto* presetRow = new QHBoxLayout(speedPresets_);
+    presetRow->setContentsMargins(0, 0, 0, 0);
+    for (const auto& [text, knots] : SPEED_PRESETS) {
+        auto* button = new QPushButton(QString(text).section(' ', 0, 0), speedPresets_);
+        button->setToolTip(text);
+        connect(button, &QPushButton::clicked, this, [this, knots = knots] { if (canCommand()) speed_->setValue(knots < 0.0 ? speed_->maximum() : knots); });
+        presetRow->addWidget(button);
+    }
+    speedPresets_->hide();
+    statusForm->addRow(speedPresets_);
     statusForm->addRow("Helm", helm_);
+    speedLabel_ = statusForm->labelForField(speed_);
+    helmLabel_ = statusForm->labelForField(helm_);
     pressOn_ = new QCheckBox("Press on in heavy seas", statusGroup);
     pressOn_->setToolTip("Sails faster than the sea allows. Risks the sonar dome, the steering and the hull.\n"
                          "A ship that must heave to and does not is lost after 3 minutes.");
@@ -317,6 +341,7 @@ void MainWindow::buildInterface() {
     linkJammer_ = new QCheckBox("Jam control links", statusGroup);
     linkJammer_->setToolTip("Cuts the line-of-sight links of other sides' unmanned vehicles when this unit is near enough to the vehicle or to its ship. Others can take a bearing on it, as on a radar.");
     statusForm->addRow(linkJammer_);
+    elevationLabel_ = statusForm->labelForField(elevation_);
     // Ships have no depth or altitude to order, so these rows hide for them.
     elevationRows_ = {elevationPreset_, elevation_, mast_, statusForm->labelForField(elevationPreset_),
                       statusForm->labelForField(elevation_)};
@@ -375,9 +400,21 @@ void MainWindow::buildInterface() {
     engageButton_ = engageButton;
     engageButton_->setEnabled(false);
     auto* chaffButton = new QPushButton("Deploy Chaff", weapons);
+    sideWeapons_ = new QComboBox(weapons);
+    sideWeapons_->addItems({"Hold: Only on Your Order", "Tight: Also at Known Enemies", "Free: At Anything Not Friendly or Neutral", "Mixed"});
+    if (auto* model = qobject_cast<QStandardItemModel*>(sideWeapons_->model())) model->item(3)->setEnabled(false);
+    sideWeapons_->setToolTip("When the units of your side fire by themselves, at aircraft, ships and submarines alike. Mixed: not the same for all three.");
+    connect(sideWeapons_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int control) { orderSideWeapons(control); });
+    sideWeaponsRow_ = new QWidget(weapons);
+    auto* sideWeaponsLayout = new QHBoxLayout(sideWeaponsRow_);
+    sideWeaponsLayout->setContentsMargins(0, 0, 0, 0);
+    sideWeaponsLayout->addWidget(new QLabel("Whole side", sideWeaponsRow_));
+    sideWeaponsLayout->addWidget(sideWeapons_, 1);
+    sideWeaponsRow_->hide();
     weaponLayout->addWidget(weaponTable_);
     weaponLayout->addWidget(engageButton);
     weaponLayout->addWidget(chaffButton);
+    weaponLayout->addWidget(sideWeaponsRow_);
     connect(engageButton, &QPushButton::clicked, this, [this] { allocateWeapons(); });
     connect(chaffButton, &QPushButton::clicked, this, &MainWindow::deployChaff);
     connect(weaponTable_, &QTableWidget::itemSelectionChanged,
@@ -561,7 +598,8 @@ void MainWindow::buildInterface() {
     command(ordersMenu, "Engage Contact…", {QKeySequence("F1"), QKeySequence("Ctrl+1")},
             [this] { allocateWeapons(); });
     advanced(command(ordersMenu, "Fire Selected Weapon Once", {QKeySequence("Shift+F1")}, [this] { launchMissile(); }));
-    addSideWeaponsMenu(ordersMenu);
+    addChoiceMenu(ordersMenu, "Weapons of the Whole Side", sideWeapons_, 3);
+    simple(ordersMenu->actions().last());
     ordersMenu->addSeparator();
     command(ordersMenu, "Set Speed…", {QKeySequence("F2"), QKeySequence("Ctrl+2")}, [this] { askSpeed(); });
     addSpeedItems(ordersMenu->addMenu("Speed"));
@@ -940,6 +978,8 @@ void MainWindow::buildInterface() {
     settingsMenu->addMenu(moveMenu);
     settingsMenu->addAction(measureAction);
     settingsMenu->addSeparator();
+    auto* shownPanels = settingsMenu->addMenu("Panels");
+    for (QDockWidget* dock : allPanels()) shownPanels->addAction(dock->toggleViewAction());
     settingsMenu->addMenu(staffMenu);
     settingsMenu->addAction(mapOnlyAction_);
     settingsMenu->addAction(stackAction);
@@ -1011,6 +1051,7 @@ void MainWindow::buildInterface() {
         if (theme::current().classic) stackPanels();
         restoreLayout(ClientSettings().value(layoutKey()).toByteArray());
         for (PanelSection* section : sections_) section->restoreWindow();
+        doctrineSection_->setWindowShown(!simple_);
         plot_->setFocus();
     });
 
@@ -1901,6 +1942,7 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
         hullBar_->setValue(0);
         unitWarning_->hide();
         unitLink_->hide();
+        unitCustom_->hide();
         for (PanelSection* section : sections_) section->setSummary({});
         return;
     }
@@ -1935,7 +1977,8 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
         const auto link = link_presentation::status(*own);
         constexpr const char* dots[]{"#35b36b", "#4a90e2", "#e0b020", "#e0453a"};
         unitLink_->setText(QString("<span style='color:%1'>&#9679;</span> %2").arg(dots[static_cast<int>(link.state)], QString::fromStdString(link.text).toHtmlEscaped()));
-        unitLink_->setVisible(!own->is_base);
+        const bool cut = link.state == link_presentation::State::Lost || link.state == link_presentation::State::Listening;
+        unitLink_->setVisible(!own->is_base && (cut || !simple_));
     }
     QStringList warnings;
     if (own->abandoned) warnings << "Sinking, abandoning ship";
@@ -1993,7 +2036,7 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
         case game_unmanned::Control::TakingOver: warnings << QString("Operator takes over in about %1 min").arg(std::ceil(own->take_over_min), 0, 'f', 0); break;
         case game_unmanned::Control::Direct: warnings << "Direct control"; break;
         case game_unmanned::Control::NoLink: warnings << QString("%1: reports nothing and takes no orders%2")
-            .arg(own->link_jammed ? "CONTROL LINK JAMMED" : "NO CONTROL LINK", own->navigation_lost ? ", satellite navigation jammed, wandering" : own->can_call_up == 2 ? ", coming up to report" : own->can_call_up == 1 ? ", can be called up from the Orders menu" : ""); break;
+            .arg(own->link_jammed ? "CONTROL LINK JAMMED" : "NO CONTROL LINK", own->navigation_lost ? ", satellite navigation jammed, wandering" : own->can_call_up == 2 ? ", coming up to report" : own->can_call_up == 1 ? simple_ ? ", can be called up with Advanced Controls" : ", can be called up from the Orders menu" : ""); break;
     }
     if (own->control_link == static_cast<uint8_t>(game_unmanned::Link::Satellite)) warnings << (own->link_jammed ? "Satellite link, line of sight jammed" : "Satellite link");
     if (own->control_link == static_cast<uint8_t>(game_unmanned::Link::Acoustic)) warnings << "Acoustic link: reports one contact at a time";
@@ -2010,6 +2053,9 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     else if (own->route_count) warnings << QString("On a route, %1 point%2 to go").arg(own->route_count).arg(own->route_count == 1 ? "" : "s");
     unitWarning_->setText(warnings.join(", "));
     unitWarning_->setVisible(!warnings.isEmpty());
+    const QString custom = simple_ ? customOrders(*own) : QString();
+    unitCustom_->setText(custom);
+    unitCustom_->setVisible(!custom.isEmpty());
 
     movementSection_->setSummary(own->elevation_controllable
         ? QString("%1, %2 %3").arg(course, own->is_submarine ? "depth" : "altitude",
@@ -2031,6 +2077,14 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
 void MainWindow::refreshFlight(const TrackState* own) {
     flightRow_->setVisible(own && own->has_flight);
     airButton_->setVisible(own && own->air_capacity);
+    // Simple Controls: speeds by name. What is out of the ordinary stays in sight, so that it can be undone.
+    const bool exact = !simple_ || (own && own->is_aircraft && !own->has_flight);
+    speed_->setVisible(exact); speedLabel_->setVisible(exact);
+    speedPresets_->setVisible(!exact && own && !own->is_aircraft && !own->is_base);
+    speedPresets_->setEnabled(canCommand());
+    const bool helm = !simple_ || (own && own->helm != HelmMode::Standard && own->helm != HelmMode::Preserve);
+    helm_->setVisible(helm); helmLabel_->setVisible(helm);
+    pressOn_->setVisible(!simple_ || (own && own->press_on));
     const bool fixed = own && own->is_base;
     for (QWidget* row : {static_cast<QWidget*>(heading_), static_cast<QWidget*>(speed_)}) row->setEnabled(!fixed);
     if (own && own->air_capacity) airButton_->setText(QString("Air Operations… (%1 aboard)").arg(own->air_aboard));
@@ -2203,7 +2257,8 @@ void MainWindow::refreshElevation(const TrackState* own) {
         std::floor(-own->min_elevation_m) != elevation_->maximum()) configureElevation(*own);
     elevation_->setEnabled(controllable);
     elevationPreset_->setEnabled(controllable);
-    for (QWidget* row : elevationRows_) row->setVisible(own && own->elevation_controllable);
+    for (QWidget* row : elevationRows_)
+        row->setVisible(own && own->elevation_controllable && (!simple_ || (row != elevation_ && row != elevationLabel_)));
     const bool submarine = own && own->is_submarine;
     if (!submarine) mast_->hide();
     const bool periscope = submarine &&
@@ -2234,7 +2289,7 @@ void MainWindow::refreshElevation(const TrackState* own) {
         const QSignalBlocker block(linkJammer_);
         linkJammer_->setChecked(own && own->link_jammer == 2);
     }
-    linkJammer_->setVisible(own && own->link_jammer);
+    linkJammer_->setVisible(own && own->link_jammer && (!simple_ || own->link_jammer == 2));
     linkJammer_->setEnabled(own && connected_ && !debugView_);
     if (!own) elevationStatus_->setText("No controlled unit");
     else if (!own->elevation_controllable)
@@ -2491,6 +2546,18 @@ void MainWindow::setSimple(bool simple) {
     simple_ = simple;
     for (QAction* action : advancedOnly_) action->setVisible(!simple);
     for (QAction* action : simpleOnly_) action->setVisible(simple);
+    sideWeaponsRow_->setVisible(simple);
+    sensorTable_->setVisible(!simple);
+    doctrineSection_->setVisible(!simple);
+    doctrineSection_->setWindowShown(!simple && !mapOnlyAction_->isChecked());
+    // Intermittent is left to Advanced; a unit that has it still shows it.
+    const int intermittent = static_cast<int>(EmconMode::Intermittent);
+    if (auto* model = qobject_cast<QStandardItemModel*>(emcon_->model())) model->item(intermittent)->setEnabled(!simple);
+    if (auto* list = qobject_cast<QListView*>(emcon_->view())) list->setRowHidden(intermittent, simple);
+    const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
+    refreshElevation(own);
+    refreshFlight(own);
+    refreshUnitCard(own);
     if (loader_) loader_->setCanEdit(!simple);
     for (QAction* action : controlsChoice_->actions()) action->setChecked(action->data().toBool() == simple);
 }
@@ -2504,34 +2571,40 @@ void MainWindow::chooseSimple(bool simple) {
 }
 
 // Weapon control for the whole side at once, against aircraft, ships and submarines alike.
-void MainWindow::addSideWeaponsMenu(QMenu* parent) {
-    constexpr DoctrineField fields[]{DoctrineField::WeaponsAir, DoctrineField::WeaponsSurface, DoctrineField::WeaponsSubsurface};
-    QMenu* menu = parent->addMenu("Weapons of the Whole Side");
-    simpleOnly_.push_back(menu->menuAction());
-    auto* group = new QActionGroup(menu);
-    group->setExclusionPolicy(QActionGroup::ExclusionPolicy::ExclusiveOptional); // None when the three differ.
-    const std::pair<const char*, WeaponControlStatus> choices[]{{"Hold: Only on Your Order", WeaponControlStatus::Hold},
-        {"Tight: Also at Known Enemies", WeaponControlStatus::Tight}, {"Free: At Anything Not Friendly or Neutral", WeaponControlStatus::Free}};
-    for (const auto& [text, control] : choices) {
-        QAction* action = menu->addAction(text);
-        action->setCheckable(true);
-        action->setData(static_cast<int>(control));
-        group->addAction(action);
-        connect(action, &QAction::triggered, this, [this, fields, control = control] {
-            Doctrine wanted = snapshot_.side_doctrine;
-            uint32_t set = 0;
-            for (const auto field : fields) { wanted[field] = static_cast<uint8_t>(control); set |= doctrine_bit(field); }
-            sendRules(DoctrineScope::Side, 0, set, 0, wanted);
-        });
-    }
-    connect(menu, &QMenu::aboutToShow, this, [this, group, fields] {
-        const Doctrine& now = snapshot_.side_doctrine;
-        const bool alike = now[fields[0]] == now[fields[1]] && now[fields[1]] == now[fields[2]];
-        for (QAction* action : group->actions()) {
-            action->setEnabled(canCommand());
-            action->setChecked(alike && action->data().toInt() == now[fields[0]]);
+void MainWindow::orderSideWeapons(int control) {
+    if (!canCommand() || control > static_cast<int>(WeaponControlStatus::Free)) return;
+    Doctrine wanted = snapshot_.side_doctrine;
+    uint32_t set = 0;
+    for (const auto field : WEAPON_CONTROLS) { wanted[field] = static_cast<uint8_t>(control); set |= doctrine_bit(field); }
+    sendRules(DoctrineScope::Side, 0, set, 0, wanted);
+    doctrineEdited_.start();
+}
+
+QString MainWindow::customOrders(const TrackState& own) const {
+    QStringList custom;
+    const auto differs = [&](DoctrineField field) { return own.doctrine[field] != snapshot_.side_doctrine[field]; };
+    if (std::any_of(std::begin(WEAPON_CONTROLS), std::end(WEAPON_CONTROLS), differs)) {
+        constexpr const char* words[]{"hold", "tight", "free"};
+        const auto word = [&](DoctrineField field) { return words[std::min<int>(own.doctrine[field], 2)]; };
+        custom << QString("its own weapon control (air %1, ships %2, subs %3)").arg(word(DoctrineField::WeaponsAir),
+            word(DoctrineField::WeaponsSurface), word(DoctrineField::WeaponsSubsurface));
+    } else if (own.doctrine_own) custom << "its own doctrine";
+    for (const auto& mission : snapshot_.missions)
+        if (own.mission && mission.id == own.mission) custom << "mission " + QString::fromUtf8(mission.name);
+    bool intervals = false, unlike = false; // Radar on and sonar quiet is nothing special.
+    for (const auto family : {SensorFamily::Radar, SensorFamily::Sonar}) {
+        const SensorState* first = nullptr;
+        for (uint8_t i = 0; i < own.sensor_count; ++i) {
+            const SensorState& sensor = own.sensors[i];
+            if (sensor.family != family || !sensor.controllable) continue;
+            if (!first) first = &sensor;
+            intervals |= sensor.mode == EmconMode::Intermittent;
+            unlike |= sensor.mode != first->mode;
         }
-    });
+    }
+    if (unlike) custom << "radars or sonars set one by one";
+    else if (intervals) custom << "radar or sonar at intervals";
+    return custom.isEmpty() ? QString() : "Custom orders: " + custom.join("; ");
 }
 
 void MainWindow::applyMapScheme() {
@@ -2618,7 +2691,7 @@ void MainWindow::setMapOnly(bool on) {
             for (PanelSection* section : sections_) section->setWindowShown(false);
         } else {
             restoreLayout(std::exchange(mapOnlyState_, QByteArray{}));
-            for (PanelSection* section : sections_) section->setWindowShown(true);
+            for (PanelSection* section : sections_) section->setWindowShown(!simple_ || section != doctrineSection_);
         }
     }
     mapOnlyAction_->setChecked(on);
@@ -2950,7 +3023,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
     const bool positional = is_positional_display_solution(track->solution);
     const QPointF position(track->x_nm, track->y_nm);
 
-    if (own && track->is_missile && track->torpedo_speed != TorpedoSpeed::Automatic) {
+    if (!simple_ && own && track->is_missile && track->torpedo_speed != TorpedoSpeed::Automatic) {
         for (const auto& [setting, name] : {std::pair{TorpedoSpeed::Slow, "Slow"}, std::pair{TorpedoSpeed::Medium, "Medium"}, std::pair{TorpedoSpeed::Fast, "Fast"}}) {
             if (setting == track->torpedo_speed || (setting == TorpedoSpeed::Medium && !track->torpedo_has_medium)) continue;
             QAction* speed = menu.addAction(QString("Torpedo to %1 Speed").arg(name));
@@ -2962,7 +3035,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
             });
         }
     }
-    if (own && track->is_missile && track->on_wire) {
+    if (!simple_ && own && track->is_missile && track->on_wire) {
         for (const auto& [layer, name] : {std::pair{SearchLayer::Above, "Search Above the Layer"}, std::pair{SearchLayer::Below, "Search Below the Layer"}}) {
             QAction* depth = menu.addAction(name);
             depth->setEnabled(canCommand());
@@ -2983,7 +3056,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         QAction* clear = movement->addAction("Clear Route");
         clear->setEnabled(track->route_count > 0);
         connect(clear, &QAction::triggered, this, [this] { clearRoute(); });
-        route_editor::addRepeatItem(*movement, *track, [this](const RoutePacket& route) { sendRoute(route); });
+        if (!simple_) route_editor::addRepeatItem(*movement, *track, [this](const RoutePacket& route) { sendRoute(route); });
         QMenu* followed = menu.addMenu("Follow");
         addFollowItems(followed, *track);
         followed->setEnabled(canCommand());
@@ -2992,9 +3065,9 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         computer->setChecked(track->computer_commanded != 0);
         computer->setEnabled(canCommand());
         connect(computer, &QAction::triggered, this, [this](bool on) { orderComputer(on); });
-        connect(movement->addAction("Set Speed…"), &QAction::triggered, this, [this] { askSpeed(); });
+        if (!simple_) connect(movement->addAction("Set Speed…"), &QAction::triggered, this, [this] { askSpeed(); });
         movement->addSeparator();
-        addSpeedItems(movement);
+        addSpeedChoices(movement, *track);
         movement->setEnabled(canCommand());
         if (elevation_->isEnabled()) {
             QMenu* elevation = menu.addMenu(elevationIsDepth_ ? "Depth" : "Altitude");
@@ -3007,13 +3080,15 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
                 connect(elevation->addAction("Emergency Blow"), &QAction::triggered, this, [this] { emergencyBlow(); });
             if (const TrackState* own = findTrack(controlledId_); own && own->can_crash_dive)
                 connect(elevation->addAction("Crash Dive"), &QAction::triggered, this, [this] { crashDive(); });
-            if (const TrackState* own = findTrack(controlledId_); own && own->can_call_up == 1)
+            if (const TrackState* own = findTrack(controlledId_); !simple_ && own && own->can_call_up == 1)
                 connect(elevation->addAction("Call Up to Report"), &QAction::triggered, this, [this] { callUp(); });
         }
-        addChoiceMenu(&menu, "EMCON", emcon_, 3);
-        addSensorItems(menu.addMenu("Sensors"));
-        addDoctrineItems(menu.addMenu("Rules of Engagement"));
-        addMissionItems(menu.addMenu("Mission"), *track);
+        addChoiceMenu(&menu, simple_ ? "Radar and Sonar" : "EMCON", emcon_, simple_ ? 2 : 3);
+        if (!simple_) {
+            addSensorItems(menu.addMenu("Sensors"));
+            addDoctrineItems(menu.addMenu("Rules of Engagement"));
+            addMissionItems(menu.addMenu("Mission"), *track);
+        }
         QAction* chaff = menu.addAction("Deploy Chaff");
         chaff->setEnabled(canCommand());
         connect(chaff, &QAction::triggered, this, &MainWindow::deployChaff);
@@ -3021,7 +3096,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
             QAction* back = menu.addAction("Return and Land");
             back->setEnabled(canCommand() && !track->returning_to);
             connect(back, &QAction::triggered, this, [this, aircraft = static_cast<uint32_t>(id)] { orderAircraft(aircraft, AirOrder::Return); });
-            if (track->can_refuel) {
+            if (track->can_refuel && !simple_) {
                 QMenu* fuel = menu.addMenu("Refuel From");
                 fuel->setEnabled(canCommand());
                 std::vector<const TrackState*> ships;
@@ -3041,6 +3116,8 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         }
         if (track->air_capacity)
             connect(menu.addAction("Air Operations…"), &QAction::triggered, this, [this, host = static_cast<uint32_t>(id)] { showAirOperations(host); });
+        if (simple_ && !track->follow_count) followed->menuAction()->setVisible(false);
+        if (simple_ && !track->computer_commanded) computer->setVisible(false);
         if (track->is_base) { movement->setEnabled(false); followed->setEnabled(false); computer->setEnabled(false); }
         const auto units = groupUnits();
         addGroupItems(menu.addMenu(units.empty() ? QString("Group") : QString("Group (%1 units)").arg(units.size())));
@@ -3058,6 +3135,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         ram->setEnabled(canCommand() && positional && self && !self->is_aircraft && !self->is_base &&
             track->platform_domain != PlatformDomain::Air && track->platform_domain != PlatformDomain::Land);
         connect(ram, &QAction::triggered, this, [this, id] { ramContact(id); });
+        ram->setVisible(!simple_);
         QMenu* follow = menu.addMenu(self ? QString("%1 Follows This Contact").arg(QString::fromUtf8(self->label).replace('&', "&&")) : QString("Follow This Contact"));
         follow->setEnabled(canCommand() && positional && self);
         if (self) {
@@ -3070,6 +3148,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
                 connect(follow->addAction("As Well as the Others"), &QAction::triggered, this, [this, also, nm = self->follow_nm] { orderFollow(also, nm); });
             }
         }
+        follow->menuAction()->setVisible(!simple_);
         QMenu* mark = menu.addMenu("Mark Contact");
         auto addAffiliation = [this, mark, id, track](const QString& text, ContactAffiliation affiliation) {
             QAction* action = mark->addAction(text);
@@ -3109,9 +3188,7 @@ bool MainWindow::canCommand() const {
 // Speeds by name, as in Harpoon. The server holds a ship to what it can do, so
 // Flank asks for the most and the panel then shows the speed it really makes.
 void MainWindow::addSpeedItems(QMenu* menu) {
-    const std::pair<const char*, double> speeds[] = {
-        {"Stop", 0.0}, {"Creep (5 kt)", 5.0}, {"Cruise (15 kt)", 15.0}, {"Flank (maximum)", -1.0}};
-    for (const auto& [text, knots] : speeds) {
+    for (const auto& [text, knots] : SPEED_PRESETS) {
         QAction* action = menu->addAction(text);
         connect(action, &QAction::triggered, this, [this, knots = knots] {
             if (canCommand()) speed_->setValue(knots < 0.0 ? speed_->maximum() : knots);
@@ -3218,8 +3295,15 @@ void MainWindow::refreshDoctrine(const TrackState* controlled) {
     const QString second = !controlled || mission.isEmpty() ? QString("Units without a mission") : "Mission: " + mission;
     if (doctrineScope_->itemText(1) != second) doctrineScope_->setItemText(1, second);
     rules_->setEnabled(canCommand() && controlled);
+    sideWeapons_->setEnabled(canCommand());
     // Leave a fresh edit alone until the server has answered.
     if (!controlled || (doctrineEdited_.isValid() && doctrineEdited_.elapsed() < 1000)) return;
+    if (!sideWeapons_->view()->isVisible()) {
+        const Doctrine& side = snapshot_.side_doctrine;
+        const auto same = [&](DoctrineField field) { return side[field] == side[WEAPON_CONTROLS[0]]; };
+        const QSignalBlocker block(sideWeapons_);
+        sideWeapons_->setCurrentIndex(std::all_of(std::begin(WEAPON_CONTROLS), std::end(WEAPON_CONTROLS), same) ? side[WEAPON_CONTROLS[0]] : 3);
+    }
     const Strategy& orders = snapshot_.orders_of(controlled->mission);
     if (scope == 2) rules_->displaySide(snapshot_.side_doctrine);
     else if (scope == 1) rules_->displayMission(orders, snapshot_.side_doctrine);
@@ -3460,8 +3544,24 @@ void MainWindow::askCourse() {
     if (accepted && canCommand() && controlledId_ == ship) heading_->setValue(course);
 }
 
+void MainWindow::addSpeedChoices(QMenu* menu, const TrackState& own) {
+    if (!simple_ || !own.has_flight) return addSpeedItems(menu);
+    for (int i = 0; i < static_cast<int>(throttles_.size()); ++i) {
+        if (i == 3 && own.afterburner_kts <= 0.0f) continue;
+        QAction* action = menu->addAction(throttles_[i]->text());
+        action->setEnabled(canCommand());
+        connect(action, &QAction::triggered, this, [this, i] { orderThrottle(i); });
+    }
+}
+
 void MainWindow::askSpeed() {
     if (!canCommand()) return;
+    if (const TrackState* own = findTrack(controlledId_); simple_ && own && (!own->is_aircraft || own->has_flight)) {
+        QMenu menu(this);
+        addSpeedChoices(&menu, *own);
+        menu.exec(QCursor::pos());
+        return;
+    }
     const uint32_t ship = controlledId_;
     bool accepted = false;
     const double speed = QInputDialog::getDouble(this, "Set Speed", "Speed (knots):",
@@ -3671,8 +3771,9 @@ void MainWindow::allocateWeapons() {
         QString problem;
         QString outlook;
         const bool twoSpeeds = weapon && weapon->fast_range_nm > 0.0f;
-        torpedoSpeed->setVisible(twoSpeeds);
-        form->labelForField(torpedoSpeed)->setVisible(twoSpeeds);
+        // Simple Controls leave torpedo speed, search, path and pop-up to the weapon.
+        torpedoSpeed->setVisible(twoSpeeds && !simple_);
+        form->labelForField(torpedoSpeed)->setVisible(twoSpeeds && !simple_);
         const bool medium = twoSpeeds && weapon->medium_range_nm > 0.0f;
         const int mediumItem = torpedoSpeed->findData(static_cast<int>(TorpedoSpeed::Medium));
         if (medium && mediumItem < 0) torpedoSpeed->insertItem(2, "Medium", static_cast<int>(TorpedoSpeed::Medium));
@@ -3685,14 +3786,14 @@ void MainWindow::allocateWeapons() {
             return weapon->speed_kts;
         };
         const double reach = !weapon ? 0.0 : ship && contact && flying(*weapon, *contact) ? airReach(*weapon, *ship, *contact) : reachAt(*weapon, wantedSpeed);
-        const bool plots = weapon && weapon->path_points > 0 && contact && is_positional_display_solution(contact->solution);
+        const bool plots = !simple_ && weapon && weapon->path_points > 0 && contact && is_positional_display_solution(contact->solution);
         for (QWidget* part : {pathRow, searchRow}) { part->setVisible(plots); form->labelForField(part)->setVisible(plots); }
         if (plots && contact->platform_domain == PlatformDomain::Land) { // Nothing to switch on: only missiles without a seeker reach a base.
             searchRow->setVisible(false);
             form->labelForField(searchRow)->setVisible(false);
         }
-        popUp->setVisible(weapon && weapon->popup == 1);
-        const bool homes = weapon && weapon->weapon_type == 4 && weapon->spread == 0;
+        popUp->setVisible(!simple_ && weapon && weapon->popup == 1);
+        const bool homes = !simple_ && weapon && weapon->weapon_type == 4 && weapon->spread == 0;
         searchLayer->setVisible(homes); form->labelForField(searchLayer)->setVisible(homes);
         searchNm->setVisible(search->currentData().toInt() == SEEKER_AT_DISTANCE);
         straight->setVisible(path.count > 0);

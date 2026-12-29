@@ -143,7 +143,12 @@ private:
     void setSimple(bool simple);
     void chooseSimple(bool simple); // By the player, so it is remembered.
     QMenu* buildControlsMenu();
-    void addSideWeaponsMenu(QMenu* parent);
+    void orderSideWeapons(int control);
+    void addSpeedChoices(QMenu* menu, const TrackState& own); // Throttles for an aircraft.
+    QString customOrders(const TrackState& own) const; // What Simple Controls do not show of it.
+    QComboBox* sideWeapons_{nullptr};
+    QWidget *sideWeaponsRow_{nullptr}, *speedPresets_{nullptr}, *speedLabel_{nullptr}, *helmLabel_{nullptr}, *elevationLabel_{nullptr};
+    QLabel* unitCustom_{nullptr};
     bool simple_{false};
     std::vector<QAction*> advancedOnly_{}, simpleOnly_{};
     QActionGroup* controlsChoice_{nullptr};

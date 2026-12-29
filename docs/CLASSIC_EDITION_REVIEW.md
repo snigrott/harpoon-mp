@@ -37,8 +37,9 @@ the functions the menus use. Box selection and group orders send the ordinary or
 
 ## Proposal: Simple and Advanced
 
-**Done so far:** the setting, the menus, the start window and the hidden tools. New players start with Simple, and tutorials always do
-([RUNNING.md](RUNNING.md)). The panels, the attack dialog and the map follow.
+**Done:** the setting, the menus, the start window, the unit panel, the attack dialog and the right-click menus. New players start with
+Simple, and tutorials always do ([RUNNING.md](RUNNING.md)). Different from the table: submarines keep the mast, the snorkel and the wire
+antenna, because nothing in the game raises them or charges the battery by itself. **Open:** range rings and contact detail on the map.
 
 One setting on the start window and in the menus, kept by each client. **Simple hides controls; it never changes a rule**, so both kinds
 of player can meet in one game. Whatever is hidden keeps its default or is decided by the doctrine.
