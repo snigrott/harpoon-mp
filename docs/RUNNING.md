@@ -131,7 +131,7 @@ Ships take minutes to change speed and sail an arc when they turn ([GR-033](../r
 
 **Orders > Emergency Blow** brings a submarine up quickly and loudly. Ships that pass within 250 yards of each other may collide ([GR-035](../rules/GR-035-submarine-limits-and-collisions.md)).
 
-Some torpedoes have two or three speeds; slower ones run farther and are harder to hear ([GR-040](../rules/GR-040-two-speed-torpedoes.md)). Choose one in the Engage window. While it is still on its wire, right-click the torpedo to change it.
+Some torpedoes have two or three speeds; slower ones run farther and are harder to hear ([GR-040](../rules/GR-040-two-speed-torpedoes.md)). Choose one in the Engage window. **Search depth** there sends a torpedo above or below the thermal layer ([GR-087](../rules/GR-087-torpedo-wires-and-searches.md)). While it is still on its wire, right-click the torpedo to change it.
 
 Ships run aground on the coastline ([GR-041](../rules/GR-041-grounding.md)). The helm warns of land ahead, but does not turn for you.
 

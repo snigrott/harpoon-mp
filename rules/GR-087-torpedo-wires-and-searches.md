@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-29
 **Status:** Implemented; live acceptance pending
-**Source:** Harpoon V 7.5.2 to 7.5.6. How often a throw is made and the depth of a search are project decisions.
+**Source:** Harpoon V 7.5.2 to 7.5.6; checked against 10.2.4 to 10.2.7. How often a throw is made and the depth of a search are project decisions.
 
 Extends [GR-017](GR-017-sam-torpedo-asw-employment.md) and [GR-064](GR-064-torpedo-attacks.md). It is about torpedoes that home. Unguided ones are in [GR-072](GR-072-unguided-torpedoes.md).
 
@@ -47,6 +47,10 @@ A noisy ship is therefore found as before in any water. A quiet, coated submarin
 
 Torpedoes from aircraft and rockets search in circles of half a mile. When there is a layer, they make one circle below it and the next above it. Until now they always searched below.
 
+## Choosing the depth
+
+**Search depth** in the Engage window, or **Search Above the Layer** and **Search Below the Layer** in the menu of a torpedo on its wire. An ordered torpedo stays on that side, also one that was dropped. Automatic works as before: below the layer against submarines, at 20 m against ships. Where there is no layer the choice makes no difference, and a torpedo on its wire says so.
+
 ## Where it is
 
 | What | Where |
@@ -57,7 +61,8 @@ Torpedoes from aircraft and rockets search in circles of half a mile. When there
 
 ## Limits
 
-- The player cannot choose the depth of a search yet.
+- The search depth of a torpedo carried by a rocket cannot be chosen.
+- The wire is given up when the torpedo finds a target. In the rulebook it can be steered back after a miss (10.2.7).
 - Ice is not in the game.
 - The placement roll of the rulebook is not made, so coating and shallow water shorten the seeker's range. For another attack after a miss they also count as in GR-064.
 - A wire cannot be cut on purpose, and does not keep its tube from being loaded again.

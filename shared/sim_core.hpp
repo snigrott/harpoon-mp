@@ -439,6 +439,7 @@ public:
     double interference_nm(const MunitionProfile& torpedo) const;
     std::string torpedo_ahead(const Entity& ship, const WeaponInventoryItem& weapon, Munition kind, double course_deg, double aim_x_nm, double aim_y_nm) const;
     bool meets_its_own_kind(Entity& torpedo);
+    void order_search_layer(MunitionProfile& torpedo, SearchLayer layer, double at_x_nm, double at_y_nm) const;
     bool sea_stops(const Entity& ship, const WeaponInventoryItem& weapon) const;
     const Entity* friendly_beside(const Entity& ship, const WeaponInventoryItem& sam, const Entity& target) const;
     bool land_draws(const MissileSeekerRuntime& seeker, double from_x_nm, double from_y_nm, double heading_deg, double target_x_nm, double target_y_nm) const;
