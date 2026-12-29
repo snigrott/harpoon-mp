@@ -369,6 +369,7 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
         // Only what the side holds decides the depth; anything else would reveal it.
         shot.munition.search_depth_m = torpedo_search_depth_m(shot.munition,
             contact->contact_type == "submarine" || contact->contact_type == "subsurface", solution.aim_x_nm, solution.aim_y_nm);
+        order_search_layer(shot.munition, path.search_layer, solution.aim_x_nm, solution.aim_y_nm);
     } else {
         shot.vertical.domain = OperatingDomain::Air;
         shot.vertical.altitude_m = launch_height_m(ship);

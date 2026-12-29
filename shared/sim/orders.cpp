@@ -436,6 +436,14 @@ void Simulation::order_torpedo_speed(Side side, const CommandPacket& cmd) {
         side_weapon_event(side, std::string("TORPEDO: ") + torpedo->name + " " + (why.empty() ? "takes its new path" : why));
         return;
     }
+    if (cmd.path.search_layer != SearchLayer::Automatic) { // GR-087.
+        const bool held = torpedo->munition.wire_guided && launcher && launcher->alive;
+        if (held) order_search_layer(torpedo->munition, cmd.path.search_layer, torpedo->x_nm, torpedo->y_nm);
+        side_weapon_event(side, std::string("TORPEDO: ") + torpedo->name + (!held ? " is no longer on its wire"
+            : thermal_layer == ThermalLayer::None ? " stays at its depth: there is no layer here"
+            : cmd.path.search_layer == SearchLayer::Above ? " searches above the layer" : " searches below the layer"));
+        return;
+    }
     if (torpedo->munition.fast.kts <= 0.0 || cmd.torpedo_speed == TorpedoSpeed::Automatic ||
         torpedo_setting(torpedo->munition, cmd.torpedo_speed).kts <= 0.0) return;
     if (!torpedo->munition.wire_guided || !launcher || !launcher->alive)

@@ -2826,6 +2826,15 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         }
     }
     if (own && track->is_missile && track->on_wire) {
+        for (const auto& [layer, name] : {std::pair{SearchLayer::Above, "Search Above the Layer"}, std::pair{SearchLayer::Below, "Search Below the Layer"}}) {
+            QAction* depth = menu.addAction(name);
+            depth->setEnabled(canCommand());
+            connect(depth, &QAction::triggered, this, [this, layer = layer, torpedo = static_cast<uint32_t>(track->id)] {
+                pendingTorpedoId_ = torpedo;
+                pendingPath_.search_layer = layer;
+                sendCommand();
+            });
+        }
         QAction* path = menu.addAction("Plot New Path…");
         path->setEnabled(canCommand() && track->weapon_target_id && findTrack(track->weapon_target_id));
         connect(path, &QAction::triggered, this, [this, torpedo = uint64_t{track->id}] { plotTorpedoPath(torpedo); });
@@ -3381,8 +3390,10 @@ void MainWindow::weaponPathPlotted(const WeaponPath& path) {
         return;
     }
     const uint8_t popup = engagement_->path.popup;
+    const SearchLayer layer = engagement_->path.search_layer;
     engagement_->path = path;
     engagement_->path.popup = popup;
+    engagement_->path.search_layer = layer;
     selectContact(engagement_->target, false);
     allocateWeapons();
 }
@@ -3433,6 +3444,12 @@ void MainWindow::allocateWeapons() {
     torpedoSpeed->addItem("Fast, short range", static_cast<int>(TorpedoSpeed::Fast));
     torpedoSpeed->setToolTip("Automatic takes the fastest speed that reaches the target with something to spare. Every torpedo speeds up once it finds a target.");
     form->addRow("Torpedo speed", torpedoSpeed);
+    auto* searchLayer = new QComboBox(&dialog); // GR-087.
+    searchLayer->addItem("Automatic", static_cast<int>(SearchLayer::Automatic));
+    searchLayer->addItem("Above the layer", static_cast<int>(SearchLayer::Above));
+    searchLayer->addItem("Below the layer", static_cast<int>(SearchLayer::Below));
+    searchLayer->setToolTip("Where the torpedo looks for its target. It hears only half as far through the layer. Makes no difference where there is none.");
+    form->addRow("Search depth", searchLayer);
     // GR-047. Left alone, the weapon goes straight there and searches when it usually does.
     auto* pathRow = new QWidget(&dialog);
     auto* pathLayout = new QHBoxLayout(pathRow);
@@ -3494,6 +3511,7 @@ void MainWindow::allocateWeapons() {
     if (resumed) {
         weaponChoice->setCurrentIndex(std::max(0, weaponChoice->findData(static_cast<uint>(resumed->weapon))));
         torpedoSpeed->setCurrentIndex(std::max(0, torpedoSpeed->findData(static_cast<int>(resumed->speed))));
+        searchLayer->setCurrentIndex(std::max(0, searchLayer->findData(static_cast<int>(resumed->path.search_layer))));
     }
     // The panel follows this choice, and the range ring follows the panel.
     const auto showChoice = [&] {
@@ -3537,6 +3555,8 @@ void MainWindow::allocateWeapons() {
             form->labelForField(searchRow)->setVisible(false);
         }
         popUp->setVisible(weapon && weapon->popup == 1);
+        const bool homes = weapon && weapon->weapon_type == 4 && weapon->spread == 0;
+        searchLayer->setVisible(homes); form->labelForField(searchLayer)->setVisible(homes);
         searchNm->setVisible(search->currentData().toInt() == SEEKER_AT_DISTANCE);
         straight->setVisible(path.count > 0);
         game_weapon_path::Shape way;
@@ -3619,6 +3639,7 @@ void MainWindow::allocateWeapons() {
             weapon->weapon_type == 4 ? 0.0 : game_weapon_path::SHARPEST_TURN_DEG});
         engagement_ = Engagement{shooterId, targetId, weapon->weapon_id, quantity->value(), speed, WeaponPath()};
         engagement_->path.popup = popUp->isChecked() ? 1 : 0;
+        engagement_->path.search_layer = static_cast<SearchLayer>(searchLayer->currentData().toInt());
         pathTorpedo_ = 0;
         plot_->setFocus();
         return;
@@ -3638,6 +3659,7 @@ void MainWindow::allocateWeapons() {
             pendingPath_.seeker_nm = pendingPath_.seeker_at == SEEKER_AT_DISTANCE ? static_cast<float>(searchNm->value()) : 0.0f;
         }
         pendingPath_.popup = !popUp->isHidden() && popUp->isChecked() ? 1 : 0;
+        pendingPath_.search_layer = searchLayer->isHidden() ? SearchLayer::Automatic : static_cast<SearchLayer>(searchLayer->currentData().toInt());
         sendCommand(1, weaponId, targetId);
     } // The server checks each round.
 }

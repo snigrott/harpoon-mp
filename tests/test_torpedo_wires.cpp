@@ -125,6 +125,35 @@ void layers() {
     }
     CHECK(low > 55 && high < 30);
     CHECK(std::abs(east - west - 0.5) < 0.03); // Circles of half a mile.
+
+    // As ordered, it stays on one side of the layer.
+    for (const SearchLayer layer : {SearchLayer::Above, SearchLayer::Below}) {
+        Entity ordered = torpedo(9002, 20, 20, 0);
+        ordered.munition.wire_guided = false; ordered.munition.dropped = true; ordered.munition.search_depth_m = 60; ordered.missile_launch.aim_reached = true;
+        sim.order_search_layer(ordered.munition, layer, 20, 20);
+        for (int i = 0; i < 400; ++i) {
+            sim.sim_time += 1.0; sim.update_torpedo(ordered, 1.0);
+            if (i > 20) CHECK((ordered.vertical.depth_m > 50) == (layer == SearchLayer::Below));
+        }
+    }
+    MunitionProfile shallow; shallow.search_depth_m = 60; shallow.max_target_depth_m = 40;
+    sim.order_search_layer(shallow, SearchLayer::Below, 20, 20); CHECK(shallow.search_depth_m == 40); // No deeper than it can go.
+
+    // On its wire it can be told later. Off it, it cannot.
+    const auto told = [&](bool wire, Side side) {
+        sim.entities.resize(2);
+        Entity t = torpedo(9003, 20, 20, 0); t.munition.wire_guided = wire; t.munition.search_depth_m = 60;
+        t.munition.wire_depth_level = game_acoustic_layer::depth_band(sim.entities[0].vertical.depth_m);
+        sim.entities.push_back(t);
+        CommandPacket order{}; order.controlled_id = 1; order.torpedo_id = 9003; order.path.search_layer = SearchLayer::Above;
+        sim.queue_command(side, order); sim.tick(0.25);
+        return sim.entities[2].munition.search_depth_m < 50;
+    };
+    CHECK(told(true, Side::Blue) && !told(false, Side::Blue) && !told(true, Side::Red));
+    Simulation mixed; load(mixed, "none");
+    MunitionProfile any; any.search_depth_m = 33; mixed.order_search_layer(any, SearchLayer::Above, 0, 0);
+    CHECK(any.search_depth_m == 33 && !any.search_layer); // No layer, no difference.
+    WeaponPath path; path.search_layer = static_cast<SearchLayer>(3); CHECK(!game_weapon_path::valid(path));
 }
 } // namespace
 

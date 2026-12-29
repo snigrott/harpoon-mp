@@ -47,6 +47,7 @@ struct MunitionProfile {
     double wire_course_deg = 0.0, wire_throw = 1.0;
     int wire_depth_level = 0;
     long wire_period = -1;
+    int search_layer = 0;        // As ordered, by SearchLayer: 0 leaves it to the torpedo.
     bool dropped = false;        // Into the water, by an aircraft or a rocket: it searches in circles.
     bool wake_homing_only = false;
     bool sea_skimmer_capable = false;
