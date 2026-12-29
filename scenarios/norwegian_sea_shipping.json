@@ -1,0 +1,215 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "norwegian_sea_shipping",
+    "title": "Norwegian Sea: Busy Waters",
+    "description": "The two frigates, the Seahawk and Columbia against Slava, Petrov and a Victor III, west of Norway, among real merchant traffic. The neutral ships sail where ships really sailed on 28 December 2026 from noon UTC. Find the enemy among them, and do not shoot at the wrong one."
+  },
+  "time": {
+    "start_time_utc": null,
+    "elapsed_sec": 0,
+    "duration_min": null,
+    "tick_sec": null
+  },
+  "environment": {
+    "sea_state": 3,
+    "thermal_layer": "moderate",
+    "visibility_nm": null,
+    "visibility_percent": 60,
+    "game_sensor_environment": {
+      "rain": "moderate",
+      "terrain_screens": []
+    },
+    "game_surface_horizon_scale_nm": 8.8
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 61.2847,
+    "center_lon": 2.8618,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "name": "Blue",
+      "briefing": "A Soviet cruiser and a frigate are coming up from the southwest, and a submarine is with them. Merchants, fishing boats and oil field supply ships are all around you and look much like warships on radar. Identify before you fire. Your weapons are on Hold until you say otherwise.",
+      "relations": {
+        "RED": "hostile",
+        "NEUTRAL": "neutral"
+      },
+      "rules_of_engagement": {
+        "weapons_air": "hold",
+        "weapons_surface": "hold",
+        "weapons_subsurface": "hold",
+        "radar": "passive",
+        "sonar": "passive"
+      }
+    },
+    {
+      "id": "RED",
+      "name": "Red",
+      "briefing": "Two American frigates and a submarine lie to the northeast, among merchants, fishing boats and oil field supply ships. Find the frigates before they find you, and leave the others alone.",
+      "rules_of_engagement": {
+        "weapons_air": "tight",
+        "weapons_surface": "tight",
+        "weapons_subsurface": "tight",
+        "rounds_surface": 4,
+        "radar": "passive",
+        "sonar": "passive"
+      },
+      "relations": {
+        "BLUE": "hostile",
+        "NEUTRAL": "neutral"
+      }
+    },
+    {
+      "id": "NEUTRAL",
+      "name": "Neutral",
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 1769,
+      "name": "USS Smitty",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 14,
+        "y_nm": 22
+      },
+      "navigation": {
+        "course_deg": 225,
+        "heading_deg": 225,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 2,
+      "ship_id": 1769,
+      "name": "USS Ivanator",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 4,
+        "y_nm": 28
+      },
+      "navigation": {
+        "course_deg": 225,
+        "heading_deg": 225,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 3,
+      "ship_id": 664,
+      "name": "Petrov",
+      "side": "RED",
+      "position": {
+        "x_nm": -9.5,
+        "y_nm": -8
+      },
+      "navigation": {
+        "course_deg": 35,
+        "heading_deg": 35,
+        "speed_kts": 15
+      }
+    },
+    {
+      "unit_id": 4,
+      "ship_id": 593,
+      "name": "Slava",
+      "side": "RED",
+      "position": {
+        "x_nm": -16,
+        "y_nm": -13
+      },
+      "navigation": {
+        "course_deg": 35,
+        "heading_deg": 35,
+        "speed_kts": 15
+      },
+      "emcon": {
+        "radar": "intermittent",
+        "radar_period_sec": 60,
+        "radar_on_sec": 30
+      }
+    },
+    {
+      "unit_id": 7,
+      "ship_id": 999000021,
+      "name": "Slava Helix A",
+      "side": "RED",
+      "position": {
+        "x_nm": -20,
+        "y_nm": -14
+      },
+      "navigation": {
+        "course_deg": 22,
+        "heading_deg": 22,
+        "speed_kts": 80
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 150,
+      "rules_of_engagement": {
+        "radar": "active"
+      },
+      "based_on": 4
+    },
+    {
+      "unit_id": 10,
+      "ship_id": 7542,
+      "name": "Smitty Seahawk",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 13,
+        "y_nm": 21
+      },
+      "navigation": {
+        "course_deg": 225,
+        "heading_deg": 225,
+        "speed_kts": 90
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 300,
+      "computer": true,
+      "rules_of_engagement": {
+        "radar": "active"
+      },
+      "based_on": 1
+    },
+    {
+      "unit_id": 8,
+      "ship_id": 685,
+      "name": "USS Columbia",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -12,
+        "y_nm": 16
+      },
+      "navigation": {
+        "course_deg": 170,
+        "heading_deg": 170,
+        "speed_kts": 8
+      },
+      "operating_domain": "SUBMERGED"
+    },
+    {
+      "unit_id": 9,
+      "ship_id": 130,
+      "name": "Victor III",
+      "side": "RED",
+      "position": {
+        "x_nm": -11,
+        "y_nm": 8
+      },
+      "navigation": {
+        "course_deg": 350,
+        "heading_deg": 350,
+        "speed_kts": 10
+      },
+      "operating_domain": "SUBMERGED"
+    }
+  ]
+}
