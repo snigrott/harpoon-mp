@@ -457,6 +457,7 @@
       "record": "weapons/999000127_kh_23m_grom.json",
       "warhead_kg": 111
     },
+    {"record": "weapons/999000247_kh_22m.json", "warhead_kg": 1000},
     {
       "record": "weapons/999000234_rgm_109b_tasm.json",
       "warhead_kg": 454

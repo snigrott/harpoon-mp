@@ -206,7 +206,7 @@
           "properties": {
             "generation": {"type": "integer", "minimum": 1, "maximum": 4, "description": "Harpoon V generation of the jammer and decoys."},
             "jammer": {"type": "boolean"},
-            "name": {"type": "string", "maxLength": 47, "description": "The jammer's name, for the player. Omit when not known."},
+            "name": {"type": "string", "description": "The jammer's name, for the player. Omit when not known."},
             "basis": {"enum": ["published", "estimated"], "description": "published: the ship's Harpoon V data sheet. estimated: this project's own (PROVISIONAL)."}
           }
         },

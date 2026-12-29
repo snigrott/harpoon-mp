@@ -57,6 +57,13 @@ void Simulation::describe_aboard(Side side, SnapshotPacket& snap) const {
         a.launch_ordered = s.work.launch ? 1 : 0;
         a.rotary = s.unit.flight.spec.rotary() ? 1 : 0;
         a.minutes = static_cast<float>(s.work.minutes_left(sim_time, s.unit.load, s.unit.flight.spec));
+        for (const auto& weapon : s.unit.weapon_inventory) {
+            if (weapon.category != WeaponInventoryCategory::Missile || !weapon.supported_by_current_employment_model || weapon.quantity <= 0) continue;
+            const auto reach = static_cast<float>(weapon.max_range_nm);
+            if (weapon.surface_to_air) a.intercept_nm = std::max(a.intercept_nm, reach);
+            else if (game_weapon_employment::lists(weapon.target_domains, "surface")) a.strike_nm = std::max(a.strike_nm, reach);
+        }
+        a.radius_nm = static_cast<float>(0.4 * s.unit.flight.spec.range_nm); // PROVISIONAL: out, back and something to spare.
         if (host) {
             a.waits_for_wind = s.work.status == game_air_operations::Status::Launching && game_air_operations::needs_wind(host->host.way_up(s.unit.flight.spec)) &&
                 deck_wind(*host) < game_air_operations::DECK_WIND_KTS ? 1 : 0;

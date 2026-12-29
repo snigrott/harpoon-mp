@@ -1,0 +1,57 @@
+{
+  "weapon_id": 999000247,
+  "name": "AS-4 Kitchen [Kh-22M]",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://nuke.fas.org/guide/russia/bomber/as-4.htm"
+  },
+  "description": "Soviet long-range anti-ship missile carried by the Tu-22M.",
+  "game_attributes": {
+    "terminal_maneuver": "none",
+    "target_domains": [
+      "surface"
+    ],
+    "min_range_nm": 20,
+    "max_range_nm": 248,
+    "speed_kts": 2160,
+    "damage_dp": 65,
+    "guidance": "Inertial + active radar homing",
+    "role": "anti_ship",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "active_radar"
+      ],
+      "confidence": "medium",
+      "notes": "Inertial flight, then its own radar."
+    },
+    "seeker_emission": {
+      "eccm_generation": 2,
+      "seeker_types": [
+        "active_radar"
+      ],
+      "rf_emission_mode": "active_radar",
+      "rf_emission_activation_phase": "terminal_acquisition",
+      "confidence": "medium",
+      "notes": "Active-radar terminal homing. PROVISIONAL: eccm_generation 2, as for the P-500; its reach is a quarter of its range (GR-015).",
+      "seeker_range_nm": 62
+    },
+    "flight_altitude_m": 22000,
+    "terminal_profile": {
+      "speed_kts": 1555,
+      "altitude_m": 500
+    },
+    "sea_skimmer_capable": false,
+    "radar_signature": "small"
+  },
+  "notes": "ESTIMATED (GR-032): damage 6.5 x 1000^(1/3) for the 1,000 kg warhead. Range 460 km, the low end of 460-500 km, 4,000 km/h, ceiling 24,000 m, active radar: https://nuke.fas.org/guide/russia/bomber/as-4.htm. Other sources give 400 to 600 km by variant. Approach speed 800 m/s from the Wikipedia article on the Kh-22. PROVISIONAL: 22,000 m cruise, 500 m at the end of the dive, 20 nm minimum range, small radar size. No public source was found for waypoints."
+}
