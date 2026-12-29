@@ -10,7 +10,7 @@
 #include <utility>
 
 enum class MapStyle { Tactical, Topographic, Bathymetric };
-enum class MapColorScheme { DefaultMap, ONC, Night, Cmo, Harpoon };
+enum class MapColorScheme { DefaultMap, ONC, Night, Cmo, Harpoon, Classic };
 
 // Client presentation only. Values are not terrain data or navigation limits.
 struct MapPalette {
@@ -84,11 +84,18 @@ struct MapPalette {
         {{0,"#285CBE"},{10,"#2657B6"},{50,"#2352AE"},{200,"#1E489F"},
          {1000,"#1A4092"},{2000,"#163884"},{3000,"#123077"},{6000,"#0E286A"}}};
 
+    // Harpoon Classic: one cyan sea at every depth. The heights are for the Topographic style only.
+    Chart classic{"#808080", "#8C8458", "#404040", "#6E6E6E",
+        {{0,"#6F7F45"},{100,"#7C8449"},{200,"#8C8458"},{300,"#9A8A60"},{600,"#A58E68"},
+         {1200,"#A08660"},{1800,"#957A5C"},{2700,"#A8957F"},{3600,"#C4BBB0"},{5000,"#E8E6E2"}},
+        {{0,"#00FFFF"}}};
+
     const Chart* chart(MapColorScheme scheme) const {
         switch (scheme) {
             case MapColorScheme::Night: return &night;
             case MapColorScheme::Cmo: return &cmo;
             case MapColorScheme::Harpoon: return &harpoon;
+            case MapColorScheme::Classic: return &classic;
             default: return nullptr;
         }
     }
@@ -175,7 +182,7 @@ struct MapPalette {
                     ? read_bands(root.at("depth_schemes").at("onc")) : next.depth;
             // Optional, so that a palette edited before these existed still loads.
             for (const auto& [key, colors] : {std::pair{"night", &next.night}, std::pair{"cmo", &next.cmo},
-                                              std::pair{"harpoon", &next.harpoon}}) {
+                                              std::pair{"harpoon", &next.harpoon}, std::pair{"classic", &next.classic}}) {
                 if (!root.contains(key)) continue;
                 const auto& v = root.at(key);
                 colors->land = read_color(v.at("land"));

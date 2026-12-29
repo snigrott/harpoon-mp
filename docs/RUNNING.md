@@ -72,6 +72,8 @@ The map is the main window, and most of the game can be played on it:
 | Double-click | Engage a contact, open an own ship's panel, or center on open water |
 | Drag from an own ship | Set its course; let go on a contact to steer for it, or press Esc to cancel |
 | Drag open water, or right-drag | Move the map |
+| Shift+drag, or press B and drag | Select own units with a box; Ctrl+drag adds to them |
+| Shift-click an own unit | Add it to the selected units, or take it out |
 | Right-click | All orders for that unit or place, including depth, sensors and rules of engagement |
 | Point at a unit | Show its details |
 | Point at the sea | Show how deep it is there, at the bottom left |
@@ -89,6 +91,7 @@ Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. On macOS, use Cmd whe
 | Shift+F1 | Fire the selected weapon once, without the dialog |
 | F2 or Ctrl+2 | Set speed |
 | F3 or Ctrl+3 | Draw a route: click each waypoint, double-click the last; Shift+F3 to type a course |
+| F7 or Ctrl+7, F8 or Ctrl+8 | Join the selected units into a group, split it |
 | ] / [ | Faster / slower time |
 | Ctrl+D, Ctrl+R | Missions, rules of engagement |
 | Ctrl+I | Briefing |
@@ -101,8 +104,10 @@ Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. On macOS, use Cmd whe
 | Z / X, arrow keys | Zoom, move the map |
 | Ctrl+F, Ctrl+B, Ctrl+M | Measure range and bearing, order of battle, overview map |
 | F11 or Ctrl+0 | Map only: hide or restore all panels |
-| Esc | Cancel a drag or tool, clear a measurement, dismiss a staff message, return keys to the map |
+| Esc | Cancel a drag or tool, clear a measurement, let go of a group, dismiss a staff message, return keys to the map |
 | Ctrl+Shift+G | God Mode, when the server allows it |
+
+**Several units at once:** hold Shift and drag a box around your units. Each gets a dashed circle, and course, speed, routes, EMCON, following, missions and rules of engagement then go to all of them. They keep their places: a route runs beside the leader's, and ships go no faster than the slowest. Aircraft among ships keep their own speed. A unit that follows another one of them goes on following. Weapons, chaff and depth stay orders for one unit. **Join Group** (F7) keeps the units together, so that a click on one takes them all; **Split Group** (F8) ends that, and Esc lets go for now. Groups are kept by your client until it closes or the scenario changes.
 
 Single keys work while the map has focus: click it or press Esc. Typed courses and speeds are sent when you press Enter or leave the field.
 
@@ -121,9 +126,11 @@ A staff message appears over the map when a weapon is inbound to one of your uni
 - **Missions** (Ctrl+D) are what your side is trying to do. Each has a name, a doctrine such as Anti-submarine patrol, Blockade a port or Attack shipping, an area and its units. Units without a mission follow the side's own doctrine. **New Mission** adds one; tick its units, choose the doctrine, pick the points on the map, then **Order Changes**. You can also right-click a unit and use **Mission**. **Define** shows how each one works and lets you make your own: whom to look at first, whether to attack, shadow or ignore enemies, distances, speeds, and the rules of engagement that come with it. Your own are kept on this computer and travel inside the scenarios that use them. The computer follows missions whenever it commands your side; while you command, ships wait for your orders, but the rules, radar and sonar settings of their mission count. See [GR-038](../rules/GR-038-doctrine-and-scenario-tools.md).
 - **Rules of Engagement** (Ctrl+R) is whom automatic weapons may fire at, how units defend themselves, how many rounds they use, whether radar and active sonar are on, and when a damaged ship withdraws. Pick the whole side, a mission or a unit. Each setting is looked up in the unit first, then in its mission, then in the side, and the window says where it comes from; **Own** marks one set right there ([GR-044](../rules/GR-044-missions-and-inheritance.md)). Start with a preset for the whole side and change only what differs. Weapons start on Hold. Tight fires only at contacts marked HOSTILE; Free fires at anything not marked FRIENDLY or NEUTRAL, so mark neutral ships first. The same settings are on the unit card. See [GR-029](../rules/GR-029-doctrine.md).
 
-**Map > Theme** changes the look of the whole client while you play: CMO Style (the default), Harpoon Style, or Night. The map uses the theme's colors unless you pick others under **Map > Map Color Scheme**, which also offers CADRG Chart and Dark Blue. With filled symbols the land has the colors of military paper charts, which change with the zoom; choose **CMO Style** or **Harpoon Style** under **Map Color Scheme** for plain theme land.
+**Map > Theme** changes the look of the whole client while you play: CMO Style (the default), Harpoon Style, Night, or Harpoon Classic. The map uses the theme's colors unless you pick others under **Map > Map Color Scheme**, which also offers CADRG Chart and Dark Blue. With filled symbols the land has the colors of military paper charts, which change with the zoom; choose **CMO Style** or **Harpoon Style** under **Map Color Scheme** for plain theme land.
 
-**Map > Contact Symbols** has two forms of the same military standard symbols: **MIL-STD-2525 Filled** (the default) and **MIL-STD-2525 Line**, unfilled like the original Harpoon. A contact starts as a question mark and its symbol becomes more exact as you learn more: a ship, then for example a cruiser (CG). Each ship and aircraft has its own in the database, under `map_symbol`. See [GR-005](../rules/GR-005-contact-presentation.md).
+**Harpoon Classic** looks like the Windows editions of the nineties, with their windows: a command bar, the Strategic map with an arrow pad, the Group map with zoom boxes, the Unit map, which follows what you select, and the Report. **Display…** there opens Contact Report and **Full…** Unit Status. Both maps take the same clicks. It always has its own cyan chart; **Map Style > Topographic** shows the relief of the land. Each kind of theme remembers its own panels and symbols. It changes only what you see ([review](CLASSIC_EDITION_REVIEW.md)).
+
+**Map > Contact Symbols** has two forms of the same military standard symbols: **MIL-STD-2525 Filled** (the default) and **MIL-STD-2525 Line**, unfilled like the original Harpoon. **Classic Silhouettes** are small dark ships and aircraft, and belong to Harpoon Classic. A contact starts as a question mark and its symbol becomes more exact as you learn more: a ship, then for example a cruiser (CG). Each ship and aircraft has its own in the database, under `map_symbol`. See [GR-005](../rules/GR-005-contact-presentation.md).
 
 **Orders > Speed** has Harpoon's named speeds: Stop, Creep (5 kt), Cruise (15 kt) and Flank, the most the ship can make.
 

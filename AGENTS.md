@@ -38,7 +38,7 @@ ctest --test-dir build --output-on-failure
 ```
 
 - Run one test: `ctest --test-dir build -R core --output-on-failure`, or run the binary directly: `./build/test_core`.
-- Registered CTest names: `network_state`, `units`, `core`, `display_history`, `map_palette`, `geographic_map_layer`, `contact_symbols`, `platform_import`, `staff_picture`, `theme`, `map_mouse`, `computer`, `scenario_tools`, `air_operations`, `start_game`, `local_server`, `database_catalog`, `database_editor`.
+- Registered CTest names: `network_state`, `units`, `core`, `display_history`, `map_palette`, `geographic_map_layer`, `contact_symbols`, `platform_import`, `staff_picture`, `group_orders`, `theme`, `map_mouse`, `computer`, `scenario_tools`, `air_operations`, `start_game`, `local_server`, `database_catalog`, `database_editor`.
 - Tests are plain executables with their own `main` and `CHECK` macros; a failure aborts (non-zero exit). There is no unit-test framework.
 - CMake fetches ENet and nlohmann/json from GitHub at configure time (network needed). Delete `build/` after toolchain/Qt/dependency changes.
 - CMake embeds the short git commit into the server/client build — reconfigure after pulling to refresh it.
@@ -80,6 +80,7 @@ ctest --test-dir build --output-on-failure
 - `shared/sim/comms.cpp` with `shared/game_comms.hpp` — which unit has heard of which contact, and how well (GR-082). Ask `aware_of` or `picture_of` for a unit; `contacts_of` a side is the player's map, not what a ship knows. Its values are in `config/communications.json`, the defaults of the rules of engagement in `config/doctrines.json`: add new ones there, not in code.
 - `shared/entity.hpp` — `Entity`, one unit and what it carries. `shared/protocol.hpp` defines the wire structs and `NETWORK_PROTOCOL_VERSION`.
 - `client/v2/` — Qt 6 desktop client (map layers, tactical plot, symbols). Display-independent logic for alerts, unit order and course plotting is in `StaffPicture.hpp`; it uses only side-owned snapshots and events. Shortcuts are listed in `MainWindow::showKeyboardShortcuts` and `docs/RUNNING.md`; keep both in step.
+- `client/v2/ClassicView` — the windows of the Harpoon Classic theme around the same map (`docs/CLASSIC_EDITION_REVIEW.md`); it shows and calls, and sends nothing. `GroupOrders.hpp` (no Qt) says what each unit gets when an order goes to several.
 - `database/` — ships/aircraft/sensors/weapons JSON catalogs + `schemas/` + `id_registry.json`.
 - `client/v2/ScenarioEditor`, `ScenarioLoader`, `OrdersWindow`, `OrderPanels.hpp` — GR-038 tools. The editor works on `shared/scenario_document.hpp`, which has no Qt; include it before any Qt header (`signals`).
 - `client/v2/DatabaseEditor` — the database editor (`docs/DATABASE_EDITOR.md`), used by `harpoon_database` and the client. Its core is `shared/database_catalog.hpp` (records, undo, CSV, saving) and `shared/json_schema.hpp`, without Qt or game code. Fields, limits and choices come only from `database/schemas/`: a new field or keyword goes there, never into the editor.

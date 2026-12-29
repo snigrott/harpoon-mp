@@ -246,4 +246,6 @@ and modifiers for surface, subsurface, air and missiles are built in, and an unk
 - Outlines are from [milsymbol](https://github.com/spatialillusions/milsymbol) 3.0.7 (MIT license), which draws
   [MIL-STD-2525D](https://www.jcs.mil/Portals/36/Documents/Doctrine/Other_Pubs/ms_2525d.pdf). `tools/map_symbols/generate.js` writes
   them to `client/v2/Symbols2525.inc`.
+- **Classic Silhouettes** (`client/v2/ClassicSymbols.hpp`) are a separate choice, for the Harpoon Classic theme: a ship, submarine, aircraft,
+  helicopter, missile, torpedo or base, and a question mark until the domain is known. Color alone shows the affiliation.
 - This is not a certified MIL-STD-2525 implementation: there are no text fields or echelon marks around the symbols.

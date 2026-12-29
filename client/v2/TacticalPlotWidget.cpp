@@ -3,6 +3,7 @@
 #include "BathymetryMapLayer.hpp"
 #include "contact_presentation.hpp"
 #include "ContactSymbolRenderer.hpp"
+#include "ClassicSymbols.hpp"
 #include "sensors/esm_rules.hpp"
 #include "game_strategy.hpp"
 #include "StaffPicture.hpp"
@@ -31,8 +32,9 @@
 
 namespace {
 constexpr double Pi = 3.14159265358979323846;
-const QColor ToolInk(255, 255, 255);
-const QColor LabelEdge(6, 14, 19, 215);
+// With the theme, because a chart may be light or dark.
+QColor toolInk() { return theme::current().mapInk; }
+QColor labelEdge() { return theme::current().mapEdge; }
 
 // Drawing, culling and clicking must agree on how long a line of bearing is. A
 // sonar bearing has no published reach, so it is drawn to its plot anchor.
@@ -205,6 +207,22 @@ void TacticalPlotWidget::setSelectedId(uint64_t id) {
     update();
 }
 
+void TacticalPlotWidget::copyDisplay(const TacticalPlotWidget& from) {
+    if (debugView_ != from.debugView_) setDebugView(from.debugView_);
+    selectedId_ = from.selectedId_;
+    group_ = from.group_;
+    setControlledId(from.controlledId_);
+    selectedWeapon_ = from.selectedWeapon_;
+    contactDisplayOptions_ = from.contactDisplayOptions_;
+    rangeDisplayOptions_ = from.rangeDisplayOptions_;
+    symbolFill_ = from.symbolFill_;
+    linkLines_ = from.linkLines_;
+    if (mapStyle_ != from.mapStyle_) setMapStyle(from.mapStyle_);
+    if (mapColorScheme_ != from.mapColorScheme_) setMapColorScheme(from.mapColorScheme_);
+    if (cadrgLand_ != from.cadrgLand_) setCadrgLand(from.cadrgLand_);
+    update();
+}
+
 void TacticalPlotWidget::setSelectedWeapon(int weaponId) {
     if (selectedWeapon_ == weaponId) return;
     selectedWeapon_ = weaponId;
@@ -268,7 +286,9 @@ void TacticalPlotWidget::drawLand(QPainter& p, const QRectF& area, double lat, d
         : tints.level.empty() ? tints.elevation.front().color : tints.level;
     ground.fillPath(land, QColor(QString::fromStdString(base)));
     ground.setCompositionMode(QPainter::CompositionMode_SourceAtop);
-    elevationMap_.draw(ground, area, lat, lon, center, pixelsPerNm, tints);
+    // Harpoon Classic had flat land; its relief came later and is the Topographic style here.
+    if (mapColorScheme_ != MapColorScheme::Classic || mapStyle_ == MapStyle::Topographic)
+        elevationMap_.draw(ground, area, lat, lon, center, pixelsPerNm, tints);
     ground.end();
     p.drawImage(area.topLeft(), surface);
     p.strokePath(land, QPen(QColor(QString::fromStdString(shownPalette_.coastline)), 0.65));
@@ -345,9 +365,10 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     // brighter blue-gray for coordinate lettering. The dark halo is a
     // screen adaptation for this dark water palette, not printed ink values.
     const bool night = palette_.chart(mapColorScheme_) != nullptr; // A theme's own chart.
-    const QColor gridColor = night ? QColor(150, 175, 185, 45) : mapColorScheme_ == MapColorScheme::ONC
+    const bool classic = mapColorScheme_ == MapColorScheme::Classic;
+    const QColor gridColor = classic ? QColor(0, 120, 120, 90) : night ? QColor(150, 175, 185, 45) : mapColorScheme_ == MapColorScheme::ONC
         ? QColor(91, 139, 166, 125) : QColor(242, 239, 224, 105);
-    const QColor gridLabelColor = night ? QColor(150, 172, 182, 210) : mapColorScheme_ == MapColorScheme::ONC
+    const QColor gridLabelColor = classic ? QColor(0, 70, 70) : night ? QColor(150, 172, 182, 210) : mapColorScheme_ == MapColorScheme::ONC
         ? QColor(190, 216, 229, 220) : QColor(248, 245, 232, 190);
     p.save();
     p.setClipRect(rect());
@@ -498,9 +519,9 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
 
         // A dark under-stroke preserves contrast over both land and water
         // without painting a background over the map.
-        const QColor scaleInk = mapColorScheme_ == MapColorScheme::ONC
+        const QColor scaleInk = classic ? labelEdge() : mapColorScheme_ == MapColorScheme::ONC
             ? QColor(7, 28, 43, 235) : QColor(18, 25, 30, 220);
-        const QColor scaleText = mapColorScheme_ == MapColorScheme::ONC
+        const QColor scaleText = classic ? toolInk() : mapColorScheme_ == MapColorScheme::ONC
             ? QColor(205, 225, 235, 250) : QColor(245, 244, 232, 245);
         p.setPen(QPen(scaleInk, 4.0, Qt::SolidLine, Qt::SquareCap));
         p.drawLine(QPointF(scaleX, scaleY), QPointF(scaleX + scaleWidth, scaleY));
@@ -529,13 +550,13 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     }
 
     drawTools(p);
-    drawOverview(p);
+    drawOverview(p, overviewRect());
 
     if (const QString depth = depthText(); !depth.isEmpty()) {
         const QRect box(12, height() - 26, width() - 24, 18);
-        p.setPen(QColor(10, 20, 28, 210));
+        p.setPen(classic ? labelEdge() : QColor(10, 20, 28, 210));
         p.drawText(box.translated(1, 1), Qt::AlignLeft | Qt::AlignVCenter, depth);
-        p.setPen(QColor(225, 233, 238));
+        p.setPen(classic ? toolInk() : QColor(225, 233, 238));
         p.drawText(box, Qt::AlignLeft | Qt::AlignVCenter, depth);
     }
 }
@@ -552,7 +573,7 @@ void TacticalPlotWidget::drawLinks(QPainter& p) {
             if (other.id != t.linked_to || other.solution != ContactSolution::Exact) continue;
             const auto from = displayMotion_.position(t, paintFrameMs_), to = displayMotion_.position(other, paintFrameMs_);
             const bool broken = t.link_line == LinkLine::Broken;
-            p.setPen(QPen(broken ? QColor(235, 120, 105, 150) : QColor(225, 230, 235, t.link_line == LinkLine::Net ? 70 : 120), 1.0, broken ? Qt::DashLine : Qt::SolidLine));
+            p.setPen(QPen(broken ? QColor(235, 120, 105, 150) : theme::current().classic ? QColor(40, 40, 60, t.link_line == LinkLine::Net ? 90 : 140) : QColor(225, 230, 235, t.link_line == LinkLine::Net ? 70 : 120), 1.0, broken ? Qt::DashLine : Qt::SolidLine));
             p.drawLine(worldToScreen(from.x, from.y), worldToScreen(to.x, to.y));
             break;
         }
@@ -663,7 +684,8 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     QColor color = trackColor(t);
     if (t.lost) color.setAlphaF(color.alphaF() * contact_aging::opacity(t)); // GR-078: symbol, lines, area and label alike.
 
-    const double radius = t.is_missile ? 13.0 : 17.0;
+    const bool classic = symbolFill_ == SymbolFill::Classic;
+    const double radius = classic ? (t.is_missile ? 8.0 : 12.0) : t.is_missile ? 13.0 : 17.0;
     p.save();
     p.setPen(QPen(color, 2.0));
     p.setBrush(Qt::NoBrush);
@@ -689,10 +711,17 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             ? (t.side == Side::Blue ? ContactAffiliation::Friendly :
                t.side == Side::Red ? ContactAffiliation::Hostile : ContactAffiliation::Unknown)
             : t.affiliation;
-        draw2525ContactSymbol(p, at, radius, color, affiliation, map_contact_domain(t), t.symbol, symbolFill_ == SymbolFill::Line);
+        if (classic) classic_symbols::draw(p, at, color, map_contact_domain(t), t.symbol, t.is_missile != 0, t.elevation_m < 0.0f, t.motion_known || t.solution == ContactSolution::Exact ? t.heading_deg : 0.0);
+        else draw2525ContactSymbol(p, at, radius, color, affiliation, map_contact_domain(t), t.symbol, symbolFill_ == SymbolFill::Line);
     };
     const auto drawBrackets = [&](const QPointF& at) {
         // Corner brackets are distinct from a contact uncertainty ellipse.
+        if (classic) { // A box around the selected one.
+            p.setPen(QPen(toolInk(), 1.2));
+            p.drawRect(QRectF(at.x() - radius - 2, at.y() - radius - 2, 2 * radius + 4, 2 * radius + 4));
+            p.setPen(QPen(color, 2.0));
+            return;
+        }
         p.setPen(QPen(QColor(245, 245, 245), 1.3));
         for (double sx : {-1.0, 1.0}) {
             for (double sy : {-1.0, 1.0}) {
@@ -705,6 +734,12 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     };
     const bool selected = !debugView_ && selectedId_ == t.id && !historical;
     if (selected && positional) drawBrackets(pos);
+    if (!debugView_ && !historical && std::find(group_.begin(), group_.end(), t.id) != group_.end()) { // Takes orders with the others.
+        p.setPen(QPen(toolInk(), 1.6, Qt::DashLine));
+        p.setBrush(Qt::NoBrush);
+        p.drawEllipse(pos, radius + 8.0, radius + 8.0);
+        p.setPen(QPen(color, 2.0));
+    }
     if (!debugView_ && !historical && positional && t.solution == ContactSolution::Exact && link_presentation::marked_cut_off(t)) { // GR-082: a crossed-out dot.
         const QPointF at = pos + QPointF(radius * 0.85, -radius * 0.85);
         p.setPen(QPen(QColor(20, 20, 24), 1.0));
@@ -794,7 +829,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         for (const auto& annotation : annotations) {
             p.save();
             // A dark edge separates the text from the ring it sits on.
-            p.setPen(LabelEdge);
+            p.setPen(labelEdge());
             for (const QPointF& offset : {QPointF(-1, 0), QPointF(1, 0), QPointF(0, -1), QPointF(0, 1),
                                           QPointF(-2, 0), QPointF(2, 0)})
                 p.drawText(annotation.bounds.translated(offset), Qt::AlignCenter, annotation.text);
@@ -940,7 +975,8 @@ void TacticalPlotWidget::drawSunk(QPainter& p, const SunkMarker& marker) {
     was.solution = marker.affiliation == ContactAffiliation::Friendly ? ContactSolution::Exact : ContactSolution::RadarTrack;
     const QColor color = trackColor(was);
     constexpr double radius = 14.0; // A little smaller than what is still afloat.
-    draw2525ContactSymbol(p, pos, radius, color, marker.affiliation, marker.domain, marker.symbol, symbolFill_ == SymbolFill::Line);
+    if (symbolFill_ == SymbolFill::Classic) classic_symbols::draw(p, pos, color, marker.domain, marker.symbol, false, false, 0.0);
+    else draw2525ContactSymbol(p, pos, radius, color, marker.affiliation, marker.domain, marker.symbol, symbolFill_ == SymbolFill::Line);
     draw2525Destroyed(p, pos, radius, color);
     if (!rect().contains(pos.toPoint())) return;
     LabelRequest request;
@@ -1003,7 +1039,7 @@ void TacticalPlotWidget::drawLabels(QPainter& p) {
         }
         p.setFont(label.bold ? bold : plain);
         // Dark edge keeps the text readable over land, rings and light charts.
-        QColor edge = LabelEdge;
+        QColor edge = labelEdge();
         edge.setAlphaF(edge.alphaF() * label.color.alphaF());
         double y = box.y + metrics.ascent();
         for (const QString& line : label.lines) {
@@ -1016,6 +1052,11 @@ void TacticalPlotWidget::drawLabels(QPainter& p) {
         }
     }
     p.restore();
+}
+
+// Own units that can be under way together.
+static bool can_join_group(const TrackState& t) {
+    return t.solution == ContactSolution::Exact && !t.is_missile && !t.is_base && !t.abandoned;
 }
 
 uint64_t TacticalPlotWidget::hitTest(const QPointF& point) const {
@@ -1125,6 +1166,14 @@ void TacticalPlotWidget::mousePressEvent(QMouseEvent* e) {
             e->accept();
             return;
         }
+        const bool adding = e->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier);
+        if (!editing_ && (adding || tool_ == MapTool::SelectBox)) {
+            leftPressPosition_ = e->position();
+            boxAdds_ = e->modifiers() & Qt::ControlModifier;
+            leftDrag_ = LeftDrag::MayBox;
+            e->accept();
+            return;
+        }
         if (const RouteHit hit = routeHit(e->position()); hit.point >= 0 || hit.leg >= 0) {
             bent_ = game_route::from_track(*commandedUnit());
             bentInsert_ = hit.point < 0;
@@ -1159,6 +1208,15 @@ void TacticalPlotWidget::mouseMoveEvent(QMouseEvent* e) {
         leftDrag_ = LeftDrag::Panning;
         setFollowedId(0);
         setCursor(Qt::ClosedHandCursor);
+    }
+    if (leftDrag_ == LeftDrag::MayBox && far) {
+        leftDrag_ = LeftDrag::Boxing;
+        setCursor(Qt::CrossCursor);
+    }
+    if (leftDrag_ == LeftDrag::Boxing) {
+        update();
+        e->accept();
+        return;
     }
     if (leftDrag_ == LeftDrag::MayBend && far) {
         const QPointF world = screenToWorld(leftPressPosition_);
@@ -1230,7 +1288,7 @@ void TacticalPlotWidget::leaveEvent(QEvent* e) {
 }
 
 bool TacticalPlotWidget::cancelDrag() {
-    if (leftDrag_ != LeftDrag::Plotting && leftDrag_ != LeftDrag::Bending) return false;
+    if (leftDrag_ != LeftDrag::Plotting && leftDrag_ != LeftDrag::Bending && leftDrag_ != LeftDrag::Boxing) return false;
     leftDrag_ = LeftDrag::None;
     updatePointer();
     update();
@@ -1361,6 +1419,23 @@ void TacticalPlotWidget::mouseReleaseEvent(QMouseEvent* e) {
         cursor_ = e->position();
         updatePointer();
         update();
+        if (done == LeftDrag::Boxing) {
+            const QRectF box = QRectF(leftPressPosition_, e->position()).normalized();
+            std::vector<uint64_t> inside;
+            for (size_t i = 0; i < snapshot_.track_count; ++i) {
+                const TrackState& t = snapshot_.tracks[i];
+                if (!can_join_group(t)) continue;
+                const auto at = displayMotion_.position(t, renderClock_.elapsed());
+                if (box.contains(worldToScreen(at.x, at.y))) inside.push_back(t.id);
+            }
+            if (tool_ == MapTool::SelectBox) setTool(MapTool::Select);
+            emit unitsBoxed(inside, boxAdds_);
+        }
+        if (done == LeftDrag::MayBox) {
+            const uint64_t id = hitTest(e->position());
+            if (tool_ == MapTool::SelectBox) setTool(MapTool::Select);
+            if (id) emit unitToggled(id);
+        }
         if (done == LeftDrag::Bending) {
             bent_.edit = 1;
             if (!game_route::can_repeat(bent_)) bent_.loop = 0;
@@ -1496,7 +1571,7 @@ void TacticalPlotWidget::drawAreas(QPainter& p) {
         }
         const QFontMetricsF metrics(p.font());
         const QPointF corner = label + QPointF(-metrics.horizontalAdvance(area.label) / 2.0, metrics.height() + 6.0);
-        p.setPen(LabelEdge);
+        p.setPen(labelEdge());
         for (const QPointF& offset : {QPointF(-1, 0), QPointF(1, 0), QPointF(0, -1), QPointF(0, 1)}) p.drawText(corner + offset, area.label);
         line.setAlpha(255);
         p.setPen(line);
@@ -1604,7 +1679,7 @@ void TacticalPlotWidget::drawToolLine(QPainter& p, const QPointF& fromNm, const 
     const QPointF to = worldToScreen(static_cast<float>(toNm.x()), static_cast<float>(toNm.y()));
     p.setPen(QPen(QColor(0, 0, 0, 170), 3.5));
     p.drawLine(from, to);
-    p.setPen(QPen(ToolInk, 1.5, Qt::DashLine));
+    p.setPen(QPen(toolInk(), 1.5, Qt::DashLine));
     p.drawLine(from, to);
     const QFontMetricsF metrics(p.font());
     QRectF box(to + QPointF(14, -metrics.height() - 14),
@@ -1613,7 +1688,7 @@ void TacticalPlotWidget::drawToolLine(QPainter& p, const QPointF& fromNm, const 
     if (box.right() > width() - 4) box.moveRight(to.x() - 14);
     if (box.top() < 4) box.moveTop(to.y() + 14);
     p.fillRect(box, QColor(0, 0, 0, 185));
-    p.setPen(ToolInk);
+    p.setPen(toolInk());
     p.drawText(box, Qt::AlignCenter, label);
 }
 
@@ -1625,7 +1700,7 @@ void TacticalPlotWidget::drawRoute(QPainter& p, const TrackState& unit, const Ro
     line << worldToScreen(static_cast<float>(start->x()), static_cast<float>(start->y()));
     for (size_t i = 0; i < route.count; ++i) line << worldToScreen(route.x_nm[i], route.y_nm[i]);
     if (route.loop) line << line[1];
-    QColor ink = ToolInk;
+    QColor ink = toolInk();
     ink.setAlpha(commanded ? 220 : 90);
     p.setPen(QPen(ink, 1.3, Qt::DotLine));
     p.setBrush(Qt::NoBrush);
@@ -1653,7 +1728,7 @@ void TacticalPlotWidget::drawRoute(QPainter& p, const TrackState& unit, const Ro
         request.x = at.x(); request.y = at.y();
         request.radius = 6.0;
         request.priority = 1;
-        labels_.push_back({request, lines, ToolInk, false, false});
+        labels_.push_back({request, lines, toolInk(), false, false});
     }
     p.setBrush(Qt::NoBrush);
 }
@@ -1684,7 +1759,7 @@ void TacticalPlotWidget::drawWeaponPath(QPainter& p) {
     }
     const auto shape = game_weapon_path::measure(path, from->x(), from->y(), target->x(), target->y());
     const std::string problem = game_weapon_path::problem(path, shape, weaponPlot_->points, weaponPlot_->range_nm, weaponPlot_->sharpest_deg);
-    const QColor ink = problem.empty() ? ToolInk : theme::current().warning;
+    const QColor ink = problem.empty() ? toolInk() : theme::current().warning;
     QPolygonF line;
     line << worldToScreen(static_cast<float>(from->x()), static_cast<float>(from->y()));
     for (size_t i = 0; i < path.count; ++i) line << worldToScreen(path.x_nm[i], path.y_nm[i]);
@@ -1711,6 +1786,15 @@ void TacticalPlotWidget::drawWeaponPath(QPainter& p) {
 }
 
 void TacticalPlotWidget::drawTools(QPainter& p) {
+    if (leftDrag_ == LeftDrag::Boxing) {
+        p.save();
+        QColor fill = toolInk();
+        fill.setAlpha(28);
+        p.setBrush(fill);
+        p.setPen(QPen(toolInk(), 1.2, Qt::DashLine));
+        p.drawRect(QRectF(leftPressPosition_, cursor_).normalized());
+        p.restore();
+    }
     p.save();
     drawWeaponPath(p);
     const auto describe = [](const QPointF& from, const QPointF& to) {
@@ -1775,9 +1859,19 @@ QRectF TacticalPlotWidget::overviewRect() const {
     return QRectF(10, height() - 30 - 150, 200, 150);
 }
 
-void TacticalPlotWidget::drawOverview(QPainter& p) {
-    const QRectF area = overviewRect();
+void TacticalPlotWidget::paintStrategic(QPainter& painter, const QSizeF& size) {
+    if (!debugView_ && !size.isEmpty()) drawOverview(painter, QRectF(QPointF(0, 0), size));
+}
+
+void TacticalPlotWidget::clickStrategic(const QPointF& at, const QSizeF& size) {
+    if (debugView_ || overviewPixelsPerNm_ <= 0.0) return;
+    const QPointF offset = at - QPointF(size.width() / 2.0, size.height() / 2.0);
+    centerOn(overviewCenterNm_ + QPointF(offset.x(), -offset.y()) / overviewPixelsPerNm_);
+}
+
+void TacticalPlotWidget::drawOverview(QPainter& p, const QRectF& area) {
     if (area.isEmpty()) return;
+    const bool classic = mapColorScheme_ == MapColorScheme::Classic;
     QRectF bounds(panNm_ - QPointF(0.5, 0.5), QSizeF(1, 1));
     for (size_t i = 0; i < snapshot_.track_count; ++i)
         if (const auto position = trackPosition(snapshot_.tracks[i]))
@@ -1791,7 +1885,8 @@ void TacticalPlotWidget::drawOverview(QPainter& p) {
     const double ratio = devicePixelRatioF();
     if (overviewMap_.isNull() || center != overviewCenterNm_ || overviewPixelsPerNm_ != 1.0 / nmPerPixel ||
         overviewLat_ != snapshot_.map_center_lat || overviewLon_ != snapshot_.map_center_lon ||
-        overviewScheme_ != mapColorScheme_ || overviewStyle_ != mapStyle_ || overviewPixelRatio_ != ratio) {
+        overviewScheme_ != mapColorScheme_ || overviewStyle_ != mapStyle_ || overviewPixelRatio_ != ratio ||
+        overviewMap_.size() != (area.size() * ratio).toSize()) {
         overviewCenterNm_ = center;
         overviewPixelsPerNm_ = 1.0 / nmPerPixel;
         overviewLat_ = snapshot_.map_center_lat;
@@ -1805,9 +1900,15 @@ void TacticalPlotWidget::drawOverview(QPainter& p) {
         QPainter map(&overviewMap_);
         map.setRenderHint(QPainter::Antialiasing, true);
         const QRectF whole(QPointF(0, 0), area.size());
+        if (classic) { // Black land in a cyan sea.
+            map.fillRect(whole, QColor(QString::fromStdString(shownPalette_.depth_color(0.0, mapColorScheme_))));
+            geographicMap_.setOrigin(snapshot_.map_center_lat, snapshot_.map_center_lon);
+            map.fillPath(geographicMap_.visiblePath(whole, center, overviewPixelsPerNm_), Qt::black);
+        } else {
         bathymetry_.draw(map, whole, snapshot_.map_center_lat, snapshot_.map_center_lon, center, overviewPixelsPerNm_, shownPalette_.depth_bands(mapColorScheme_), false);
         map.fillRect(whole, QColor(0, 0, 0, 50));
         drawLand(map, whole, snapshot_.map_center_lat, snapshot_.map_center_lon, center, overviewPixelsPerNm_);
+        }
     }
     const auto place = [&](const QPointF& worldNm) {
         const QPointF offset = (worldNm - overviewCenterNm_) * overviewPixelsPerNm_;
@@ -1828,7 +1929,7 @@ void TacticalPlotWidget::drawOverview(QPainter& p) {
     const QPointF topLeft = place(screenToWorld(QPointF(0, 0)));
     const QPointF bottomRight = place(screenToWorld(QPointF(width(), height())));
     p.setBrush(Qt::NoBrush);
-    p.setPen(QPen(ToolInk, 1.2));
+    p.setPen(QPen(classic ? QColor(0, 160, 0) : toolInk(), classic ? 2.0 : 1.2));
     p.drawRect(QRectF(topLeft, bottomRight));
     p.setClipping(false);
     p.setPen(QPen(QColor(10, 25, 35), 1.5));
