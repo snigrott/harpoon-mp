@@ -3333,6 +3333,10 @@ void MainWindow::allocateWeapons() {
         const double reach = !weapon ? 0.0 : ship && contact && flying(*weapon, *contact) ? airReach(*weapon, *ship, *contact) : reachAt(*weapon, wantedSpeed);
         const bool plots = weapon && weapon->path_points > 0 && contact && is_positional_display_solution(contact->solution);
         for (QWidget* part : {pathRow, searchRow}) { part->setVisible(plots); form->labelForField(part)->setVisible(plots); }
+        if (plots && contact->platform_domain == PlatformDomain::Land) { // Nothing to switch on: only missiles without a seeker reach a base.
+            searchRow->setVisible(false);
+            form->labelForField(searchRow)->setVisible(false);
+        }
         popUp->setVisible(weapon && weapon->popup == 1);
         searchNm->setVisible(search->currentData().toInt() == SEEKER_AT_DISTANCE);
         straight->setVisible(path.count > 0);

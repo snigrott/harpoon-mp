@@ -855,7 +855,8 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                               fire_control.at("bearing_only_launch").get<bool>());
                     if (item.supported_by_current_employment_model && item.wire_guided) item.path_points = game_weapon_path::WIRE_POINTS;
                     else if (item.supported_by_current_employment_model && item.category == WeaponInventoryCategory::Missile &&
-                             game_missile_guidance::has_modelled_seeker(game_missile_guidance::seeker_from_catalogue(ga, item.max_range_nm)))
+                             (game_weapon_employment::lists(item.target_domains, "land") ||
+                              game_missile_guidance::has_modelled_seeker(game_missile_guidance::seeker_from_catalogue(ga, item.max_range_nm))))
                         item.path_points = static_cast<uint8_t>(std::min<double>(optional_number(ga, "waypoints", 0), MAX_WEAPON_POINTS));
                     if (ref.contains("firing_arc")) {
                         const double offset = item.category == WeaponInventoryCategory::Torpedo

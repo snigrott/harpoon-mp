@@ -900,6 +900,44 @@ void land_attack() {
     CHECK(g.at(2).dp == before - 50 && left("TLAM") == 15);
 }
 
+// GR-047: a Tomahawk takes more points than a Harpoon, and one for land flies them without a seeker.
+void land_attack_path() {
+    Game g(scenario(Json::array({unit(1, IOWA, "BLUE", 0, 0), unit(2, KILDINSTROY, "RED", 40, 0)})));
+    g.run(30.0);
+    const auto view = g.sim.build_snapshot(Side::Blue);
+    CommandPacket c{};
+    c.controlled_id = 1; c.fire_missile = 1; c.target_contact_handle = g.sim.blue_contacts.at(2).public_handle;
+    for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == 1)
+        for (size_t w = 0; w < view.tracks[i].weapon_count; ++w) {
+            const auto& weapon = view.tracks[i].weapons[w];
+            const std::string name = weapon.name;
+            if (name.find("TASM") != std::string::npos) CHECK(weapon.path_points == 8);
+            if (name.find("Harpoon") != std::string::npos) CHECK(weapon.path_points == 3);
+            if (name.find("TLAM") != std::string::npos) { CHECK(weapon.path_points == 8); c.weapon_slot = weapon.weapon_id; }
+        }
+    // Five points: over the base on the way, and back at it from the far side.
+    const float xs[]{20, 40, 60, 60, 50}, ys[]{10, 0, 0, 12, 12};
+    for (int i = 0; i < 5; ++i) { c.path.x_nm[i] = xs[i]; c.path.y_nm[i] = ys[i]; }
+    c.path.count = 5;
+    const int before = g.at(2).dp;
+    g.send(Side::Blue, c);
+    const auto flying = [&]() -> const Entity* { for (const auto& e : g.sim.entities) if (e.alive && e.is_missile) return &e; return nullptr; };
+    CHECK(flying() && flying()->missile_launch.path.size() == 5);
+    const uint32_t id = flying()->id;
+    const auto shown = g.sim.build_snapshot(Side::Blue);
+    for (size_t i = 0; i < shown.track_count; ++i) if (shown.tracks[i].id == id) CHECK(shown.tracks[i].route_count == 6);
+    double nearest[]{99, 99, 99, 99, 99}, last = 0.0;
+    for (int n = 0; n < 9000 && flying(); ++n) {
+        const auto* m = flying();
+        for (int i = 0; i < 5; ++i) nearest[i] = std::min(nearest[i], std::hypot(m->x_nm - xs[i], m->y_nm - ys[i]));
+        if (!m->missile_launch.path.empty()) CHECK(g.at(2).dp == before); // Over the base, but not there yet.
+        last = m->heading_deg;
+        g.sim.tick(0.1);
+    }
+    for (const double miss : nearest) CHECK(miss < 0.3);
+    CHECK(g.at(2).dp == before - 50 && std::abs(last - 219.8) < 5.0);
+}
+
 // GR-071: the Iowa of 1943 has guns only, and her light ones can be fired at an aircraft by order.
 void iowa_1943() {
     Game g(scenario(Json::array({unit(1, IOWA_1943, "BLUE", 0, 0), flying(2, 1808, "RED", 1.5, 0, 0, 0, 150)})));
@@ -1005,6 +1043,7 @@ int main() {
     missiles();
     bases();
     land_attack();
+    land_attack_path();
     iowa_1943();
     floatplanes();
     over_the_network();
