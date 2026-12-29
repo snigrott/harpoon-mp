@@ -246,6 +246,11 @@ if(BUILD_TESTING)
     target_compile_definitions(test_computer PRIVATE HARPOON_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\")
     add_test(NAME computer COMMAND test_computer)
 
+    add_executable(test_fire_control tests/test_fire_control.cpp)
+    target_link_libraries(test_fire_control PRIVATE sim_core)
+    target_compile_definitions(test_fire_control PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME fire_control COMMAND test_fire_control)
+
     add_executable(test_uncertainty tests/test_uncertainty.cpp)
     target_link_libraries(test_uncertainty PRIVATE sim_core)
     target_compile_definitions(test_uncertainty PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

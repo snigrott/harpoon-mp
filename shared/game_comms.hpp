@@ -34,6 +34,8 @@ struct Settings {
     struct PerLink { double active_report_sec = 0.0, added_doubt_nm = 0.0; };
     std::array<PerLink, 6> links{}; // By Link. None and Own stay zero.
     double report_covers_sec = 0.0;  // A report tells what was noticed in this time.
+    double bearings_cross_sec = 0.0; // Bearings of two ships must be this close together in time.
+    double link_cue_sec = 0.0;       // A fast link helps the operators with a contact as new as this.
     double attack_reports_sec = 0.0; // It goes on calling this long after an attack.
     double wire_stream_sec = 0.0;    // Until a wire antenna is all out.
     std::vector<std::pair<double, double>> lamp_day, lamp_night; // Visibility in per cent, thousands of yards; best first.

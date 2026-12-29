@@ -2,6 +2,8 @@
 // Part of class Simulation (sim_core.hpp).
 #include "sim_core.hpp"
 
+namespace { constexpr double GUN_DIRECTOR_BUSY_SEC = 30.0; } // Since the last salvo it aimed.
+
 // How far this ship can see another of medium size, in the present light and weather.
 double Simulation::gun_sight_nm(const Entity& ship) const {
     const bool dark = ship.optical_director != 2 && sighting.is_night(sim_time, map_center_lat, map_center_lon);
@@ -23,7 +25,7 @@ Simulation::GunAim Simulation::aim_gun(const Entity& ship, const WeaponInventory
         result.refusal = "cannot be aimed in this sea";
         return result;
     }
-    const bool radar = gun_has_director(ship, gun, range_nm);
+    const bool radar = !gun.director_required || free_gun_director(ship, gun, target.id, range_nm);
     const bool at_air = target.vertical.domain == OperatingDomain::Air;
     if (at_air) {
         if (radar) result.aim = Aim::Radar; else result.refusal = "requires a radiating fire-control director that covers the target";
@@ -144,7 +146,14 @@ void Simulation::fire_surface_salvo(Entity& ship, Entity& target, WeaponInventor
     namespace g = game_gunnery;
     const GunAim aim = aim_gun(ship, gun, target, range_nm);
     if (!aim.possible()) return;
-    if (aim.aim == g::Aim::Radar && gun.director_required) mark_director_guiding(ship, gun.director_roles, range_nm);
+    if (aim.aim == g::Aim::Radar && gun.director_required) {
+        mark_director_guiding(ship, gun.director_roles, range_nm);
+        if (const auto* free = free_gun_director(ship, gun, target.id, range_nm)) {
+            auto& busy = ship.radars[static_cast<size_t>(free - ship.radars.data())].gun_targets;
+            std::erase_if(busy, [&](const auto& b) { return b.gun == gun.catalogue_id || sim_time - b.last_sec > GUN_DIRECTOR_BUSY_SEC; });
+            busy.push_back({target.id, gun.catalogue_id, sim_time});
+        }
+    }
     if (g::by_eye(aim.aim) && aim.aim != g::Aim::DeadReckoning) { gun.sighted_id = target.id; gun.sighted_sec = sim_time; }
     const int mounts = gun.spend_salvo(relative_bearing(ship, target.id).value_or(0.0));
     if (mounts <= 0) return;
@@ -242,9 +251,17 @@ bool Simulation::gun_can_engage(const Entity& ship, const WeaponInventoryItem& g
 }
 
 // A gun whose record requires a director needs one that is radiating and covers the target.
-bool Simulation::gun_has_director(const Entity& ship, const WeaponInventoryItem& gun, double range_nm) {
-    return !gun.director_required ||
-        game_fire_control::has_compatible_director(ship, gun.director_roles, range_nm);
+// 6.2.2: and one that does not aim another gun at somebody else.
+const RadarSensorRuntime* Simulation::free_gun_director(const Entity& ship, const WeaponInventoryItem& gun, uint32_t target_id, double range_nm) const {
+    if (!game_fire_control::has_compatible_director(ship, gun.director_roles, range_nm)) return nullptr;
+    for (const auto& radar : ship.radars) {
+        if (!game_fire_control::director_roles_match(radar, gun.director_roles, range_nm) || !radar_sensor::transmitting(ship, radar)) continue;
+        std::set<uint32_t> others;
+        for (const auto& busy : radar.gun_targets)
+            if (busy.gun != gun.catalogue_id && busy.target_id != target_id && sim_time - busy.last_sec <= GUN_DIRECTOR_BUSY_SEC) others.insert(busy.target_id);
+        if (static_cast<int>(others.size()) < std::max(1, radar.engagement_channels)) return &radar;
+    }
+    return nullptr;
 }
 
 void Simulation::fire_gun_salvo(Entity& ship, Entity& enemy, WeaponInventoryItem& weapon,

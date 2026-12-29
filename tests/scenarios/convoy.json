@@ -166,6 +166,7 @@
       },
       "operating_domain": "AIR",
       "altitude_m": 300,
+      "based_on": 1,
       "rules_of_engagement": {
         "radar": "active"
       }

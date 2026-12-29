@@ -81,8 +81,9 @@ Simulation::DetectionEvidencePhase Simulation::collect_detection_evidence() {
                 auto pair_availability = game_sensor_availability::evaluate_pair(
                     environment, target.is_submarine || target.munition.kind == Munition::Torpedo);
                 pair_availability.audible_aircraft = environment.target_low && !target.is_missile;
-                const auto detected = game_sensor_detection::evaluate_pair(
+                auto detected = game_sensor_detection::evaluate_pair(
                     sensor, target, d, sim_time, environment, pair_availability, availability);
+                limit_sonar_contacts(sensor, target, d, detected);
                 if (target.land_base && only_recorded) continue;
                 if (only_recorded) {
                     remember_sonar_contact(sensor.id, target.id, detected);

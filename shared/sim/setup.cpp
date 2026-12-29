@@ -174,7 +174,7 @@ bool Simulation::load_scenario(const char* scenario_json_path, const std::filesy
 
 bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::path& project_root) {
     contact_trace_counts.clear(); next_contact_trace_sec = 15.0;
-    load_error.clear(); pending_orders.clear(); planned_actions.clear(); player_orders = {}; answer.reset(); last_tick_phases.clear(); last_contact_phases.clear(); active_sonar_emissions.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); platform_contacts.clear(); sunk.clear(); decisions.clear(); nets.clear(); noticed.clear(); drone_records.clear(); aboard.clear(); as_loaded.clear(); next_id = 1;
+    load_error.clear(); pending_orders.clear(); planned_actions.clear(); player_orders = {}; answer.reset(); last_tick_phases.clear(); last_contact_phases.clear(); active_sonar_emissions.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); platform_contacts.clear(); sunk.clear(); decisions.clear(); nets.clear(); noticed.clear(); cued_sec.clear(); drone_records.clear(); aboard.clear(); as_loaded.clear(); next_id = 1;
     next_blue_base_number = next_red_base_number = next_neutral_base_number = 1; landed.clear();
     next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
     event_log.clear(); last_event_line.clear();
@@ -582,6 +582,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                 ent.towed_decoy_generation = towed->at("generation").get<int>();
             if (const auto system = attrs.find("combat_system"); system != attrs.end()) { // GR-083.
                 ent.combat_generation = system->at("generation").get<int>();
+                ent.wire_torpedoes = system->value("wire_torpedoes", -1);
                 if (ent.combat_generation < 1 || ent.combat_generation > fire_control_settings::NEWEST_GENERATION) throw std::runtime_error("invalid combat system generation for ship " + std::to_string(ship_id));
             }
             if (const auto link = attrs.find("data_link"); link != attrs.end() && link->is_object()) { // GR-082.

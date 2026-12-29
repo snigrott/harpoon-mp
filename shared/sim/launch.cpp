@@ -218,6 +218,12 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
         contact->fcs_quality == FireControlQuality::BearingOnly;
     const bool plotted = game_weapon_path::given(path);
     std::string refusal = gr017_refusal(ship, target, weapon, kind, bearing_only, plotted);
+    if (refusal.empty() && weapon.wire_guided && !bearing_only) { // 6.4.
+        const int limit = ship.wire_torpedoes >= 0 ? ship.wire_torpedoes : tracking.wire_torpedoes_of(ship.combat_generation);
+        const auto on_wire = std::count_if(entities.begin(), entities.end(), [&](const Entity& e) {
+            return e.alive && e.is_missile && e.munition.wire_guided && e.missile_launcher_id == ship.id; });
+        if (on_wire >= limit) refusal = "waits: it controls as many wire-guided torpedoes as it can (" + std::to_string(limit) + ")";
+    }
     if (refusal.empty() && kind == Munition::Torpedo && ship.steers_evasively())
         refusal = "cannot be aimed while steering evasively";
     MissileLaunchSolution solution{};
