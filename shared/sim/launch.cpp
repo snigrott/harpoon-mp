@@ -560,7 +560,10 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
     } else {
         missile.target_id = enemy.id;
         missile.munition.infrared = weapon.payload.infrared;
-        if (!steer_by_command(missile, 0.0)) {
+        if (plotted) { // GR-047: along its path first.
+            missile.missile_launch = solution;
+            missile.heading_deg = solution.bearing_deg;
+        } else if (!steer_by_command(missile, 0.0)) {
             missile.missile_launch.aim_x_nm = contact->estimated_x_nm;
             missile.missile_launch.aim_y_nm = contact->estimated_y_nm;
             missile.heading_deg = heading_to(missile, contact->estimated_x_nm, contact->estimated_y_nm);

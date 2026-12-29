@@ -363,7 +363,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 // launch has no range, so it has no estimate either.
                 const auto& launch = e.missile_launch;
                 const bool inertial = e.missile_guidance == MissileGuidance::Midcourse ||
-                    e.missile_guidance == MissileGuidance::Search;
+                    e.missile_guidance == MissileGuidance::Search || !launch.path.empty();
                 if (inertial && !launch.bearing_only && !launch.aim_reached) {
                     t.missile_estimated_impact_sec = static_cast<float>(
                         game_missile_guidance::remaining_nm(launch, e.x_nm, e.y_nm) / e.speed_kts * 3600.0);

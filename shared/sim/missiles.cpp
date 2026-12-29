@@ -213,6 +213,11 @@ bool Simulation::within_radio_horizon(const Entity& launcher, const Entity& targ
 bool Simulation::steer_by_command(Entity& missile, double dt_sec) {
     namespace guidance = game_missile_guidance;
     auto& launch = missile.missile_launch;
+    if (dt_sec > 0.0)
+        if (const auto leg = guidance::follow_path(launch, missile.x_nm, missile.y_nm, waypoint_reach_nm(missile, dt_sec))) {
+            missile.heading_deg = game_flight::turn_towards(missile.heading_deg, *leg, game_missile_flight::turn_rate(missile.speed_kts) * dt_sec);
+            return true;
+        }
     const Entity* target = find_by_id(missile.target_id);
     if (target && target->alive && missile.munition.infrared && dt_sec > 0.0 && distance(missile, *target) <= guidance::INFRARED_RANGE_NM) {
         const double bearing = heading_to(missile, target->x_nm, target->y_nm);
