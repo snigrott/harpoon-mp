@@ -20,7 +20,13 @@ struct Settling {
         return sec_per_nm * std::max(0.0, range_nm - free_nm) * by_generation[static_cast<size_t>(std::clamp(generation, 1, NEWEST_GENERATION) - 1)];
     }
 };
-struct Settings { Settling active, passive; };
+struct Settings {
+    Settling active, passive;
+    std::array<double, NEWEST_GENERATION> sonar_contacts{64, 64, 64, 64, 64, 64}, wire_torpedoes{4, 4, 4, 4, 4, 4};
+    static size_t at(int generation) { return static_cast<size_t>(std::clamp(generation, 1, NEWEST_GENERATION) - 1); }
+    int sonar_contacts_of(int generation) const { return static_cast<int>(sonar_contacts[at(generation)]); }
+    int wire_torpedoes_of(int generation) const { return static_cast<int>(wire_torpedoes[at(generation)]); }
+};
 
 inline Settings read(const nlohmann::json& file) {
     const auto part = [&](const char* key) {
@@ -39,7 +45,16 @@ inline Settings read(const nlohmann::json& file) {
         for (size_t i = 0; i < list.size(); ++i) s.by_generation[i] = number(list[i], "by_generation");
         return s;
     };
-    return {part("active"), part("passive")};
+    Settings settings{part("active"), part("passive")};
+    for (auto [key, into] : {std::pair{"sonar_contacts", &settings.sonar_contacts}, std::pair{"wire_torpedoes", &settings.wire_torpedoes}}) {
+        const auto list = file.value(key, nlohmann::json());
+        if (!list.is_array() || list.size() != into->size()) throw std::runtime_error(std::string("\"") + key + "\" needs six numbers");
+        for (size_t i = 0; i < list.size(); ++i) {
+            if (!list[i].is_number_integer() || list[i].get<int>() < 0) throw std::runtime_error(std::string("\"") + key + "\" needs whole numbers of zero or more");
+            (*into)[i] = list[i].get<double>();
+        }
+    }
+    return settings;
 }
 
 // A player's file that cannot be used is left out, and problem says why.

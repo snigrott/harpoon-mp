@@ -44,6 +44,9 @@ struct RadarSensorRuntime {
     bool fire_control_director = false;
     bool navigation = false; // On the bridge: survives a CIC hit.
     std::vector<std::string> fire_control_roles;
+    // 6.2.2: what a gun director aims at, for which gun.
+    struct GunTarget { uint32_t target_id = 0; int gun = -1; double last_sec = 0.0; };
+    std::vector<GunTarget> gun_targets;
     int engagement_channels = 1; // GR-017: targets this director entry can guide on at once.
     std::vector<game_point_defense::Shots> gun_shots; // GR-058: one for each channel.
     double scan_interval_sec = 1.0; // Generic game default when unspecified.

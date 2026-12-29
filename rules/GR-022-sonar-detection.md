@@ -22,7 +22,9 @@ stay in [GR-018](GR-018-altitude-and-depth.md).
   therefore held or lost for that time, and appears when it closes to the
   distance the throw allows.
 - An alerted operator gets 15 points more, up to 12 minutes after losing a
-  contact.
+  contact. So does one who is told over a data link where to listen
+  ([GR-084](GR-084-what-a-crew-can-handle.md), which also limits how many
+  contacts he can follow).
 
 ## Modifiers
 

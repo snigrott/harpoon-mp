@@ -7,8 +7,8 @@ This is the project's list of open work. It replaces the gate-by-gate list of De
 
 ## 1. Next, in the agreed order
 
-1. [ ] **Chapter 6** (combat systems and fire control): compared; build F1–F4 below
-2. [ ] **Compare chapter 7** (weapons) in the same way
+1. [x] **Chapter 6** (combat systems and fire control): compared and built (GR-082 to GR-084)
+2. [ ] **Chapter 7** (weapons): compared; build W10 to W19 below, in the order agreed
 3. [ ] **Dogfights and the rest of chapter 9** (A1–A5). First step: compare chapter 9 with the code.
 4. [ ] **Magnetic detection (MAD)** (S1)
 5. [ ] **Sonobuoys** (S2)
@@ -32,8 +32,8 @@ Chapters 2 to 5 were compared with the code section by section. The later ones w
 | 2–3 Turn, ships and submarines | Yes | Nearly all | M1–M3 |
 | 4 Aircraft and missile movement | Yes | Most | A1, A6–A8 |
 | 5 Detection | Yes | Most | S1–S8 |
-| 6 Combat systems and fire control | Yes | Most; data links in GR-082, solutions that take time in GR-083 | F1–F4 |
-| 7 Weapons | No | In part | W1, W2 |
+| 6 Combat systems and fire control | Yes | All of it that fits real time: GR-082 to GR-084 | Choosing which sonar contacts to follow |
+| 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W10 to W19 |
 | 8 Surface warfare | No | Point defense, gunnery, missiles, torpedoes | W3–W6 |
 | 9 Air warfare | No | Evading missiles, missile reach, torpedoes from aircraft | A1–A5 |
 | 10 Submarine warfare | No | Torpedo attacks, guided and unguided | W7 |
@@ -76,8 +76,8 @@ Detection, classification and identification change only where they break the ga
 
 ### Weapons and defense
 
-- [ ] W1. Danger space between firing ship and target; friendly ships in the line of fire (7.3, 8.3.3)
-- [ ] W2. Number of targets one director can follow; loss of optical directors
+- [x] W1. Friendly ships in the line of fire stop the guns (8.3.3); the danger space of 7.3 is W14 and W15
+- [x] W2. Number of targets one director can follow; loss of optical directors (GR-084)
 - [ ] W3. Guns against aircraft by the rulebook, including WWII guns
 - [ ] W4. Hedgehog and other ahead-throwing weapons; depth charges from ships (8.5.3, 8.5.4)
 - [ ] W5. Small craft (8.3.4)
@@ -85,13 +85,23 @@ Detection, classification and identification change only where they break the ga
 - [ ] W7. Defenses that destroy torpedoes; Shkval (10.4, 10.5)
 - [ ] W8. A submarine that carries the SS-N-21 (the missile has a record, no boat has it)
 - [x] W9. The 1980s Iowa's Tomahawks and helicopter
+- [ ] W10. Wires break: 20% at launch, then each three minutes if the submarine goes faster than 10 kt, turns more than 45° or changes depth (7.5.4). Today a wire holds until the submarine sinks.
+- [ ] W11. What a torpedo hears: shallow water and ice, anechoic coating and the target's own noise change its seeker range (7.5.6). Today only the layer does.
+- [ ] W12. Two homing torpedoes of a kind close together find each other (7.5.2, 7.5.3); launches keep them apart
+- [ ] W13. Air-dropped torpedoes search above and below the layer in turn, and the player can choose the depth of a search (7.5.2, 7.5.3)
+- [ ] W14. A gun salvo that misses can hit a ship close behind the target (7.3). Friendly ships in front already stop the guns.
+- [ ] W15. No SAM at a low target within 5° of a friendly ship (7.3)
+- [ ] W16. Active seekers of generation 1 to 3 lock on to land within 5 nm of the target (7.4.4)
+- [ ] W17. Scout missile of the P-700, which finds targets for the rest of its salvo (7.4.8). The sprint of the YJ-18 is in the game: it really flies faster.
+- [ ] W18. Anti-radiation missiles and home on jam (7.4.2). No such weapon is in the catalogue yet.
+- [ ] W19. Sea state 7 stops trainable launchers and ahead-thrown weapons, 9 the fixed and vertical ones (7.6). Today only guns stop.
 
 ### Fire control (chapter 6)
 
-- [ ] F1. Crossing bearings between ships needs a near-real-time data link (6.3.3). Today a voice report is enough.
-- [ ] F2. One gun director serves one target (6.2.2); optical directors are lost with the sensors
-- [ ] F3. Submarines: how many contacts they can track and how many wire-guided torpedoes they can control (6.4)
-- [ ] F4. Data links help to find a contact, and alert a sonar operator once (6.3.9)
+- [x] F1. Crossing bearings between ships needs a near-real-time data link (6.3.3). Today a voice report is enough.
+- [x] F2. One gun director serves one target (6.2.2); optical directors are lost with the sensors
+- [x] F3. Submarines: how many contacts they can track and how many wire-guided torpedoes they can control (6.4)
+- [x] F4. Data links help to find a contact, and alert a sonar operator once (6.3.9)
 
 ### Strikes, mines
 

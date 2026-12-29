@@ -41,7 +41,8 @@ void Simulation::process_side_contacts(const SideKnowledgePhase& reports) {
                 const int generation = std::min(a ? a->combat_generation : 4, b ? b->combat_generation : 4);
                 const auto& by = kind == ContactKind::PassiveFix ? tracking.passive : tracking.active;
                 return game_track_management::Settling{by.seconds(range_nm, generation), {by.start_share * range_nm, 0.5 * by.start_share * range_nm, axis_deg}};
-            });
+            },
+            [this](uint32_t a, uint32_t b) { return bearings_linked(a, b); });
     }
 }
 
