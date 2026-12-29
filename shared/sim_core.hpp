@@ -486,6 +486,8 @@ public:
     bool gun_attack(Entity& ship, Entity& missile, double strength, bool sea_skimmer_capable, double caliber_mm, const std::string& guns);
     void spend_on_missile(Entity& ship, WeaponInventoryItem& gun, double relative_deg);
     void defend_close_in(Entity& ship);
+    static bool jammer_works(const Entity& ship);
+    void run_jammers();
     int mounts_aimed(const WeaponInventoryItem& gun) const;
     size_t free_directors(const Entity& ship, const std::vector<int>& busy, size_t radar_index, size_t channel_index) const;
     void strike_with_debris(const Entity& missile, double caliber_mm);
@@ -686,6 +688,7 @@ private:
     bool steer_by_command(Entity& missile, double dt_sec);
 
     // ---- Snapshots: sim/snapshot.cpp ----
+    static void describe_seeker(const Entity& e, TrackState& t);
     SnapshotPacket build_snapshot_impl(Side viewer_side, bool debug_truth) const;
     GameDetectionEnvironment ring_environment(const Entity& observer, const Entity& target) const;
     WeaponReach weapon_reach(const Entity& ship, const WeaponInventoryItem& weapon) const;

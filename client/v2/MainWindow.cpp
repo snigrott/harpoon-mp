@@ -774,6 +774,7 @@ void MainWindow::buildInterface() {
     displayToggle("Show Bearing-error Boundaries", "bearing_error_boundaries", &ContactDisplayOptions::bearing_error_boundaries);
     displayToggle("Show Course and Speed Vectors", "course_vectors", &ContactDisplayOptions::course_vectors);
     displayToggle("Show Gunfire", "gunfire", &ContactDisplayOptions::gunfire);
+    displayToggle("Show Seekers of Own Weapons", "seekers", &ContactDisplayOptions::seekers);
     displayToggle("Show Lost Contacts", "lost_contacts", &ContactDisplayOptions::lost_contacts);
     displayToggle("Show Sunk Ships", "sunk_ships", &ContactDisplayOptions::sunk_ships);
     displayToggle("Show Full Details on Every Label", "full_labels", &ContactDisplayOptions::full_labels);
@@ -1618,11 +1619,11 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 auto* name = new QTableWidgetItem(QString::fromUtf8(sensor.name)); name->setData(Qt::UserRole, sensor.sensor_id);
                 name->setToolTip(QString("<span>%1</span>").arg(QString::fromUtf8(sensor.name).toHtmlEscaped()));
                 sensorTable_->setItem(i, 0, name);
-                sensorTable_->setItem(i, 1, new QTableWidgetItem(sensor.family == SensorFamily::Radar ? "Radar" : sensor.family == SensorFamily::Sonar ? "Sonar" : "ESM"));
+                sensorTable_->setItem(i, 1, new QTableWidgetItem(sensor.family == SensorFamily::Radar ? "Radar" : sensor.family == SensorFamily::Sonar ? "Sonar" : sensor.family == SensorFamily::Jammer ? "Jammer" : "ESM"));
                 auto* button = new QPushButton(sensorTable_); sensorTable_->setCellWidget(i, 2, button);
                 const uint32_t id = sensor.sensor_id; const SensorFamily family = sensor.family;
                 connect(button, &QPushButton::clicked, this, [this, id, family] {
-                    if (!syncedOrders_ || !connected_ || family == SensorFamily::ESM) return;
+                    if (!syncedOrders_ || !connected_ || family == SensorFamily::ESM || family == SensorFamily::Jammer) return;
                     const TrackState* current = findTrack(controlledId_); if (!current) return;
                     for (uint8_t n = 0; n < current->sensor_count; ++n) {
                         const auto& item = current->sensors[n]; if (item.sensor_id != id || item.family != family) continue;
@@ -1639,7 +1640,12 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 .arg(sensor.sensor_id)
                 .arg(sensor.emitting ? "Transmitting" : "Not transmitting")
                 .arg(sensor.controllable ? "Click for Passive, Intermittent or Active" : "Read only"));
-            if (!sensor.controllable) { button->setText(sensor.family == SensorFamily::Radar ? "UNAVAILABLE" : "PASSIVE"); button->setStyleSheet(theme::stateFixed()); }
+            if (sensor.family == SensorFamily::Jammer) { // GR-085.
+                button->setText(sensor.emitting ? "JAMMING" : sensor.mode == EmconMode::Active ? "READY" : "OFF");
+                button->setToolTip("Switches itself on when a missile locks on to the ship. Off without power or with missile defense on Hold.");
+                button->setStyleSheet(sensor.emitting ? theme::stateActive() : theme::stateFixed());
+            }
+            else if (!sensor.controllable) { button->setText(sensor.family == SensorFamily::Radar ? "UNAVAILABLE" : "PASSIVE"); button->setStyleSheet(theme::stateFixed()); }
             else if (sensor.mode == EmconMode::Active) { button->setText("ACTIVE"); button->setStyleSheet(theme::stateActive()); }
             else if (sensor.mode == EmconMode::Intermittent) { button->setText("INTERMITTENT"); button->setStyleSheet(theme::stateIntermittent()); }
             else { button->setText("PASSIVE"); button->setStyleSheet(theme::statePassive()); }
@@ -1897,6 +1903,8 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     if (own->control_link == static_cast<uint8_t>(game_unmanned::Link::Satellite)) warnings << (own->link_jammed ? "Satellite link, line of sight jammed" : "Satellite link");
     if (own->control_link == static_cast<uint8_t>(game_unmanned::Link::Acoustic)) warnings << "Acoustic link: reports one contact at a time";
     if (own->link_jammer == 2) warnings << "Jamming control links";
+    for (uint8_t i = 0; i < own->sensor_count; ++i)
+        if (own->sensors[i].family == SensorFamily::Jammer && own->sensors[i].emitting) warnings << "JAMMING A MISSILE SEEKER";
     if (own->engine_readiness)
         warnings << (own->underway_min > 0.0f ? QString("GETTING UNDERWAY: engines ready in about %1 min").arg(std::ceil(own->underway_min), 0, 'f', 0)
             : own->engine_readiness == 1 ? QString("ENGINES COLD: order a speed to get underway") : QString("IN-PORT STEAMING: order a speed to raise full steam"));
@@ -2515,6 +2523,9 @@ void MainWindow::refreshInspector() {
     if (!historical && friendly && track->is_missile) {
         details += QString("Target: %1<br><b>Time to impact: %2</b><br>")
                        .arg(shown(staff::track_with_id(snapshot_, track->weapon_target_id)), arrival(*track));
+        if (track->seeker != SeekerState::Silent)
+            details += QString("Seeker: %1, %2° to each side, reaches %3 nm%4<br>").arg(track->seeker == SeekerState::Locked ? "<b>locked on</b>" : "searching")
+                .arg(track->seeker_half_deg, 0, 'f', 0).arg(track->seeker_nm, 0, 'f', 1).arg(track->is_submarine || track->elevation_m < 0.0f ? "" : " against a large ship");
         if (track->torpedo_speed != TorpedoSpeed::Automatic)
             details += QString("Speed setting: %1%2<br>").arg(track->torpedo_speed == TorpedoSpeed::Fast ? "fast" : track->torpedo_speed == TorpedoSpeed::Medium ? "medium" : "slow",
                 track->on_wire ? ", on its wire" : "");
@@ -3322,6 +3333,10 @@ void MainWindow::allocateWeapons() {
         const double reach = !weapon ? 0.0 : ship && contact && flying(*weapon, *contact) ? airReach(*weapon, *ship, *contact) : reachAt(*weapon, wantedSpeed);
         const bool plots = weapon && weapon->path_points > 0 && contact && is_positional_display_solution(contact->solution);
         for (QWidget* part : {pathRow, searchRow}) { part->setVisible(plots); form->labelForField(part)->setVisible(plots); }
+        if (plots && contact->platform_domain == PlatformDomain::Land) { // Nothing to switch on: only missiles without a seeker reach a base.
+            searchRow->setVisible(false);
+            form->labelForField(searchRow)->setVisible(false);
+        }
         popUp->setVisible(weapon && weapon->popup == 1);
         searchNm->setVisible(search->currentData().toInt() == SEEKER_AT_DISTANCE);
         straight->setVisible(path.count > 0);

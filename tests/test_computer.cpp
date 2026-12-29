@@ -185,7 +185,44 @@ int main() {
         CHECK(petrov && slava && ivanator); // The first fight goes on as before.
         CHECK(nimitz && rounds(30, "SS-N-12") < sandbox); // Kiev has fired at the Nimitz group.
         CHECK(iowa_hit && jersey_hit);
+        // GR-086: RED's bombers come for Iowa by themselves. BLUE's player launches their own.
+        const auto lines = [&](const char* a, const char* b) { return std::count_if(sim.event_log.begin(), sim.event_log.end(), [&](const std::string& line) { return line.find(a) != std::string::npos && line.find(b) != std::string::npos; }); };
+        CHECK(lines("Severomorsk Backfire 1", "launched to strike") == 1 && lines("Severomorsk Backfire 1", "airborne") >= 1);
+        CHECK(lines("fired #", "AS-4 Kitchen") >= 2 && lines("Severomorsk Backfire 1", "goes home") >= 1);
+        CHECK(lines("Nimitz Intruder", "launched to") == 0 && lines("Nimitz Intruder", "airborne") == 0);
         for (const auto& line : sim.event_log) CHECK(line.find("fired #") == std::string::npos || line.find("TLAM") == std::string::npos); // Against bases, and only by order.
+    }
+
+    // GR-086: who is sent, against whom, and only on what the base has been told.
+    {
+        auto base = own_ship(10, 0, 0); base.is_base = 1; base.air_aboard = 3; base.weapon_count = 0;
+        const auto plane = [](uint32_t id, float strike, float intercept) {
+            AircraftAboard a{}; a.id = id; a.host_id = 10; a.status = 4; a.armed = a.host_ready = 1; a.strike_nm = strike; a.intercept_nm = intercept; a.radius_nm = 1000.0f; return a; };
+        const auto ship = contact(0x100000009ULL, 300, 0, ContactAffiliation::Hostile);
+        auto jet = contact(0x10000000AULL, 100, 0, ContactAffiliation::Hostile);
+        jet.platform_domain = PlatformDomain::Air; jet.speed_kts = 450; jet.aging = static_cast<uint8_t>(contact_aging::Kind::Aircraft);
+        const auto launched = [&](std::vector<TrackState> tracks, std::vector<AircraftAboard> aircraft, bool handed_over = false, bool told = true) {
+            ComputerCommander c;
+            auto p = picture(0.0, std::move(tracks)); p.aircraft = std::move(aircraft);
+            std::set<uint32_t> ids;
+            for (const auto& o : c.think(p, handed_over, [told](uint64_t, uint64_t) { return told; })) if (o.air_order == AirOrder::Launch) { CHECK(o.by_computer); ids.insert(o.controlled_id); }
+            return ids;
+        };
+        const auto bomber = plane(21, 248, 0), fighter = plane(22, 0, 40), short_arm = plane(23, 5, 5);
+        using Ids = std::set<uint32_t>;
+        CHECK((launched({base, ship}, {bomber, fighter, short_arm}) == Ids{21}));
+        CHECK((launched({base, jet}, {bomber, fighter}) == Ids{22}));
+        CHECK((launched({base, ship, jet}, {bomber, fighter}) == Ids{21, 22}));
+        CHECK(launched({base, ship}, {bomber}, true).empty());         // Its player launches them.
+        CHECK(launched({base, ship}, {bomber}, false, false).empty()); // Nobody has told the base.
+        CHECK(launched({base, contact(0x100000009ULL, 300, 0, ContactAffiliation::Unknown)}, {bomber}).empty());
+        CHECK(launched({base, contact(0x100000009ULL, 1200, 0, ContactAffiliation::Hostile)}, {bomber}).empty()); // Too far.
+        auto unarmed = bomber; unarmed.armed = 0; CHECK(launched({base, ship}, {unarmed}).empty());
+        auto closed = bomber; closed.host_ready = 0; CHECK(launched({base, ship}, {closed}).empty());
+        std::vector<AircraftAboard> wing; for (uint32_t id = 31; id < 39; ++id) wing.push_back(plane(id, 248, 0));
+        CHECK(launched({base, ship}, wing).size() == 4); // No more for one target.
+        base.doctrine.set_weapon_control(WeaponControlStatus::Hold); base.doctrine_own = ~0u;
+        CHECK(launched({base, ship, jet}, {bomber, fighter}).empty());
     }
 
     // Who commands: only an empty side, only when somebody is there, and after a pause.
@@ -378,6 +415,7 @@ int main() {
                     if (track.solution == ContactSolution::Exact) mine |= track.id == order.controlled_id;
                     else held |= track.id == order.target_contact_handle;
                 }
+                for (const auto& plane : view.aircraft) mine |= order.air_order == AirOrder::Launch && plane.id == order.controlled_id; // GR-086.
                 CHECK(mine && held);
                 CHECK(!order.set_contact_affiliation); // Labels come from identification alone.
                 CHECK(sim.queue_command(Side::Red, order));

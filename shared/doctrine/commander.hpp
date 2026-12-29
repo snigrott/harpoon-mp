@@ -163,6 +163,10 @@ private:
         return plotted(c) && c.affiliation == ContactAffiliation::Hostile &&
             c.platform_domain != PlatformDomain::Air && !fast(c) && !torpedo(c);
     }
+    bool hostile_aircraft(const TrackState& c) const {
+        return plotted(c) && c.affiliation == ContactAffiliation::Hostile && c.platform_domain == PlatformDomain::Air &&
+            !c.is_missile && c.aging == static_cast<uint8_t>(contact_aging::Kind::Aircraft);
+    }
     template<class Wanted>
     const TrackState* nearest(const TrackState& unit, Wanted wanted) const {
         const TrackState* best = nullptr;
@@ -216,6 +220,14 @@ private:
     static bool bears(const TrackState& unit, const WeaponState& w, const TrackState& target);
 
     void pace_fire(const TrackState& unit, Unit& memory);
+
+    // Aircraft aboard (GR-086)
+
+    struct AirTask { uint64_t target = 0; bool strike = false; double ordered_sec = 0.0, seen_sec = 0.0, x_nm = 0.0, y_nm = 0.0; };
+    std::map<uint64_t, AirTask> air_tasks_; // By aircraft, from the order to launch until it turns for home.
+    double next_air_plan_sec_ = 0.0;
+    void launch_aircraft(const SnapshotPacket& picture);
+    bool fly_task(const TrackState& unit);
 
     // Movement
 

@@ -56,7 +56,7 @@ enum class EmconModeOrder : uint8_t { Preserve = 0, Active = 1, Passive = 2, Int
 constexpr EmconModeOrder emcon_order_for_mode(EmconMode mode) {
     return static_cast<EmconModeOrder>(static_cast<uint8_t>(mode) + 1);
 }
-enum class SensorFamily : uint8_t { None = 0, Radar = 1, Sonar = 2, ESM = 3 };
+enum class SensorFamily : uint8_t { None = 0, Radar = 1, Sonar = 2, ESM = 3, Jammer = 4 };
 constexpr uint8_t MAX_TRACK_SENSORS = 32;
 
 
@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 79;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 83;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -111,6 +111,8 @@ enum class WeaponControlStatus : uint8_t {
 // The typical target a range ring is measured against (GR-023).
 enum class RangeBasis : uint8_t { None = 0, Ship = 1, Aircraft = 2, Submarine = 3 };
 struct SensorState { uint32_t sensor_id = 0; SensorFamily family = SensorFamily::None; EmconMode mode = EmconMode::Passive; uint8_t emitting = 0; uint8_t controllable = 0; char name[48]{}; float range_nm = 0.0f; uint8_t range_requires_emission = 0; RangeBasis range_basis = RangeBasis::None; float nominal_range_nm = 0.0f; /* Catalogue range; truth view only. */ };
+
+inline constexpr int JAMMER_ROW_ID = 0x7FFFFFFE; // GR-085: a ship has one jammer; it stands for no sensor record.
 
 enum class EmconDisplayMode : uint8_t { Active = 0, Passive = 1, Intermittent = 2, Mixed = 3, Unavailable = 4 };
 
@@ -324,7 +326,8 @@ inline JoinResultCode evaluate_join(const JoinPacket& request, bool joined) {
 }
 
 // GR-047. How a weapon gets to its target. Without points it goes straight there.
-inline constexpr size_t MAX_WEAPON_POINTS = 8;
+inline constexpr size_t MAX_WEAPON_POINTS = 15;
+static_assert(MAX_WEAPON_POINTS < MAX_ROUTE_POINTS, "A path and its target are shown as one route.");
 inline constexpr uint8_t SEEKER_AUTOMATIC = 0, SEEKER_AT_DISTANCE = 255; // In between: at that waypoint, from 1.
 struct WeaponPath {
     uint8_t count = 0;
@@ -449,6 +452,8 @@ enum class RadioState : uint8_t { Reports = 0, Silent = 1, CutOff = 2, Wire = 3 
 // Control: a drone or guided weapon and the unit that controls it. Broken: it was one. Net: two units in contact.
 enum class LinkLine : uint8_t { None = 0, Control = 1, Broken = 2, Net = 3 };
 
+enum class SeekerState : uint8_t { Silent = 0, Searching = 1, Locked = 2 };
+
 struct TrackState {
     uint64_t id; // Own units: Entity.id. Non-friendly contacts: opaque side-scoped handle.
     Side side; // Authoritative side is populated for own units only; do not infer contact affiliation from this.
@@ -565,6 +570,10 @@ struct TrackState {
     float deck_wind_kts = 0.0f;
     // Estimated time until a weapon in flight arrives; negative when unknown.
     float missile_estimated_impact_sec = -1.0f;
+    // GR-015. Own weapons that have switched on a seeker of their own: how far to each side it looks, and
+    // how far ahead: at a large ship for a radar, at a target it hears well for a torpedo.
+    SeekerState seeker = SeekerState::Silent;
+    float seeker_half_deg = 0.0f, seeker_nm = 0.0f;
     TorpedoSpeed torpedo_speed = TorpedoSpeed::Automatic; // Own torpedoes with several speeds: the setting in use.
     uint8_t torpedo_has_medium = 0;
     uint8_t missile_warning = 0; // Own aircraft: a radar guides a missile onto it, GR-048.
@@ -672,6 +681,9 @@ struct AircraftAboard {
     uint8_t waits_for_wind = 0; // GR-057: too little wind over the deck yet.
     uint8_t host_ready = 0;   // Whether the ship or base can launch it now.
     float minutes = 0.0f;     // Until ready; while ready, until it stands down.
+    // GR-086. Reach of its missiles against ships and against aircraft, zero without any, and how far out it can work.
+    float strike_nm = 0.0f, intercept_nm = 0.0f, radius_nm = 0.0f;
+    double minutes_to_launch() const { return status >= 4 ? 0.0 : minutes; } // game_air_operations::Status::Ready.
 };
 
 // Fixed header plus exactly track_count TrackState, mission_count Mission and

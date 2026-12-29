@@ -1,0 +1,51 @@
+{
+  "weapon_id": 999000254,
+  "name": "3M-14E Club",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://esp.fsvts.gov.ru/catalog/1113.en.html"
+  },
+  "description": "Export version of the 3M-14 land-attack missile.",
+  "game_attributes": {
+    "target_domains": [
+      "land"
+    ],
+    "min_range_nm": 38,
+    "max_range_nm": 148,
+    "speed_kts": 467,
+    "damage_dp": 50,
+    "waypoints": 15,
+    "guidance": "Inertial and satellite navigation",
+    "role": "land_attack",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Flies to the known position of a land target. Terrain and scene matching have no model of their own. 2026-12-29: waypoints. The Tomahawk flies a planned route with several of them (https://designation-systems.net/dusrm/m-109.html). PROVISIONAL: their number, eight, the most a path can hold in the game."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "inertial"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "medium",
+      "notes": "No radar seeker, so it cannot be used against ships."
+    },
+    "radar_signature": "very_small",
+    "flight_altitude_m": 20,
+    "caliber_mm": 533
+  },
+  "notes": "ESTIMATED (GR-032): damage 6.5 x cube root of the warhead weight. Range 70-275 km and 450 kg warhead: https://esp.fsvts.gov.ru/catalog/1113.en.html. Cruise 210-270 m/s, the middle (467 kt) is used. Up to 15 waypoints and 20 m over the sea: https://www.armyrecognition.com/military-products/navy/weapons-systems/missiles/3m14-biryuza-ss-n-30a. Used against bases only (GR-052)."
+}

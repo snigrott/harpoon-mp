@@ -1,0 +1,51 @@
+{
+  "weapon_id": 999000251,
+  "name": "SS-N-30A Sagaris [3M-14 Kalibr]",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://esp.fsvts.gov.ru/catalog/1113.en.html"
+  },
+  "description": "Russian land-attack cruise missile, for ships (3M-14T) and submarines (3M-14K).",
+  "game_attributes": {
+    "target_domains": [
+      "land"
+    ],
+    "min_range_nm": 38,
+    "max_range_nm": 810,
+    "speed_kts": 467,
+    "damage_dp": 50,
+    "waypoints": 15,
+    "guidance": "Inertial and satellite navigation",
+    "role": "land_attack",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Flies to the known position of a land target. Terrain and scene matching have no model of their own. 2026-12-29: waypoints. The Tomahawk flies a planned route with several of them (https://designation-systems.net/dusrm/m-109.html). PROVISIONAL: their number, eight, the most a path can hold in the game."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "inertial"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "medium",
+      "notes": "No radar seeker, so it cannot be used against ships."
+    },
+    "radar_signature": "very_small",
+    "flight_altitude_m": 20,
+    "caliber_mm": 533
+  },
+  "notes": "ESTIMATED (GR-032): damage 6.5 x cube root of the warhead weight. 450 kg warhead and 70 km minimum range: https://esp.fsvts.gov.ru/catalog/1113.en.html, for the export version. Cruise 210-270 m/s, the middle (467 kt) is used. Range 1,500 km, the low end of 1,500 to 2,500 km, up to 15 waypoints and 20 m over the sea: https://www.armyrecognition.com/military-products/navy/weapons-systems/missiles/3m14-biryuza-ss-n-30a. That page names a radar seeker as well; here it flies to the known position of a base (GR-052)."
+}

@@ -38,9 +38,10 @@ std::vector<CommandPacket> ComputerCommander::think(const SnapshotPacket& pictur
             else if (!surviving) start_route(*unit, std::max(memory.home_speed, 12.0));
             continue;
         }
-        if (!surviving) steer(*unit, memory);
+        if (!surviving && !(unit->is_aircraft && fly_task(*unit))) steer(*unit, memory);
         pace_fire(*unit, memory);
     }
+    if (!handed_over_only) launch_aircraft(picture); // A player launches their own.
     return std::move(orders_);
 }
 
@@ -98,7 +99,7 @@ std::vector<CommandPacket> ComputerCommander::hand_over(const SnapshotPacket& pi
         const auto found = units_.find(t.id);
         if (t.solution == ContactSolution::Exact && found != units_.end() && found->second.holding) hold_fire(t, false);
     }
-    units_.clear(); evidence_.clear(); next_think_sec_ = 0.0;
+    units_.clear(); evidence_.clear(); air_tasks_.clear(); next_think_sec_ = 0.0;
     return std::move(orders_);
 }
 

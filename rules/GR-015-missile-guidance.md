@@ -67,7 +67,13 @@ Whether a missile that reaches its target hits it depends on its seeker and on t
 
 ## Knowledge boundaries
 
-Seeker activation, lock and loss are server-log diagnostics only; the firing side receives the launch and impact reports. The published time to impact is measured to the aim point until lock, and is unavailable for a bearing-only launch until lock. Point defence and chaff still act against the ship the missile has locked.
+The firing side receives the launch and impact reports. Since 2026-12-29 it also sees on the map when its weapon starts to search and when it locks on (see *On the map*), but not what it has locked. The other side sees nothing of this; it can hear the seeker by ESM. The published time to impact is measured to the aim point until lock, and is unavailable for a bearing-only launch until lock. Point defence and chaff still act against the ship the missile has locked.
+
+## On the map
+
+An own missile or torpedo whose seeker is on has a small wedge in front of it: yellow and dashed while it searches, red once it has locked on. Its direction and its width are the true ones, 45 degrees to each side for a missile and 60 for a torpedo. Its length is not: it stays between 24 and 44 pixels, so that a salvo does not cover the ships it flies at. Point at the weapon or select it to see the wedge to scale. The reach shown is that against a large ship; a small one is found later.
+
+*Map → Contact Display → Show Seekers of Own Weapons* switches the wedges off. The debug view shows those of every side. Missiles that a ship steers, unguided torpedoes and anti-air missiles have none.
 
 ## Provisional values and limits
 

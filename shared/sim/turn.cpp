@@ -384,6 +384,7 @@ void Simulation::tick(double dt_sec) {
     summarize_gunfire(); // GR-073.
 
     enter(TickPhase::WeaponResolution);
+    run_jammers();
     for (size_t i = 0; i < initial_count; ++i) defend_close_in(entities[i]);
     std::vector<Entity> released;
     for (auto& e : entities) {
@@ -399,7 +400,8 @@ void Simulation::tick(double dt_sec) {
         if (e.missile_guidance != MissileGuidance::Direct) steer_seeker_missile(e, dt_sec);
         else steer_by_command(e, dt_sec);
         if (!e.alive) continue;
-        Entity* tgt = e.missile_guidance == MissileGuidance::Direct ||
+        // One still on its path (GR-047) has not arrived, however close it passes.
+        Entity* tgt = (e.missile_guidance == MissileGuidance::Direct && e.missile_launch.path.empty()) ||
             e.missile_guidance == MissileGuidance::Terminal ? find_by_id(e.target_id) : nullptr;
         mind_popup(e, tgt);
         if (tgt && tgt->alive) {

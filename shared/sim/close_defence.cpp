@@ -227,6 +227,28 @@ void Simulation::strike_with_debris(const Entity& missile, double caliber_mm) {
     if (secondary_dp > 0.0) apply_hull_damage(*ship, secondary_dp, "Fragments");
 }
 
+// GR-059.
+bool Simulation::jammer_works(const Entity& ship) {
+    return ship.alive && ship.jammer_fitted && !ship.damage.power_out && !ship.damage.abandoned() &&
+        ship.doctrine.self_defense() != DoctrinePosture::Hold;
+}
+
+// GR-085: on the air while a missile's radar seeker holds the ship. The sensors hear it from the next step.
+void Simulation::run_jammers() {
+    constexpr double SAID_AGAIN_SEC = 60.0;
+    for (auto& ship : entities) {
+        if (ship.is_missile || !ship.jammer_fitted) { ship.jamming = false; continue; }
+        ship.jamming = jammer_works(ship) && std::any_of(entities.begin(), entities.end(), [&](const Entity& m) {
+            return m.alive && m.is_missile && m.missile_guidance == MissileGuidance::Terminal && m.munition.kind == Munition::AntiShip && m.target_id == ship.id; });
+        if (!ship.jamming) continue;
+        if (ship.jammed_sec < 0.0 || sim_time - ship.jammed_sec > SAID_AGAIN_SEC) {
+            log_event("JAMMING: [%s] %s jams a missile seeker with %s", side_str(ship.side), ship.name, ship.jammer_name);
+            side_weapon_event(ship.side, std::string("JAMMING: ") + ship.name + " jams a missile seeker with " + ship.jammer_name);
+        }
+        ship.jammed_sec = sim_time;
+    }
+}
+
 // GR-059. One throw when the missile arrives. True when it hits.
 bool Simulation::missile_hits(Entity& missile, const Entity& ship) {
     if (missile.missile_guidance != MissileGuidance::Terminal) return true; // No radar seeker to deceive.
@@ -234,8 +256,7 @@ bool Simulation::missile_hits(Entity& missile, const Entity& ship) {
     const int generation = seeker.eccm_generation > 0 ? seeker.eccm_generation
         : seeker.generation > 0 ? seeker.generation : game_countermeasures::DEFAULT_SEEKER;
     const bool decoys = ship.chaff_timer_sec > 0.0;
-    const bool jammer = ship.jammer_fitted && !ship.damage.power_out && !ship.damage.abandoned() &&
-        ship.doctrine.self_defense() != DoctrinePosture::Hold;
+    const bool jammer = jammer_works(ship);
     const double chance = game_countermeasures::hit_chance(static_cast<int>(ship.radar_signature), generation,
         ship.ecm_generation, jammer, decoys);
     const bool hit = defence_roll(missile) < chance;
@@ -246,7 +267,9 @@ bool Simulation::missile_hits(Entity& missile, const Entity& ship) {
 
 // It flies on over the ship and looks for another, but never comes back.
 void Simulation::fly_past(Entity& missile, const Entity& ship) {
-    side_weapon_event(ship.side, std::string("MISSILE MISSED: ") + ship.name);
+    const bool jammer = jammer_works(ship), decoys = ship.chaff_timer_sec > 0.0;
+    side_weapon_event(ship.side, std::string("MISSILE MISSED: ") + ship.name +
+        (jammer && decoys ? ", jammer and decoys at work" : jammer ? ", jammer at work" : decoys ? ", decoys at work" : ""));
     missile.passed_ids.push_back(ship.id);
     missile.target_id = 0;
     missile.missile_missed_scans = 0;

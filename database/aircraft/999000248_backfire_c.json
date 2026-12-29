@@ -1,0 +1,100 @@
+{
+  "aircraft_id": 999000248,
+  "name": "Backfire C",
+  "year": 1983,
+  "era": "Cold War",
+  "category": "fixed_wing",
+  "map_symbol": "01110103",
+  "operator_country": "Soviet Union",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Tupolev_Tu-22M"
+  },
+  "description": "Soviet long-range bomber of Naval Aviation, armed against ships.",
+  "notes": "Wikipedia: crew, dimensions, weights, 54,000 kg of fuel, range 6,800 km, ceiling 13,300 m, 1,997 km/h at altitude, and up to three Kh-22. Its naval regiments of the Northern Fleet flew from Olenya and Lakhta. Load of two missiles as usual for the type. Estimates: maneuver rating, runway need, damage points, climb rate, minimum speed, cruise and full-power speeds, and speeds at low and medium level. Its bombs, short-range missiles and tail gun are not modelled.",
+  "characteristics": {
+    "crew": 4,
+    "length_m": 42.46,
+    "wingspan_m": 34.28,
+    "height_m": 11.05,
+    "empty_weight_kg": 58000,
+    "max_takeoff_weight_kg": 126000,
+    "max_payload_kg": 24000,
+    "engine_model": "NK-25",
+    "engine_count": 2,
+    "fuel_kg": 54000
+  },
+  "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "max_speed_kts": 1078,
+    "max_range_nm": 3670,
+    "climb_rate_mps": 15,
+    "max_altitude_ft": 43600,
+    "damage_points": 22,
+    "agility": 1,
+    "radar_signature": "large",
+    "role": "bomber",
+    "flight": {
+      "engine": "jet",
+      "size": "large",
+      "maneuver_rating": 1.0,
+      "speeds_kts": {
+        "low": {
+          "cruise": 400,
+          "full_military": 540
+        },
+        "medium": {
+          "cruise": 450,
+          "full_military": 560,
+          "afterburner": 800
+        },
+        "high": {
+          "cruise": 470,
+          "full_military": 550,
+          "afterburner": 1078
+        }
+      },
+      "cruise_range_nm": 3670,
+      "minimum_speed_kts": 150,
+      "runway_m": 2000,
+      "data_quality": "estimated"
+    }
+  },
+  "references": [
+    {
+      "title": "Wikipedia, Tupolev Tu-22M",
+      "url": "https://en.wikipedia.org/wiki/Tupolev_Tu-22M"
+    },
+    {
+      "title": "FAS, Raduga Kh-22 (AS-4 Kitchen)",
+      "url": "https://nuke.fas.org/guide/russia/bomber/as-4.htm"
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_id": 999000246,
+      "quantity": 1,
+      "label": "Down Beat [PNA]"
+    },
+    {
+      "sensor_id": 2943,
+      "quantity": 1,
+      "label": "SPO-15 Beryoza [L-006]",
+      "notes": "Stand-in: fit not confirmed."
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000247,
+      "label": "AS-4 Kitchen [Kh-22M]",
+      "quantity": 2,
+      "notes": "Representative load; up to three."
+    }
+  ],
+  "national_designation": "Tu-22M3"
+}

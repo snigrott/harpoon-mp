@@ -900,6 +900,98 @@ void land_attack() {
     CHECK(g.at(2).dp == before - 50 && left("TLAM") == 15);
 }
 
+// GR-047: a Tomahawk takes more points than a Harpoon, and one for land flies them without a seeker.
+void land_attack_path() {
+    Game g(scenario(Json::array({unit(1, IOWA, "BLUE", 0, 0), unit(2, KILDINSTROY, "RED", 40, 0)})));
+    g.run(30.0);
+    const auto view = g.sim.build_snapshot(Side::Blue);
+    CommandPacket c{};
+    c.controlled_id = 1; c.fire_missile = 1; c.target_contact_handle = g.sim.blue_contacts.at(2).public_handle;
+    for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == 1)
+        for (size_t w = 0; w < view.tracks[i].weapon_count; ++w) {
+            const auto& weapon = view.tracks[i].weapons[w];
+            const std::string name = weapon.name;
+            if (name.find("TASM") != std::string::npos) CHECK(weapon.path_points == 15);
+            if (name.find("Harpoon") != std::string::npos) CHECK(weapon.path_points == 3);
+            if (name.find("TLAM") != std::string::npos) { CHECK(weapon.path_points == 15); c.weapon_slot = weapon.weapon_id; }
+        }
+    // Five points: over the base on the way, and back at it from the far side.
+    const float xs[]{20, 40, 60, 60, 50}, ys[]{10, 0, 0, 12, 12};
+    for (int i = 0; i < 5; ++i) { c.path.x_nm[i] = xs[i]; c.path.y_nm[i] = ys[i]; }
+    c.path.count = 5;
+    const int before = g.at(2).dp;
+    g.send(Side::Blue, c);
+    const auto flying = [&]() -> const Entity* { for (const auto& e : g.sim.entities) if (e.alive && e.is_missile) return &e; return nullptr; };
+    CHECK(flying() && flying()->missile_launch.path.size() == 5);
+    const uint32_t id = flying()->id;
+    const auto shown = g.sim.build_snapshot(Side::Blue);
+    for (size_t i = 0; i < shown.track_count; ++i) if (shown.tracks[i].id == id) CHECK(shown.tracks[i].route_count == 6);
+    double nearest[]{99, 99, 99, 99, 99}, last = 0.0;
+    for (int n = 0; n < 9000 && flying(); ++n) {
+        const auto* m = flying();
+        for (int i = 0; i < 5; ++i) nearest[i] = std::min(nearest[i], std::hypot(m->x_nm - xs[i], m->y_nm - ys[i]));
+        if (!m->missile_launch.path.empty()) CHECK(g.at(2).dp == before); // Over the base, but not there yet.
+        last = m->heading_deg;
+        g.sim.tick(0.1);
+    }
+    for (const double miss : nearest) CHECK(miss < 0.3);
+    CHECK(g.at(2).dp == before - 50 && std::abs(last - 219.8) < 5.0);
+}
+
+// GR-047: the Kalibr family, from a corvette and a submarine, over as many points as a path can hold.
+void kalibr() {
+    constexpr int BUYAN_M = 999000255, KILO_636 = 999000256, KILO_CLUB = 999000257;
+    const auto weapon = [](const Entity& e, const char* name) -> const WeaponInventoryItem& {
+        for (const auto& w : e.weapon_inventory) if (w.name.find(name) != std::string::npos) return w;
+        std::fprintf(stderr, "no %s\n", name); std::exit(1);
+    };
+    const auto fire = [&](Game& g, const char* name, uint32_t target, const WeaponPath& path) {
+        CommandPacket c{};
+        c.controlled_id = 1; c.fire_missile = 1; c.path = path; c.target_contact_handle = g.sim.blue_contacts.at(target).public_handle;
+        const auto view = g.sim.build_snapshot(Side::Blue);
+        for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == 1)
+            for (size_t w = 0; w < view.tracks[i].weapon_count; ++w)
+                if (std::string(view.tracks[i].weapons[w].name).find(name) != std::string::npos) c.weapon_slot = view.tracks[i].weapons[w].weapon_id;
+        g.send(Side::Blue, c);
+        for (const auto& e : g.sim.entities) if (e.alive && e.is_missile) return e.id;
+        return 0u;
+    };
+    WeaponPath zigzag;
+    for (int i = 0; i < 15; ++i) { zigzag.x_nm[i] = 5.0f * static_cast<float>(i + 1); zigzag.y_nm[i] = i % 2 ? 0.0f : 3.0f; }
+    zigzag.count = 15;
+    CHECK(game_weapon_path::valid(zigzag));
+    { // At a base: all fifteen points, shown to its own side with the target as the sixteenth.
+        Game g(scenario(Json::array({unit(1, BUYAN_M, "BLUE", 0, 0), unit(2, KILDINSTROY, "RED", 90, 0)})));
+        g.run(30.0);
+        CHECK(weapon(g.at(1), "3M-14").path_points == 15 && weapon(g.at(1), "3M-54").path_points == 15);
+        const int before = g.at(2).dp;
+        const uint32_t id = fire(g, "3M-14", 2, zigzag);
+        CHECK(id && g.at(id).missile_launch.path.size() == 15);
+        const auto view = g.sim.build_snapshot(Side::Blue);
+        bool shown = false;
+        for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == id) shown = view.tracks[i].route_count == MAX_ROUTE_POINTS && view.tracks[i].route_x_nm[15] == 90.0f;
+        CHECK(shown);
+        for (int i = 0; i < 15000 && g.find(id) && g.at(id).alive; ++i) g.sim.tick(0.1);
+        CHECK(g.at(2).dp == before - 50);
+    }
+    { // At a ship: it sprints for the last part.
+        Game g(scenario(Json::array({unit(1, BUYAN_M, "BLUE", 0, 0), unit(2, PERRY, "RED", 20, 0)})));
+        g.at(1).radar_active = true; g.at(1).emcon_mode = EmconMode::Active;
+        for (auto& radar : g.at(1).radars) { radar.operating_mode = EmconMode::Active; radar.active_emitting = true; }
+        for (int i = 0; i < 1200 && (!g.sim.blue_contacts.contains(2) || g.sim.blue_contacts.at(2).fcs_quality < FireControlQuality::Positional); ++i) g.run(0.25);
+        const int before = g.at(2).dp;
+        const uint32_t id = fire(g, "3M-54", 2, {});
+        CHECK(id);
+        double fastest = 0.0;
+        for (int i = 0; i < 4000 && g.find(id) && g.at(id).alive; ++i) { fastest = std::max(fastest, g.at(id).speed_kts); g.sim.tick(0.1); }
+        CHECK(fastest == 1361.0 && (g.at(2).dp < before || g.said("SEEKER MISS")));
+    }
+    // The boats carry it in the pool of their tubes.
+    Game g(scenario(Json::array({unit(1, KILO_636, "BLUE", 0, 0), unit(3, KILO_CLUB, "BLUE", 20, 0), unit(2, PERRY, "RED", 900, 900)})));
+    CHECK(weapon(g.at(1), "3M-54").quantity == 2 && weapon(g.at(1), "3M-14").quantity == 2 && weapon(g.at(1), "3M-54").supported_by_current_employment_model);
+    CHECK(weapon(g.at(3), "3M-54E Club").quantity == 2 && weapon(g.at(3), "3M-54E1").quantity == 2 && weapon(g.at(3), "3M-14E").quantity == 2);
+}
+
 // GR-071: the Iowa of 1943 has guns only, and her light ones can be fired at an aircraft by order.
 void iowa_1943() {
     Game g(scenario(Json::array({unit(1, IOWA_1943, "BLUE", 0, 0), flying(2, 1808, "RED", 1.5, 0, 0, 0, 150)})));
@@ -1005,6 +1097,8 @@ int main() {
     missiles();
     bases();
     land_attack();
+    land_attack_path();
+    kalibr();
     iowa_1943();
     floatplanes();
     over_the_network();

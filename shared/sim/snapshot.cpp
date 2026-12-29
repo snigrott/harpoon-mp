@@ -57,6 +57,13 @@ void Simulation::describe_aboard(Side side, SnapshotPacket& snap) const {
         a.launch_ordered = s.work.launch ? 1 : 0;
         a.rotary = s.unit.flight.spec.rotary() ? 1 : 0;
         a.minutes = static_cast<float>(s.work.minutes_left(sim_time, s.unit.load, s.unit.flight.spec));
+        for (const auto& weapon : s.unit.weapon_inventory) {
+            if (weapon.category != WeaponInventoryCategory::Missile || !weapon.supported_by_current_employment_model || weapon.quantity <= 0) continue;
+            const auto reach = static_cast<float>(weapon.max_range_nm);
+            if (weapon.surface_to_air) a.intercept_nm = std::max(a.intercept_nm, reach);
+            else if (game_weapon_employment::lists(weapon.target_domains, "surface")) a.strike_nm = std::max(a.strike_nm, reach);
+        }
+        a.radius_nm = static_cast<float>(0.4 * s.unit.flight.spec.range_nm); // PROVISIONAL: out, back and something to spare.
         if (host) {
             a.waits_for_wind = s.work.status == game_air_operations::Status::Launching && game_air_operations::needs_wind(host->host.way_up(s.unit.flight.spec)) &&
                 deck_wind(*host) < game_air_operations::DECK_WIND_KTS ? 1 : 0;
@@ -65,6 +72,19 @@ void Simulation::describe_aboard(Side side, SnapshotPacket& snap) const {
         }
         snap.aircraft.push_back(a);
     }
+}
+
+// GR-015: where an own weapon is looking, for the map. Weapons without a seeker of their own have none.
+void Simulation::describe_seeker(const Entity& e, TrackState& t) {
+    if (!e.is_missile || (e.missile_guidance != MissileGuidance::Search && e.missile_guidance != MissileGuidance::Terminal)) return;
+    if (e.munition.kind == Munition::Torpedo && !e.munition.straight) {
+        t.seeker_half_deg = static_cast<float>(game_weapon_employment::TORPEDO_SEEKER_HALF_ANGLE_DEG);
+        t.seeker_nm = static_cast<float>(e.munition.seeker_range_nm);
+    } else if (e.munition.kind == Munition::AntiShip && e.missile_seeker_emitting) {
+        t.seeker_half_deg = static_cast<float>(game_missile_guidance::SEEKER_HALF_ANGLE_DEG);
+        t.seeker_nm = static_cast<float>(game_missile_guidance::seeker_reach_nm(e.missile_seeker, 0));
+    } else return;
+    t.seeker = e.missile_guidance == MissileGuidance::Terminal ? SeekerState::Locked : SeekerState::Searching;
 }
 
 SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_truth) const {
@@ -363,7 +383,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 // launch has no range, so it has no estimate either.
                 const auto& launch = e.missile_launch;
                 const bool inertial = e.missile_guidance == MissileGuidance::Midcourse ||
-                    e.missile_guidance == MissileGuidance::Search;
+                    e.missile_guidance == MissileGuidance::Search || !launch.path.empty();
                 if (inertial && !launch.bearing_only && !launch.aim_reached) {
                     t.missile_estimated_impact_sec = static_cast<float>(
                         game_missile_guidance::remaining_nm(launch, e.x_nm, e.y_nm) / e.speed_kts * 3600.0);
@@ -387,6 +407,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                         tracked ? (track->motion_known ? track->estimated_speed_kts : 0.0) : target->speed_kts, e.speed_kts));
                 }
             }
+            if (friendly) describe_seeker(e, t);
             if (friendly && e.munition.kind == Munition::Torpedo && e.munition.fast.kts > 0.0) {
                 t.torpedo_speed = torpedo_speed_of(e);
                 t.torpedo_has_medium = e.munition.medium.kts > 0.0 ? 1 : 0;
@@ -438,6 +459,9 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 }
                 for (const auto& receiver : e.esm_receivers) add_sensor_state(receiver.sensor_id, SensorFamily::ESM,
                     EmconMode::Passive, false, false, receiver.name, RingRange{}, false);
+                // GR-085. Active: ready to work. It switches itself on.
+                if (e.jammer_fitted) add_sensor_state(JAMMER_ROW_ID, SensorFamily::Jammer,
+                    jammer_works(e) ? EmconMode::Active : EmconMode::Passive, e.jamming, false, e.jammer_name, RingRange{}, false);
                 for (size_t sig = 0; sig < 5; ++sig) {
                     double best = 0.0;
                     for (const auto& radar : e.radars)
