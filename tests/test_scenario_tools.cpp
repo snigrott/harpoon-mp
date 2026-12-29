@@ -466,6 +466,7 @@ int main() {
 
         // A torpedo on its wire, and a new path for it on the way.
         Simulation deep; start(deep, 685, 12);
+        deep.torpedo_rules.wire = {}; // GR-087: a wire that never breaks.
         // GR-082: the frigate sees the target. The boat has to put up its mast to be told, now that it has no wire antenna out.
         for (auto& e : deep.entities) if (e.id == 1) { e.wire.streamed = false; e.radio_heard_sec = e.data_heard_sec = -1.0; }
         CHECK(!fire(deep, "48", way({{4, 4}, {4, 10}})));

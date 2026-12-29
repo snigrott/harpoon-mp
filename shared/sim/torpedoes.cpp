@@ -2,6 +2,8 @@
 // Part of class Simulation (sim_core.hpp).
 #include "sim_core.hpp"
 #include "doctrine/assess.hpp"
+#include <cstdio>
+#include <string_view>
 
 void Simulation::make_torpedo_body(Entity& torpedo) {
     torpedo.vertical.domain = OperatingDomain::Submerged;
@@ -149,8 +151,102 @@ double Simulation::torpedo_search_depth_m(const MunitionProfile& torpedo, bool a
 
 double Simulation::torpedo_reach_nm(const Entity& torpedo, const Entity& target) const {
     const bool hears = !torpedo.munition.wake_homing_only; // A wake is followed, not heard.
-    return torpedo.munition.seeker_range_nm * (hears && game_acoustic_layer::cross_layer(thermal_layer,
-        torpedo.vertical.depth_m, target.vertical.depth_m) ? 0.5 : 1.0);
+    if (!hears) return torpedo.munition.seeker_range_nm;
+    const double water = water_depth_m(target.x_nm, target.y_nm);
+    return torpedo_rules.seeker.reach_nm(torpedo.munition.seeker_range_nm, torpedo.munition.guidance_generation,
+            sonar_sensor::noise_of(target, sim_time).value_or(0), target.is_submarine && target.anechoic_coating,
+            water > 0.0 && water < game_weapon_employment::SHALLOW_WATER_M) *
+        (game_acoustic_layer::cross_layer(thermal_layer, torpedo.vertical.depth_m, target.vertical.depth_m) ? 0.5 : 1.0);
+}
+
+// ---- GR-087: wires, and torpedoes that hear each other ----
+
+void Simulation::lay_wire(Entity& torpedo, const Entity& launcher) {
+    auto& profile = torpedo.munition;
+    if (!profile.wire_guided) return;
+    profile.wire_course_deg = launcher.heading_deg;
+    profile.wire_depth_level = game_acoustic_layer::depth_band(launcher.vertical.depth_m);
+    if (weapon_roll(torpedo, launcher.id, 20) < torpedo_rules.wire.at_launch) {
+        profile.wire_guided = false;
+        side_weapon_event(torpedo.side, std::string("TORPEDO: the wire of ") + torpedo.name + " broke at launch; it goes on by itself");
+    }
+}
+
+// Each period has one throw. The wire breaks as soon as the launcher does what that throw does not allow.
+bool Simulation::wire_holds(Entity& torpedo, const Entity* launcher) {
+    auto& profile = torpedo.munition;
+    const auto& wire = torpedo_rules.wire;
+    if (!profile.wire_guided) return false;
+    bool broken = !launcher || !launcher->alive;
+    if (!broken && launcher->vertical.domain == OperatingDomain::Air) broken = launcher->speed_kts > wire.helicopter_kts;
+    else if (!broken) {
+        const long period = static_cast<long>((sim_time - torpedo.missile_launch.launched_sec) / wire.period_sec);
+        if (period != profile.wire_period) {
+            profile.wire_period = period;
+            profile.wire_throw = weapon_roll(torpedo, launcher->id, 21);
+        }
+        const bool turned = std::abs(std::remainder(launcher->heading_deg - profile.wire_course_deg, 360.0)) > wire.turn_deg ||
+            game_acoustic_layer::depth_band(launcher->vertical.depth_m) != profile.wire_depth_level;
+        broken = profile.wire_throw < wire.breaks(launcher->speed_kts, turned);
+    }
+    if (!broken) return true;
+    profile.wire_guided = false;
+    side_weapon_event(torpedo.side, std::string("TORPEDO: the wire of ") + torpedo.name + " broke; it goes on by itself");
+    return false;
+}
+
+double Simulation::interference_nm(const MunitionProfile& torpedo) const {
+    if (torpedo.straight || torpedo.wake_homing_only) return 0.0;
+    return torpedo_rules.search.interference_times * torpedo_rules.seeker.passive_nm(torpedo.seeker_range_nm, torpedo.guidance_generation);
+}
+
+// Why the next one has to wait: it would home on one of its kind that is still close. Only what the side itself has fired.
+std::string Simulation::torpedo_ahead(const Entity& ship, const WeaponInventoryItem& weapon, Munition kind, double course_deg, double aim_x_nm, double aim_y_nm) const {
+    const bool carried = kind == Munition::AswCarrier, dropped = carried || ship.vertical.domain == OperatingDomain::Air;
+    MunitionProfile next = weapon.payload;
+    next.wake_homing_only = weapon.wake_homing_only;
+    next.seeker_range_nm = carried ? weapon.payload.payload_seeker_range_nm : weapon.acoustic_seeker_range_nm;
+    if (carried) next.guidance_generation = weapon.payload.payload_guidance_generation;
+    const double apart = interference_nm(next);
+    if (apart <= 0.0) return {};
+    const std::string& name = carried ? weapon.payload.payload_name : weapon.name;
+    const double x = carried ? aim_x_nm : ship.x_nm, y = carried ? aim_y_nm : ship.y_nm;
+    for (const auto& other : entities) {
+        if (!other.alive || !other.is_missile || other.side != ship.side) continue;
+        const bool on_its_way = other.munition.kind == Munition::AswCarrier && other.munition.payload_name == name;
+        if (!on_its_way && (other.munition.kind != Munition::Torpedo || other.name != name)) continue;
+        if (!on_its_way && !dropped && !other.munition.dropped &&
+            std::abs(std::remainder(other.missile_launch.bearing_deg - course_deg, 360.0)) >= torpedo_rules.search.apart_deg) continue;
+        const double away = on_its_way ? std::hypot(other.missile_launch.aim_x_nm - x, other.missile_launch.aim_y_nm - y) : std::hypot(other.x_nm - x, other.y_nm - y);
+        if (away < apart) {
+            char why[120];
+            std::snprintf(why, sizeof(why), "waits: it would home on the one before, which is still within %.1f nm", apart);
+            return why;
+        }
+    }
+    return {};
+}
+
+// 7.5.2: a torpedo that searches takes another one of its kind for the target.
+bool Simulation::meets_its_own_kind(Entity& torpedo) {
+    namespace rules = game_weapon_employment;
+    const double within = interference_nm(torpedo.munition);
+    if (within <= 0.0) return false;
+    for (auto& other : entities) {
+        if (&other == &torpedo || other.id == torpedo.id || !other.alive || !other.is_missile || other.munition.kind != Munition::Torpedo || std::string_view(other.name) != torpedo.name) continue;
+        const bool circles = torpedo.munition.dropped || other.munition.dropped;
+        if (distance(torpedo, other) >= within || (!circles && std::abs(std::remainder(torpedo.missile_launch.bearing_deg -
+                other.missile_launch.bearing_deg, 360.0)) >= torpedo_rules.search.apart_deg)) continue;
+        if (other.missile_guidance == MissileGuidance::Midcourse) continue; // Silent until it searches.
+        if (std::abs(std::remainder(heading_to(torpedo, other.x_nm, other.y_nm) - torpedo.heading_deg, 360.0)) > rules::TORPEDO_SEEKER_HALF_ANGLE_DEG) continue;
+        torpedo.alive = false;
+        const bool both = other.missile_guidance == MissileGuidance::Search;
+        if (both) other.alive = false; // One that has found its target goes on to it.
+        log_event("TORPEDO INTERFERENCE: #%u %s homed on #%u%s", torpedo.id, torpedo.name, other.id, both ? "; both are lost" : "");
+        side_weapon_event(torpedo.side, std::string("TORPEDO: ") + torpedo.name + " homed on another one" + (both ? "; both are lost" : ""));
+        return true;
+    }
+    return false;
 }
 
 // GR-072. Points a spread at the place where it meets the target, from what the side knows,
@@ -307,10 +403,8 @@ void Simulation::update_torpedo(Entity& torpedo, double dt_sec) {
 
     // Wire guidance steers on the side's own track, never on true position.
     if (profile.wire_guided) {
-        const Entity* launcher = find_by_id(torpedo.missile_launcher_id);
         const SideContact* contact = contact_for(torpedo.side, profile.intended_target_id);
-        if (!launcher || !launcher->alive) profile.wire_guided = false;
-        else if (contact && contact->fcs_quality >= FireControlQuality::Positional &&
+        if (wire_holds(torpedo, find_by_id(torpedo.missile_launcher_id)) && contact && contact->fcs_quality >= FireControlQuality::Positional &&
                  contact->last_evidence_sec > launch.launched_sec) {
             double from_x = torpedo.x_nm, from_y = torpedo.y_nm, before = 0.0;
             for (const auto& [x, y] : launch.path) { before += std::hypot(x - from_x, y - from_y); from_x = x; from_y = y; }
@@ -337,9 +431,10 @@ void Simulation::update_torpedo(Entity& torpedo, double dt_sec) {
         // Circle once at the datum; a bearing-only shot keeps running out.
         if (launch.aim_reached && !launch.bearing_only)
             torpedo.heading_deg = std::fmod(torpedo.heading_deg +
-                rules::TORPEDO_SEARCH_TURN_DEG_PER_SEC * dt_sec, 360.0);
+                (profile.dropped ? torpedo_rules.search.turn_deg_per_sec(torpedo.speed_kts) : rules::TORPEDO_SEARCH_TURN_DEG_PER_SEC) * dt_sec, 360.0);
         if ((!profile.reattacks || launch.aim_reached) && sim_time + 1e-9 >= profile.next_seeker_scan_sec) {
             profile.next_seeker_scan_sec = sim_time + 1.0;
+            if (meets_its_own_kind(torpedo)) return;
             const Entity* chosen = nullptr;
             double best = std::numeric_limits<double>::infinity();
             for (const auto& target : entities) {
@@ -362,7 +457,8 @@ void Simulation::update_torpedo(Entity& torpedo, double dt_sec) {
         }
     }
     if (profile.search_depth_m > 0.0 && torpedo.missile_guidance != MissileGuidance::Terminal)
-        game_vertical_motion::advance_torpedo(torpedo.vertical, profile.search_depth_m,
+        game_vertical_motion::advance_torpedo(torpedo.vertical, profile.dropped && torpedo_rules.search.above_layer(torpedo.missile_distance_travelled_nm)
+                ? std::min(profile.search_depth_m, 0.5 * game_acoustic_layer::layer_depth_m(thermal_layer)) : profile.search_depth_m,
             units::knots_to_mps(torpedo.speed_kts), dt_sec);
     advance_munition(torpedo, dt_sec);
 }
@@ -440,6 +536,7 @@ std::optional<Entity> Simulation::update_asw_flight(Entity& shot, double dt_sec)
     torpedo.munition.max_target_depth_m = shot.munition.payload_max_target_depth_m;
     torpedo.munition.seeker_range_nm = shot.munition.payload_seeker_range_nm;
     torpedo.munition.guidance_generation = shot.munition.payload_guidance_generation;
+    torpedo.munition.dropped = true;
     make_torpedo_body(torpedo);
     if (const Entity* aimed = find_by_id(torpedo.munition.intended_target_id)) watch_target(torpedo.munition, *aimed);
     torpedo.vertical.depth_m = game_vertical_motion::TORPEDO_RUN_DEPTH_M;

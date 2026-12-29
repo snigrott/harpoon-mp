@@ -97,6 +97,7 @@ private:
     static constexpr double PATROL_LIMIT_NM = 60.0;
     static constexpr double SAFE_NM = 40.0;              // A damaged ship runs until the enemy is this far away.
     static constexpr double SHADOW_NM = 15.0;            // A submarine that may not attack.
+    static constexpr double WIRE_KTS = 9.5;             // Slow enough not to break the wire of a torpedo.
     static constexpr double TORPEDO_SHOT = 0.4;          // Part of the torpedo range from which it is worth firing.
     static constexpr int SALVO = 4;
     static constexpr double ROUGH_NM = 1.5;              // A position less certain than this is not worth steering for.
