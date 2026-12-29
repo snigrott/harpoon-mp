@@ -1,0 +1,192 @@
+{
+  "ship_id": 999000255,
+  "name": "Buyan-M [2014]",
+  "year": 2014,
+  "era": "Modern",
+  "national_designation": "Project 21631",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Buyan-class_corvette"
+  },
+  "notes": "ESTIMATED (GR-032): damage points by the formula from 949 t full load. Dimensions, 25 kt, eight cells for Kalibr, one A-190, one AK-630M-2 Duet and two Gibka launchers with 24 Igla: https://navypedia.org/ships/russia/ru_es_grad_sviyazhsk.htm. Radars and TK-25 jammer: Wikipedia. Stand-ins from the catalogue: AK-100 for the A-190, SA-N-8 for the Igla, Bass Tilt for the MR-123-02 and the Laska, Palm Frond for the MR-231. PROVISIONAL: four 3M-54 and four 3M-14, gun and decoy loads, firing arcs, noise, data link, combat system and jammer generation.",
+  "class_name": "Buyan-M",
+  "ship_type": "Guided Missile Corvette",
+  "map_symbol": "30120205",
+  "operator_country": "Russia",
+  "characteristics": {
+    "displacement_full_t": 949,
+    "crew": 52,
+    "year_commissioned": 2014,
+    "length_m": 74.1,
+    "beam_m": 11,
+    "draft_m": 2.6,
+    "propulsion": {
+      "name": "4 diesels, 2 pump-jets",
+      "controllable_pitch": false,
+      "waterjet": true
+    }
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000249,
+      "label": "Cross Dome [Pozitiv-M]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 1581,
+      "label": "Palm Frond [MR-212/201 Nayada]",
+      "quantity": 1,
+      "notes": "Stand-in for the MR-231."
+    },
+    {
+      "sensor_id": 3410,
+      "label": "Bass Tilt [MR-123]",
+      "quantity": 1,
+      "notes": "Also stands in for the Laska."
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000250,
+      "firing_arc": "ALL",
+      "firing_arc_status": "estimated",
+      "label": "SS-N-27 Sizzler [3M-54 Kalibr]",
+      "quantity": 4,
+      "notes": "Mix assumed."
+    },
+    {
+      "weapon_id": 999000251,
+      "firing_arc": "ALL",
+      "firing_arc_status": "estimated",
+      "label": "SS-N-30A Sagaris [3M-14 Kalibr]",
+      "quantity": 4,
+      "notes": "Mix assumed."
+    },
+    {
+      "weapon_id": 3624,
+      "firing_arc": "ALL",
+      "firing_arc_status": "estimated",
+      "label": "SA-N-8 Gremlin [9M36 / 9K34 Strela-3]",
+      "quantity": 24,
+      "mounts": 2,
+      "notes": "Stand-in for the Igla."
+    },
+    {
+      "weapon_id": 999000028,
+      "firing_arc": "F",
+      "firing_arc_status": "estimated",
+      "label": "AK-100 100mm/70 Frag",
+      "quantity": 160,
+      "notes": "Stand-in for the A-190; load estimated."
+    },
+    {
+      "weapon_id": 999000026,
+      "firing_arc": "A",
+      "firing_arc_status": "estimated",
+      "label": "AK-630M 30mm/65 Gatling Burst [400 rnds]",
+      "quantity": 10,
+      "mounts": 2,
+      "notes": "The two guns of the Duet; load estimated."
+    },
+    {
+      "weapon_id": 2540,
+      "label": "TSP-60U Chaff",
+      "quantity": 20,
+      "notes": "Estimated load."
+    }
+  ],
+  "mounts": [
+    {
+      "label": "SS-N-27 Sizzler [3M-54 Kalibr]",
+      "weapons": [
+        {
+          "weapon_id": 999000250,
+          "label": "SS-N-27 Sizzler [3M-54 Kalibr]",
+          "quantity": 4
+        }
+      ]
+    },
+    {
+      "label": "SS-N-30A Sagaris [3M-14 Kalibr]",
+      "weapons": [
+        {
+          "weapon_id": 999000251,
+          "label": "SS-N-30A Sagaris [3M-14 Kalibr]",
+          "quantity": 4
+        }
+      ]
+    },
+    {
+      "label": "SA-N-8 Gremlin [9M36 / 9K34 Strela-3]",
+      "weapons": [
+        {
+          "weapon_id": 3624,
+          "label": "SA-N-8 Gremlin [9M36 / 9K34 Strela-3]",
+          "quantity": 24
+        }
+      ]
+    },
+    {
+      "label": "AK-100 100mm/70 Frag",
+      "weapons": [
+        {
+          "weapon_id": 999000028,
+          "label": "AK-100 100mm/70 Frag",
+          "quantity": 160
+        }
+      ]
+    },
+    {
+      "label": "AK-630M 30mm/65 Gatling Burst [400 rnds]",
+      "weapons": [
+        {
+          "weapon_id": 999000026,
+          "label": "AK-630M 30mm/65 Gatling Burst [400 rnds]",
+          "quantity": 10
+        }
+      ]
+    },
+    {
+      "label": "TSP-60U Chaff",
+      "weapons": [
+        {
+          "weapon_id": 2540,
+          "label": "TSP-60U Chaff",
+          "quantity": 20
+        }
+      ]
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 5,
+      "basis": "estimated"
+    },
+    "data_link": {
+      "type": "near_real_time",
+      "name": "Tactical data link",
+      "family": "Soviet",
+      "basis": "estimated"
+    },
+    "gunnery_standard": 6,
+    "electronic_countermeasures": {
+      "generation": 4,
+      "jammer": true,
+      "name": "TK-25",
+      "basis": "estimated"
+    },
+    "game_horizon_category": "corvette",
+    "max_speed_kts": 25,
+    "damage_points": 74,
+    "acoustic_model": {
+      "passive_noise_class": "noisy",
+      "propulsion_type": "diesel",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "Noise class as for the Nanuchka III."
+    }
+  },
+  "aircraft": [],
+  "contact_type": "surface"
+}

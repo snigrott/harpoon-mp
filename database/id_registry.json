@@ -5,7 +5,7 @@
     "last": 999999999
   },
   "allocation_policy": "Sequential, globally unique across ships, sensors, weapons, and other catalogue entities. Never recycle an allocated ID.",
-  "next_id": 999000249,
+  "next_id": 999000258,
   "allocated": [
     {
       "id": 999000000,
@@ -1749,6 +1749,69 @@
       "path": "database/aircraft/999000248_backfire_c.json",
       "name": "Backfire C",
       "purpose": "Soviet strike aircraft (GR-086)"
+    },
+    {
+      "id": 999000249,
+      "entity_type": "sensor",
+      "path": "database/sensors/pozitiv_m.json",
+      "name": "Cross Dome [Pozitiv-M]",
+      "purpose": "Kalibr family and its carriers, from public facts"
+    },
+    {
+      "id": 999000250,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000250_kalibr_3m54.json",
+      "name": "SS-N-27 Sizzler [3M-54 Kalibr]",
+      "purpose": "Kalibr family and its carriers, from public facts"
+    },
+    {
+      "id": 999000251,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000251_kalibr_3m14.json",
+      "name": "SS-N-30A Sagaris [3M-14 Kalibr]",
+      "purpose": "Kalibr family and its carriers, from public facts"
+    },
+    {
+      "id": 999000252,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000252_club_3m54e.json",
+      "name": "SS-N-27B Sizzler [3M-54E Club]",
+      "purpose": "Kalibr family and its carriers, from public facts"
+    },
+    {
+      "id": 999000253,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000253_club_3m54e1.json",
+      "name": "SS-N-27A [3M-54E1 Club]",
+      "purpose": "Kalibr family and its carriers, from public facts"
+    },
+    {
+      "id": 999000254,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000254_club_3m14e.json",
+      "name": "3M-14E Club",
+      "purpose": "Kalibr family and its carriers, from public facts"
+    },
+    {
+      "id": 999000255,
+      "entity_type": "ship",
+      "path": "database/ships/buyan_m_project_21631.json",
+      "name": "Buyan-M [2014]",
+      "purpose": "Kalibr family and its carriers, from public facts"
+    },
+    {
+      "id": 999000256,
+      "entity_type": "ship",
+      "path": "database/ships/kilo_project_636_3.json",
+      "name": "Improved Kilo [2014]",
+      "purpose": "Kalibr family and its carriers, from public facts"
+    },
+    {
+      "id": 999000257,
+      "entity_type": "ship",
+      "path": "database/ships/kilo_project_877ekm_club.json",
+      "name": "Kilo [877EKM, Club]",
+      "purpose": "Kalibr family and its carriers, from public facts"
     }
   ]
 }

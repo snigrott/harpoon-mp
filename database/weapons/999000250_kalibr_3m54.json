@@ -1,0 +1,59 @@
+{
+  "weapon_id": 999000250,
+  "name": "SS-N-27 Sizzler [3M-54 Kalibr]",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://esp.fsvts.gov.ru/catalog/1113.en.html"
+  },
+  "description": "Russian anti-ship missile with a supersonic attack stage, for ships (3M-54T) and submarines (3M-54K).",
+  "game_attributes": {
+    "terminal_maneuver": "weaving",
+    "target_domains": [
+      "surface"
+    ],
+    "min_range_nm": 5.4,
+    "max_range_nm": 356,
+    "speed_kts": 467,
+    "damage_dp": 38,
+    "waypoints": 15,
+    "guidance": "Inertial and satellite + active radar homing",
+    "role": "anti_ship",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "active_radar"
+      ],
+      "confidence": "medium",
+      "notes": "Inertial flight, then its own radar. 2026-12-29: waypoints. PROVISIONAL: no figure is published. The missile is described as similar to or a copy of the 3M-54 Klub (https://en.wikipedia.org/wiki/YJ-18), whose land-attack relative 3M-14 takes up to 15 (https://www.armyrecognition.com/military-products/navy/weapons-systems/missiles/3m14-biryuza-ss-n-30a); eight is the most a path can hold in the game."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "active_radar"
+      ],
+      "rf_emission_mode": "active_radar",
+      "rf_emission_activation_phase": "terminal_acquisition",
+      "confidence": "medium",
+      "notes": "Active-radar terminal homing. PROVISIONAL: generation 4 and an attack stage from 40 km (21.6 nm), as for the YJ-18A.",
+      "seeker_generation": 4,
+      "activation_range_nm": 21.6
+    },
+    "terminal_profile": {
+      "speed_kts": 1361,
+      "altitude_m": 5
+    },
+    "sea_skimmer_capable": false,
+    "radar_signature": "very_small",
+    "flight_altitude_m": 20,
+    "caliber_mm": 533
+  },
+  "notes": "ESTIMATED (GR-032): damage 6.5 x cube root of the warhead weight. 200 kg warhead, 5 m attack height and 700 m/s attack stage: https://esp.fsvts.gov.ru/catalog/1113.en.html, for the export version. Cruise 210-270 m/s, the middle (467 kt) is used. Range 660 km for the Russian Navy's version, itself an estimate, and 20 m over water: https://en.wikipedia.org/wiki/Kalibr_(missile_family). Waypoints: 15 for the 3M-14 (https://www.armyrecognition.com/military-products/navy/weapons-systems/missiles/3m14-biryuza-ss-n-30a); PROVISIONAL for this one, of the same family."
+}
