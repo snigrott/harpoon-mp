@@ -36,7 +36,7 @@ public:
                 if (text(scenario, "file") == wanted) choice = item;
             }
             if (group->childCount() == 0) {
-                auto* none = new QTreeWidgetItem(group, {!search.trimmed().isEmpty() ? "None found" : user ? "None yet: use New or Edit" : "None"});
+                auto* none = new QTreeWidgetItem(group, {!search.trimmed().isEmpty() ? "None found" : user ? "None yet" : "None"});
                 none->setFlags(Qt::NoItemFlags);
             }
             group->setExpanded(true);

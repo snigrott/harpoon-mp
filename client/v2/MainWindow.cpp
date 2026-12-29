@@ -57,6 +57,7 @@
 #include <QTableWidget>
 #include <QHeaderView>
 #include <QApplication>
+#include "PlayView.hpp"
 #include <QFont>
 #include <QInputDialog>
 #include <QScrollArea>
@@ -521,6 +522,11 @@ void MainWindow::buildInterface() {
         return action;
     };
 
+    // Hidden with Simple Controls, or shown only then. A hidden action's keys do nothing.
+    const auto advanced = [this](QAction* action) { advancedOnly_.push_back(action); return action; };
+    const auto simple = [this](QAction* action) { simpleOnly_.push_back(action); return action; };
+    QMenu* controlsMenu = buildControlsMenu();
+
     auto* gameMenu = menuBar()->addMenu("&Game");
     auto* timeMenu = gameMenu->addMenu("Time");
     timeRates_ = new QActionGroup(this);
@@ -542,9 +548,11 @@ void MainWindow::buildInterface() {
     });
     gameMenu->addSeparator();
     command(gameMenu, "Load Scenario…", {QKeySequence("Ctrl+O")}, [this] { openLoader(); });
-    command(gameMenu, "Scenario Editor…", {QKeySequence("Ctrl+E")}, [this] {
+    advanced(command(gameMenu, "Scenario Editor…", {QKeySequence("Ctrl+E")}, [this] {
         openEditor(QString());
-    });
+    }));
+    gameMenu->addSeparator();
+    gameMenu->addMenu(controlsMenu);
     gameMenu->addSeparator();
     QAction* exitAction = gameMenu->addAction("Exit");
     connect(exitAction, &QAction::triggered, this, &QWidget::close);
@@ -552,7 +560,8 @@ void MainWindow::buildInterface() {
     auto* ordersMenu = menuBar()->addMenu("&Orders");
     command(ordersMenu, "Engage Contact…", {QKeySequence("F1"), QKeySequence("Ctrl+1")},
             [this] { allocateWeapons(); });
-    command(ordersMenu, "Fire Selected Weapon Once", {QKeySequence("Shift+F1")}, [this] { launchMissile(); });
+    advanced(command(ordersMenu, "Fire Selected Weapon Once", {QKeySequence("Shift+F1")}, [this] { launchMissile(); }));
+    addSideWeaponsMenu(ordersMenu);
     ordersMenu->addSeparator();
     command(ordersMenu, "Set Speed…", {QKeySequence("F2"), QKeySequence("Ctrl+2")}, [this] { askSpeed(); });
     addSpeedItems(ordersMenu->addMenu("Speed"));
@@ -567,15 +576,18 @@ void MainWindow::buildInterface() {
     ordersMenu->addSeparator();
     command(ordersMenu, "Emergency Blow (Submarine)", {}, [this] { emergencyBlow(); });
     command(ordersMenu, "Crash Dive (Submarine)", {}, [this] { crashDive(); });
-    command(ordersMenu, "Call Up to Report (Underwater Vehicle)", {}, [this] { callUp(); });
+    advanced(command(ordersMenu, "Call Up to Report (Underwater Vehicle)", {}, [this] { callUp(); }));
     ordersMenu->addSeparator();
+    addChoiceMenu(ordersMenu, "Radar and Sonar", emcon_, 2);
+    simple(ordersMenu->actions().last());
     command(ordersMenu, "Deploy Chaff", {}, [this] { deployChaff(); });
     ordersMenu->addSeparator();
     command(ordersMenu, "Air Operations…", {QKeySequence("F6")}, [this] { showAirOperations(); });
     command(ordersMenu, "Return and Land (Aircraft)", {}, [this] { orderAircraft(controlledId_, AirOrder::Return); });
-    command(ordersMenu, "Refuel from Nearest Tanker or Ship (Aircraft)", {}, [this] { orderAircraft(controlledId_, AirOrder::Refuel); });
+    advanced(command(ordersMenu, "Refuel from Nearest Tanker or Ship (Aircraft)", {}, [this] { orderAircraft(controlledId_, AirOrder::Refuel); }));
 
     auto* sensorsMenu = menuBar()->addMenu("&Sensors");
+    advanced(sensorsMenu->menuAction());
     addChoiceMenu(sensorsMenu, "EMCON", emcon_, 3); // Mixed is a derived status, not an order.
     addSensorItems(sensorsMenu->addMenu("Fitted Sensors"));
     command(sensorsMenu, "Sensors Panel", {QKeySequence("F9"), QKeySequence("Ctrl+9")}, [this] {
@@ -613,6 +625,7 @@ void MainWindow::buildInterface() {
         orders_->setPoint(picking_, x, y);
     });
     auto* doctrineMenu = menuBar()->addMenu("&Doctrine/ROE");
+    advanced(doctrineMenu->menuAction());
     command(doctrineMenu, "Missions…", {QKeySequence("Ctrl+D")}, [this] {
         orders_->suggestPoint(plot_->viewCenter());
         orders_->showMissions();
@@ -629,6 +642,7 @@ void MainWindow::buildInterface() {
 
     // Everything about how the map looks. Choices are kept between sessions.
     auto* mapMenu = menuBar()->addMenu("&Map");
+    advanced(mapMenu->menuAction());
     auto* moveMenu = mapMenu->addMenu("Position and Zoom");
     mapCommand(moveMenu, "Center on Selected Unit", {QKeySequence("C"), QKeySequence("5")}, [this] { centerOnSelected(); });
     followAction_ = mapCommand(moveMenu, "Follow Selected Unit", {QKeySequence("F")}, [this] {
@@ -655,7 +669,7 @@ void MainWindow::buildInterface() {
         plot_->setTool(MapTool::SelectBox);
         plot_->setFocus();
     });
-    command(mapMenu, "Measure Range and Bearing", {QKeySequence("Ctrl+F")}, [this] {
+    auto* measureAction = command(mapMenu, "Measure Range and Bearing", {QKeySequence("Ctrl+F")}, [this] {
         if (debugView_) return;
         plot_->setTool(MapTool::Measure);
         plot_->setFocus();
@@ -708,7 +722,7 @@ void MainWindow::buildInterface() {
     mapOnlyAction_ = command(panelsMenu, "Map Only", {QKeySequence("F11"), QKeySequence("Ctrl+0")},
                              [this] { setMapOnly(mapOnlyState_.isEmpty()); });
     mapOnlyAction_->setCheckable(true);
-    command(panelsMenu, "Stack All Panels", {}, [this] {
+    auto* stackAction = command(panelsMenu, "Stack All Panels", {}, [this] {
         setMapOnly(false);
         for (PanelSection* section : sections_) section->putBack();
         stackPanels();
@@ -913,7 +927,22 @@ void MainWindow::buildInterface() {
     godModeAction->setAutoRepeat(false);
     connect(godModeAction, &QAction::triggered, this, &MainWindow::toggleDebugView);
 
-    menuBar()->addMenu(panelsMenu);
+    advanced(menuBar()->addMenu(panelsMenu));
+
+    // With Simple Controls one menu stands for Map and Panels. The entries are the same ones.
+    auto* settingsMenu = menuBar()->addMenu("&Settings");
+    simple(settingsMenu->menuAction());
+    settingsMenu->addMenu(controlsMenu);
+    settingsMenu->addSeparator();
+    for (QMenu* menu : {themeMenu, styleMenu, symbolMenu, gridMenu, rangeMenu}) settingsMenu->addMenu(menu);
+    settingsMenu->addAction(overviewAction_);
+    settingsMenu->addSeparator();
+    settingsMenu->addMenu(moveMenu);
+    settingsMenu->addAction(measureAction);
+    settingsMenu->addSeparator();
+    settingsMenu->addMenu(staffMenu);
+    settingsMenu->addAction(mapOnlyAction_);
+    settingsMenu->addAction(stackAction);
 
     auto* reportsMenu = menuBar()->addMenu("&Reports");
     command(reportsMenu, "Briefing", {QKeySequence("Ctrl+I")}, [this] { showBriefing(); });
@@ -930,6 +959,7 @@ void MainWindow::buildInterface() {
     });
 
     auto* maintenanceMenu = menuBar()->addMenu("&Maintenance");
+    advanced(maintenanceMenu->menuAction());
     command(maintenanceMenu, "Database Editor…", {QKeySequence("Ctrl+Shift+D")}, [this] { openDatabase(); });
     QAction* databaseMaintenanceAction = maintenanceMenu->addAction("Database Maintenance…");
     connect(databaseMaintenanceAction, &QAction::triggered, this, &MainWindow::showDatabaseMaintenance);
@@ -971,6 +1001,8 @@ void MainWindow::buildInterface() {
         {"Land Air", "Return and land", [this] { orderAircraft(controlledId_, AirOrder::Return); }, [](const TrackState* own) { return own && own->has_flight && !own->returning_to; }},
         {"Sensors", "Sensors and EMCON (F9)", [this] { showSection(sensorSection_); }, always}},
         [this] { if (selectedId_) inspectContact(selectedId_); }, [this] { showPanel(commandDock_); }, [this] { centerOnSelected(); });
+
+    setSimple(play_view::simple(settings));
 
     // Unknown or outdated values are ignored, which leaves the default stack.
     restoreGeometry(settings.value("layout/geometry").toByteArray());
@@ -1293,6 +1325,7 @@ void MainWindow::readGameInfo(const std::string& text) {
     // Back in the game that was lost: the view and the unit under command stay.
     const uint16_t lost = std::exchange(lostGame_, uint16_t{0});
     const bool resumed = lost && lost == game && word("file") == scenarioFile_;
+    const bool begins = game != game_ && !resumed; // Not when the same game only sends its facts again.
     if (lost) eventLog_->clear(); // The server sends its history again.
     if (resumed) {
         controlledId_ = lostControlledId_;
@@ -1309,6 +1342,12 @@ void MainWindow::readGameInfo(const std::string& text) {
     briefingDue_ = !resumed && !briefing_.isEmpty();
     if (briefingWindow_ && !resumed) briefingWindow_->hide();
     appendEvent("Scenario: " + scenarioTitle_);
+    if (begins) {
+        const ClientSettings settings;
+        setSimple(play_view::starts_simple(settings, scenarioFile_));
+        if (simple_ && !play_view::simple(settings))
+            appendEvent("Tutorials start with Simple Controls. Game > Controls > Advanced shows everything.");
+    }
     refreshVersion();
 }
 
@@ -1366,6 +1405,7 @@ void MainWindow::openLoader() {
         connect(loader_, &ScenarioLoader::editRequested, this, [this](const QString& file) { openEditor(file.isEmpty() ? "new" : file); });
     }
     loader_->setSide(side_);
+    loader_->setCanEdit(!simple_);
     // Files on this computer can be edited even without a server to play them on.
     loader_->setScenarios(scenario_files::list(ScenarioEditor::dataRoot()), scenarioFile_, false,
         connected_ ? "Asking the server…" : "Not connected to a server: scenarios can be edited, not played.");
@@ -2432,6 +2472,66 @@ std::vector<QDockWidget*> MainWindow::allPanels() const {
     all.insert(all.end(), lowerPanels_.begin(), lowerPanels_.end());
     if (classic_->shown()) all.insert(all.end(), classic_->docks().begin(), classic_->docks().end());
     return all;
+}
+
+QMenu* MainWindow::buildControlsMenu() {
+    auto* menu = new QMenu("Controls", this);
+    controlsChoice_ = new QActionGroup(menu);
+    for (const auto& [text, simple] : {std::pair{"Simple", true}, {"Advanced", false}}) {
+        QAction* action = menu->addAction(text);
+        action->setCheckable(true);
+        action->setData(simple);
+        controlsChoice_->addAction(action);
+        connect(action, &QAction::triggered, this, [this, simple = simple] { chooseSimple(simple); });
+    }
+    return menu;
+}
+
+void MainWindow::setSimple(bool simple) {
+    simple_ = simple;
+    for (QAction* action : advancedOnly_) action->setVisible(!simple);
+    for (QAction* action : simpleOnly_) action->setVisible(simple);
+    if (loader_) loader_->setCanEdit(!simple);
+    for (QAction* action : controlsChoice_->actions()) action->setChecked(action->data().toBool() == simple);
+}
+
+void MainWindow::chooseSimple(bool simple) {
+    ClientSettings settings;
+    play_view::store(settings, simple);
+    setSimple(simple);
+    statusBar()->showMessage(simple ? "Simple Controls: the usual orders only. Settings > Controls shows everything again"
+        : "Advanced Controls: everything is shown", 5000);
+}
+
+// Weapon control for the whole side at once, against aircraft, ships and submarines alike.
+void MainWindow::addSideWeaponsMenu(QMenu* parent) {
+    constexpr DoctrineField fields[]{DoctrineField::WeaponsAir, DoctrineField::WeaponsSurface, DoctrineField::WeaponsSubsurface};
+    QMenu* menu = parent->addMenu("Weapons of the Whole Side");
+    simpleOnly_.push_back(menu->menuAction());
+    auto* group = new QActionGroup(menu);
+    group->setExclusionPolicy(QActionGroup::ExclusionPolicy::ExclusiveOptional); // None when the three differ.
+    const std::pair<const char*, WeaponControlStatus> choices[]{{"Hold: Only on Your Order", WeaponControlStatus::Hold},
+        {"Tight: Also at Known Enemies", WeaponControlStatus::Tight}, {"Free: At Anything Not Friendly or Neutral", WeaponControlStatus::Free}};
+    for (const auto& [text, control] : choices) {
+        QAction* action = menu->addAction(text);
+        action->setCheckable(true);
+        action->setData(static_cast<int>(control));
+        group->addAction(action);
+        connect(action, &QAction::triggered, this, [this, fields, control = control] {
+            Doctrine wanted = snapshot_.side_doctrine;
+            uint32_t set = 0;
+            for (const auto field : fields) { wanted[field] = static_cast<uint8_t>(control); set |= doctrine_bit(field); }
+            sendRules(DoctrineScope::Side, 0, set, 0, wanted);
+        });
+    }
+    connect(menu, &QMenu::aboutToShow, this, [this, group, fields] {
+        const Doctrine& now = snapshot_.side_doctrine;
+        const bool alike = now[fields[0]] == now[fields[1]] && now[fields[1]] == now[fields[2]];
+        for (QAction* action : group->actions()) {
+            action->setEnabled(canCommand());
+            action->setChecked(alike && action->data().toInt() == now[fields[0]]);
+        }
+    });
 }
 
 void MainWindow::applyMapScheme() {
@@ -3762,6 +3862,7 @@ void MainWindow::showKeyboardShortcuts() {
         rows += "<tr><td><b>" + key + "</b>&nbsp;&nbsp;&nbsp;</td><td>" + text + "</td></tr>";
     };
     const auto heading = [&](const QString& text) { rows += "<tr><td colspan=2><br><i>" + text + "</i></td></tr>"; };
+    const auto advanced = [&](const QString& key, const QString& text) { if (!simple_) add(key, text); };
     const QString ctrl = QKeySequence("Ctrl+F").toString(QKeySequence::NativeText).chopped(1); // Shows the Mac symbol there.
     heading("Mouse on the map");
     add("Click", "Command an own ship, or select a contact");
@@ -3778,13 +3879,13 @@ void MainWindow::showKeyboardShortcuts() {
     add("Wheel", "Zoom");
     heading("Orders");
     add("F1 or " + ctrl + "1", "Engage the selected contact");
-    add("Shift+F1", "Fire the selected weapon once, without the dialog");
+    advanced("Shift+F1", "Fire the selected weapon once, without the dialog");
     add("F2 or " + ctrl + "2", "Set speed");
     add("F3 or " + ctrl + "3", "Draw a route: click each waypoint, double-click the last");
     add("Shift+F3", "Type a course");
     add("F4 or " + ctrl + "4", "Formation editor: give the others places around this unit");
     add("F7 / F8", "Join the selected units into a group / split it");
-    add("F9 or " + ctrl + "9", "Sensors and EMCON, in Unit Status");
+    advanced("F9 or " + ctrl + "9", "Sensors and EMCON, in Unit Status");
     heading("Map (click the map or press Esc first)");
     add("Space / Backspace", "Next / previous contact");
     add("U", "Command the next own unit");
@@ -3793,20 +3894,20 @@ void MainWindow::showKeyboardShortcuts() {
     add("A or Home", "Show all units");
     add("Z / X", "Zoom in / out");
     add("Arrow keys", "Move the map");
-    heading("Doctrine and scenarios");
-    add(ctrl + "D", "Missions: what your side is to do, and who does it");
-    add(ctrl + "R", "Rules of engagement for the side or one unit");
+    heading(simple_ ? "Scenario" : "Doctrine and scenarios");
+    advanced(ctrl + "D", "Missions: what your side is to do, and who does it");
+    advanced(ctrl + "R", "Rules of engagement for the side or one unit");
     add(ctrl + "I", "Briefing");
     add(ctrl + "O", "Load a scenario");
-    add(ctrl + "E", "Scenario editor");
-    add(ctrl + "Shift+D", "Database editor");
+    advanced(ctrl + "E", "Scenario editor");
+    advanced(ctrl + "Shift+D", "Database editor");
     heading("Tools");
     add(ctrl + "F", "Measure range and bearing");
     add(ctrl + "B", "Order of battle");
     add(ctrl + "M", "Overview map");
     add("F11 or " + ctrl + "0", "Map only: hide or restore all panels");
     add("Esc", "Cancel a drag or tool, clear a measurement, let go of a group or dismiss a staff message");
-    add(QKeySequence("Ctrl+Shift+G").toString(QKeySequence::NativeText), "God Mode (server truth), when the server allows it");
+    advanced(QKeySequence("Ctrl+Shift+G").toString(QKeySequence::NativeText), "God Mode (server truth), when the server allows it");
     QMessageBox box(QMessageBox::NoIcon, "Keyboard Shortcuts", "<table>" + rows + "</table>", QMessageBox::Close, this);
     box.setTextFormat(Qt::RichText);
     box.exec();

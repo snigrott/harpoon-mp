@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <memory>
 #include <nlohmann/json.hpp>
+#include <vector>
 
 class MainWindow;
 class QCheckBox;
@@ -48,6 +49,7 @@ private:
     void setBusy(const QString& text); // Empty: not busy.
     void giveUp(const QString& why);
     void save() const;
+    void setSimple(bool simple); // Simple Controls: without the editors and test tools.
 
     enum Page { NewGame, Join };
     std::filesystem::path root_;
@@ -63,6 +65,8 @@ private:
     DatabaseEditor* database_{nullptr};
 
     QStackedWidget* pages_{nullptr};
+    std::vector<QWidget*> advancedOnly_{};
+    QComboBox* controls_{nullptr};
     QPushButton* pageButtons_[2]{};
     QLineEdit* search_{nullptr};
     ScenarioList* list_{nullptr};

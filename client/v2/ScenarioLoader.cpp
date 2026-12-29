@@ -38,18 +38,18 @@ ScenarioLoader::ScenarioLoader(Side side, QWidget* parent) : QDialog(parent) {
     side_->setToolTip("The computer commands every side without a player after 20 seconds.");
     row->addWidget(side_);
     row->addStretch(1);
-    auto* fresh = new QPushButton("New…", this);
+    fresh_ = new QPushButton("New…", this);
     edit_ = new QPushButton("Edit…", this);
     play_ = new QPushButton("Play", this);
     auto* close = new QPushButton("Close", this);
-    for (auto* button : {fresh, edit_, play_, close}) { button->setAutoDefault(false); row->addWidget(button); }
+    for (auto* button : {fresh_, edit_, play_, close}) { button->setAutoDefault(false); row->addWidget(button); }
     play_->setDefault(true);
     layout->addLayout(row);
     setSide(side);
 
     connect(list_, &QTreeWidget::currentItemChanged, this, [this] { showChoice(); });
     connect(list_, &QTreeWidget::itemDoubleClicked, this, [this] { if (play_->isEnabled()) play_->click(); });
-    connect(fresh, &QPushButton::clicked, this, [this] { emit editRequested(QString()); });
+    connect(fresh_, &QPushButton::clicked, this, [this] { emit editRequested(QString()); });
     connect(edit_, &QPushButton::clicked, this, [this] { emit editRequested(chosen()); });
     connect(play_, &QPushButton::clicked, this, [this] {
         play_->setEnabled(false);
@@ -60,6 +60,7 @@ ScenarioLoader::ScenarioLoader(Side side, QWidget* parent) : QDialog(parent) {
 }
 
 void ScenarioLoader::setSide(Side side) { side_->setCurrentIndex(side_->findData(static_cast<int>(side))); }
+void ScenarioLoader::setCanEdit(bool can) { fresh_->setVisible(can); edit_->setVisible(can); }
 void ScenarioLoader::setStatus(const QString& text) { status_->setText(text); showChoice(); }
 
 QString ScenarioLoader::chosen() const { return list_->chosen(); }

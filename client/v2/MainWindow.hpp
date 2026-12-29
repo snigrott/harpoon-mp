@@ -139,6 +139,14 @@ private:
     void addSensorItems(QMenu* menu);
     void addSpeedItems(QMenu* menu);
     void setTheme(const Theme& choice);
+    // Simple Controls (PlayView.hpp): what is shown, never what an order does.
+    void setSimple(bool simple);
+    void chooseSimple(bool simple); // By the player, so it is remembered.
+    QMenu* buildControlsMenu();
+    void addSideWeaponsMenu(QMenu* parent);
+    bool simple_{false};
+    std::vector<QAction*> advancedOnly_{}, simpleOnly_{};
+    QActionGroup* controlsChoice_{nullptr};
     void applyMapScheme();
     int mapScheme_{-1}; // A MapColorScheme, or -1 to follow the theme.
     QElapsedTimer lastOrder_;
