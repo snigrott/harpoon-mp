@@ -323,6 +323,19 @@
         "role": {
           "type": "string"
         },
+        "missile_countermeasures": {
+          "type": "object",
+          "description": "GR-090. What it has against missiles, by generation 1 to 4. Leave out what it does not have.",
+          "additionalProperties": false,
+          "required": ["basis"],
+          "properties": {
+            "radar_jammer": {"type": "integer", "minimum": 1, "maximum": 4},
+            "infrared_jammer": {"type": "integer", "minimum": 1, "maximum": 4},
+            "decoys": {"type": "integer", "minimum": 1, "maximum": 4},
+            "basis": {"enum": ["published", "estimated"]},
+            "notes": {"type": "string"}
+          }
+        },
         "flight": {
           "type": "object",
           "description": "GR-049. How the aircraft flies: speeds by throttle and altitude band, fuel and turning. Without it speed and course change at once and fuel is not counted.",

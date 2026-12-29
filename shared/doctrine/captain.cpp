@@ -38,10 +38,17 @@ void shoot_down(OwnShip& own) {
         return a.range != b.range ? a.range < b.range : a.missile.id < b.missile.id;
     });
     for (const auto& threat : threats) {
+        // A ship takes the one that reaches farthest. A fighter takes the one most likely to hit, and only
+        // evades if none has a real chance (GR-090). When it does both, it fires first.
         WeaponInventoryItem* chosen = nullptr;
-        for (auto& weapon : ship.weapon_inventory)
-            if (weapon.surface_to_air && own.sam_ready(weapon, threat.missile) &&
-                (!chosen || weapon.max_range_nm > chosen->max_range_nm)) chosen = &weapon;
+        double best = 0.0;
+        for (auto& weapon : ship.weapon_inventory) {
+            if (!weapon.surface_to_air || !own.sam_ready(weapon, threat.missile)) continue;
+            const auto chance = own.chance_against_missile(weapon, threat.missile);
+            if (chance && *chance < own.least_chance_against_missile()) continue;
+            const double merit = chance ? *chance : weapon.max_range_nm;
+            if (!chosen || merit > best) { chosen = &weapon; best = merit; }
+        }
         if (chosen && own.launch(*chosen, threat.missile, Munition::Sam)) return;
     }
 }

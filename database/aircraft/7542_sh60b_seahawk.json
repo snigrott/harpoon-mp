@@ -42,6 +42,12 @@
     "max_range_nm": 300,
     "max_altitude_ft": 18996,
     "climb_rate_mps": 7,
+    "missile_countermeasures": {
+      "infrared_jammer": 2,
+      "decoys": 2,
+      "basis": "estimated",
+      "notes": "AN/ALQ-144A and AN/ALE-39."
+    },
     "flight": {
       "engine": "turboshaft",
       "size": "small",

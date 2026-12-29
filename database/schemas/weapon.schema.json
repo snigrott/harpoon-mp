@@ -548,7 +548,13 @@
           "type": ["integer", "null"],
           "minimum": 1,
           "maximum": 4,
-          "description": "Torpedoes: Harpoon V guidance generation, published or estimated (GR-032). It decides hit_probability, which the engine reads."
+          "description": "Torpedoes: Harpoon V guidance generation, published or estimated (GR-032). It decides hit_probability, which the engine reads. Air-to-air missiles: generation of the seeker (GR-090)."
+        },
+        "air_to_air_rating": {
+          "type": ["number", "null"],
+          "minimum": -10,
+          "maximum": 10,
+          "description": "GR-090: how well an air-to-air missile hits; each point is worth 10 per cent. With it the engine leaves hit_probability aside. guidance_generation is then the generation of its seeker."
         },
         "hit_probability": {
           "type": [

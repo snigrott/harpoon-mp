@@ -37,6 +37,11 @@
     "agility": 1,
     "radar_signature": "small",
     "role": "anti_submarine_warfare",
+    "missile_countermeasures": {
+      "decoys": 2,
+      "basis": "estimated",
+      "notes": "AN/ALE-37 of the 1970s."
+    },
     "flight": {
       "engine": "turboshaft",
       "size": "small",

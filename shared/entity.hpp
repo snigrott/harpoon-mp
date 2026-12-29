@@ -29,6 +29,7 @@
 #include "game_flight.hpp"
 #include "game_low_flight.hpp"
 #include "game_air_operations.hpp"
+#include "game_air_combat.hpp"
 #include "order_log.hpp"
 #include "player_log.hpp"
 #include "protocol.hpp"
@@ -276,6 +277,7 @@ struct Entity {
     double pounding_sec = 0.0;        // So long too fast for the sea.
     game_flight::State flight;        // GR-049. Aircraft with flight data.
     game_low_flight::State low;       // GR-053.
+    game_air_combat::Countermeasures missile_countermeasures; // GR-090. Aircraft.
     game_air_operations::Load load = game_air_operations::Load::None;
     game_air_operations::Host host;   // GR-050. Ships and bases that take aircraft.
     game_armor::Protection armor;     // GR-061.

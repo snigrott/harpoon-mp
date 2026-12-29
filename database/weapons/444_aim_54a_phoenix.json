@@ -18,6 +18,8 @@
     "damage_dp": 14,
     "guidance": "Semi-active radar homing, active in the last phase",
     "role": "air_to_air",
+    "air_to_air_rating": 1.5,
+    "guidance_generation": 2,
     "fire_control": {
       "status": "partial",
       "launch_solution": "fire_control",
@@ -49,7 +51,8 @@
     "radar_signature": "very_small",
     "reload_sec": 5,
     "sea_skimmer_capable": false,
+    "sea_skimmer_partial": true,
     "target_altitude_max_m": 31500
   },
-  "notes": "Range from the CMO record; Mach 4.3, a 133 lb warhead and a 103,500 ft ceiling from Wikipedia (AIM-54 Phoenix). Its own radar takes over 10 nm from the target (estimate, GR-017). Fired by the surface-to-air rules (GR-017) until aircraft combat has rules of its own (GR-049). Minimum range, altitude limit and launch interval are estimates."
+  "notes": "Range from the CMO record; Mach 4.3, a 133 lb warhead and a 103,500 ft ceiling from Wikipedia (AIM-54 Phoenix). Its own radar takes over 10 nm from the target (estimate, GR-017). Hits by its rating (GR-090). Minimum range, altitude limit and launch interval are estimates. Rating and seeker generation are ESTIMATED: A heavy missile against bombers, one step below its generation of ship missiles. Made to be fired down at low targets, so it partly works against sea-skimmers (ESTIMATED)."
 }

@@ -54,6 +54,7 @@ Everything you make or choose is in the folder `player` in the game's folder:
 | `communications.json` | your changes to how units report to each other ([GR-082](../rules/GR-082-communications.md)) |
 | `torpedoes.json` | your changes to when wires break and what torpedoes hear ([GR-087](../rules/GR-087-torpedo-wires-and-searches.md)) |
 | `weapons.json` | your changes to what heavy seas, friendly ships and land do to weapons ([GR-088](../rules/GR-088-what-keeps-weapons-from-firing.md)) |
+| `air_combat.json` | your changes to how well air-to-air missiles hit ([GR-090](../rules/GR-090-air-to-air-missiles.md)) |
 | `settings.ini` | colors, window layout, your name and other choices |
 | `games/` | saved games |
 | `mail.ini` | addresses for turn summaries, if you use them |

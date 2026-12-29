@@ -39,6 +39,11 @@
     "agility": 2,
     "radar_signature": "medium",
     "role": "attack",
+    "missile_countermeasures": {
+      "decoys": 2,
+      "basis": "estimated",
+      "notes": "AN/ALE-39 of the 1970s. Its jammer is not in the record."
+    },
     "flight": {
       "engine": "jet",
       "size": "medium",
