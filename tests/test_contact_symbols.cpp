@@ -3,6 +3,7 @@
 #include <QGuiApplication>
 #include <QImage>
 #include <cstdio>
+#include <cmath>
 #include <cstdlib>
 #include <vector>
 
@@ -31,8 +32,25 @@ static QImage render(ContactAffiliation affiliation, PlatformDomain domain,
     return image;
 }
 
+// Line symbols must show in both kinds of ink: what is behind them is light for dark ink, and the other way round.
+static void check_line_contrast(const QColor& ink, const QColor& sea) {
+    QImage image(64, 64, QImage::Format_ARGB32_Premultiplied);
+    image.fill(sea);
+    QPainter painter(&image);
+    draw2525ContactSymbol(painter, QPointF(32, 32), 17.0, ink, ContactAffiliation::Friendly, PlatformDomain::Surface, "301202040000", true);
+    painter.end();
+    const QColor inside = image.pixelColor(32, 21); // Between the frame and the letters.
+    check(std::abs(inside.lightnessF() - ink.lightnessF()) > 0.35, "a line symbol stands out from its inside");
+}
+
 int main(int argc, char** argv) {
     QGuiApplication app(argc, argv); // The question mark is a letter.
+    check_line_contrast(QColor(0, 0, 128), QColor(0, 255, 255));
+    check_line_contrast(QColor(192, 0, 0), QColor(0, 255, 255));
+    check_line_contrast(QColor(0, 89, 28), QColor(0, 255, 255));
+    check_line_contrast(QColor(70, 185, 255), QColor(18, 48, 92));
+    for (const auto who : {ContactAffiliation::Friendly, ContactAffiliation::Hostile, ContactAffiliation::Neutral, ContactAffiliation::Unknown})
+        check(fill2525(who).lightnessF() > 0.7, "black shows on every fill for a light chart");
     const ContactAffiliation affiliations[] = {ContactAffiliation::Friendly,
         ContactAffiliation::Hostile, ContactAffiliation::Neutral, ContactAffiliation::Unknown};
     const QColor colors[] = {QColor(70,185,255), QColor(255,75,75),

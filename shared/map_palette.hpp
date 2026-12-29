@@ -10,7 +10,7 @@
 #include <utility>
 
 enum class MapStyle { Tactical, Topographic, Bathymetric };
-enum class MapColorScheme { DefaultMap, ONC, Night, Cmo, Harpoon, Classic };
+enum class MapColorScheme { DefaultMap, ONC, Night, Cmo, Classic };
 
 // Client presentation only. Values are not terrain data or navigation limits.
 struct MapPalette {
@@ -78,12 +78,6 @@ struct MapPalette {
          {1200,"#8A6B45"},{1800,"#7D5A40"},{2700,"#8C7460"},{3600,"#A5978A"},{5000,"#CFCCC6"}},
         {{0,"#12305C"},{10,"#102B54"},{50,"#0E274D"},{200,"#0B2145"},
          {1000,"#091C3B"},{2000,"#071732"},{3000,"#06132B"},{6000,"#050F24"}}};
-    Chart harpoon{"#3F8A3F", "#3F8A3F", "#0A2A0A", "#357535",
-        {{0,"#3F8A3F"},{100,"#55993F"},{200,"#72A544"},{300,"#93AD4C"},{600,"#B0A857"},
-         {1200,"#A98F50"},{1800,"#966F45"},{2700,"#A28665"},{3600,"#B8A58E"},{5000,"#DAD4C6"}},
-        {{0,"#285CBE"},{10,"#2657B6"},{50,"#2352AE"},{200,"#1E489F"},
-         {1000,"#1A4092"},{2000,"#163884"},{3000,"#123077"},{6000,"#0E286A"}}};
-
     // Harpoon Classic: one cyan sea at every depth. The heights are for the Topographic style only.
     Chart classic{"#808080", "#8C8458", "#404040", "#6E6E6E",
         {{0,"#6F7F45"},{100,"#7C8449"},{200,"#8C8458"},{300,"#9A8A60"},{600,"#A58E68"},
@@ -94,7 +88,6 @@ struct MapPalette {
         switch (scheme) {
             case MapColorScheme::Night: return &night;
             case MapColorScheme::Cmo: return &cmo;
-            case MapColorScheme::Harpoon: return &harpoon;
             case MapColorScheme::Classic: return &classic;
             default: return nullptr;
         }
@@ -182,7 +175,7 @@ struct MapPalette {
                     ? read_bands(root.at("depth_schemes").at("onc")) : next.depth;
             // Optional, so that a palette edited before these existed still loads.
             for (const auto& [key, colors] : {std::pair{"night", &next.night}, std::pair{"cmo", &next.cmo},
-                                              std::pair{"harpoon", &next.harpoon}, std::pair{"classic", &next.classic}}) {
+                                              std::pair{"classic", &next.classic}}) {
                 if (!root.contains(key)) continue;
                 const auto& v = root.at(key);
                 colors->land = read_color(v.at("land"));
