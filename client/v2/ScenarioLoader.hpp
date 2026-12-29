@@ -20,6 +20,7 @@ public:
     void setScenarios(const nlohmann::json& scenarios, const QString& current, bool canPlay, const QString& reason);
     void setSide(Side side);
     void setStatus(const QString& text);
+    void setCanEdit(bool can); // Not with Simple Controls.
 
 signals:
     void playRequested(const QString& file, Side side);
@@ -35,6 +36,7 @@ private:
     QTextBrowser* text_{nullptr};
     QComboBox* side_{nullptr};
     QPushButton* play_{nullptr};
+    QPushButton* fresh_{nullptr};
     QPushButton* edit_{nullptr};
     QLabel* status_{nullptr};
 };

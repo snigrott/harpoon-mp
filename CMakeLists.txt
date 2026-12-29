@@ -129,6 +129,7 @@ add_executable(sim_client
     client/v2/Theme.hpp
     client/v2/PanelSection.hpp
     client/v2/MainWindow.hpp
+    client/v2/PlayView.hpp
     client/v2/MainWindow.cpp
     client/v2/ClassicSymbols.hpp
     client/v2/ClassicView.hpp
@@ -394,6 +395,11 @@ if(BUILD_TESTING)
     target_link_libraries(test_start_game PRIVATE sim_core)
     add_test(NAME start_game COMMAND test_start_game)
 
+    add_executable(test_play_view tests/test_play_view.cpp client/v2/PlayView.hpp)
+    target_include_directories(test_play_view PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
+    target_link_libraries(test_play_view PRIVATE Qt6::Core)
+    add_test(NAME play_view COMMAND test_play_view)
+
     # Runs itself as the server, so that no network port is needed.
     add_executable(test_local_server tests/test_local_server.cpp client/v2/LocalServer.hpp client/v2/LocalServer.cpp)
     set_target_properties(test_local_server PROPERTIES AUTOMOC ON)
@@ -431,7 +437,7 @@ if(BUILD_TESTING)
     add_test(NAME picture_file COMMAND test_picture_file)
 
     harpoon_windows_executable(test_connection test_staff_picture test_group_orders test_media_cues test_audio_player test_picture_file test_network_state test_units test_core test_display_history
-        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer test_scenario_tools test_air_operations test_start_game test_local_server test_database_catalog test_database_editor)
+        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer test_scenario_tools test_air_operations test_start_game test_play_view test_local_server test_database_catalog test_database_editor)
 
     # What a player made must not decide whether the game's tests pass.
     get_property(all_tests DIRECTORY PROPERTY TESTS)

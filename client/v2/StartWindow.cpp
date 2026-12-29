@@ -4,6 +4,7 @@
 #include "StartWindow.hpp"
 #include "player_name.hpp"
 #include "MainWindow.hpp"
+#include "PlayView.hpp"
 #include "ScenarioEditor.hpp"
 #include "DatabaseEditor.hpp"
 #include "ScenarioList.hpp"
@@ -121,6 +122,24 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
         } catch (const std::exception& problem) { QMessageBox::warning(this, "Database Editor", QString::fromUtf8(problem.what())); }
     });
     navColumn->addStretch(1);
+    auto* controlsRow = new QWidget(nav);
+    auto* controlsColumn = new QVBoxLayout(controlsRow);
+    controlsColumn->setContentsMargins(14, 0, 14, 8);
+    auto* controlsName = new QLabel("Controls in the game", controlsRow);
+    controlsName->setObjectName("StartNote");
+    controls_ = new QComboBox(controlsRow);
+    controls_->addItems({"Simple", "Advanced"});
+    controls_->setToolTip("Simple shows the usual orders only. Advanced shows everything, with the editors.\n"
+        "The rules are the same, and you can change it at any time. Tutorials always start with Simple.");
+    controlsColumn->addWidget(controlsName);
+    controlsColumn->addWidget(controls_);
+    navColumn->addWidget(controlsRow);
+    advancedOnly_.insert(advancedOnly_.end(), {editor, data});
+    connect(controls_, &QComboBox::activated, this, [this](int index) {
+        ClientSettings settings;
+        play_view::store(settings, index == 0);
+        setSimple(index == 0);
+    });
     auto* quit = new QPushButton("Quit", nav);
     navColumn->addWidget(quit);
     connect(editor, &QPushButton::clicked, this, [this] { openEditor(QString()); });
@@ -181,6 +200,7 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
     restoreGeometry(settings.value("start/geometry").toByteArray());
     readScenarios(settings.value("start/scenario", "tutorial_1_ships.json").toString());
     showPage(settings.value("start/page", 0).toInt() == Join ? Join : NewGame);
+    setSimple(play_view::simple(settings));
     if (root_.empty())
         giveUp("The game's files (scenarios, database and maps) were not found. Start the game from its own folder. You can still join a game on another computer.");
 }
@@ -216,6 +236,7 @@ QWidget* StartWindow::buildNewGame() {
     editRow->addWidget(edit_);
     editRow->addStretch(1);
     leftColumn->addLayout(editRow);
+    advancedOnly_.insert(advancedOnly_.end(), {fresh, edit_});
 
     auto* right = new QWidget(split);
     auto* rightColumn = new QVBoxLayout(right);
@@ -259,6 +280,7 @@ QWidget* StartWindow::buildNewGame() {
     others_->setToolTip("Opens UDP port 7777 of this computer. Do this only on a network you trust: anyone who can reach it can join any side.");
     debug_ = new QCheckBox("Allow God Mode, a test view that shows everything (Ctrl+Shift+G)", right);
     for (auto* box : {computer_, others_, debug_}) rightColumn->addWidget(box);
+    advancedOnly_.push_back(debug_);
     // GR-065. The item data is minutes, or the policy.
     turns_ = new QCheckBox("Play in turns of", right);
     turns_->setToolTip("Time stands still while the players plan. Then it runs for a while with their orders, and stops sooner if something happens.");
@@ -351,6 +373,11 @@ void StartWindow::showPage(int page) {
     else list_->setFocus();
 }
 
+void StartWindow::setSimple(bool simple) {
+    controls_->setCurrentIndex(simple ? 0 : 1);
+    for (QWidget* part : advancedOnly_) part->setVisible(!simple);
+}
+
 void StartWindow::readScenarios(const QString& wanted) {
     if (!root_.empty()) scenarios_ = scenario_files::list(root_);
     list_->fill(scenarios_, wanted, search_->text());
@@ -433,7 +460,8 @@ void StartWindow::startGame() {
     if (busy_ || !scenario()) return;
     if (editor_ && editor_->isVisible() && !editor_->close()) return; // Unsaved work.
     if (database_ && database_->isVisible() && !database_->close()) return;
-    const start_game::Choice choice{list_->chosen().toStdString(), side_, computer_->isChecked(), others_->isChecked(), debug_->isChecked(),
+    const start_game::Choice choice{list_->chosen().toStdString(), side_, computer_->isChecked(), others_->isChecked(),
+        debug_->isChecked() && !debug_->isHidden(),
         {turns_->isChecked() ? turnLength_->currentData().toDouble() : 0.0, turnDeadline_->currentData().toDouble(),
          static_cast<DecisionWindows::Missed>(turnMissed_->currentData().toInt())}};
     QStringList arguments;

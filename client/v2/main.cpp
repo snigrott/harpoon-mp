@@ -3,6 +3,7 @@
 #include "ClientLog.hpp"
 #include "DatabaseEditor.hpp"
 #include "MainWindow.hpp"
+#include "PlayView.hpp"
 #include "StartWindow.hpp"
 #include "Theme.hpp"
 #include "harpoon_version.hpp"
@@ -17,7 +18,9 @@ namespace {
 void prepare(QApplication& app) {
     QApplication::setApplicationName("Harpoon MP");
     QApplication::setApplicationVersion(QStringLiteral(HARPOON_MP_VERSION));
-    theme::apply(app, theme::find(ClientSettings().value("theme").toString()));
+    ClientSettings settings;
+    play_view::settle(settings);
+    theme::apply(app, theme::find(settings.value("theme").toString()));
 }
 
 // Without a side: choose everything in the start window. Or only the database editor,

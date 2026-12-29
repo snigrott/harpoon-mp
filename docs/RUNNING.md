@@ -26,6 +26,13 @@ Both open the same window. `build_and_run` and **Play Harpoon MP** on Windows op
 - **Scenario Editor**: make or change scenarios. Its **Play** starts them.
 - **Database Editor**: look up or change ships, aircraft, weapons and sensors; see [DATABASE_EDITOR.md](DATABASE_EDITOR.md).
 
+**Controls in the game**, at the bottom left, is **Simple** or **Advanced**:
+
+- **Simple** shows the usual orders only. The game has the menus Game, Orders, Settings, Reports and Help; the editors, sensors by the piece, missions, doctrines and God Mode are out of the way.
+- **Advanced** shows everything described here.
+
+Simple only hides things. No rule changes, units go on doing what their doctrine and missions say, and Simple and Advanced players can meet in one game. A new player starts with Simple; anybody who has played before stays with Advanced. In the game, **Game > Controls** changes it at any time. The tutorials always start with Simple, without changing your choice for other scenarios.
+
 The window remembers your choices. It shows how many ships, submarines, aircraft and bases each side has, but not which, and only the briefing of the side you choose.
 
 The server that this window starts ends when you close the game, also after a crash. A server you started yourself is never stopped: if one is already running, the window says so and you can join it. To play another scenario later, use **Game > Load Scenario**.
@@ -83,7 +90,7 @@ The panels stack as tabs beside the map: Units and Log above; Contact Report and
 
 When the connection is lost, for example because the computer slept, the client tries again every few seconds. The map stays where it was, and in the same game you keep your unit.
 
-Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. On macOS, use Cmd where Ctrl is shown; F-keys may also need Fn, so the Cmd+number alternatives are often easier.
+Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. With Simple Controls, the keys of hidden menu entries do nothing and are not in it. On macOS, use Cmd where Ctrl is shown; F-keys may also need Fn, so the Cmd+number alternatives are often easier.
 
 | Key | Action |
 |---|---|
