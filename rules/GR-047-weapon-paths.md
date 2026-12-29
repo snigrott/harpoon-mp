@@ -21,11 +21,13 @@ The records decide:
 | Missile | Waypoints | Basis |
 |---|---|---|
 | Harpoon IC, YJ-83 | 3 | Published, see their records |
-| Tomahawk TASM and TLAM-C | 8 | A planned route with several points is published; the number is PROVISIONAL |
-| YJ-18A | 8 | PROVISIONAL, from the 3M-54 family that it resembles |
+| Kalibr 3M-14 | 15 | Published, see its record |
+| Kalibr 3M-54, 3M-54E, 3M-54E1 | 15 | PROVISIONAL, from the 3M-14 of the same family |
+| Tomahawk TASM and TLAM-C | 15 | A planned route with several points is published; the number is PROVISIONAL |
+| YJ-18A | 15 | PROVISIONAL, from the 3M-54 family that it resembles |
 | P-120, P-270, P-500, P-700 | None | No public source found that they can be given any (searched 2026-12-29) |
 
-Eight is the most that a path can hold. A missile with a land target has no seeker, so there is nothing to choose about its search.
+Fifteen is the most that a path can hold. With the target that fills the 16 points a route on the map has room for. A missile with a land target has no seeker, so there is nothing to choose about its search.
 
 ## At launch
 

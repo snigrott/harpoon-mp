@@ -17,7 +17,7 @@
     "max_range_nm": 290,
     "speed_kts": 529,
     "damage_dp": 44,
-    "waypoints": 8,
+    "waypoints": 15,
     "guidance": "Inertial and satellite + active radar homing",
     "role": "anti_ship",
     "fire_control": {
@@ -33,7 +33,7 @@
         "active_radar"
       ],
       "confidence": "medium",
-      "notes": "Inertial flight, then its own radar. 2026-12-29: waypoints. PROVISIONAL: no figure is published. The missile is described as similar to or a copy of the 3M-54 Klub (https://en.wikipedia.org/wiki/YJ-18), whose land-attack relative 3M-14 takes up to 15 (https://www.armyrecognition.com/military-products/navy/weapons-systems/missiles/3m14-biryuza-ss-n-30a); eight is the most a path can hold in the game."
+      "notes": "Inertial flight, then its own radar. 2026-12-29: waypoints. PROVISIONAL: no figure is published. The missile is described as similar to or a copy of the 3M-54 Klub (https://en.wikipedia.org/wiki/YJ-18), whose land-attack relative 3M-14 takes up to 15, the number used here (https://www.armyrecognition.com/military-products/navy/weapons-systems/missiles/3m14-biryuza-ss-n-30a)."
     },
     "seeker_emission": {
       "seeker_types": [

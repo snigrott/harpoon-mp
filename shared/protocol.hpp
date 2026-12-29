@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 82;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 83;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -326,7 +326,8 @@ inline JoinResultCode evaluate_join(const JoinPacket& request, bool joined) {
 }
 
 // GR-047. How a weapon gets to its target. Without points it goes straight there.
-inline constexpr size_t MAX_WEAPON_POINTS = 8;
+inline constexpr size_t MAX_WEAPON_POINTS = 15;
+static_assert(MAX_WEAPON_POINTS < MAX_ROUTE_POINTS, "A path and its target are shown as one route.");
 inline constexpr uint8_t SEEKER_AUTOMATIC = 0, SEEKER_AT_DISTANCE = 255; // In between: at that waypoint, from 1.
 struct WeaponPath {
     uint8_t count = 0;
