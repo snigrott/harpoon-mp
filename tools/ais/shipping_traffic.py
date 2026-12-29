@@ -66,9 +66,9 @@ def particulars(ships, start):
     for record in records:
         low = {key.lower().replace("_", ""): value for key, value in record.items()}
         first = lambda *keys: next((low[k] for k in keys if low.get(k) is not None), None)
-        ship = first("mmsi", "userid")
-        kind = first("aisshiptype", "shiptype", "typeofship", "typeofshipandcargotype", "typeofshipandcargo")
-        bow, stern = first("tobow", "dimensiona", "a") or 0, first("tostern", "dimensionb", "b") or 0
+        ship = first("mmsi")
+        kind = first("shiptype", "aisshiptype")
+        bow, stern = first("dimensiontobow", "tobow") or 0, first("dimensiontostern", "tostern") or 0
         length = first("length") or bow + stern
         if ship is not None:
             found[int(ship)] = (int(kind or 0), float(length or 0))
@@ -79,7 +79,7 @@ def particulars(ships, start):
 
 def platform(kind, length):
     """The class in our database that is nearest, or None for ships to leave out."""
-    if kind in (35, 36, 37, 51, 55, 58):  # Warships, yachts, rescue, police and hospital ships.
+    if kind in (35, 36, 37, 55, 58):  # Warships, yachts, coast guard and police, hospital ships.
         return None
     if kind == 30:
         return "Generic Fishing Trawler"
@@ -89,6 +89,7 @@ def platform(kind, length):
         return "Generic Coastal Cargo Ship" if length < 130 else "Generic Bulk Carrier" if length < 230 else "Generic Large Container Ship"
     if 80 <= kind <= 89:
         return "Generic Product Tanker" if length < 200 else "Generic Large Oil Tanker"
+    # 51 is the rescue ship standing by at an oil field.
     return "Generic Offshore Supply Ship" if 50 <= length <= 170 else None
 
 
