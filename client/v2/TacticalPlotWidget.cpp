@@ -330,7 +330,8 @@ BathymetryMapLayer::Lines TacticalPlotWidget::depthLines() const {
     else for (const auto& band : shownPalette_.depth_bands(mapColorScheme_)) if (band.from_m > 0.0) lines.depths_m.push_back(band.from_m);
     const QColor sea(QString::fromStdString(shownPalette_.depth_color(0.0, mapColorScheme_)));
     lines.ink = paper ? QColor(QString::fromStdString(paper->depth_line)) : theme::luminance(sea) > 0.4 ? QColor("#1F5F9A")
-        : mapStyle_ == MapStyle::Bathymetric ? QColor("#8DB6D8") : QColor("#5F86AA");
+        : mapStyle_ == MapStyle::Bathymetric ? QColor("#7FA6C8") : QColor("#5F86AA");
+    if (theme::luminance(sea) <= 0.4) lines.strength = mapStyle_ == MapStyle::Bathymetric ? 0.5 : 0.7; // On a dark sea the shades of depth come first; the figures stay clear.
     return lines;
 }
 

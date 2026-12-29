@@ -12,7 +12,7 @@ class QPainter;
 // Worldwide sea depths as tints and depth lines (GR-046), from the file the server uses too.
 class BathymetryMapLayer final {
 public:
-    struct Lines { std::vector<double> depths_m; QColor ink; }; // None: tints only.
+    struct Lines { std::vector<double> depths_m; QColor ink; double strength = 1.0; }; // None: tints only.
     bool load(const QString& path, QString& error);
     void draw(QPainter& painter, const QRectF& viewport, double centerLatitude, double centerLongitude,
               const QPointF& panNm, double pixelsPerNm, const std::vector<MapPalette::Band>& tints, const Lines& lines) const;
