@@ -247,6 +247,8 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 t.y_nm = static_cast<float>(persisted_contact->estimated_y_nm);
                 t.uncertainty_major_nm = static_cast<float>(persisted_contact->uncertainty_major_nm);
                 t.uncertainty_minor_nm = static_cast<float>(persisted_contact->uncertainty_minor_nm);
+                t.uncertainty_axis_deg = static_cast<float>(persisted_contact->uncertainty_axis_deg);
+                t.settling_sec = static_cast<float>(persisted_contact->unsettled_share * persisted_contact->settle_sec);
             } else {
                 t.x_nm = static_cast<float>(e.x_nm);
                 t.y_nm = static_cast<float>(e.y_nm);

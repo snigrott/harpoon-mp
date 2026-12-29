@@ -2285,6 +2285,12 @@ int main() {
     check(map_range_ring_label("RING", 0.0).empty());
     check(map_range_ring_label("RING", std::numeric_limits<double>::quiet_NaN()).empty());
     check(std::string(map_esm_suffix(rendered)).empty());
+    // GR-083: a radar track shows its area while it settles or when it is large, not once it is good.
+    rendered.uncertainty_major_nm = 2.0f; rendered.uncertainty_minor_nm = 0.1f;
+    check(show_position_uncertainty(rendered));
+    rendered.uncertainty_major_nm = 0.2f; rendered.settling_sec = 60.0f;
+    check(show_position_uncertainty(rendered));
+    rendered.settling_sec = 0.0f;
     check(!show_position_uncertainty(rendered));
     check(std::string(esm_inspector_status(esm_presentation_state(rendered))) == "LIVE PASSIVE FIX");
     rendered.solution_age_sec = 61;

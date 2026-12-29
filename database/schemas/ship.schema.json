@@ -101,6 +101,16 @@
         "damage_points"
       ],
       "properties": {
+        "combat_system": {
+          "type": "object",
+          "description": "GR-083. Default generation 4.",
+          "required": ["generation", "basis"],
+          "additionalProperties": false,
+          "properties": {
+            "generation": {"type": "integer", "minimum": 1, "maximum": 6, "description": "Harpoon V generation of the combat system. Older ones need longer to track a distant target."},
+            "basis": {"enum": ["published", "estimated"], "description": "published: the ship's Harpoon V entry or the rulebook. estimated: this project's own (PROVISIONAL)."}
+          }
+        },
         "data_link": {
           "type": "object",
           "description": "GR-082. The best link the unit reports by. Everybody has voice and teletype besides. Omit for drones, which have their control link (GR-043).",

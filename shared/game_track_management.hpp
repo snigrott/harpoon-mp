@@ -1,6 +1,8 @@
 #pragma once
 
 #include "contact_aging.hpp"
+#include "game_uncertainty.hpp"
+#include <functional>
 #include "game_auto_classification.hpp"
 #include "game_side_knowledge.hpp"
 #include "contact_designator.hpp"
@@ -72,13 +74,19 @@ struct SideContact {
     std::vector<SensorPolarTrack> polar_sensor_tracks;
     std::vector<SonarObservation> sonar_observations;
     std::vector<SonarObservation> active_sonar_observations;
-    // Side track filter: position, velocity (nm/s) and their covariance. The
-    // position variance is uncertainty_major_nm squared. A negative velocity
-    // variance means that no positional measurement has started the filter.
+    // Side track filter: position, velocity (nm/s) and their covariance. The covariance of
+    // the position is the ellipse below (GR-083). velocity_var is the largest variance of
+    // the velocity; negative means that no positional measurement has started the filter.
     double velocity_x = 0.0;
     double velocity_y = 0.0;
-    double position_velocity_cov = 0.0;
     double velocity_var = -1.0;
+    game_uncertainty::Matrix velocity_cov, position_velocity_cov; // Valid while filtered_velocity_var is velocity_var.
+    double filtered_velocity_var = -2.0;
+    // GR-083: what the filter itself knows, and what comes on top until the target has been tracked
+    // long enough. The ellipse below is both together.
+    game_uncertainty::Matrix position_cov;
+    game_uncertainty::Ellipse published{-1.0, -1.0, 0.0}, unsettled;
+    double unsettled_share = 0.0, settle_sec = 0.0; // The share falls from 1 to 0 in settle_sec, and rises again without news.
     double last_position_sec = -1.0;
     bool missile_motion = false; // The filter expects a missile's speed, not a ship's.
     // Error that repeated passive fixes of a missile have in common. It is part
@@ -99,6 +107,7 @@ struct SideContact {
     double estimated_y_nm = 0.0;
     double uncertainty_major_nm = 0.0;
     double uncertainty_minor_nm = 0.0;
+    double uncertainty_axis_deg = 0.0; // Of the major axis, a true bearing.
     double bearing_deg = 0.0;
     double bearing_origin_x_nm = 0.0;
     double bearing_origin_y_nm = 0.0;
@@ -193,12 +202,50 @@ inline constexpr double MAX_COAST_SEC = 60.0;           // A better family that 
 inline constexpr double MOTION_KNOWN_SIGMA_KTS = 10.0;  // Or a quarter of the estimated speed.
 inline constexpr double ESM_BIAS_CORRELATION_SEC = 600.0; // A third of the bearing error drift period.
 inline constexpr double PASSIVE_SCATTER = 0.25;         // Share of a passive fix's error that is new each time.
+inline constexpr double SURPRISE = 16.0; // Squared standard deviations: noise alone goes beyond once in 3000 looks.
 inline constexpr double MIN_POSITION_SIGMA_NM = 0.05;
 inline constexpr double MAX_POSITION_SIGMA_NM = 50.0;
 
-inline void set_position_variance(SideContact& contact, double variance) {
-    contact.uncertainty_major_nm = contact.uncertainty_minor_nm = std::clamp(
-        std::sqrt(std::max(0.0, variance)), MIN_POSITION_SIGMA_NM, MAX_POSITION_SIGMA_NM);
+using game_uncertainty::Ellipse;
+using game_uncertainty::Matrix;
+
+// The filter's own. Where somebody else has set the ellipse, that counts.
+inline Matrix position_covariance(const SideContact& c) {
+    const bool ours = c.published.major_nm == c.uncertainty_major_nm && c.published.minor_nm == c.uncertainty_minor_nm;
+    return ours ? c.position_cov : game_uncertainty::covariance({c.uncertainty_major_nm, c.uncertainty_minor_nm, c.uncertainty_axis_deg});
+}
+inline double bounded_sigma(double nm) { return std::clamp(std::isfinite(nm) ? nm : MAX_POSITION_SIGMA_NM, MIN_POSITION_SIGMA_NM, MAX_POSITION_SIGMA_NM); }
+inline void set_position_covariance(SideContact& contact, const Matrix& m) {
+    // The lower bound is only for show: in the filter it would add an error with every look.
+    const Ellipse own = game_uncertainty::ellipse(m);
+    const auto kept = [](double nm) { return std::clamp(nm, 1.0e-3, MAX_POSITION_SIGMA_NM); };
+    contact.position_cov = game_uncertainty::covariance({kept(own.major_nm), kept(own.minor_nm), own.axis_deg});
+    const Ellipse e = game_uncertainty::ellipse(contact.position_cov + game_uncertainty::covariance(contact.unsettled.times(contact.unsettled_share)));
+    contact.published = {bounded_sigma(e.major_nm), bounded_sigma(e.minor_nm), e.axis_deg};
+    contact.uncertainty_major_nm = contact.published.major_nm;
+    contact.uncertainty_minor_nm = contact.published.minor_nm;
+    contact.uncertainty_axis_deg = contact.published.axis_deg;
+}
+
+// GR-083: how long a target has to be tracked, and how far off its first plots may be.
+struct Settling { double seconds = 0.0; Ellipse start; };
+inline void settle(SideContact& contact, const Settling& by, bool held, double elapsed_sec) {
+    if (!held) contact.unsettled_share = 1.0;
+    else if (by.seconds > 0.0) contact.unsettled_share = std::max(0.0, contact.unsettled_share - std::max(0.0, elapsed_sec) / by.seconds);
+    if (by.seconds <= 0.0) contact.unsettled_share = 0.0; // Near enough to be good at once.
+    contact.settle_sec = by.seconds;
+    contact.unsettled = by.start;
+}
+inline void set_velocity_covariance(SideContact& contact, const Matrix& m) {
+    const Ellipse e = game_uncertainty::ellipse(m);
+    contact.velocity_cov = m;
+    contact.velocity_var = contact.filtered_velocity_var = e.major_nm * e.major_nm;
+}
+// Somebody else set the variance: it is the same in every direction.
+inline void adopt_velocity(SideContact& contact) {
+    if (contact.filtered_velocity_var == contact.velocity_var) return;
+    set_velocity_covariance(contact, Matrix::circle(contact.velocity_var));
+    contact.position_velocity_cov = {};
 }
 
 inline double unknown_velocity_var(bool missile) {
@@ -209,9 +256,10 @@ inline double unknown_velocity_var(bool missile) {
 // Forget motion but keep the position: the target may now be doing anything
 // up to its last measured speed.
 inline void forget_motion(SideContact& contact) {
-    contact.velocity_var = std::max(unknown_velocity_var(contact.missile_motion),
-        contact.velocity_x * contact.velocity_x + contact.velocity_y * contact.velocity_y);
-    contact.velocity_x = contact.velocity_y = contact.position_velocity_cov = 0.0;
+    set_velocity_covariance(contact, Matrix::circle(std::max(unknown_velocity_var(contact.missile_motion),
+        contact.velocity_x * contact.velocity_x + contact.velocity_y * contact.velocity_y)));
+    contact.velocity_x = contact.velocity_y = 0.0;
+    contact.position_velocity_cov = {};
     contact.motion_known = false;
 }
 
@@ -224,10 +272,8 @@ inline void expect_motion(SideContact& contact, bool missile) {
 }
 
 inline void correct_position(SideContact& contact, double measured_x,
-        double measured_y, double measurement_sigma_nm, double sim_time) {
-    const double sigma = std::clamp(std::isfinite(measurement_sigma_nm)
-        ? measurement_sigma_nm : MAX_POSITION_SIGMA_NM, MIN_POSITION_SIGMA_NM, MAX_POSITION_SIGMA_NM);
-    const double measurement_var = sigma * sigma;
+        double measured_y, const Ellipse& measurement, double sim_time) {
+    const Matrix measured = game_uncertainty::covariance({bounded_sigma(measurement.major_nm), bounded_sigma(measurement.minor_nm), measurement.axis_deg});
     const double elapsed = sim_time - contact.last_position_sec;
     // Bearing-only plot anchors are not positions and must never pull a fix.
     const bool initialize = contact.track_state_sec < 0.0 || !is_positional(contact.kind);
@@ -238,32 +284,32 @@ inline void correct_position(SideContact& contact, double measured_x,
         contact.estimated_y_nm = measured_y;
         contact.velocity_x = contact.velocity_y = 0.0;
         forget_motion(contact);
-        set_position_variance(contact, measurement_var);
+        set_position_covariance(contact, measured);
         return;
     }
     if (contact.velocity_var < 0.0) contact.velocity_var = unknown_velocity_var(contact.missile_motion);
-    double position_var = contact.uncertainty_major_nm * contact.uncertainty_major_nm;
+    adopt_velocity(contact);
+    Matrix position = position_covariance(contact);
     const double dx = measured_x - contact.estimated_x_nm;
     const double dy = measured_y - contact.estimated_y_nm;
-    const double innovation_sq = dx * dx + dy * dy;
-    if (innovation_sq > 9.0 * (position_var + measurement_var)) {
+    const Matrix expected = (position + measured).inverse();
+    if (dx * (expected.xx * dx + expected.xy * dy) + dy * (expected.yx * dx + expected.yy * dy) > SURPRISE) {
         // A fast target or a manoeuvre: the prediction was overconfident, so
         // let this measurement set both the position and the velocity.
-        const double span = std::max(3.0, elapsed);
-        position_var = innovation_sq;
-        contact.position_velocity_cov = position_var / span;
-        contact.velocity_var = std::max(contact.velocity_var, 1.5 * position_var / (span * span));
+        const double span = std::max(3.0, elapsed), away = dx * dx + dy * dy;
+        position = Matrix::circle(away);
+        contact.position_velocity_cov = Matrix::circle(away / span);
+        set_velocity_covariance(contact, Matrix::circle(std::max(contact.velocity_var, 1.5 * away / (span * span))));
     }
-    const double total = position_var + measurement_var;
-    const double position_gain = position_var / total;
-    const double velocity_gain = contact.position_velocity_cov / total;
-    contact.estimated_x_nm += position_gain * dx;
-    contact.estimated_y_nm += position_gain * dy;
-    contact.velocity_x += velocity_gain * dx;
-    contact.velocity_y += velocity_gain * dy;
-    contact.velocity_var -= velocity_gain * contact.position_velocity_cov;
-    contact.position_velocity_cov *= 1.0 - position_gain;
-    set_position_variance(contact, (1.0 - position_gain) * position_var);
+    const Matrix weight = (position + measured).inverse(), cov = contact.position_velocity_cov;
+    const Matrix position_gain = position * weight, velocity_gain = cov.transposed() * weight;
+    contact.estimated_x_nm += position_gain.xx * dx + position_gain.xy * dy;
+    contact.estimated_y_nm += position_gain.yx * dx + position_gain.yy * dy;
+    contact.velocity_x += velocity_gain.xx * dx + velocity_gain.xy * dy;
+    contact.velocity_y += velocity_gain.yx * dx + velocity_gain.yy * dy;
+    contact.position_velocity_cov = cov - position_gain * cov;
+    set_velocity_covariance(contact, contact.velocity_cov - velocity_gain * cov);
+    set_position_covariance(contact, position - position_gain * position);
 
     const double speed = std::hypot(contact.velocity_x, contact.velocity_y) / KTS_TO_NM_PER_SEC;
     const double speed_sigma = std::sqrt(std::max(0.0, contact.velocity_var)) / KTS_TO_NM_PER_SEC;
@@ -279,29 +325,32 @@ inline void correct_position(SideContact& contact, double measured_x,
 // the description once the better one has been silent for MAX_COAST_SEC, so a
 // ping every 15 s among passive fixes does not make the display alternate.
 inline void apply_measurement(SideContact& contact, ContactKind kind, double x_nm, double y_nm,
-        double sigma_nm, double sim_time) {
+        const Ellipse& measured, double sim_time, const Settling& settling = {}) {
+    const double sigma_nm = measured.major_nm;
     const bool keep_kind = is_positional(contact.kind) && contact.kind != kind &&
         contact.kind != ContactKind::ActiveRadar && kind != ContactKind::ActiveRadar &&
         contact.solution_measured_sec >= 0.0 && sigma_nm > contact.solution_sigma_nm &&
         sim_time - contact.solution_measured_sec <= MAX_COAST_SEC;
+    if (!keep_kind) settle(contact, contact.missile_motion ? Settling{} : settling, is_positional(contact.kind) && contact.last_position_sec >= 0.0,
+        sim_time - contact.last_position_sec);
     if (kind == ContactKind::PassiveFix && contact.missile_motion && !keep_kind) {
         // A missile outruns the slow direction-finding bias, so its fixes are not
         // discounted: that would leave the plot behind. What they have in common
         // is kept in the uncertainty, and only their scatter enters the filter.
         const double scatter = sigma_nm * PASSIVE_SCATTER;
         if (is_positional(contact.kind))
-            set_position_variance(contact, contact.uncertainty_major_nm * contact.uncertainty_major_nm -
-                contact.passive_bias_nm * contact.passive_bias_nm);
+            set_position_covariance(contact, position_covariance(contact) - Matrix::circle(contact.passive_bias_nm * contact.passive_bias_nm));
         correct_position(contact, x_nm, y_nm, scatter, sim_time);
-        set_position_variance(contact, contact.uncertainty_major_nm * contact.uncertainty_major_nm + sigma_nm * sigma_nm);
+        set_position_covariance(contact, position_covariance(contact) + Matrix::circle(sigma_nm * sigma_nm));
         contact.passive_bias_nm = sigma_nm;
     } else {
         // Direction-finding error is a slow bias (GR-020): looks taken close
         // together repeat the same error, so they add little accuracy.
         const double elapsed = std::max(0.1, sim_time - contact.last_position_sec);
-        const double repeated = kind == ContactKind::PassiveFix && is_positional(contact.kind) &&
-            contact.last_position_sec >= 0.0 ? std::sqrt(std::max(1.0, ESM_BIAS_CORRELATION_SEC / elapsed)) : 1.0;
-        correct_position(contact, x_nm, y_nm, sigma_nm * repeated, sim_time);
+        const double alike = kind == ContactKind::PassiveFix ? ESM_BIAS_CORRELATION_SEC : 0.0;
+        const double repeated = is_positional(contact.kind) &&
+            contact.last_position_sec >= 0.0 ? std::sqrt(std::max(1.0, alike / elapsed)) : 1.0;
+        correct_position(contact, x_nm, y_nm, measured.times(repeated), sim_time);
         contact.passive_bias_nm = 0.0;
     }
     if (keep_kind) return;
@@ -349,17 +398,19 @@ inline void predict(std::map<uint32_t, SideContact>& contacts, double sim_time) 
         contact.track_state_sec = sim_time;
         if (dt == 0.0 || !is_positional(contact.kind) || contact.last_position_sec < 0.0) continue;
         if (contact.velocity_var < 0.0) contact.velocity_var = unknown_velocity_var(contact.missile_motion);
+        adopt_velocity(contact);
         const double coast_sec = contact_aging::times(contact_aging::kind_of(contact)).coast_sec;
         if (previous_age <= coast_sec && sim_time - contact.last_position_sec > coast_sec)
             forget_motion(contact);
+        if (contact.settle_sec > 0.0 && sim_time - contact.last_position_sec > coast_sec) // What was gained is lost again.
+            contact.unsettled_share = std::min(1.0, contact.unsettled_share + dt / contact.settle_sec);
         contact.estimated_x_nm += contact.velocity_x * dt;
         contact.estimated_y_nm += contact.velocity_y * dt;
-        set_position_variance(contact,
-            contact.uncertainty_major_nm * contact.uncertainty_major_nm +
-            2.0 * dt * contact.position_velocity_cov + dt * dt * contact.velocity_var +
-            MANOEUVRE_NOISE * dt * dt * dt / 3.0);
-        contact.position_velocity_cov += dt * contact.velocity_var + MANOEUVRE_NOISE * dt * dt / 2.0;
-        contact.velocity_var += MANOEUVRE_NOISE * dt;
+        const Matrix& cov = contact.position_velocity_cov;
+        set_position_covariance(contact, position_covariance(contact) + (cov + cov.transposed()) * dt +
+            contact.velocity_cov * (dt * dt) + Matrix::circle(MANOEUVRE_NOISE * dt * dt * dt / 3.0));
+        contact.position_velocity_cov = cov + contact.velocity_cov * dt + Matrix::circle(MANOEUVRE_NOISE * dt * dt / 2.0);
+        set_velocity_covariance(contact, contact.velocity_cov + Matrix::circle(MANOEUVRE_NOISE * dt));
     }
 }
 
@@ -500,7 +551,10 @@ void process(Side viewer_side, const char* side_label,
              const game_side_knowledge::SideReports<typename Platforms::value_type>& reports,
              const Platforms& entities, double sim_time, double contact_drop_sec,
              uint32_t& next_number, const ContactDesignationCatalog& contact_designators,
-             Log&& log_side_sensor_event, Allocate&& allocate_public_handle) {
+             Log&& log_side_sensor_event, Allocate&& allocate_public_handle,
+             // How a position measured by this kind of sensor at this range settles (GR-083).
+             const std::function<Settling(ContactKind, double range_nm, double axis_deg, uint32_t observer, uint32_t second)>& settles = {}) {
+    const auto settling = [&](ContactKind kind, double range_nm, double axis_deg, uint32_t a, uint32_t b) { return settles ? settles(kind, range_nm, axis_deg, a, b) : Settling{}; };
     using Entity = typename Platforms::value_type;
     // Existing hold for temporarily marginal ESM geometry.
     constexpr double ESM_FIX_HOLD_SEC = 6.0;
@@ -719,15 +773,18 @@ void process(Side viewer_side, const char* side_label,
             (esm_measured_now(esm_position.first) || esm_measured_now(esm_position.second));
         // Several families can measure a position in one tick. Use the most
         // precise; held geometry never competes with a fresh measurement.
-        struct PositionMeasurement { double x_nm, y_nm, sigma_nm; ContactKind kind; };
+        struct PositionMeasurement { double x_nm, y_nm; Ellipse error; ContactKind kind; Settling settling{}; };
         std::optional<PositionMeasurement> best_measurement;
         const auto offer = [&](const PositionMeasurement& candidate) {
-            if (!best_measurement || candidate.sigma_nm < best_measurement->sigma_nm)
+            if (!best_measurement || candidate.error.major_nm < best_measurement->error.major_nm)
                 best_measurement = candidate;
         };
         if (fresh_esm_fix)
             offer({esm_position.x, esm_position.y,
-                std::max(esm_position.major, esm_position.minor), ContactKind::PassiveFix});
+                Ellipse{esm_position.major, esm_position.minor, game_uncertainty::between(esm_position.first.degrees, esm_position.second.degrees)}, ContactKind::PassiveFix,
+                settling(ContactKind::PassiveFix, std::max(std::hypot(esm_position.x - esm_position.first.x, esm_position.y - esm_position.first.y),
+                    std::hypot(esm_position.x - esm_position.second.x, esm_position.y - esm_position.second.y)),
+                    game_uncertainty::between(esm_position.first.degrees, esm_position.second.degrees), esm_position.first.observer, esm_position.second.observer)});
         if (fresh_sonar_fix) {
             // Intercept bearings carry a slow bias like ESM bearings do, so
             // repeated fixes from them add little accuracy.
@@ -735,21 +792,21 @@ void process(Side viewer_side, const char* side_label,
                 sonar_fix.second.kind == SonarObservationKind::AcousticIntercept;
             const double repeated = biased && existed && is_positional(contact.kind) && contact.last_position_sec >= 0.0
                 ? std::sqrt(std::max(1.0, ESM_BIAS_CORRELATION_SEC / std::max(0.1, sim_time - contact.last_position_sec))) : 1.0;
-            offer({sonar_fix.x_nm, sonar_fix.y_nm, repeated * std::max(sonar_fix.uncertainty_major_nm,
-                sonar_fix.uncertainty_minor_nm), ContactKind::SonarFix});
+            offer({sonar_fix.x_nm, sonar_fix.y_nm, Ellipse{sonar_fix.uncertainty_major_nm, sonar_fix.uncertainty_minor_nm,
+                game_uncertainty::between(sonar_fix.first.measured_bearing_deg, sonar_fix.second.measured_bearing_deg)}.times(repeated), ContactKind::SonarFix});
         }
         if (active_echo) {
             const double angle = active_echo->measured_bearing_deg * game_esm::rad;
             offer({active_echo->observer_x_nm + active_echo->measured_range_nm * std::sin(angle),
                 active_echo->observer_y_nm + active_echo->measured_range_nm * std::cos(angle),
-                std::sqrt(std::max(1.0e-6, prepared.sonar.echo_variance)),
+                game_uncertainty::polar(active_echo->measured_range_nm, active_echo->measured_bearing_deg, active_echo->range_sigma_nm, active_echo->bearing_sigma_deg),
                 ContactKind::ActiveSonarEcho});
         }
         if (const auto* sighting = prepared.visual) {
             const double angle = sighting->measured_bearing_deg * game_esm::rad;
             offer({sighting->observer_x_nm + sighting->measured_range_nm * std::sin(angle),
                 sighting->observer_y_nm + sighting->measured_range_nm * std::cos(angle),
-                sighting->range_sigma_nm, ContactKind::VisualSighting});
+                game_uncertainty::polar(sighting->measured_range_nm, sighting->measured_bearing_deg, sighting->range_sigma_nm, sighting->bearing_sigma_deg), ContactKind::VisualSighting});
         }
         if (esm_count == 0) // ESM names the radar; otherwise an intercept names the sonar.
             for (const auto& heard : fresh.passive_sonar)
@@ -855,7 +912,7 @@ void process(Side viewer_side, const char* side_label,
             contact.previous_radar_update_sec = sim_time;
             contact.radar_valid_until_sec = reporting_radar->next_scan_sec;
             apply_measurement(contact, ContactKind::ActiveRadar, fused.x, fused.y,
-                std::sqrt(1.0 / fused.total_weight), sim_time);
+                fused.error, sim_time, settling(ContactKind::ActiveRadar, fused.primary_range, fused.error.axis_deg, radar_reporter->id, radar_reporter->id));
 
             // Track age and radar motion are not domain, missile, or affiliation
             // evidence. In particular, do not read target.is_missile,
@@ -904,7 +961,7 @@ void process(Side viewer_side, const char* side_label,
                     contact.fcs_quality = std::max(contact.radar_only_quality, FireControlQuality::Positional);
             } else if (best_measurement) {
                 apply_measurement(contact, best_measurement->kind, best_measurement->x_nm,
-                    best_measurement->y_nm, best_measurement->sigma_nm, sim_time);
+                    best_measurement->y_nm, best_measurement->error, sim_time, best_measurement->settling);
                 contact.fcs_quality = FireControlQuality::Positional;
                 contact.last_update_sec = sim_time;
             } else if (esm_count == 2 && (is_positional(contact.kind) || !contact_aging::fast(contact_aging::kind_of(contact)))) {
@@ -917,7 +974,8 @@ void process(Side viewer_side, const char* side_label,
                 if (!hold_prior_fix && !measured_position && esm_position.count == 2 &&
                     !contact_aging::fast(contact_aging::kind_of(contact)))
                     apply_measurement(contact, ContactKind::PassiveFix, esm_position.x,
-                        esm_position.y, std::max(esm_position.major, esm_position.minor), sim_time);
+                        esm_position.y, Ellipse{esm_position.major, esm_position.minor,
+                            game_uncertainty::between(esm_position.first.degrees, esm_position.second.degrees)}, sim_time);
                 else
                     contact.last_update_sec = prior_solution_update_sec;
                 contact.fcs_quality = FireControlQuality::Positional;

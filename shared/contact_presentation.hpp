@@ -200,7 +200,8 @@ inline bool show_position_uncertainty(const TrackState& track,
     return options.uncertainty_areas && track.uncertainty_major_nm > 0.0f && track.uncertainty_minor_nm > 0.0f &&
         (track.solution == ContactSolution::PassiveFix ||
          track.solution == ContactSolution::ActiveSonarEcho ||
-         (track.solution == ContactSolution::RadarTrack && track.lost));
+         // GR-083: a radar's too while it settles, or when it is large. A good track needs none.
+         (track.solution == ContactSolution::RadarTrack && (track.lost || track.settling_sec > 0.0f || track.uncertainty_major_nm >= 0.5f)));
 }
 inline const char* esm_inspector_status(EsmPresentationState state) {
     switch (state) {

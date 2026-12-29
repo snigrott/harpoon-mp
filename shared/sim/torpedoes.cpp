@@ -161,6 +161,14 @@ std::string Simulation::aim_spread(const Entity& ship, uint32_t target_id, Weapo
     if (!solution.bearing_only) {
         std::tie(solution.aim_x_nm, solution.aim_y_nm) = game_missile_guidance::predicted_aim_point(ship.x_nm, ship.y_nm,
             contact.estimated_x_nm, contact.estimated_y_nm, contact.motion_known, contact.estimated_heading_deg, contact.estimated_speed_kts, setting.kts);
+        if (contact.motion_known && contact.estimated_speed_kts >= setting.kts) { // Slower than its target: it meets only one that comes closer.
+            const double sec = game_missile_guidance::intercept_seconds(contact.estimated_x_nm - ship.x_nm, contact.estimated_y_nm - ship.y_nm,
+                contact.estimated_heading_deg, contact.estimated_speed_kts, setting.kts);
+            if (sec < 0.0) return "would stop before it meets the target";
+            const double nm = contact.estimated_speed_kts * sec / 3600.0;
+            solution.aim_x_nm = contact.estimated_x_nm + std::sin(contact.estimated_heading_deg * game_esm::rad) * nm;
+            solution.aim_y_nm = contact.estimated_y_nm + std::cos(contact.estimated_heading_deg * game_esm::rad) * nm;
+        }
         solution.bearing_deg = heading_to(ship, solution.aim_x_nm, solution.aim_y_nm);
         const double run = std::hypot(solution.aim_x_nm - ship.x_nm, solution.aim_y_nm - ship.y_nm);
         if (run > setting.range_nm + 0.01) return "would stop before it meets the target";

@@ -861,16 +861,10 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         p.translate(pos);
         p.setPen(QPen(outline, 2.0, Qt::SolidLine));
         p.setBrush(fill);
-        if (passiveFix && t.esm_bearing_count >= 2) {
-            p.rotate(game_esm::screen_angle(t.bearing_deg, t.esm_bearing2_deg));
-            const double major = std::max(10.0, t.uncertainty_major_nm * pixelsPerNm_);
-            const double minor = std::max(5.0, t.uncertainty_minor_nm * pixelsPerNm_);
-            p.drawEllipse(QRectF(-major, -minor, major * 2, minor * 2));
-        } else {
-            // No valid two-bearing orientation (or stale radar estimate).
-            // Draw an unoriented conservative area rather than inventing an axis.
-            p.drawEllipse(QPointF(0, 0), areaRadius, areaRadius);
-        }
+        // GR-083: long and thin where bearings cross, wide across the line of sight for a radar.
+        p.rotate(t.uncertainty_axis_deg - 90.0);
+        const double major = areaRadius, minor = std::clamp(t.uncertainty_minor_nm * pixelsPerNm_, 5.0, major);
+        p.drawEllipse(QRectF(-major, -minor, major * 2, minor * 2));
         p.restore();
     }
     p.setPen(QPen(color, 2.0));

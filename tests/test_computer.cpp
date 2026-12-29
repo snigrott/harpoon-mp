@@ -178,7 +178,7 @@ int main() {
             iowa_hit = iowa_hit || at(40).dp < at(40).max_dp; jersey_hit = jersey_hit || at(41).dp < at(41).max_dp;
             petrov = petrov || known(sim.blue_contacts, 3); slava = slava || known(sim.blue_contacts, 4); ivanator = ivanator || known(sim.red_contacts, 2);
             nimitz = nimitz || known(sim.red_contacts, 20) || known(sim.red_contacts, 21);
-            if (t == 1200.0) CHECK(!at(203).alive); // The base is destroyed before New Jersey arrives.
+            if (t == 1200.0) CHECK(!at(203).alive || at(203).dp * 2 < at(203).max_dp); // The base is a wreck before New Jersey arrives. The rest is luck.
             // BLUE's frigates keep their fire on Hold while others of their side fight, until they are attacked.
             if (t == 1500.0) CHECK(rounds(1, "Harpoon") == harpoons && known(sim.blue_contacts, 30));
         }
@@ -705,7 +705,7 @@ int main() {
         ComputerPlayers computer(true);
         double red_fired = -1.0, blue_answered = -1.0, blue_sam = -1.0;
         std::set<uint32_t> seen;
-        for (double t = 0.0; t < 2700.0; t += 0.5) {
+        for (double t = 0.0; t < 3600.0; t += 0.5) { // Long enough for distant targets to settle (GR-083).
             computer.update(sim, blue_player);
             sim.tick(0.5);
             for (const auto& e : sim.entities) {

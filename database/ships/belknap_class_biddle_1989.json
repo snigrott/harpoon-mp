@@ -179,6 +179,10 @@
     }
   ],
   "game_attributes": {
+    "combat_system": {
+      "generation": 5,
+      "basis": "published"
+    },
     "data_link": {
       "type": "near_real_time",
       "name": "Link 11",

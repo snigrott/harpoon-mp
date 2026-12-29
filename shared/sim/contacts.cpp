@@ -35,7 +35,13 @@ void Simulation::process_side_contacts(const SideKnowledgePhase& reports) {
             [this](Side viewer, const char* client, const char* server) {
                 log_side_sensor_event(viewer, client, server);
             },
-            [this]() { return allocate_public_handle(); });
+            [this]() { return allocate_public_handle(); },
+            [this](ContactKind kind, double range_nm, double axis_deg, uint32_t observer, uint32_t second) { // The older combat system decides.
+                const Entity *a = find_by_id(observer), *b = find_by_id(second);
+                const int generation = std::min(a ? a->combat_generation : 4, b ? b->combat_generation : 4);
+                const auto& by = kind == ContactKind::PassiveFix ? tracking.passive : tracking.active;
+                return game_track_management::Settling{by.seconds(range_nm, generation), {by.start_share * range_nm, 0.5 * by.start_share * range_nm, axis_deg}};
+            });
     }
 }
 

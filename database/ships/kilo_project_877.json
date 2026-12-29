@@ -103,6 +103,10 @@
     }
   ],
   "game_attributes": {
+    "combat_system": {
+      "generation": 3,
+      "basis": "estimated"
+    },
     "wire_antenna": {
       "max_speed_kts": 5,
       "max_depth_m": 60,

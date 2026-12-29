@@ -6,12 +6,12 @@
 Simulation::Simulation() {
     std::string ignored_error;
 #ifdef HARPOON_SOURCE_DIR
-    try { comms = game_comms::load_settings(HARPOON_SOURCE_DIR, ignored_error); } catch (const std::exception&) {}
+    try { comms = game_comms::load_settings(HARPOON_SOURCE_DIR, ignored_error); tracking = fire_control_settings::load(HARPOON_SOURCE_DIR, ignored_error); } catch (const std::exception&) {}
     contact_designators.load(
         std::filesystem::path(HARPOON_SOURCE_DIR) / "config" / "contact_designators.json",
         ignored_error);
 #else
-    try { comms = game_comms::load_settings(".", ignored_error); } catch (const std::exception&) {}
+    try { comms = game_comms::load_settings(".", ignored_error); tracking = fire_control_settings::load(".", ignored_error); } catch (const std::exception&) {}
     contact_designators.load("config/contact_designators.json", ignored_error);
 #endif
 }
@@ -202,6 +202,10 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         try { comms = game_comms::load_settings(project_root, comms_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/communications.json: ") + error.what()); }
         if (!comms_problem.empty()) log_event("[WARN] player/communications.json not used: %s", comms_problem.c_str());
+        std::string tracking_problem;
+        try { tracking = fire_control_settings::load(project_root, tracking_problem); }
+        catch (const std::exception& error) { throw std::runtime_error(std::string("config/fire_control.json: ") + error.what()); }
+        if (!tracking_problem.empty()) log_event("[WARN] player/fire_control.json not used: %s", tracking_problem.c_str());
         if (root.contains("sides") && root.at("sides").is_array())
             for (const auto& entry : root.at("sides")) {
                 if (!entry.is_object() || !(entry.contains("doctrine") || entry.contains("rules_of_engagement") ||
@@ -576,6 +580,10 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                 attrs["role"].get<std::string>() == "maritime_patrol";
             if (const auto towed = attrs.find("towed_torpedo_decoy"); towed != attrs.end() && towed->is_object()) // GR-064.
                 ent.towed_decoy_generation = towed->at("generation").get<int>();
+            if (const auto system = attrs.find("combat_system"); system != attrs.end()) { // GR-083.
+                ent.combat_generation = system->at("generation").get<int>();
+                if (ent.combat_generation < 1 || ent.combat_generation > fire_control_settings::NEWEST_GENERATION) throw std::runtime_error("invalid combat system generation for ship " + std::to_string(ship_id));
+            }
             if (const auto link = attrs.find("data_link"); link != attrs.end() && link->is_object()) { // GR-082.
                 ent.data_link.type = game_comms::link_from_string(link->at("type").get<std::string>());
                 ent.data_link.name = link->value("name", std::string());

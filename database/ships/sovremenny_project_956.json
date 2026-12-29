@@ -224,6 +224,10 @@
     }
   ],
   "game_attributes": {
+    "combat_system": {
+      "generation": 3,
+      "basis": "published"
+    },
     "data_link": {
       "type": "real_time",
       "name": "Mineral",

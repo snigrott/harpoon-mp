@@ -117,7 +117,12 @@ void launches() {
 void misses_who_turns_away() {
     Simulation sim;
     load(sim, Json::array({unit(1, "fletcher_1942", "BLUE", 0, 0, 0, 20), unit(2, "takao_1942", "RED", 3.0, 0, 0, 30)}));
-    track(sim); // Too far for the fast setting, and too fast a target for the others.
+    track(sim);
+    { // Her first course is only a guess (GR-083). Here it is right.
+        auto& known = sim.blue_contacts.at(2);
+        known.estimated_x_nm = ship(sim, 2).x_nm; known.estimated_y_nm = ship(sim, 2).y_nm; known.estimated_heading_deg = 0.0; known.estimated_speed_kts = 30.0;
+    }
+    // Too far for the fast setting, and too fast a target for the others.
     CHECK(!sim.launch_single_missile(ship(sim, 1), ship(sim, 2), tubes_of(ship(sim, 1)), false) && said(sim, "would stop before it meets the target") == 1);
     ship(sim, 2).x_nm = 2.0; ship(sim, 2).y_nm = ship(sim, 1).y_nm;
     for (int i = 0; i < 300; ++i) sim.tick(0.1);

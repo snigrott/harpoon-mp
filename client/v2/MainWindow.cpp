@@ -2493,6 +2493,8 @@ void MainWindow::refreshInspector() {
         details += QString("Uncertainty: ±%1 / %2 nm<br>")
                        .arg(track->uncertainty_major_nm, 0, 'f', 2)
                        .arg(track->uncertainty_minor_nm, 0, 'f', 2);
+        if (track->settling_sec > 5.0f && !track->lost) // GR-083.
+            details += QString("Still settling: track it for another %1<br>").arg(QString::fromStdString(link_presentation::span(track->settling_sec)));
     }
 
     if (track->motion_known) {

@@ -275,6 +275,10 @@
     }
   ],
   "game_attributes": {
+    "combat_system": {
+      "generation": 3,
+      "basis": "estimated"
+    },
     "data_link": {
       "type": "near_real_time",
       "name": "HF data link",
