@@ -6,12 +6,12 @@
 Simulation::Simulation() {
     std::string ignored_error;
 #ifdef HARPOON_SOURCE_DIR
-    try { comms = game_comms::load_settings(HARPOON_SOURCE_DIR, ignored_error); tracking = fire_control_settings::load(HARPOON_SOURCE_DIR, ignored_error); torpedo_rules = torpedo_settings::load(HARPOON_SOURCE_DIR, ignored_error); } catch (const std::exception&) {}
+    try { comms = game_comms::load_settings(HARPOON_SOURCE_DIR, ignored_error); tracking = fire_control_settings::load(HARPOON_SOURCE_DIR, ignored_error); torpedo_rules = torpedo_settings::load(HARPOON_SOURCE_DIR, ignored_error); weapon_rules = weapon_settings::load(HARPOON_SOURCE_DIR, ignored_error); } catch (const std::exception&) {}
     contact_designators.load(
         std::filesystem::path(HARPOON_SOURCE_DIR) / "config" / "contact_designators.json",
         ignored_error);
 #else
-    try { comms = game_comms::load_settings(".", ignored_error); tracking = fire_control_settings::load(".", ignored_error); torpedo_rules = torpedo_settings::load(".", ignored_error); } catch (const std::exception&) {}
+    try { comms = game_comms::load_settings(".", ignored_error); tracking = fire_control_settings::load(".", ignored_error); torpedo_rules = torpedo_settings::load(".", ignored_error); weapon_rules = weapon_settings::load(".", ignored_error); } catch (const std::exception&) {}
     contact_designators.load("config/contact_designators.json", ignored_error);
 #endif
 }
@@ -210,6 +210,10 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         try { torpedo_rules = torpedo_settings::load(project_root, torpedo_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/torpedoes.json: ") + error.what()); }
         if (!torpedo_problem.empty()) log_event("[WARN] player/torpedoes.json not used: %s", torpedo_problem.c_str());
+        std::string weapon_problem;
+        try { weapon_rules = weapon_settings::load(project_root, weapon_problem); }
+        catch (const std::exception& error) { throw std::runtime_error(std::string("config/weapons.json: ") + error.what()); }
+        if (!weapon_problem.empty()) log_event("[WARN] player/weapons.json not used: %s", weapon_problem.c_str());
         if (root.contains("sides") && root.at("sides").is_array())
             for (const auto& entry : root.at("sides")) {
                 if (!entry.is_object() || !(entry.contains("doctrine") || entry.contains("rules_of_engagement") ||
@@ -866,6 +870,8 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                                 ? optional_number(ga, "gyro_angle_deg", game_straight_torpedo::GYRO_OFFSET_DEG) : game_firing_arcs::HOMING_OFFSET_DEG)
                             : optional_number(ga, "waypoints", 0) * game_firing_arcs::WAYPOINT_TURN_DEG;
                         const auto arcs = game_firing_arcs::parse(ref.at("firing_arc").get<std::string>(), item.mounts);
+                        item.launcher_turns = item.category == WeaponInventoryCategory::Missile &&
+                            weapon_settings::launcher_turns(ref.at("firing_arc").get<std::string>(), anti_ship_role); // GR-088.
                         for (int i = 0; i < item.mounts; ++i)
                             item.arcs.push_back({game_firing_arcs::widened(arcs[static_cast<size_t>(i)], offset),
                                 quantity / item.mounts + (i < quantity % item.mounts ? 1 : 0), false, arcs[static_cast<size_t>(i)]});

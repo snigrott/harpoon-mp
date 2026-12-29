@@ -8,7 +8,7 @@ This is the project's list of open work. It replaces the gate-by-gate list of De
 ## 1. Next, in the agreed order
 
 1. [x] **Chapter 6** (combat systems and fire control): compared and built (GR-082 to GR-084)
-2. [ ] **Chapter 7** (weapons): compared; build W10 to W19 below, in the order agreed
+2. [ ] **Chapter 7** (weapons): compared and mostly built (GR-087, GR-088). Left: choosing the search depth (W13); W17 and W18 after sonobuoys and MAD
 3. [ ] **Dogfights and the rest of chapter 9** (A1–A5). First step: compare chapter 9 with the code.
 4. [ ] **Magnetic detection (MAD)** (S1)
 5. [ ] **Sonobuoys** (S2)
@@ -33,7 +33,7 @@ Chapters 2 to 5 were compared with the code section by section. The later ones w
 | 4 Aircraft and missile movement | Yes | Most | A1, A6–A8 |
 | 5 Detection | Yes | Most | S1–S8 |
 | 6 Combat systems and fire control | Yes | All of it that fits real time: GR-082 to GR-084 | Choosing which sonar contacts to follow |
-| 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W13 to W19 |
+| 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W13, W17, W18 |
 | 8 Surface warfare | No | Point defense, gunnery, missiles, torpedoes | W3–W6 |
 | 9 Air warfare | No | Evading missiles, missile reach, torpedoes from aircraft | A1–A5 |
 | 10 Submarine warfare | No | Torpedo attacks, guided and unguided | W7 |
@@ -89,12 +89,12 @@ Detection, classification and identification change only where they break the ga
 - [x] W11. What a torpedo hears: shallow water and ice, anechoic coating and the target's own noise change its seeker range (7.5.6). (GR-087)
 - [x] W12. Two homing torpedoes of a kind close together find each other (7.5.2, 7.5.3); launches keep them apart (GR-087)
 - [ ] W13. The player chooses the depth of a search (7.5.2). Done: torpedoes dropped into the water search below and above the layer in turn (GR-087). Waits for the longer weapon paths, which change the same order.
-- [ ] W14. A gun salvo that misses can hit a ship close behind the target (7.3). Friendly ships in front already stop the guns.
-- [ ] W15. No SAM at a low target within 5° of a friendly ship (7.3)
-- [ ] W16. Active seekers of generation 1 to 3 lock on to land within 5 nm of the target (7.4.4)
+- [x] W14. A gun salvo that misses can hit a ship near the target (7.3): was in the game already (GR-069)
+- [x] W15. No SAM at a low target within 5° of a friendly ship (7.3) (GR-088)
+- [x] W16. Active seekers of generation 1 to 3 lock on to land within 5 nm of the target (7.4.4) (GR-088)
 - [ ] W17. Scout missile of the P-700, which finds targets for the rest of its salvo (7.4.8). The sprint of the YJ-18 is in the game: it really flies faster.
 - [ ] W18. Anti-radiation missiles and home on jam (7.4.2). No such weapon is in the catalogue yet.
-- [ ] W19. Sea state 7 stops trainable launchers and ahead-thrown weapons, 9 the fixed and vertical ones (7.6). Today only guns stop.
+- [x] W19. Sea state 7 stops trainable launchers and ahead-thrown weapons, 9 the fixed and vertical ones (7.6). (GR-088)
 
 ### Fire control (chapter 6)
 

@@ -87,6 +87,7 @@ void Simulation::defend_close_in(Entity& ship) {
     namespace pd = game_point_defense;
     if (!ship.alive || ship.is_missile || !ship.doctrine[DoctrineField::AutoPointDefense] ||
         ship.doctrine.self_defense() == DoctrinePosture::Hold || ship.cannot_fire()) return;
+    if (!ship.land_base && game_gunnery::sea_steps(sea_state, ship.visual_size()) == game_gunnery::CANNOT_FIRE) return; // 7.6.
     std::vector<Entity*> missiles;
     for (auto& e : entities)
         if (e.alive && homes_on_ship(e) && e.target_id == ship.id && distance(e, ship) <= pd::BAND_NM) missiles.push_back(&e);
