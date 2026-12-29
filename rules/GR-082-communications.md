@@ -83,6 +83,21 @@ Harpoon's annexes name a data link for few ships. `basis` says where each comes 
 
 All others have voice only.
 
+## What the player sees
+
+**Unit Status** has a line for each own unit, with a colored dot:
+
+| Dot | Meaning | Example |
+|---|---|---|
+| Green | Reports all the time | `Link 16, reporting all the time` |
+| Blue | Reports at intervals | `Link 11, next report in 1 min 40 s` |
+| Yellow | Hears, does not report | `Radio silence`, `Wire antenna` |
+| Red | Neither | `No contact, last heard 12 min ago` |
+
+- A contact's details say who sees it, and how and when the others were told: `Seen by USS Doyle, reported by data link 20 s ago`.
+- On the map a red dot marks an own unit that is cut off.
+- **Map > Links** draws thin pale lines, as CMO does. *Drones and Weapons of the Selected Unit* (default): from each drone, wire-guided torpedo and missile guided by the ship to the unit that controls it, dashed when a drone's link is broken. *All* adds a line from each ship to the nearest one it is in contact with. *Off* draws none.
+
 ## Settings
 
 All values are read from files when a game is loaded; the code holds only the logic. To change some, put only those in the player's file, which updates leave alone.
@@ -101,6 +116,7 @@ Example of `player/communications.json`: `{ "links": { "voice": { "active_report
 |---|---|
 | What there is | `shared/game_comms.hpp`, read by `shared/comms_settings.hpp` |
 | Who has heard what, and how well | `shared/sim/comms.cpp` |
+| What the player is shown | `shared/link_presentation.hpp` |
 | What the ship and the commander do with it | `shared/doctrine/` ([GR-081](GR-081-decisions.md)) |
 
 ## Limits

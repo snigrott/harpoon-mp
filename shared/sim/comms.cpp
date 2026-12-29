@@ -29,6 +29,13 @@ void Simulation::tend_wire(Entity& e) {
     if (e.submerged()) tell_damage(e, "HELM", "reeled in the wire antenna: too fast for it");
 }
 
+// How often it reports by this link. Under attack it does not wait.
+double Simulation::report_interval_sec(const Entity& e, Link link) const {
+    const bool attacked = e.return_fire_sec >= 0.0 && sim_time - e.return_fire_sec <= comms.attack_reports_sec;
+    const bool steady = radio_of(e) == EmconMode::Active || (attacked && e.doctrine[DoctrineField::UrgentReports]);
+    return steady ? comms.of(link).active_report_sec : 60.0 * e.doctrine[DoctrineField::RadioInterval];
+}
+
 // Units that read each other's lamps, directly or through others, know the same. So do a drone and its ship.
 void Simulation::find_signal_groups() {
     std::vector<Entity*> units;
@@ -72,10 +79,8 @@ void Simulation::exchange_reports() {
         sender.data_heard_sec = sim_time;
         const EmconMode mode = radio_of(sender);
         if (mode == EmconMode::Passive) continue;
-        const bool attacked = sender.return_fire_sec >= 0.0 && sim_time - sender.return_fire_sec <= comms.attack_reports_sec;
-        const bool steady = mode == EmconMode::Active || (attacked && sender.doctrine[DoctrineField::UrgentReports]);
         const auto due = [&](double last, Link link) {
-            return last < 0.0 || sim_time - last + 1e-6 >= (steady ? comms.of(link).active_report_sec : 60.0 * sender.doctrine[DoctrineField::RadioInterval]);
+            return last < 0.0 || sim_time - last + 1e-6 >= report_interval_sec(sender, link);
         };
         const bool voice = due(sender.voice_sent_sec, Link::Voice);
         const bool data = sender.data_link.type > Link::Voice && due(sender.data_sent_sec, sender.data_link.type);
@@ -173,4 +178,54 @@ bool Simulation::kept_to_itself(Side side, uint32_t target_id) const {
     if (side == Side::Neutral) return false;
     return std::any_of(entities.begin(), entities.end(), [&](const Entity& e) {
         return e.side == side && !e.unmanned.fitted && !e.land_base && hears_broadcasts(e) && heard_of(e, target_id).link == Link::None; });
+}
+
+// ---- For the player's eyes ----
+
+void Simulation::describe_link(const Entity& e, TrackState& t) const {
+    const auto line = [&](uint32_t to, LinkLine kind) { t.linked_to = to; t.link_line = kind; };
+    if (e.is_missile) { // On its wire, or guided by the ship's director until it hits.
+        const bool guided = e.munition.wire_guided || (!e.munition.director_roles.empty() && !e.missile_seeker_emitting);
+        if (const Entity* launcher = guided ? find_by_id(e.missile_launcher_id) : nullptr; launcher && launcher->alive) line(launcher->id, LinkLine::Control);
+        return;
+    }
+    if (e.unmanned.fitted) {
+        if (const Entity* controller = find_by_id(e.unmanned.controller_id); controller && controller->alive)
+            line(controller->id, e.unmanned.link ? LinkLine::Control : LinkLine::Broken);
+        return;
+    }
+    const Link link = std::max(e.data_link.type, Link::Voice);
+    std::snprintf(t.link_name, sizeof(t.link_name), "%s", link == Link::Voice ? "Voice and teletype" : e.data_link.name.c_str());
+    t.last_heard_sec = e.radio_heard_sec < 0.0 ? -1.0f : static_cast<float>(sim_time - e.radio_heard_sec);
+    if (e.land_base || radio_of(e) == EmconMode::Passive || !radio_works(e)) return;
+    const double every = report_interval_sec(e, link), sent = link == Link::Voice ? e.voice_sent_sec : e.data_sent_sec;
+    t.report_every_sec = static_cast<float>(every);
+    t.next_report_sec = static_cast<float>(sent < 0.0 ? 0.0 : std::max(0.0, sent + every - sim_time));
+    // One line to the nearest unit it is in contact with: enough to show who belongs together.
+    const Entity* nearest = nullptr;
+    for (const Entity& other : entities)
+        if (other.id != e.id && other.side == e.side && !other.unmanned.fitted && !other.land_base && hears_broadcasts(other) &&
+            (!nearest || distance(e, other) < distance(e, *nearest))) nearest = &other;
+    if (nearest) line(nearest->id, LinkLine::Net);
+}
+
+void Simulation::describe_source(Side side, uint32_t target_id, TrackState& t) const {
+    const auto known = platform_contacts.find(side);
+    if (side == Side::Neutral || known == platform_contacts.end()) return;
+    double seen = -1.0;
+    const Entity* seer = nullptr;
+    for (const auto& [observer, records] : known->second)
+        if (const auto record = records.find(target_id); record != records.end() && record->second.last_evidence_sec > seen)
+            if (const Entity* e = find_by_id(observer); e && e->alive && e->side == side) { seer = e; seen = record->second.last_evidence_sec; }
+    if (!seer) return;
+    t.seen_by = seer->id;
+    double told = -1.0;
+    const auto offer = [&](uint8_t link, double when) { if (when > told) { told = when; t.report_link = link; } };
+    if (const auto net = nets.find(side); net != nets.end())
+        for (const auto& [family, reports] : net->second)
+            if (const auto report = reports.find(target_id); report != reports.end()) offer(static_cast<uint8_t>(report->second.link), report->second.seen_sec);
+    if (seen > told + 10.0 && std::any_of(entities.begin(), entities.end(), [&](const Entity& e) {
+            return e.alive && !e.unmanned.fitted && !e.is_missile && e.side == side && e.id != seer->id && e.signal_group == seer->signal_group; }))
+        offer(6, seen); // link_presentation::LAMP.
+    if (told >= 0.0) t.report_age_sec = static_cast<float>(std::max(0.0, sim_time - told));
 }

@@ -2,6 +2,7 @@
 #include "computer_players.hpp"
 #include "comms_settings.hpp"
 #include "contact_presentation.hpp"
+#include "link_presentation.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -182,6 +183,35 @@ void wire_antenna() {
     g.run(100); CHECK(g.own(2).radio == RadioState::Wire && age() < 65.0);
 }
 
+// What the player is shown of all this.
+void display() {
+    using namespace link_presentation;
+    CHECK(span(20) == "20 s" && span(100) == "1 min 40 s" && span(120) == "2 min" && span(720) == "12 min");
+    Game g(BURKE, BIDDLE, 40, 0);
+    g.run(30);
+    auto shown = status(g.own(1)); CHECK(shown.state == State::Good && shown.text == "Link 16, reporting all the time");
+    shown = status(g.own(2)); CHECK(shown.state == State::Listening && shown.text.find("Radio silence") == 0);
+    const auto* t = g.target();
+    CHECK(t->seen_by == 1 && t->report_age_sec < 5.0f && source(*t, "Burke").find("Seen by Burke, reported by ") == 0 && source(*t, "").empty());
+    CHECK(g.own(1).linked_to == 2 && g.own(1).link_line == LinkLine::Net);
+    CHECK(drawn(Lines::All, g.own(1), 0, 0) && !drawn(Lines::Selected, g.own(1), 1, 1) && !drawn(Lines::Off, g.own(1), 1, 1));
+    g.rule(1, DoctrineField::Radio, 2); g.run(5);
+    shown = status(g.own(1)); CHECK(shown.state == State::Timed && shown.text.find("Link 16, next report in ") == 0);
+    Game silent(BURKE, BIDDLE, 40, 1); silent.run(60);
+    CHECK(source(*silent.target(), "Burke") == "Seen by Burke, not reported");
+    Game lamp(BURKE, BIDDLE, 5, 1); lamp.run(60);
+    CHECK(source(*lamp.target(), "Burke").find("by signal lamp") != std::string::npos);
+    // A boat that is cut off says what to do about it, and is marked on the map.
+    Game deep(BURKE, SUBMARINE, 40, 0); deep.run(60);
+    CHECK(status(deep.own(2)).state == State::Listening && !marked_cut_off(deep.own(2)));
+    deep.at(2).wire.streamed = false; deep.run(130);
+    shown = status(deep.own(2)); CHECK(shown.state == State::Lost && shown.text.find("No contact, last heard 2 min") == 0 && shown.text.find("Raise the mast") != std::string::npos && marked_cut_off(deep.own(2)));
+    // A drone or guided weapon has a line to whoever controls it.
+    TrackState weapon{}; weapon.id = 9; weapon.is_missile = 1; weapon.linked_to = 1; weapon.link_line = LinkLine::Control;
+    CHECK(drawn(Lines::Selected, weapon, 1, 0) && drawn(Lines::Selected, weapon, 9, 0) && !drawn(Lines::Selected, weapon, 2, 2) && !marked_cut_off(weapon));
+    TrackState drone{}; drone.unmanned_control = 4; CHECK(status(drone).state == State::Lost && marked_cut_off(drone));
+}
+
 // The computer commands every ship by what that ship knows.
 void commander() {
     Game g(BURKE, BIDDLE, 40, 1);
@@ -197,6 +227,6 @@ int main() {
     player_folder::elsewhere() = std::filesystem::temp_directory_path() / "harpoon_comms_player";
     std::error_code ignored;
     std::filesystem::remove_all(player_folder::elsewhere(), ignored);
-    tables(); silence_and_lamp(); intervals(); kinds_of_link(); submarine_and_orders(); wire_antenna(); commander();
+    tables(); silence_and_lamp(); intervals(); kinds_of_link(); submarine_and_orders(); wire_antenna(); display(); commander();
     std::puts("comms: ok");
 }

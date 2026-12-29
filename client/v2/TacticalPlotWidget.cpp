@@ -468,6 +468,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
         p.drawLine(ship + out * 16.0, ship + out * 25.0 - across * 6.0);
         p.drawText(ship + out * (length + 12.0) + QPointF(-22.0, 4.0), "Torpedo");
     }
+    drawLinks(p);
     drawEffects(p); // Beneath the symbols, which stay readable.
     // Paint ordinary tracks first and missiles last. Missile symbols are small,
     // fast-moving and can otherwise be obscured by platform labels/range rings.
@@ -537,6 +538,26 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
         p.setPen(QColor(225, 233, 238));
         p.drawText(box, Qt::AlignLeft | Qt::AlignVCenter, depth);
     }
+}
+
+// GR-082. Thin and pale, so that they are not taken for bearings or courses.
+void TacticalPlotWidget::drawLinks(QPainter& p) {
+    if (linkLines_ == link_presentation::Lines::Off) return;
+    p.save();
+    for (size_t i = 0; i < snapshot_.track_count; ++i) {
+        const auto& t = snapshot_.tracks[i];
+        if (!link_presentation::drawn(linkLines_, t, selectedId_, controlledId_)) continue;
+        for (size_t k = 0; k < snapshot_.track_count; ++k) {
+            const auto& other = snapshot_.tracks[k];
+            if (other.id != t.linked_to || other.solution != ContactSolution::Exact) continue;
+            const auto from = displayMotion_.position(t, paintFrameMs_), to = displayMotion_.position(other, paintFrameMs_);
+            const bool broken = t.link_line == LinkLine::Broken;
+            p.setPen(QPen(broken ? QColor(235, 120, 105, 150) : QColor(225, 230, 235, t.link_line == LinkLine::Net ? 70 : 120), 1.0, broken ? Qt::DashLine : Qt::SolidLine));
+            p.drawLine(worldToScreen(from.x, from.y), worldToScreen(to.x, to.y));
+            break;
+        }
+    }
+    p.restore();
 }
 
 QPointF TacticalPlotWidget::bearingAnchor(const QPointF& origin, const QPointF& end) const {
@@ -668,6 +689,16 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     };
     const bool selected = !debugView_ && selectedId_ == t.id && !historical;
     if (selected && positional) drawBrackets(pos);
+    if (!debugView_ && !historical && positional && t.solution == ContactSolution::Exact && link_presentation::marked_cut_off(t)) { // GR-082: a crossed-out dot.
+        const QPointF at = pos + QPointF(radius * 0.85, -radius * 0.85);
+        p.setPen(QPen(QColor(20, 20, 24), 1.0));
+        p.setBrush(QColor(224, 69, 58));
+        p.drawEllipse(at, 5.0, 5.0);
+        p.setPen(QPen(Qt::white, 1.6));
+        p.drawLine(at + QPointF(-3.0, 0.0), at + QPointF(3.0, 0.0));
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(color, 2.0));
+    }
 
     // Ring colors avoid the affiliation colors: yellow would read as an unknown
     // contact and red as a hostile one.

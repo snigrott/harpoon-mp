@@ -578,6 +578,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                 ent.towed_decoy_generation = towed->at("generation").get<int>();
             if (const auto link = attrs.find("data_link"); link != attrs.end() && link->is_object()) { // GR-082.
                 ent.data_link.type = game_comms::link_from_string(link->at("type").get<std::string>());
+                ent.data_link.name = link->value("name", std::string());
                 ent.data_link.family = link->value("family", std::string());
                 if (ent.data_link.type > game_comms::Link::Voice && ent.data_link.family.empty()) throw std::runtime_error("a data link needs a family");
             }

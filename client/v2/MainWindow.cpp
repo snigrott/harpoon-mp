@@ -22,6 +22,7 @@
 #include "contact_presentation.hpp"
 #include "StaffMessagePanel.hpp"
 #include "OrderPanels.hpp"
+#include "link_presentation.hpp"
 #include "OrdersWindow.hpp"
 #include "ScenarioLoader.hpp"
 #include "ScenarioEditor.hpp"
@@ -226,7 +227,12 @@ void MainWindow::buildInterface() {
     unitWarning_ = new QLabel(header);
     unitWarning_->setObjectName("UnitWarning");
     unitWarning_->setWordWrap(true);
-    facts->addWidget(unitWarning_, 4, 0, 1, 4);
+    facts->addWidget(unitWarning_, 5, 0, 1, 4);
+    unitLink_ = new QLabel(header); // GR-082: a colored dot and what it means.
+    unitLink_->setWordWrap(true);
+    unitLink_->setTextFormat(Qt::RichText);
+    unitLink_->setToolTip("Green: reports all the time. Blue: at intervals. Yellow: hears, but does not report. Red: no contact.");
+    facts->addWidget(unitLink_, 4, 0, 1, 4);
     facts->setColumnStretch(1, 1);
     facts->setColumnStretch(3, 1);
     cardLayout->addWidget(header);
@@ -776,6 +782,21 @@ void MainWindow::buildInterface() {
         const int value = settings.value(key, fallback).toInt();
         return value >= 0 && value < count ? value : fallback;
     };
+    // GR-082: lines from drones and guided weapons to the unit that controls them.
+    auto* linkMenu = mapMenu->addMenu("Links");
+    auto* linkGroup = new QActionGroup(linkMenu);
+    const int shownLinks = storedChoice("map/link_lines", 1, 3);
+    plot_->setLinkLines(static_cast<link_presentation::Lines>(shownLinks));
+    for (int i = 0; i < 3; ++i) {
+        QAction* action = linkMenu->addAction(QStringList{"Off", "Drones and Weapons of the Selected Unit", "All, Also Between Ships"}[i]);
+        action->setCheckable(true);
+        action->setChecked(i == shownLinks);
+        linkGroup->addAction(action);
+        connect(action, &QAction::triggered, this, [this, i] {
+            plot_->setLinkLines(static_cast<link_presentation::Lines>(i));
+            ClientSettings().setValue("map/link_lines", i);
+        });
+    }
     const auto shownStyle = static_cast<MapStyle>(storedChoice("map/style", 0, 3));
     plot_->setMapStyle(shownStyle);
     auto* styleMenu = mapMenu->addMenu("Map Style");
@@ -1778,6 +1799,7 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
         for (QLabel* value : {unitCourse_, unitSpeed_, unitHull_}) value->setText("—");
         hullBar_->setValue(0);
         unitWarning_->hide();
+        unitLink_->hide();
         for (PanelSection* section : sections_) section->setSummary({});
         return;
     }
@@ -1807,6 +1829,12 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
         hullBar_->setProperty("state", state);
         hullBar_->style()->unpolish(hullBar_);
         hullBar_->style()->polish(hullBar_);
+    }
+    {
+        const auto link = link_presentation::status(*own);
+        constexpr const char* dots[]{"#35b36b", "#4a90e2", "#e0b020", "#e0453a"};
+        unitLink_->setText(QString("<span style='color:%1'>&#9679;</span> %2").arg(dots[static_cast<int>(link.state)], QString::fromStdString(link.text).toHtmlEscaped()));
+        unitLink_->setVisible(!own->is_base);
     }
     QStringList warnings;
     if (own->abandoned) warnings << "Sinking, abandoning ship";
@@ -1849,13 +1877,6 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
         if (fuel == game_flight::Fuel::Unreachable) warnings << (own->home_id ? "TOO LITTLE FUEL TO REACH A BASE" : "LOW FUEL, no base can take it");
     }
     if (own->computer_commanded) warnings << "Under the computer's command: steer it to take it back";
-    if (own->radio == RadioState::Silent) warnings << "Radio silence: hears reports, sends none"; // GR-082.
-    if (own->radio == RadioState::CutOff && static_cast<game_unmanned::Control>(own->unmanned_control) == game_unmanned::Control::Manned)
-        warnings << (!own->is_submarine ? QString("NO RADIO CONTACT") : own->wire_streamed && own->wire_ready_sec > 0.0f
-            ? QString("Streaming the wire antenna: ready in %1 min").arg(std::ceil(own->wire_ready_sec / 60.0f), 0, 'f', 0)
-            : own->wire_streamed ? QString("Too deep for the wire antenna: works down to %1 m").arg(own->wire_max_m, 0, 'f', 0)
-            : own->wire_max_kts > 0.0f ? QString("No radio contact: raise the mast, or stream the wire antenna to receive") : QString("No radio contact: raise the mast to send and receive"));
-    if (own->radio == RadioState::Wire) warnings << "Wire antenna: hears reports, cannot send";
     if (own->follow_count) {
         QStringList names;
         for (size_t i = 0; i < std::min<size_t>(own->follow_count, MAX_FOLLOWED); ++i) {
@@ -2444,7 +2465,9 @@ void MainWindow::refreshInspector() {
     details += bearingRange + "<br>";
 
     if (!friendly) {
-        if (track->unshared) details += "Not shared: some of your units have had no report of it, and cannot fire at it<br>"; // GR-082.
+        const TrackState* seer = track->seen_by ? findTrack(track->seen_by) : nullptr; // GR-082.
+        if (const auto source = link_presentation::source(*track, seer ? seer->label : ""); !source.empty()) details += QString::fromStdString(source).toHtmlEscaped() + "<br>";
+        if (track->unshared) details += "Not shared: some of your units have had no report of it, and cannot fire at it<br>";
         details += QString("Game track quality: %1<br>")
                        .arg(QString::fromLatin1(contact_quality_name(track->fcs_quality)));
         if (!historical)

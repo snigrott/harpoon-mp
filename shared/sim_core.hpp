@@ -350,6 +350,9 @@ public:
     bool radio_works(const Entity& e) const;
     bool hears_broadcasts(const Entity& e) const;
     void tend_wire(Entity& e);
+    double report_interval_sec(const Entity& e, game_comms::Link link) const;
+    void describe_link(const Entity& e, TrackState& t) const;
+    void describe_source(Side side, uint32_t target_id, TrackState& t) const;
     void find_signal_groups();
     void notice();
     void exchange_reports();

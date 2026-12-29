@@ -7,10 +7,12 @@ This is the project's list of open work. It replaces the gate-by-gate list of De
 
 ## 1. Next, in the agreed order
 
-1. [ ] **Dogfights and the rest of chapter 9** (A1–A5). First step: compare chapter 9 with the code.
-2. [ ] **Magnetic detection (MAD)** (S1)
-3. [ ] **Sonobuoys** (S2)
-4. [ ] **Infrared sensors** (S3)
+1. [ ] **Compare chapter 6** (combat systems and fire control) with the code, section by section
+2. [ ] **Compare chapter 7** (weapons) in the same way
+3. [ ] **Dogfights and the rest of chapter 9** (A1–A5). First step: compare chapter 9 with the code.
+4. [ ] **Magnetic detection (MAD)** (S1)
+5. [ ] **Sonobuoys** (S2)
+6. [ ] **Infrared sensors** (S3)
 
 ## 2. Open issues
 
@@ -30,7 +32,7 @@ Chapters 2 to 5 were compared with the code section by section. The later ones w
 | 2–3 Turn, ships and submarines | Yes | Nearly all | M1–M3 |
 | 4 Aircraft and missile movement | Yes | Most | A1, A6–A8 |
 | 5 Detection | Yes | Most | S1–S8 |
-| 6 Combat systems and fire control | No | In part | Not yet listed |
+| 6 Combat systems and fire control | No | In part; data links and sharing (6.3.9, 6.3.10) in GR-082 | Not yet listed |
 | 7 Weapons | No | In part | W1, W2 |
 | 8 Surface warfare | No | Point defense, gunnery, missiles, torpedoes | W3–W6 |
 | 9 Air warfare | No | Evading missiles, missile reach, torpedoes from aircraft | A1–A5 |
@@ -96,6 +98,8 @@ Detection, classification and identification change only where they break the ga
 - [ ] E1. Jamming and chaff from aircraft; long-range chaff (12.1–12.3)
 - [ ] E2. Floating, towed and flying decoys (12.4, 12.7); towed torpedo decoys for Soviet and Chinese ships (no public source found)
 - [ ] E3. Noise jamming against sonar and mobile submarine decoys (12.5, 12.6.2)
+
+- [ ] E4. Communications, second step: jamming of ship links, bearings on whoever transmits, held orders for a unit that is cut off (GR-082)
 
 ### Damage
 
