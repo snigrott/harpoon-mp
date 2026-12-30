@@ -90,6 +90,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-095](GR-095-sea-lanes-and-ranges.md) | Shipping lanes and military ranges on the map and in the Scenario Editor | Implemented; live acceptance pending |
 | [GR-096](GR-096-guns-and-dogfight-missiles.md) | Guns, dogfight missiles and surprise | Implemented; live acceptance pending |
 | [GR-097](GR-097-hiding-among-merchants.md) | Merchants keep to the lanes, fishing boats out of them, and a warship may hide among them; hunts by chance | Implemented; live acceptance pending |
+| [GR-098](GR-098-groups.md) | Groups that the server keeps | Implemented; live acceptance pending |
 | [GR-099](GR-099-airways-and-civil-flights.md) | Airways, airports and civil flights | Implemented; live acceptance pending |
 | [GR-100](GR-100-propellers-and-rotors.md) | How propeller aircraft and helicopters turn and burn fuel | Implemented; live acceptance pending |
 
