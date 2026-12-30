@@ -740,7 +740,7 @@ int main() {
             sailing += u.contains("route");
             CHECK(catalog.at(u["ship_id"].get<int>()).country.starts_with("Civilian") && !u.contains("mmsi") && !u.contains("imo"));
         }
-        CHECK(merchants == 15 && sailing == 10);
+        CHECK(merchants == 26 && sailing == 18);
         CHECK(file["scenario"]["description"].get<std::string>().find("NLOD") != std::string::npos);
     }
     CHECK(catalog.at(1769).domain == PlatformDomain::Surface && catalog.at(685).domain == PlatformDomain::Subsurface && catalog.at(7542).domain == PlatformDomain::Air);

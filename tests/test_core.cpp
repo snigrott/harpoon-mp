@@ -3612,7 +3612,7 @@ int main() {
         check(own.sensors[0].controllable);
         merchantIds.push_back(static_cast<uint32_t>(own.id));
     }
-    check(merchantIds.size() == 2);
+    check(merchantIds.size() == 44);
     auto merchantEmitting = [&](uint32_t id) {
         for (const auto& e : merchantOrders.entities)
             if (e.id == id) return e.has_current_radar_emission();

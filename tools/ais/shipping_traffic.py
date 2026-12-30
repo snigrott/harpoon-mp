@@ -105,19 +105,44 @@ def platform(kind, length):
     return "Generic Offshore Supply Ship" if 50 <= length <= 170 else None
 
 
-def coast(root, lat0, lon0, lon_nm, cx, cy, reach):
-    """Points of the coastline near the map, in its nautical miles."""
-    land = json.loads((root / "maps" / "regional" / "ne_10m_land.geojson").read_text(encoding="utf-8"))
-    found = []
-    for feature in land["features"]:
-        shape = feature["geometry"]
-        for polygon in [shape["coordinates"]] if shape["type"] == "Polygon" else shape["coordinates"]:
-            for ring in polygon:
-                for lon, lat, *_ in ring:
-                    x, y = (lon - lon0) * lon_nm, (lat - lat0) * 60.0
-                    if abs(x - cx) < reach and abs(y - cy) < reach:
-                        found.append((x, y))
-    return found
+class Land:
+    """The game's own coastline near the map, in its nautical miles. It lacks many narrow channels that ships use."""
+
+    def __init__(self, root, lat0, lon0, lon_nm, south, north):
+        self.rows, self.points = collections.defaultdict(list), []
+        land = json.loads((root / "maps" / "regional" / "ne_10m_land.geojson").read_text(encoding="utf-8"))
+        for feature in land["features"]:
+            shape = feature["geometry"]
+            for polygon in [shape["coordinates"]] if shape["type"] == "Polygon" else shape["coordinates"]:
+                for ring in polygon:
+                    line = [((lon - lon0) * lon_nm, (lat - lat0) * 60.0) for lon, lat, *_ in ring]
+                    for a, b in zip(line, line[1:]):
+                        low, high = min(a[1], b[1]), max(a[1], b[1])
+                        if high < south or low > north:
+                            continue
+                        self.points.append(a)
+                        for row in range(math.floor(max(low, south)), math.floor(min(high, north)) + 1):
+                            self.rows[row].append((a, b))
+
+    def at(self, x, y):
+        inside = False
+        for (ax, ay), (bx, by) in self.rows.get(math.floor(y), ()):
+            if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+                inside = not inside
+        return inside
+
+    def clear(self, corners):
+        """Whether a ship can sail from corner to corner, with some room to turn."""
+        for a, b in zip(corners, corners[1:] or corners):
+            steps = max(1, math.ceil(math.dist(a, b) / 0.25))
+            for step in range(steps + 1):
+                x, y = (p + (q - p) * step / steps for p, q in zip(a, b))
+                if any(self.at(x + dx, y + dy) for dx, dy in ((0, 0), (0.4, 0), (-0.4, 0), (0, 0.4), (0, -0.4))):
+                    return False
+        return True
+
+    def away(self, x, y):
+        return min((math.dist((x, y), p) for p in self.points), default=100.0)
 
 
 def stops(points):
@@ -223,7 +248,7 @@ def main():
     box = (lon0 + (cx - reach) / lon_nm, lat0 + (cy - reach) / 60.0, lon0 + (cx + reach) / lon_nm, lat0 + (cy + reach) / 60.0)
     print(f"Ships from {start:%Y-%m-%d %H:%M} UTC, {options.hours} h:")
     everything = present(start, box)
-    shore = coast(root, lat0, lon0, lon_nm, cx, cy, reach)
+    land = Land(root, lat0, lon0, lon_nm, cy - reach - 30.0, cy + reach + 30.0)
 
     left_out = collections.Counter()
     near = []
@@ -245,12 +270,16 @@ def main():
         if points[0][0] > 0.25 or span < 0.6 * options.hours:
             left_out["gone from the data too soon"] += 1
         elif farthest < 2.0 * span:
-            if min((math.dist(points[0][1:], p) for p in shore), default=100.0) > OFFSHORE_NM:
+            if land.away(*points[0][1:]) > OFFSHORE_NM:
                 candidates.append((classed[ship], points, 0.0))
             else:
                 left_out["in port or at anchor by the coast"] += 1
         else:
-            candidates.append((classed[ship], points, farthest / span))
+            start_at, _, _, route = voyage(points, classes[classed[ship]]["game_attributes"]["max_speed_kts"])
+            if land.clear([start_at] + [(p["x_nm"], p["y_nm"]) for p in route]):
+                candidates.append((classed[ship], points, farthest / span))
+            else:
+                left_out["in channels that the game's map does not have"] += 1
     # Not by the number of the ship, so that nothing here leads back to it.
     candidates.sort(key=lambda c: (c[1][0][1], c[1][0][2]))
 
