@@ -6806,7 +6806,7 @@ int main() {
             };
             const auto why = [&] { return sim.decisions[perry.id].first; }; // GR-081.
             perry.doctrine[DoctrineField::ReturnFire] = 0;
-            check(!fires(WeaponControlStatus::Hold, ContactAffiliation::Hostile, 0.1) && why() == "weapons hold");
+            check(!fires(WeaponControlStatus::Hold, ContactAffiliation::Hostile, 0.1) && why() == "WRA Hold");
             check(!fires(WeaponControlStatus::Tight, ContactAffiliation::Hostile, 20.0) && why() == "its position is too uncertain");
             check(sim.event_log.back().find("DECISION: ") != std::string::npos);
             for (const Side side : {Side::Blue, Side::Red}) // Nobody is told.

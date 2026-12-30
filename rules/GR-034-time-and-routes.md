@@ -32,7 +32,7 @@ Each point can hold orders. The unit carries them out when it gets there, and re
 | Radar | All radars; ends their individual modes ([GR-008](GR-008-radar-emcon-control.md)) |
 | Sonar | All sonars that can transmit |
 | Follow, for radar or sonar | Back to what its mission or side says |
-| Rules of engagement | Any of them ([GR-029](GR-029-doctrine.md)): weapon control such as tight or free, rounds, ranges, defense, withdrawal |
+| Rules of engagement | Any of them ([GR-029](GR-029-doctrine.md)): WRA (Hold, Tight, Free), rounds, ranges, defense, withdrawal |
 | Hold | Circles the point for up to 24 hours. With a speed of 0 it lies still, then takes up its former speed |
 
 - An order given by hand counts until a later point says otherwise.

@@ -1,4 +1,5 @@
 #include "FormationEditor.hpp"
+#include "CellField.hpp"
 #include "ClassicSymbols.hpp"
 #include "Theme.hpp"
 
@@ -64,10 +65,16 @@ protected:
         p.setPen(QPen(faint, 1.0));
         for (int i = 1; i <= 4; ++i) p.drawEllipse(middle, i * ring_nm * scale(), i * ring_nm * scale());
         for (int deg = 0; deg < 360; deg += 30) p.drawLine(at({ring_nm, double(deg)}), at({4.0 * ring_nm, double(deg)}));
-        p.setPen(ink);
-        for (int i = 0; i < 4; ++i)
-            p.drawText(QRectF(middle.x() - 90, middle.y() + (i + 1) * ring_nm * scale() - 16, 180, 15), Qt::AlignCenter, QString("%1, %2 nm").arg(Rings[i]).arg((i + 1) * ring_nm));
-        p.drawText(QRectF(middle.x() - 60, middle.y() - outer - 19, 120, 16), Qt::AlignCenter, editor_->relative() ? "Ahead" : "North");
+        const QFontMetricsF metrics(p.font());
+        QList<QRectF> taken;
+        const auto write = [&](QPointF at, const QString& text, const QColor& color) { chart_text::draw(p, at, text, color, sea); };
+        const auto centered = [&](double y, const QString& text) {
+            const double wide = metrics.horizontalAdvance(text);
+            write({middle.x() - wide / 2.0, y}, text, ink);
+            taken.append(QRectF(middle.x() - wide / 2.0, y - metrics.ascent(), wide, metrics.height()));
+        };
+        for (int i = 0; i < 4; ++i) centered(middle.y() + (i + 1) * ring_nm * scale() - 5.0, QString("%1, %2 nm").arg(Rings[i]).arg((i + 1) * ring_nm));
+        centered(middle.y() - outer - 7.0, editor_->relative() ? "Ahead" : "North");
         if (!editor_->guide_) return;
         const TrackState& guide = *editor_->guide_;
         const auto symbol = [&](const QPointF& where, const TrackState& t, const QColor& color) {
@@ -86,8 +93,14 @@ protected:
             symbol(place, member.unit, own);
             p.setBrush(Qt::NoBrush);
             if (id == selected) { p.setPen(QPen(ink, 1.2)); p.drawRect(QRectF(place.x() - 14, place.y() - 13, 28, 24)); }
-            p.setPen(member.wanted ? theme::current().warning : ink);
-            p.drawText(place + QPointF(17, 5), QString::fromUtf8(member.unit.label));
+            // Beside the symbol, or where no other name is.
+            const QString name = QString::fromUtf8(member.unit.label);
+            const double wide = metrics.horizontalAdvance(name);
+            QPointF beside = place + QPointF(17, 5);
+            for (const QPointF& off : {QPointF(17, 5), QPointF(-17 - wide, 5), QPointF(17, 5 - metrics.height()), QPointF(17, 5 + metrics.height()),
+                                       QPointF(-17 - wide, 5 - metrics.height()), QPointF(-17 - wide, 5 + metrics.height())})
+                if (chart_text::take(taken, QRectF(place.x() + off.x(), place.y() + off.y() - metrics.ascent(), wide, metrics.height()))) { beside = place + off; break; }
+            write(beside, name, member.wanted ? theme::current().warning : ink);
         }
         symbol(middle, guide, own);
         p.setPen(QPen(ink, 1.6));

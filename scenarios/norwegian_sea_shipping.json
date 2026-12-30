@@ -32,7 +32,7 @@
     {
       "id": "BLUE",
       "name": "Blue",
-      "briefing": "A Soviet cruiser and a frigate are coming up from the southwest, and a submarine is with them. Merchants, fishing boats and oil field supply ships are all around you and look much like warships on radar. Identify before you fire. Your weapons are on Hold until you say otherwise.",
+      "briefing": "A Soviet cruiser and a frigate are coming up from the southwest, and a submarine is with them. Merchants, fishing boats and oil field supply ships are all around you and look much like warships on radar. Identify before you fire. Your WRA (Weapons Release Authorization) is on Hold until you say otherwise.",
       "relations": {
         "RED": "hostile",
         "NEUTRAL": "neutral"

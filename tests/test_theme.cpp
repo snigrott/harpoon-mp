@@ -49,6 +49,17 @@ int main(int argc, char** argv) {
             for (const QColor& ink : {inks.friendly, inks.hostile, inks.unknown, inks.neutral, inks.line}) readable(t, "unit on the sea", ink, sea, 1.9);
             for (const QColor& ink : {inks.ringRadar, inks.ringSonar, inks.ringGun, inks.ringWeapon}) readable(t, "ring on the sea", ink, sea, 1.9);
         }
+        // Any map goes with any theme, and the labels of the map tools have a box of the edge color.
+        for (int scheme = 0; map_scheme_choice(scheme); ++scheme) {
+            const QColor sea(QString::fromStdString(palette.depth_color(0.0, static_cast<MapColorScheme>(scheme))));
+            const MapInks inks = theme::inks(sea);
+            QColor box = inks.edge;
+            box.setAlpha(255);
+            readable(t, "tool label", inks.line, box, 7.0);
+            readable(t, "tool warning", inks.warning, box, 4.5);
+            for (const QColor& ink : {inks.friendly, inks.hostile, inks.unknown, inks.neutral, inks.line}) readable(t, "unit on any map", ink, sea, 1.9);
+        }
+        readable(t, "edge of an entry field", t.classic ? t.border : t.disabled, t.window, 3.0);
         // Applying one replaces every placeholder and changes the palette.
         theme::apply(app, t);
         check(&theme::current() == &t, "the applied theme is current");

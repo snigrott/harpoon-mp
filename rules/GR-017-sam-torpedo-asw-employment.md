@@ -30,7 +30,7 @@ A dual-role weapon such as SS-N-14 stays an anti-ship missile when fired at a sh
 - Air-to-air missiles hit by their rating ([GR-090](GR-090-air-to-air-missiles.md)). For the others the hit chance is `hit_probability` (default 70%). Against targets below 30 m it loses 20 points if the SAM is `sea_skimmer_partial`, or 40 if it has no rating (GR-025). It is multiplied by 0.8 above 1,000 kt.
 - **Automatic defence:** with a Defensive or Free posture, a ship launches at tracked incoming anti-ship missiles, nearest first, with at most two missiles per threat across the side. Hold disables it.
 - Radar EMCON stays the player's decision. A ship with its director silent does not defend itself with director-guided SAMs.
-- Automatic fire at aircraft follows weapon control status. SAMs are fired at ships only by manual order.
+- Automatic fire at aircraft follows WRA. SAMs are fired at ships only by manual order.
 
 ## Range
 

@@ -1,6 +1,7 @@
 #include "ClassicView.hpp"
 #include "TacticalPlotWidget.hpp"
 #include "contact_presentation.hpp"
+#include "game_doctrine.hpp"
 
 #include <QDockWidget>
 #include <QGridLayout>
@@ -243,6 +244,7 @@ void ClassicView::update(const SnapshotPacket& snapshot, const DisplayHistory& h
             int ready = 0;
             for (uint8_t i = 0; i < shown->weapon_count; ++i) ready += shown->weapons[i].ready && shown->weapons[i].ammo ? 1 : 0;
             lines << QString("Weapons ready: %1   Radar: %2").arg(ready).arg(shown->radar_active ? "Active" : "Passive");
+            lines << "WRA: " + QString::fromStdString(game_doctrine::wra_text(shown->doctrine));
             // The arms that are left, as many as there is room for.
             int listed = 0;
             for (uint8_t i = 0; i < shown->weapon_count && listed < 8; ++i) {

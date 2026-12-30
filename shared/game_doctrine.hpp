@@ -13,6 +13,14 @@
 // player and a computer opponent can share them.
 namespace game_doctrine {
 
+// Hold, Tight and Free have one name wherever a player reads of them.
+inline constexpr const char* WRA = "WRA";
+inline constexpr const char* WRA_FULL = "Weapons Release Authorization (WRA)";
+inline constexpr const char* WRA_MEANING[]{"Hold: Only on Your Order", "Tight: Also at Known Enemies", "Free: At Anything Not Friendly or Neutral"};
+inline constexpr const char* WRA_HELP = "Weapons Release Authorization: when units fire by themselves.\n"
+    "Hold: only on your order, or in return if Return fire is on.\nTight: also at contacts known to be hostile.\n"
+    "Free: at anything not marked friendly or neutral.";
+
 struct FieldInfo {
     const char* key;   // Scenario name.
     const char* label;
@@ -26,9 +34,9 @@ inline const std::array<FieldInfo, DOCTRINE_FIELDS>& fields() {
     static const std::vector<const char*> control{"Hold", "Tight", "Free"}, off_on{"Off", "On"},
         emcon{"Active", "Passive", "Intermittent"};
     static const std::array<FieldInfo, DOCTRINE_FIELDS> table{{
-        {"weapons_air", "Against aircraft", "Weapon control", 0, 2, 1, control},
-        {"weapons_surface", "Against ships", "Weapon control", 0, 2, 1, control},
-        {"weapons_subsurface", "Against submarines", "Weapon control", 0, 2, 1, control},
+        {"weapons_air", "Against aircraft", WRA_FULL, 0, 2, 1, control},
+        {"weapons_surface", "Against ships", WRA_FULL, 0, 2, 1, control},
+        {"weapons_subsurface", "Against submarines", WRA_FULL, 0, 2, 1, control},
         {"self_defense", "Missile defense", "Self-defense", 0, 2, 1, {"Hold", "Defensive", "Free"}},
         {"auto_chaff", "Automatic chaff", "Self-defense", 0, 1, 1, off_on},
         {"auto_point_defense", "Automatic point defense", "Self-defense", 0, 1, 1, off_on},
@@ -67,6 +75,13 @@ inline std::string text(DoctrineField field, uint8_t value) {
     if (value < f.choices.size()) return f.choices[value];
     if (field == DoctrineField::WithdrawBelow && value == 0) return "Never";
     return std::to_string(value) + f.suffix;
+}
+
+// "Tight", or "air Tight, ships Hold, subs Hold".
+inline std::string wra_text(const Doctrine& d) {
+    const auto word = [&](DoctrineField field) { return text(field, d[field]); };
+    const std::string air = word(DoctrineField::WeaponsAir), ships = word(DoctrineField::WeaponsSurface), subs = word(DoctrineField::WeaponsSubsurface);
+    return air == ships && ships == subs ? air : "air " + air + ", ships " + ships + ", subs " + subs;
 }
 
 // The value as a scenario file writes it.
@@ -228,9 +243,9 @@ Permission may_engage(const Doctrine& d, const Contact& contact, bool return_fir
     if (contact.affiliation == ContactAffiliation::Neutral) return {false, kind, "marked neutral"};
     auto control = static_cast<WeaponControlStatus>(d[control_for(kind)]);
     if (control == WeaponControlStatus::Hold && return_fire) control = WeaponControlStatus::Tight;
-    if (control == WeaponControlStatus::Hold) return {false, kind, "weapons hold"};
+    if (control == WeaponControlStatus::Hold) return {false, kind, "WRA Hold"};
     if (control == WeaponControlStatus::Tight && contact.affiliation != ContactAffiliation::Hostile)
-        return {false, kind, "weapons tight: not known to be hostile"};
+        return {false, kind, "WRA Tight: not known to be hostile"};
     return {true, kind, ""};
 }
 
