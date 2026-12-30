@@ -10,8 +10,8 @@ The owner is about to move to release 2.7. The work below **starts there, not on
 | 2. Turrets and tail guns (A19) | Not started. Nobody has it yet: write your branch here when you take it |
 | 3. Interface, left from the readability work (#197): U1 to U7 | Not started. U2, U3 and U4 need the owner's decision first |
 | 4. Latitude and longitude for distances and movement (G1) | Not started. Touches much of the game: agree on a moment with whoever else is working |
-| 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | Not started. T1 first; T4 and T5 need the owner's decision |
-| 6. Aircraft, air combat and airliners: A20 to A25, V1 to V8 | Not started. A20 after part 2; V1, V2 and V3 need the owner's decision |
+| 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | Not started. T1 first; T4 comes after V3; T5 needs the owner's decision |
+| 6. Aircraft, air combat and airliners: A20 to A25, V1 to V8 | Not started. A20 after part 2; V1 to V3 are decided, V2 and V3 can start |
 | 7. The rest of the agreed order: MAD, sonobuoys, infrared, chapters 7 and 9 | Not started |
 | 8. Answering an attack from out of sight: K1 to K3 | Not started |
 | 9. Loose ends: C10, C11, U8, U9, G5, G6, O4 | Not started. Small, each on its own |
@@ -162,7 +162,7 @@ The three distances above are right to 1%, the tests that GR-007 lists pass, an 
   - *Done when:* `tests/test_lanes.cpp` shows a hidden ship looked at earlier than without it and ordinary merchants not looked at more often, and `test_computer` still passes. More visits to merchants slow RED down in the default scenario, as #187 showed.
 - **T2. A switch for hiding in the Scenario Editor.** `hides_in_traffic` can be set only in the file.
 - **T3. "Random hunt" in the start window.** `--random-hunt` exists only on the command line of `sim_server`.
-- **T4. Hailing (owner).** Ask a contact for its name and voyage. A merchant answers; a warship is silent or lies. Needs a false voyage for ships that hide, and a button.
+- **T4. Hailing ships and submarines.** The second step of V3, in the same module: read that first. A merchant answers with its name and voyage; a warship by its doctrine. Needs a false voyage for ships that hide. Still open (owner): may a warship lie, or only be silent? And what of a submarine: submerged it would not hear a call by radio.
 - **T5. Pirate hunt (owner).** A mother ship that poses as a fishing boat until it closes on a merchant. Only merchants' behavior can be copied today, not a fishing boat's. Needs a scenario in the Gulf of Aden.
 - **T6. Player's own ships hide by an order**, as the computer's do. Today **Course and Speed > Sail the Shipping Lane** gives the route, but not the speed or the silent radar, and does not end when a fight begins.
 - **T7. Gaps in the chart.** No ranges for the United Kingdom (not free to use), China, Japan and most of Russia; no lanes in the Danish straits; the lanes in the Persian Gulf and the Black Sea are our estimates. NGA's closed areas are a snapshot of December 29, 2026 and mostly short-lived: load them again with `tools/map_import/generate_sea_use.py` when NGA's site works, or leave them out.
@@ -184,9 +184,26 @@ The three distances above are right to 1%, the tests that GR-007 lists pass, an 
 
 ### Airliners
 
-- **V1. Airliners in the scenarios (owner).** They can only be added in the Scenario Editor; none of our scenarios has any. The default scenario would be the first. Each contact costs time and distracts: try some 6 to 10 flights, and compare `test_computer`, which takes nearly 4 minutes already.
-- **V2. Do they turn away from a fight (owner)?** Now they fly on through it.
-- **V3. Calling an aircraft (owner).** Ask for its name, or by IFF. Belongs with T4, hailing ships.
+- **V1. Airliners in the scenarios: allowed, none needed now.** Decided by the owner on December 30, 2026. Our own scenarios may include airliners; do not add any for the time being. The Scenario Editor can add them already. Whoever does it later: each contact costs time and distracts, so try some 6 to 10 flights and compare `test_computer`, which takes nearly 4 minutes already.
+- **V2. Airliners turn away from a fight.** Decided by the owner on December 30, 2026: yes. Now they fly on through it.
+  - *Where:* the decision in `shared/doctrine/`, carried out by `shared/sim/civil_flights.cpp`. Write it for any civilian unit, so that merchants can use it later; aircraft first.
+  - *To settle when building:* what a crew can know of a fight (what it sees, or is told by radio; never the world itself), how far it keeps away, and that it goes back to its airway and on to its airport afterwards.
+  - *Trap:* off its airway it no longer passes for an airliner (`flies_like_an_airliner`), so ships of the computer on weapons free could fire at the very aircraft that is getting out of the way.
+- **V3. Calling an aircraft and asking who it is.** Decided by the owner on December 30, 2026: wanted.
+  - *Playing:* right-click a contact and ask it to identify itself.
+  - *Who answers what:*
+
+    | Called | Answer |
+    |---|---|
+    | Civilian aircraft | Its callsign or tail number, whichever fits |
+    | Military aircraft | As its doctrine says |
+    | A hostile in combat | Hardly ever anything |
+
+  - *Where (owner):* in a game logic module of its own, not in the aircraft code or the client, because ships, submarines and others will use it too (T4). Aircraft come first. Proposed: the rules in a new `shared/game_hailing.hpp`, whether a unit answers in `shared/doctrine/`, the call and the answer in a new `shared/sim/hailing.cpp`. The client only asks and shows.
+  - *Doctrine:* a new setting for answering calls, looked up unit > mission > side like the others (GR-044), with its defaults in `config/doctrines.json`.
+  - *Needed:* a callsign or tail number for aircraft; **Add Air Traffic** gives only names such as "Flight 1234". An order and an answer in the protocol, so a new protocol number.
+  - *Traps:* an answer is what somebody **says**. Keep it with the contact as a claim: it is no positive identification and does not change the affiliation. No answer proves nothing either. The client must not be able to tell from the menu or from an error what the contact really is. A call is a transmission: whether others hear it, and how far it reaches, has to be settled ([GR-082](../rules/GR-082-communications.md)).
+  - *Not decided:* IFF, an answer by machine instead of by voice, which was part of this question before; and whether the computer calls contacts too.
 - **V4. The computer uses the disguise, and sees through it.** An enemy at an airliner's speed on an airway passes for one, but no computer pilot does so on purpose. And a contact taken for an airliner is only not fired at: nobody is sent to look at it for that reason. The counterpart of GR-097 and T1. `flown_by` in `shared/air_use.hpp` answers the question.
 - **V5. Airways of today in old wars.** The chart is that of 2013, as the lanes are those of 2026: decide together with T8. **Add Air Traffic** also puts jets into 1941.
 - **V6. One-way airways and closed airspace.** Neither is in the data; flights cross Ukraine, for example.
