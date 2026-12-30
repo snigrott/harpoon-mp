@@ -13,6 +13,7 @@ The owner is about to move to release 2.7. The work below **starts there, not on
 | 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | Not started. T1 first; T4 and T5 need the owner's decision |
 | 6. Aircraft, air combat and airliners: A20 to A25, V1 to V8 | Not started. A20 after part 2; V1, V2 and V3 need the owner's decision |
 | 7. The rest of the agreed order: MAD, sonobuoys, infrared, chapters 7 and 9 | Not started |
+| 8. Loose ends: C10, C11, U8, U9, G5, G6, O4 | Not started. Small, each on its own |
 
 ## 1. Opening the 2.7 line
 
@@ -131,10 +132,10 @@ Each step is a pull request of its own that leaves the game playable.
 
 A **local projection** around the fight itself is right for dogfights, torpedoes, gunnery and position tracking: within some 50 nm it is as good as the globe, faster, and that code can stay as it is. What must go is one projection for the whole map.
 
-### Ask the owner
+### Decided by the owner on December 30, 2026
 
-- GR-007 says: calculate on the globe, use a projection only for drawing and close by. He said "projected": is that what he means? No single projection keeps all distances right.
-- Do units hold a compass course (as now) or follow the great circle on long routes?
+- **Calculate on the globe.** A flat projection only for drawing the map and for fights at close range, as GR-007 says.
+- **A unit that is given a course keeps that course.** Routes between two places follow from the math of latitude and longitude, so they become great circles, for ships, aircraft and on land. That is not automatic: a steady course is not a great circle, so a unit on its way to a waypoint must steer for it anew as it goes.
 
 ### Traps
 
@@ -211,6 +212,18 @@ The owner agreed to this order: dogfights, MAD, sonobuoys, infrared, then what i
 | Steps 3 and 4 of [GR-081](../rules/GR-081-decisions.md) | One home for all decisions: the page says what is left |
 
 How we decide when the rulebook and our engine disagree: real physics and the engine win (AGENTS.md).
+
+## 8. Loose ends found when 2.6 was checked
+
+Named as open in a merged pull request or a rule page, but on no list until December 30, 2026.
+
+- **C10. Paths for missiles that the computer fires**, and for automatic fire ([GR-047](../rules/GR-047-weapon-paths.md)). Both always shoot straight at the target. Decision in `shared/doctrine/`.
+- **C11. The computer uses groups** ([GR-098](../rules/GR-098-groups.md)). An attack by several ships is still ordered ship by ship.
+- **U8. Groups:** names, not only numbers, and a field in the Scenario Editor, which today only keeps what the file says.
+- **U9. Air patrols** ([GR-092](../rules/GR-092-air-patrols.md)): set them up in a scenario, and a sector to search instead of a point.
+- **G5. Credits of 95 pictures** in `database/images`. `CREDITS.csv` says "Not recorded": the owner collected them from public sources. Find author and license, or a picture with a known one. The repository is public.
+- **G6. Kalibr ships in a scenario.** The Buyan-M and the Kilo 636.3 are in none, so no play tester meets them. The 91R, the anti-submarine Kalibr, is missing.
+- **O4. Windows.** The game had stopped compiling with Visual Studio, and nobody knew until #206, because Windows is built only by hand. The installer uses another compiler and has not been built since. The owner wants Windows taken up in 2.7: build it, then decide how often it is checked, for example every night.
 
 ## Worth knowing from the last weeks
 

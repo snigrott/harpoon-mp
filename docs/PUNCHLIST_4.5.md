@@ -147,7 +147,7 @@ Detection, classification and identification change only where they break the ga
 
 For the doctrine and rules-of-engagement work:
 
-- [ ] C1. Use tankers, refuel helicopters from ships, and launch patrols. Strikes and interceptions are built (GR-086).
+- [ ] C1. Use tankers, refuel helicopters from ships, launch patrols, and give strikes an escort. Strikes and interceptions are built (GR-086).
 - [ ] C2. Shell bases
 - [ ] C3. Battle lines, shared targets and screens
 - [ ] C4. Keep clear of friendly ships, above all a slowed leader in a column
@@ -156,6 +156,8 @@ For the doctrine and rules-of-engagement work:
 - [ ] C7. Close to a range at which ships get a clear shot. In `russia_china.json` they may never fire.
 - [ ] C8. Avoid firing near neutrals and giving away a silent ship by gunfire
 - [ ] C9. Strikes on a list of targets, missions with patrols by turns (players can order them, GR-092), start times for missions
+- [ ] C10. Paths for missiles that the computer or automatic fire launches (GR-047)
+- [ ] C11. Use groups, for example to attack together (GR-098)
 
 ### Playing the game
 
@@ -178,6 +180,8 @@ For the doctrine and rules-of-engagement work:
 - [ ] U5. Themes in a JSON file that players can change, not in code
 - [ ] U6. Old words for WRA in a few pages; decide whether torn-off menus are remembered
 - [ ] U7. Open the player's handbook (`docs/gameplay/`) from the Help menu
+- [ ] U8. Names for groups, and a field for them in the Scenario Editor (GR-098)
+- [ ] U9. Air patrols in scenarios, and over a sector instead of a point (GR-092)
 
 ### Airliners
 
@@ -212,12 +216,15 @@ For the doctrine and rules-of-engagement work:
 - [ ] G2. Finish the change to SI units (GR-009)
 - [ ] G3. WWII aircraft and air-search radars
 - [ ] G4. Replace estimates marked PROVISIONAL when published figures turn up
+- [ ] G5. Author and license of 95 pictures in `database/images`
+- [ ] G6. A scenario with the Kalibr ships; the 91R anti-submarine missile
 
 ### Operation
 
 - [ ] O1. Measure and log server load: time for each step, queues, network
 - [ ] O2. Decide how long saved games stay usable. Today a new protocol number ends them.
 - [ ] O3. Guide for running a server: ports, logs, backups
+- [ ] O4. Windows: build it again, make a new installer, decide how often it is checked
 
 ## 5. To be tried by people
 
@@ -225,6 +232,8 @@ For the doctrine and rules-of-engagement work:
 - [ ] L2. A whole game on a Windows PC. GitHub installs the game and starts it there, but nobody has played one through.
 - [ ] L3. Damage to armored ships in a full game
 - [ ] L4. A game in turns between two people
+- [ ] L5. `build_and_run` from update to play on a Mac and on Windows (#206), and sound over VNC with a real Mac (#199)
+- [ ] L6. Two players who ask for different speeds of time (#203)
 
 ## 6. Done since the list of December 19
 
