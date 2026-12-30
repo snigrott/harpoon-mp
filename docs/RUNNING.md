@@ -214,7 +214,7 @@ Diesel submarines run on a battery under water ([GR-037](../rules/GR-037-diesel-
 
 Weapons only fire where the ship's structure lets them ([GR-036](../rules/GR-036-firing-arcs.md)). Their range ring shows the open sectors, and the weapon table says how far to turn, such as `Turn 32° port`.
 
-**Game > Time** speeds the game up to 30 times. It returns to real time when something needs you, such as a new contact. With two players, both must ask for it ([GR-034](../rules/GR-034-time-and-routes.md)).
+The buttons **1x, 5x, 15x and 30x** above the map, in every theme, set the speed of time, as does **Game > Time**. At 30x an hour of the game takes two minutes. It returns to real time when something needs you, such as a new contact. With two players, both must ask for it ([GR-034](../rules/GR-034-time-and-routes.md)).
 
 **Routes** ([GR-034](../rules/GR-034-time-and-routes.md)):
 

@@ -5,11 +5,21 @@
 
 ## Speed of time
 
-Harpoon V (2.3) plays 30-minute turns while nothing happens and 3-minute turns once there is contact. The game runs in real time instead, and the players speed up the clock: 1, 2, 5, 10 or 30 times.
+Harpoon V (2.3) plays 30-minute turns while nothing happens and 3-minute turns once there is contact. The game runs in real time instead, and the players speed up the clock: 1, 5, 15 or 30 times.
+
+| Speed | One real second is | One hour of game time takes |
+|---|---|---|
+| 1x | 1 second | 1 hour |
+| 5x | 5 seconds | 12 minutes |
+| 15x | 15 seconds | 4 minutes |
+| 30x | 30 seconds | 2 minutes |
+
+The manual of Harpoon Classic 97 names 1, 5 and 30 seconds, 1 minute and 30 minutes for each real second. 15x is ours. 30x is the limit, because the game works out every quarter second: 30 minutes a second would be 7,200 steps, far more than a computer can do in a large scenario.
 
 - **Every side with a player must agree.** Time runs at the slowest speed asked for. Observers have no say while Blue or Red is played.
 - **Time falls back to real time** for the side that sees one of these: a new contact, a weapon inbound for an own unit, damage to or loss of an own unit, or the end of a route. The player is told why and may speed up again.
 - **Nothing is skipped.** Faster time means more simulation steps of the usual size (0.25 seconds at most), so detection, movement and weapons work as before.
+- **A slow computer slows time down.** The server spends at most about 0.15 seconds on steps before it answers its players again. What it has not done by then is left out of the clock, not hurried through.
 
 The other player sees that time slowed down, but not why. That alone hints that something happened. The rulebook's change of turns does the same.
 

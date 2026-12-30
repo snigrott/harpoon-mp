@@ -633,7 +633,7 @@ int main(int argc, char** argv) {
         else if (arg.rfind("--time-rate=", 0) == 0) {
             fixed_rate = std::atoi(arg.c_str() + 12);
             if (!GameClock::valid(fixed_rate) || arg.substr(12) != std::to_string(fixed_rate)) {
-                std::fprintf(stderr, "--time-rate is 1, 2, 5, 10 or 30.\n");
+                std::fprintf(stderr, "--time-rate is a whole number from 1 to 30.\n");
                 return 2;
             }
         }
@@ -1225,6 +1225,8 @@ int main(int argc, char** argv) {
                 computer_players.update(sim, seats);
                 sim.tick(game_sec / steps);
                 journal.step(sim, game_sec / steps, seats);
+                // Too much for this computer: time runs slower, but players are still answered.
+                if (std::chrono::duration<double>(std::chrono::steady_clock::now() - now).count() > GameClock::WORK_SEC) break;
             }
         } else if (windows.planning() && seats != last_seats) {
             // The computer hands a side over before its player gives any orders.

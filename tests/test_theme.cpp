@@ -1,4 +1,5 @@
 #include "Theme.hpp"
+#include "TimeButtons.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -65,6 +66,16 @@ int main(int argc, char** argv) {
         check(&theme::current() == &t, "the applied theme is current");
         check(!app.styleSheet().contains('@'), "no unknown color name in the style sheet");
         check(app.palette().color(QPalette::Window) == t.window, "the palette follows the theme");
+        // The buttons for the speed of time work alike in each theme.
+        std::vector<int> asked;
+        TimeButtons time([&](int rate) { asked.push_back(rate); }, nullptr);
+        const auto buttons = time.findChildren<QToolButton*>("TimeRate");
+        check(buttons.size() == static_cast<int>(GameClock::RATES.size()), "a button for each speed");
+        for (QToolButton* button : buttons) button->click();
+        check(asked == std::vector<int>(GameClock::RATES.begin() + 1, GameClock::RATES.end()), "a click asks for its speed, unless time runs so already");
+        check(buttons.front()->isChecked() && !buttons.back()->isChecked(), "a click alone changes nothing");
+        time.update(1, 30);
+        check(buttons.back()->isChecked() && !buttons.front()->isChecked(), "the speed asked for is marked");
         check(&theme::find(t.key) == &t, "a theme is found by its key");
     }
     check(&theme::find("no such theme") == &theme::all().front(), "an unknown key gives the default");
