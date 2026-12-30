@@ -56,6 +56,10 @@ commands the side, who can change them at any time.
   attacked* ([GR-029](GR-029-doctrine.md)) works for its units as for a player's.
 - **Fire** pauses after four rounds, until their result is known. This is not a change of the
   rules: the unit goes on showing and following those of its mission and side.
+- **Who fired?** When missiles come and no enemy ship is on the plot, one aircraft already in the air that has heard of the attack searches back
+  along the direction from which the first missile was noticed: 20° to each side, up to 70 nm out, for 45 minutes. It looks at
+  whoever is there and does not sound like a merchant. Once an enemy ship is on the plot it stays 30 nm from it, so that the
+  others can fire. A missile sent round by waypoints leads it astray. Without an aircraft in the air nobody goes.
 - **Distances** to fight from stay within the range that the rules allow (`range_surface`, `range_subsurface`).
 - **Clear shot:** no missile or torpedo is fired while a friendly, neutral or unknown
   ship could be near the target when it arrives. If another enemy is clear, that one

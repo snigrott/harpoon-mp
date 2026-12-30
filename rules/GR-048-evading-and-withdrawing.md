@@ -29,6 +29,13 @@ still withdraws when it is badly damaged.
 
 A hit always destroys an aircraft here, so *Withdraw below* never applies to one.
 
+## Firing back while withdrawing
+
+A ship that runs shows the enemy its stern, and launchers fixed forward, like the P-500 of a Slava, cannot fire
+over it ([GR-036](GR-036-firing-arcs.md)). Under the computer a ship therefore first turns the least needed to fire missiles at a hostile ship
+that is in range, plotted well enough and may be fired at. After a salvo it runs until the result is known. A badly
+damaged ship only runs, and a player's ship is left to its player.
+
 ## Torpedoes
 
 The torpedo compares its target with what it was doing at the launch. Which moves count, and what they are worth, is in [GR-064](GR-064-torpedo-attacks.md). Whoever makes the moves gets this, also a player with *Evade* off.

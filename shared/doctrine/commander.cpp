@@ -21,6 +21,7 @@ std::vector<CommandPacket> ComputerCommander::think(const SnapshotPacket& pictur
         listen_to(*unit);
         stream_wire(*unit);
         take_up(picture, *unit, memory);
+        note_attack(*unit, memory);
         // A route from the scenario or an earlier player is kept through a fight.
         if (unit->route_count > 0) {
             memory.resume_route = game_route::from_track(*unit);

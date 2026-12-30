@@ -29,13 +29,17 @@ bool ComputerCommander::survive(const TrackState& unit, Unit& memory) {
     if (now_ >= memory.withdraw_until && !crippled) return false;
     if (!memory.withdrew) notices_.push_back(std::string("HELM: ") + unit.label + (crippled ? " is badly damaged and withdraws" : " is under attack and withdraws"));
     memory.withdrew = true;
-    because(unit, doctrine::Stage::Survive, crippled ? "badly damaged, withdraws" : "under attack, withdraws", enemy);
     if (enemy) memory.withdraw_course = bearing(*enemy, unit);
     else if (missile) memory.withdraw_course = missile->solution == ContactSolution::BearingOnly ? missile->bearing_deg + 180.0 : bearing(*missile, unit);
     else if (memory.withdraw_course < 0.0) memory.withdraw_course = unit.heading_deg;
+    // It gets away with its stern to the enemy, where many launchers cannot fire. First it answers.
+    const double away = clear_of_others(unit, memory.withdraw_course);
+    const double course = enemy && !crippled && can_answer(unit, *enemy) ? unmask(unit, memory, *enemy, away, true) : away;
+    if (course != away) because(unit, doctrine::Stage::Fight, "withdraws, but turns to fire back at", enemy);
+    else because(unit, doctrine::Stage::Survive, crippled ? "badly damaged, withdraws" : "under attack, withdraws", enemy);
     // A submarine gets away by not being heard.
     // An aircraft takes afterburner off once nothing is coming at it any more: it would soon be empty (GR-094).
-    go(unit, clear_of_others(unit, memory.withdraw_course), unit.is_submarine ? std::min(memory.quiet_speed, QUIET_WITHDRAWAL_KTS)
+    go(unit, course, unit.is_submarine ? std::min(memory.quiet_speed, QUIET_WITHDRAWAL_KTS)
         : unit.is_aircraft && !missile && unit.military_kts > 0.0f ? unit.military_kts : maximum_speed());
     return true;
 }
