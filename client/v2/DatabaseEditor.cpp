@@ -1,4 +1,5 @@
 #include "DatabaseEditor.hpp"
+#include "ContactPicture.hpp"
 #include "ClientSettings.hpp"
 #include "game_era.hpp"
 
@@ -14,6 +15,7 @@
 #include <QCompleter>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QDir>
 #include <QFileDialog>
 #include <QHeaderView>
 #include <QInputDialog>
@@ -246,6 +248,8 @@ DatabaseEditor::DatabaseEditor(const std::filesystem::path& root, QWidget* paren
     : QMainWindow(parent), catalog_(std::make_unique<database::Catalog>(root, scope)) {
     setWindowTitle(scope == database::Scope::Game ? "Database Editor: the files that come with the game[*]" : "Database Editor[*]");
     resize(1400, 820);
+    images_ = player_folder::of(root) / "images";
+    library_.load(images_);
     open_.insert("/game_attributes");
     model_ = new RecordTable(this);
     buildActions();
@@ -493,6 +497,7 @@ QWidget* DatabaseEditor::buildForm() {
     inner->addLayout(row);
     tabs_->addTab(page, "Fields");
     users_ = new QListWidget(tabs_);
+    tabs_->addTab(picturePage_ = buildPicture(), "Picture");
     tabs_->addTab(users_, "Used By");
     column->addWidget(tabs_, 1);
     help_ = new QLabel(side);
@@ -540,7 +545,7 @@ QWidget* DatabaseEditor::buildForm() {
     connect(users_, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* at) {
         if (auto* record = static_cast<Record*>(at->data(Qt::UserRole).value<void*>())) { visited_.push_back(current_); select(record); }
     });
-    connect(tabs_, &QTabWidget::currentChanged, this, [this] { fillUsers(); });
+    connect(tabs_, &QTabWidget::currentChanged, this, [this] { fillUsers(); fillPicture(); });
     return side;
 }
 
@@ -776,6 +781,7 @@ void DatabaseEditor::fillForm() {
     }
     editWanted_ = false;
     fillUsers();
+    fillPicture();
 
     const int unsaved = catalog_->unsaved();
     int bad = 0;
@@ -785,6 +791,105 @@ void DatabaseEditor::fillForm() {
     save_->setEnabled(unsaved > 0);
     undo_->setEnabled(catalog_->can_undo());
     redo_->setEnabled(catalog_->can_redo());
+}
+
+// GR-077. The picture in the Contact Report. It is kept beside the record, not in it: so a
+// picture for a record of the game needs no version of one's own.
+namespace {
+struct Pictured { std::string kind; PlatformDomain domain; bool weapon; };
+std::optional<Pictured> pictured(const Record& record) {
+    const std::string kind = record.about().folder;
+    const bool weapon = kind == "weapons";
+    if (kind == "sensors") return std::nullopt;
+    const auto domain = kind == "aircraft" ? PlatformDomain::Air : kind == "facilities" ? PlatformDomain::Land
+        : record.submarine() ? PlatformDomain::Subsurface : PlatformDomain::Surface;
+    return Pictured{media::PictureLibrary::kind_name(domain, weapon), domain, weapon};
+}
+}
+
+QWidget* DatabaseEditor::buildPicture() {
+    auto* page = new QWidget(tabs_);
+    auto* column = new QVBoxLayout(page);
+    picture_ = new ContactPicture(page);
+    column->addWidget(picture_, 0, Qt::AlignHCenter);
+    column->addWidget(new QLabel("Image path", page));
+    picturePath_ = new QLineEdit(page);
+    picturePath_->setObjectName("picturePath");
+    picturePath_->setPlaceholderText("No Image Available");
+    column->addWidget(picturePath_);
+    auto* row = new QHBoxLayout;
+    pictureChoose_ = new QPushButton("Choose...", page);
+    pictureDefault_ = new QPushButton("Use Default", page);
+    pictureDefault_->setObjectName("pictureDefault");
+    pictureDefault_->setToolTip("Gives up your choice and finds the picture by its file name again");
+    row->addWidget(pictureChoose_);
+    row->addWidget(pictureDefault_);
+    row->addStretch(1);
+    column->addLayout(row);
+    pictureNote_ = new QLabel(page);
+    pictureNote_->setWordWrap(true);
+    pictureNote_->setTextFormat(Qt::PlainText);
+    column->addWidget(pictureNote_);
+    column->addStretch(1);
+    connect(picturePath_, &QLineEdit::editingFinished, this, [this] {
+        if (!picturePath_->isModified()) return;
+        picturePath_->setModified(false);
+        linkPicture(picturePath_->text().trimmed());
+    });
+    connect(pictureChoose_, &QPushButton::clicked, this, [this] {
+        const QString now = picture_->file();
+        const QString path = QFileDialog::getOpenFileName(this, "Choose a Picture", now.isEmpty() ? qt(media::utf8(images_)) : now, "Pictures (*.png *.jpg *.jpeg *.webp)");
+        if (!path.isEmpty()) linkPicture(path);
+    });
+    connect(pictureDefault_, &QPushButton::clicked, this, [this] { linkPicture({}); });
+    return page;
+}
+
+void DatabaseEditor::fillPicture() {
+    const bool any = current_ && current_->data.is_object();
+    const auto what = any ? pictured(*current_) : std::nullopt;
+    tabs_->setTabVisible(tabs_->indexOf(picturePage_), !any || what.has_value());
+    if (tabs_->currentWidget() != picturePage_) return;
+    const auto id = any ? static_cast<uint32_t>(current_->id()) : 0;
+    const bool ready = what && id && !current_->file.empty(); // A number is certain only once the record is saved.
+    QString path;
+    if (ready) {
+        auto name = database::text_at(current_->data, "/class_name");
+        if (name.empty()) name = current_->name();
+        if (const auto entry = library_.find(id, what->domain, name.substr(0, name.find(" [")), what->weapon)) path = qt(media::utf8(entry->picture));
+    }
+    const bool own = ready && media::PictureLibrary::linked(images_, what->kind, id);
+    if (any) picture_->showPicture(path); else picture_->showNothing();
+    picturePath_->setText(QDir::toNativeSeparators(path));
+    picturePath_->setModified(false);
+    picturePath_->setEnabled(ready);
+    pictureChoose_->setEnabled(ready);
+    pictureDefault_->setEnabled(own);
+    pictureNote_->setText(!any ? QString() : !ready ? QString("Save the record first. Then it can have a picture.")
+        : own && path.isEmpty() ? QString("The chosen file is no longer there.")
+        : (own ? QString("Chosen for this record.") : path.isEmpty() ? QString("No file is named after this record.") : QString("Found by its file name."))
+            + " A change here is kept at once, in player/images/index.csv. The file stays where it is.");
+}
+
+void DatabaseEditor::linkPicture(const QString& path) {
+    const auto what = current_ && current_->data.is_object() ? pictured(*current_) : std::nullopt;
+    if (!what || !current_->id() || current_->file.empty()) return;
+    std::filesystem::path file;
+    if (!path.isEmpty()) {
+        file = images_ / media::from_utf8(QDir::fromNativeSeparators(path).toStdString()); // An absolute path stays as it is.
+        std::error_code error;
+        const bool found = std::filesystem::is_regular_file(file, error);
+        if (!found || !media::is_picture(file) || read_picture(qt(media::utf8(file))).isNull()) {
+            fillPicture();
+            pictureNote_->setText(!found ? "Not changed. There is no such file: " + path : "Not changed. This is not a picture that can be shown (PNG, JPG or WebP): " + path);
+            return;
+        }
+    }
+    const auto problem = media::PictureLibrary::link(images_, what->kind, static_cast<uint32_t>(current_->id()), file);
+    library_.load(images_);
+    fillPicture();
+    if (!problem.empty()) { pictureNote_->setText("Not changed. " + qt(problem)); return; }
+    emit picturesChanged();
 }
 
 void DatabaseEditor::fillUsers() {
@@ -1174,6 +1279,7 @@ void DatabaseEditor::readAgain() {
         current_ = nullptr; visited_.clear();
         model_->show(model_->kind, {}, {});
         catalog_->reload();
+        library_.load(images_);
         fillGroups();
         fillTable(catalog_->find(kind, id));
     } catch (const std::exception& problem) { QMessageBox::warning(this, "Read Again", qt(problem.what())); }

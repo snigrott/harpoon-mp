@@ -1520,6 +1520,11 @@ void MainWindow::openDatabase() {
         if (!database_) {
             database_ = new DatabaseEditor(ScenarioEditor::dataRoot(), this);
             connect(database_, &DatabaseEditor::saved, this, [this] { if (editor_) editor_->readPlatforms(); });
+            connect(database_, &DatabaseEditor::picturesChanged, this, [this] {
+                pictures_.load(player_folder::of(client_root()) / "images");
+                shownPicture_ = "?"; // Whatever is shown, look again.
+                refreshInspector();
+            });
         }
         database_->bringUp();
     } catch (const std::exception& problem) { QMessageBox::warning(this, "Database Editor", QString::fromUtf8(problem.what())); }
