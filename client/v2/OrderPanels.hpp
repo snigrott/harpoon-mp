@@ -32,7 +32,7 @@ public:
             preset_->setItemData(preset_->count() - 1, preset.summary, Qt::ToolTipRole);
         }
         preset_->addItem("Custom");
-        preset_->setToolTip("Sets weapon control, return fire and missile defense together. Everything can still be changed below.");
+        preset_->setToolTip("Sets WRA, return fire and missile defense together. Everything can still be changed below.");
         grid->addWidget(new QLabel("Preset", this), 0, 0);
         grid->addWidget(preset_, 0, 1, 1, 2);
         presetText_ = new QLabel(this);
@@ -54,6 +54,7 @@ public:
             grid->addWidget(new QLabel(field.label, this), row, 0);
             grid->addWidget(value, row, 1);
             grid->addWidget(own, row++, 2);
+            if (group == game_doctrine::WRA_FULL) value->setToolTip(game_doctrine::WRA_HELP);
             connect(value, qOverload<int>(&QComboBox::currentIndexChanged), this, [this, i](int) { emit edited(1u << i, 0); });
             connect(own, &QCheckBox::toggled, this, [this, i](bool on) { emit edited(on ? 1u << i : 0, on ? 0 : 1u << i); });
         }

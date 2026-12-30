@@ -11,7 +11,7 @@ the functions the menus use. Box selection and group orders send the ordinary or
 
 | Harpoon Classic | Here |
 |---|---|
-| Cyan sea, flat grey land; textured land later | Same; **Map Style > Topographic** for relief |
+| Cyan sea, flat grey land; textured land later | Same; **Map Terrain > Topographic** for relief |
 | Strategic map: black land, green box, arrow pad | Strategic window |
 | Group map with boxes 1x to 128x | The main map, with those boxes |
 | Unit map with boxes 1x to 8x | Unit window; it follows the selection and takes the same clicks and orders |

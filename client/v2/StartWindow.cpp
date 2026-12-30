@@ -187,7 +187,8 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
     const ClientSettings settings;
     wantedSide_ = readSide(settings.value("start/side", "BLUE").toString());
     computer_->setChecked(settings.value("start/computer", true).toBool());
-    others_->setChecked(settings.value("start/others", false).toBool());
+    // Open to others at first. The older key "start/others" says only what used to be the default.
+    others_->setChecked(settings.value("start/open_to_others", true).toBool());
     debug_->setChecked(settings.value("start/debug", false).toBool());
     turns_->setChecked(settings.value("start/turns", false).toBool());
     for (const auto& [box, key, usual] : {std::tuple{turnLength_, "start/turnLength", 30}, {turnDeadline_, "start/turnDeadline", 5}, {turnMissed_, "start/turnMissed", 0}}) {
@@ -277,7 +278,7 @@ QWidget* StartWindow::buildNewGame() {
     computer_ = new QCheckBox(right);
     computer_->setToolTip("It takes over 20 seconds after the start, and hands over as soon as a player joins.");
     others_ = new QCheckBox("Players on other computers can join", right);
-    others_->setToolTip("Opens UDP port 7777 of this computer. Do this only on a network you trust: anyone who can reach it can join any side.");
+    others_->setToolTip("Opens UDP port 7777 of this computer. Anyone who can reach it can join any side, so switch this off on a network you do not trust.");
     debug_ = new QCheckBox("Allow God Mode, a test view that shows everything (Ctrl+Shift+G)", right);
     for (auto* box : {computer_, others_, debug_}) rightColumn->addWidget(box);
     advancedOnly_.push_back(debug_);
@@ -438,8 +439,8 @@ void StartWindow::chooseSide(Side side) {
 void StartWindow::openEditor(const QString& file) {
     if (!editor_) {
         editor_ = new ScenarioEditor(this);
-        const int scheme = ClientSettings().value("map/colors", -1).toInt();
-        editor_->setMapScheme(!theme::current().classic && map_scheme_choice(scheme)
+        const int scheme = ClientSettings().value(map_scheme_key(theme::current().classic), -1).toInt();
+        editor_->setMapScheme(map_scheme_choice(scheme)
             ? static_cast<MapColorScheme>(scheme) : theme::current().chart);
         connect(editor_, &ScenarioEditor::playRequested, this, [this](const QString& saved) {
             search_->clear();
@@ -527,7 +528,7 @@ void StartWindow::save() const {
     if (!list_->chosen().isEmpty()) settings.setValue("start/scenario", list_->chosen());
     settings.setValue("start/side", player_side_name(wantedSide_));
     settings.setValue("start/computer", computer_->isChecked());
-    settings.setValue("start/others", others_->isChecked());
+    settings.setValue("start/open_to_others", others_->isChecked());
     settings.setValue("start/debug", debug_->isChecked());
     settings.setValue("start/turns", turns_->isChecked());
     settings.setValue("start/turnLength", turnLength_->currentData());

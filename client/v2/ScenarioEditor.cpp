@@ -262,7 +262,10 @@ ScenarioEditor::ScenarioEditor(QWidget* parent)
 
 ScenarioEditor::~ScenarioEditor() = default;
 
-void ScenarioEditor::setMapScheme(MapColorScheme scheme) { plot_->setMapColorScheme(scheme); }
+void ScenarioEditor::setMapScheme(MapColorScheme scheme) {
+    plot_->setMapColorScheme(scheme);
+    plot_->setCadrgLand(scheme == MapColorScheme::CmoChart);
+}
 
 void ScenarioEditor::setCanPlay(bool on) {
     canPlay_ = on;

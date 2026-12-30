@@ -39,7 +39,7 @@ found farther out; sea-skimmers and quiet submarines much closer.
 - A weapon that is only held back, for example by a silent fire-control radar,
   keeps its ring: dimmed, at full range, with the reason. An empty weapon has
   none.
-- Weapon control status does not affect rings.
+- WRA does not affect rings.
 - If doctrine limits automatic fire to less than full range, a second ring
   shows that limit.
 - Missiles may be fired past the radar horizon on a shared track, so the

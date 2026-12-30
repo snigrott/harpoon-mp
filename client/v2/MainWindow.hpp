@@ -117,7 +117,9 @@ private:
     std::vector<std::vector<uint64_t>> joined_;
     ClassicView* classic_{nullptr};
     QActionGroup* symbolChoices_{nullptr};
-    QAction *overviewAction_{nullptr}, *colorSchemes_{nullptr};
+    QAction *overviewAction_{nullptr};
+    QActionGroup* mapColorChoices_{nullptr};
+    std::vector<QMenu*> tornMenus_; // Those that can stay open in a window of their own.
     void applySymbols();
     QString layoutKey() const;
     std::vector<QDockWidget*> allPanels() const;
@@ -152,6 +154,7 @@ private:
     bool simple_{false};
     std::vector<QAction*> advancedOnly_{}, simpleOnly_{};
     QActionGroup* controlsChoice_{nullptr};
+    void readMapScheme(); // Each kind of theme remembers its own.
     void applyMapScheme();
     int mapScheme_{-1}; // A MapColorScheme, or -1 to follow the theme.
     QElapsedTimer lastOrder_;

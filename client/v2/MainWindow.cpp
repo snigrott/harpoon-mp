@@ -134,6 +134,7 @@ MainWindow::MainWindow(Side side, const QString& host, QWidget* parent)
 void MainWindow::closeEvent(QCloseEvent* event) {
     if (editor_ && editor_->isVisible() && !editor_->close()) { event->ignore(); return; } // Unsaved work.
     if (database_ && database_->isVisible() && !database_->close()) { event->ignore(); return; }
+    for (QMenu* menu : tornMenus_) menu->hideTearOffMenu();
     ClientSettings settings;
     settings.setValue("layout/geometry", saveGeometry());
     // Leave "map only" first, so that the next start is not a bare map.
@@ -251,7 +252,7 @@ void MainWindow::buildInterface() {
     unitCustom_ = new QLabel(header);
     unitCustom_->setObjectName("UnitFact");
     unitCustom_->setWordWrap(true);
-    unitCustom_->setToolTip("Settings that Simple Controls do not show. They stay in force. Settings > Controls > Advanced shows them.");
+    unitCustom_->setToolTip("Settings that Simple Controls do not show. They stay in force. Game > Advanced Controls shows them.");
     unitCustom_->hide();
     facts->addWidget(unitCustom_, 6, 0, 1, 4);
     facts->setColumnStretch(1, 1);
@@ -407,14 +408,15 @@ void MainWindow::buildInterface() {
     engageButton_->setEnabled(false);
     auto* chaffButton = new QPushButton("Deploy Chaff", weapons);
     sideWeapons_ = new QComboBox(weapons);
-    sideWeapons_->addItems({"Hold: Only on Your Order", "Tight: Also at Known Enemies", "Free: At Anything Not Friendly or Neutral", "Mixed"});
+    for (const char* meaning : game_doctrine::WRA_MEANING) sideWeapons_->addItem(meaning);
+    sideWeapons_->addItem("Mixed");
     if (auto* model = qobject_cast<QStandardItemModel*>(sideWeapons_->model())) model->item(3)->setEnabled(false);
-    sideWeapons_->setToolTip("When the units of your side fire by themselves, at aircraft, ships and submarines alike. Mixed: not the same for all three.");
+    sideWeapons_->setToolTip(QString(game_doctrine::WRA_HELP) + "\nFor your whole side, against aircraft, ships and submarines alike. Mixed: not the same for all three.");
     connect(sideWeapons_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int control) { orderSideWeapons(control); });
     sideWeaponsRow_ = new QWidget(weapons);
     auto* sideWeaponsLayout = new QHBoxLayout(sideWeaponsRow_);
     sideWeaponsLayout->setContentsMargins(0, 0, 0, 0);
-    sideWeaponsLayout->addWidget(new QLabel("Whole side", sideWeaponsRow_));
+    sideWeaponsLayout->addWidget(new QLabel("WRA, whole side", sideWeaponsRow_));
     sideWeaponsLayout->addWidget(sideWeapons_, 1);
     sideWeaponsRow_->hide();
     weaponLayout->addWidget(weaponTable_);
@@ -595,7 +597,8 @@ void MainWindow::buildInterface() {
         openEditor(QString());
     }));
     gameMenu->addSeparator();
-    gameMenu->addMenu(controlsMenu);
+    auto* themeMenu = gameMenu->addMenu("UI Theme"); // Filled below.
+    gameMenu->addActions(controlsMenu->actions());
     gameMenu->addSeparator();
     QAction* exitAction = gameMenu->addAction("Exit");
     connect(exitAction, &QAction::triggered, this, &QWidget::close);
@@ -604,7 +607,7 @@ void MainWindow::buildInterface() {
     command(ordersMenu, "Engage Contact…", {QKeySequence("F1"), QKeySequence("Ctrl+1")},
             [this] { allocateWeapons(); });
     advanced(command(ordersMenu, "Fire Selected Weapon Once", {QKeySequence("Shift+F1")}, [this] { launchMissile(); }));
-    addChoiceMenu(ordersMenu, "Weapons of the Whole Side", sideWeapons_, 3);
+    addChoiceMenu(ordersMenu, "WRA of the Whole Side", sideWeapons_, 3);
     simple(ordersMenu->actions().last());
     ordersMenu->addSeparator();
     command(ordersMenu, "Set Speed…", {QKeySequence("F2"), QKeySequence("Ctrl+2")}, [this] { askSpeed(); });
@@ -908,11 +911,12 @@ void MainWindow::buildInterface() {
     }
     const auto shownStyle = static_cast<MapStyle>(storedChoice("map/style", 0, 3));
     plot_->setMapStyle(shownStyle);
-    auto* styleMenu = mapMenu->addMenu("Map Style");
+    auto* styleMenu = mapMenu->addMenu("Map Terrain");
     auto* styleGroup = new QActionGroup(styleMenu);
     styleGroup->setExclusive(true);
     for (const auto style : {MapStyle::Tactical, MapStyle::Topographic, MapStyle::Bathymetric}) {
-        QAction* action = styleMenu->addAction(QString::fromLatin1(MapPalette::style_name(style)));
+        QAction* action = styleMenu->addAction(QString::fromLatin1(MapPalette::style_name(style)) +
+            (style == MapStyle::Topographic ? " (Land Heights)" : style == MapStyle::Bathymetric ? " (Sea Depths)" : " (Standard)"));
         action->setCheckable(true);
         styleGroup->addAction(action);
         action->setChecked(style == shownStyle);
@@ -942,7 +946,7 @@ void MainWindow::buildInterface() {
     }
     applySymbols();
 
-    auto* themeMenu = mapMenu->addMenu("Theme");
+    // The theme is the look of the whole client: panels, letters, windows, and the map colors that match.
     auto* themeGroup = new QActionGroup(themeMenu);
     for (const Theme& choice : theme::all()) {
         QAction* action = themeMenu->addAction(choice.name);
@@ -953,32 +957,29 @@ void MainWindow::buildInterface() {
     }
 
     // The map follows the theme unless the player chooses its colors separately.
-    // Before themes existed, only ONC and Dark Blue were a choice of their own.
-    const int earlier = settings.value("map/scheme", -1).toInt();
-    mapScheme_ = settings.value("map/colors", earlier == 0 || earlier == 1 ? earlier : -1).toInt();
-    if (!map_scheme_choice(mapScheme_)) mapScheme_ = -1;
-    applyMapScheme();
-    auto* colorSchemeMenu = mapMenu->addMenu("Map Color Scheme");
-    colorSchemes_ = colorSchemeMenu->menuAction();
-    colorSchemes_->setEnabled(!theme::current().classic);
-    auto* colorSchemeGroup = new QActionGroup(colorSchemeMenu);
-    const std::pair<const char*, int> schemes[] = {{"Match Theme", -1},
-        {"CMO Style", static_cast<int>(MapColorScheme::Cmo)},
+    auto* colorSchemeMenu = mapMenu->addMenu("Map Colors");
+    auto* colorSchemeGroup = mapColorChoices_ = new QActionGroup(colorSchemeMenu);
+    const std::pair<const char*, int> schemes[] = {{"Match UI Theme", -1},
+        {"CMO Style", static_cast<int>(MapColorScheme::CmoChart)},
+        {"CMO Style, Dark Land", static_cast<int>(MapColorScheme::Cmo)},
         {"Night", static_cast<int>(MapColorScheme::Night)},
+        {"Harpoon Classic", static_cast<int>(MapColorScheme::Classic)},
         {"CADRG Modern Chart", static_cast<int>(MapColorScheme::CadrgModern)},
         {"CADRG Classic Chart", static_cast<int>(MapColorScheme::CadrgClassic)},
         {"Dark Blue", static_cast<int>(MapColorScheme::DefaultMap)}};
     for (const auto& [text, scheme] : schemes) {
         QAction* action = colorSchemeMenu->addAction(text);
         action->setCheckable(true);
+        action->setData(scheme);
         colorSchemeGroup->addAction(action);
-        action->setChecked(scheme == mapScheme_);
         connect(action, &QAction::triggered, this, [this, scheme = scheme] {
             mapScheme_ = scheme;
             applyMapScheme();
-            ClientSettings().setValue("map/colors", scheme);
+            ClientSettings().setValue(map_scheme_key(theme::current().classic), scheme);
         });
     }
+    readMapScheme();
+    applyMapScheme();
     QAction* reloadPalette = mapMenu->addAction("Reload Map Palette");
     connect(reloadPalette, &QAction::triggered, this, [this]() {
         QString error;
@@ -1012,6 +1013,19 @@ void MainWindow::buildInterface() {
     settingsMenu->addMenu(staffMenu);
     settingsMenu->addAction(mapOnlyAction_);
     settingsMenu->addAction(stackAction);
+    // They can stay open beside the map: by the dashed line at the top or, as macOS has none
+    // in its menu bar, by the first entry.
+    for (QMenu* menu : {mapMenu, settingsMenu}) {
+        menu->setTearOffEnabled(true);
+        for (QAction* action : menu->actions()) if (action->menu()) action->menu()->setTearOffEnabled(true);
+        auto* keep = new QAction("Open in a Window", menu);
+        menu->insertAction(menu->actions().first(), keep);
+        menu->insertSeparator(menu->actions().at(1));
+        connect(keep, &QAction::triggered, menu, [menu] {
+            if (!menu->isTearOffMenuVisible()) menu->showTearOffMenu(QCursor::pos());
+        });
+        tornMenus_.push_back(menu);
+    }
 
     auto* reportsMenu = menuBar()->addMenu("&Reports");
     command(reportsMenu, "Briefing", {QKeySequence("Ctrl+I")}, [this] { showBriefing(); });
@@ -1416,7 +1430,7 @@ void MainWindow::readGameInfo(const std::string& text) {
         const ClientSettings settings;
         setSimple(play_view::starts_simple(settings, scenarioFile_));
         if (simple_ && !play_view::simple(settings))
-            appendEvent("Tutorials start with Simple Controls. Game > Controls > Advanced shows everything.");
+            appendEvent("Tutorials start with Simple Controls. Game > Advanced Controls shows everything.");
     }
     refreshVersion();
 }
@@ -2097,13 +2111,10 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
         : course + ", " + speed);
     int ready = 0;
     for (uint8_t i = 0; i < own->weapon_count; ++i) ready += weapon_is_available(own->weapons[i]) ? 1 : 0;
-    weaponSection_->setSummary(QString("%1 ready").arg(ready));
+    const auto wra = [](const Doctrine& rules) { return QString("%1 ").arg(game_doctrine::WRA) + QString::fromStdString(game_doctrine::wra_text(rules)); };
+    weaponSection_->setSummary(QString("%1 ready, %2").arg(ready).arg(wra(own->doctrine)));
     sensorSection_->setSummary(QString("%1%2").arg(emcon_->currentText(), own->radar_active ? ", transmitting" : ""));
-    const auto control = [&](DoctrineField field) { return rules_->value(field)->currentText(); };
-    const QString air = control(DoctrineField::WeaponsAir), ships = control(DoctrineField::WeaponsSurface),
-        subs = control(DoctrineField::WeaponsSubsurface);
-    doctrineSection_->setSummary(air == ships && ships == subs ? "Weapons " + air
-        : QString("Air %1, ships %2, subs %3").arg(air, ships, subs));
+    doctrineSection_->setSummary(wra(rules_->values()));
 }
 
 // GR-049: what the aircraft burns, how long that lasts and how far home is.
@@ -2574,9 +2585,9 @@ std::vector<QDockWidget*> MainWindow::allPanels() const {
 }
 
 QMenu* MainWindow::buildControlsMenu() {
-    auto* menu = new QMenu("Controls", this);
+    auto* menu = new QMenu("Simple or Advanced", this);
     controlsChoice_ = new QActionGroup(menu);
-    for (const auto& [text, simple] : {std::pair{"Simple", true}, {"Advanced", false}}) {
+    for (const auto& [text, simple] : {std::pair{"Simple Controls", true}, {"Advanced Controls", false}}) {
         QAction* action = menu->addAction(text);
         action->setCheckable(true);
         action->setData(simple);
@@ -2588,6 +2599,7 @@ QMenu* MainWindow::buildControlsMenu() {
 
 void MainWindow::setSimple(bool simple) {
     simple_ = simple;
+    for (QMenu* menu : tornMenus_) menu->hideTearOffMenu(); // It may not belong to these controls.
     for (QAction* action : advancedOnly_) action->setVisible(!simple);
     for (QAction* action : simpleOnly_) action->setVisible(simple);
     sideWeaponsRow_->setVisible(simple);
@@ -2610,11 +2622,11 @@ void MainWindow::chooseSimple(bool simple) {
     ClientSettings settings;
     play_view::store(settings, simple);
     setSimple(simple);
-    statusBar()->showMessage(simple ? "Simple Controls: the usual orders only. Settings > Controls shows everything again"
-        : "Advanced Controls: everything is shown", 5000);
+    statusBar()->showMessage(simple ? "Simple Controls: the usual orders only. Game > Advanced Controls shows everything again"
+        : "Advanced Controls: everything is shown. Game > Simple Controls goes back", 5000);
 }
 
-// Weapon control for the whole side at once, against aircraft, ships and submarines alike.
+// WRA for the whole side at once, against aircraft, ships and submarines alike.
 void MainWindow::orderSideWeapons(int control) {
     if (!canCommand() || control > static_cast<int>(WeaponControlStatus::Free)) return;
     Doctrine wanted = snapshot_.side_doctrine;
@@ -2627,12 +2639,9 @@ void MainWindow::orderSideWeapons(int control) {
 QString MainWindow::customOrders(const TrackState& own) const {
     QStringList custom;
     const auto differs = [&](DoctrineField field) { return own.doctrine[field] != snapshot_.side_doctrine[field]; };
-    if (std::any_of(std::begin(WEAPON_CONTROLS), std::end(WEAPON_CONTROLS), differs)) {
-        constexpr const char* words[]{"hold", "tight", "free"};
-        const auto word = [&](DoctrineField field) { return words[std::min<int>(own.doctrine[field], 2)]; };
-        custom << QString("its own weapon control (air %1, ships %2, subs %3)").arg(word(DoctrineField::WeaponsAir),
-            word(DoctrineField::WeaponsSurface), word(DoctrineField::WeaponsSubsurface));
-    } else if (own.doctrine_own) custom << "its own doctrine";
+    if (std::any_of(std::begin(WEAPON_CONTROLS), std::end(WEAPON_CONTROLS), differs))
+        custom << QString("its own WRA (%1)").arg(QString::fromStdString(game_doctrine::wra_text(own.doctrine)));
+    else if (own.doctrine_own) custom << "its own doctrine";
     for (const auto& mission : snapshot_.missions)
         if (own.mission && mission.id == own.mission) custom << "mission " + QString::fromUtf8(mission.name);
     bool intervals = false, unlike = false; // Radar on and sonar quiet is nothing special.
@@ -2651,13 +2660,22 @@ QString MainWindow::customOrders(const TrackState& own) const {
     return custom.isEmpty() ? QString() : "Custom orders: " + custom.join("; ");
 }
 
+void MainWindow::readMapScheme() {
+    const ClientSettings settings;
+    const bool classic = theme::current().classic;
+    // Before themes existed, only ONC and Dark Blue were a choice of their own.
+    const int earlier = classic ? -1 : settings.value("map/scheme", -1).toInt();
+    mapScheme_ = settings.value(map_scheme_key(classic), earlier == 0 || earlier == 1 ? earlier : -1).toInt();
+    if (!map_scheme_choice(mapScheme_)) mapScheme_ = -1;
+    for (QAction* action : mapColorChoices_->actions()) action->setChecked(action->data().toInt() == mapScheme_);
+}
+
 void MainWindow::applyMapScheme() {
-    // Dark units need the cyan sea of Classic, so there its own chart always applies.
-    const auto scheme = mapScheme_ < 0 || theme::current().classic ? theme::current().chart : static_cast<MapColorScheme>(mapScheme_);
+    auto scheme = mapScheme_ < 0 ? theme::current().chart : static_cast<MapColorScheme>(mapScheme_);
+    // Paper-chart land goes with filled symbols. Lines need a dark background.
+    if (mapScheme_ < 0 && scheme == MapColorScheme::Cmo && plot_->symbolFill() == SymbolFill::Filled) scheme = MapColorScheme::CmoChart;
     plot_->setMapColorScheme(scheme);
-    // Paper-chart land goes with filled symbols, except on the dark Night map. Lines need a dark background.
-    plot_->setCadrgLand(mapScheme_ < 0 && scheme != MapColorScheme::Classic && scheme != MapColorScheme::Night &&
-        plot_->symbolFill() == SymbolFill::Filled);
+    plot_->setCadrgLand(scheme == MapColorScheme::CmoChart);
 }
 
 void MainWindow::setTheme(const Theme& choice) {
@@ -2670,7 +2688,7 @@ void MainWindow::setTheme(const Theme& choice) {
         restoreLayout(ClientSettings().value(layoutKey()).toByteArray());
         plot_->setOverviewVisible(!choice.classic && ClientSettings().value("map/overview", true).toBool());
         overviewAction_->setEnabled(!choice.classic);
-        colorSchemes_->setEnabled(!choice.classic);
+        readMapScheme();
         applySymbols();
     } else theme::apply(*qApp, choice);
     ClientSettings().setValue("theme", choice.key);
@@ -3306,7 +3324,7 @@ void MainWindow::addDoctrineItems(QMenu* menu) {
     addChoiceMenu(menu, "Applies To", doctrineScope_, doctrineScope_->count());
     menu->addSeparator();
     for (const auto field : {DoctrineField::WeaponsAir, DoctrineField::WeaponsSurface, DoctrineField::WeaponsSubsurface})
-        addChoiceMenu(menu, QString("Weapons ") + QString(game_doctrine::info(field).label).toLower(),
+        addChoiceMenu(menu, QString("%1 ").arg(game_doctrine::WRA) + QString(game_doctrine::info(field).label).toLower(),
                       rules_->value(field), 3);
     menu->addSeparator();
     for (const auto field : {DoctrineField::SelfDefense, DoctrineField::AutoChaff, DoctrineField::AutoPointDefense,
