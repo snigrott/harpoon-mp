@@ -14,10 +14,8 @@ class ContactPicture : public QLabel {
 public:
     explicit ContactPicture(QWidget* parent = nullptr) : QLabel(parent) {
         setObjectName("contactPicture");
-        setFrameStyle(QFrame::Box | QFrame::Sunken);
-        setLineWidth(1);
-        setMidLineWidth(1);
-        setFixedSize(PICTURE_FRAME + QSize(2, 2) * frameWidth());
+        setStyleSheet("#contactPicture { border: 2px solid; border-color: rgba(0,0,0,150) rgba(255,255,255,60) rgba(255,255,255,60) rgba(0,0,0,150); background: palette(base); }");
+        setFixedSize(PICTURE_FRAME + QSize(4, 4)); // With the border.
         setAlignment(Qt::AlignCenter);
         setTextFormat(Qt::PlainText);
     }
