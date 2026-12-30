@@ -6,7 +6,7 @@ The owner opened the 2.7 line on December 30, 2026, and all work goes there ([AG
 
 | Part | State |
 |---|---|
-| 1. Opening the 2.7 line | Done, but for the first R2.7 installer |
+| 1. Opening the 2.7 line | Done |
 | 2. Turrets and tail guns (A19) | Not started. Nobody has it yet: write your branch here when you take it |
 | 3. Interface, left from the readability work (#197): U1 to U7 | Not started. U2 and U3 are decided; U4 waits for the testers |
 | 4. Latitude and longitude for distances and movement (G1) | Not started. Touches much of the game: agree on a moment with whoever else is working |
@@ -23,7 +23,7 @@ The owner opened the 2.7 line on December 30, 2026, and all work goes there ([AG
 
 Done on December 30, 2026, from `version-2.6` at `416ac35`. No pull request was open, and nothing meant for 2.6 was left on another branch.
 
-**Left, when the owner wants the first 2.7 installer for the testers:** run `windows-installer.yml` on `version-2.7` with `publish` ticked. It makes the release R2.7 if there is none. Then write its text, and change the download links to it in `README.md`, `docs/WINDOWS.md` and `docs/BUILDING.md` (`git grep -n "R2\.6"`). Until then they lead to R2.6 on purpose.
+The first R2.7 installer was published on December 30, 2026 (`958010d`), and the download links lead to it.
 
 ## 2. Turrets and tail guns (A19)
 

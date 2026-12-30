@@ -1,6 +1,6 @@
 # Building Harpoon MP 2.7
 
-**Only want to play on Windows?** You need not build anything: [download the installer](https://github.com/snigrott/harpoon-mp/releases/download/R2.6/HarpoonMP-2.6-Setup.exe) ([more about it](WINDOWS.md#just-play)).
+**Only want to play on Windows?** You need not build anything: [download the installer](https://github.com/snigrott/harpoon-mp/releases/download/R2.7/HarpoonMP-2.7-Setup.exe) ([more about it](WINDOWS.md#just-play)).
 
 | You want to | Go to |
 |---|---|

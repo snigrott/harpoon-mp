@@ -1,10 +1,10 @@
 ![Harpoon MP: naval warfare in real time, from 1941 to today, against the computer or your friends](.github/images/splash.jpg)
 
 <p align="center">
-  <a href="https://github.com/snigrott/harpoon-mp/releases/download/R2.6/HarpoonMP-2.6-Setup.exe"><img src=".github/images/download.svg" alt="Download for Windows: HarpoonMP-2.6-Setup.exe" width="360"></a>
+  <a href="https://github.com/snigrott/harpoon-mp/releases/download/R2.7/HarpoonMP-2.7-Setup.exe"><img src=".github/images/download.svg" alt="Download for Windows: HarpoonMP-2.7-Setup.exe" width="360"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/snigrott/harpoon-mp/releases/tag/R2.6">What is new</a> ·
+  <a href="https://github.com/snigrott/harpoon-mp/releases/tag/R2.7">What is new</a> ·
   <a href="#play-it">How to install</a> ·
   <a href="#macos-and-linux">macOS and Linux</a> ·
   <a href="docs/gameplay/README.md">Player's handbook</a>
@@ -30,7 +30,7 @@ Command ships, submarines and aircraft on a real chart of the world. Find the en
 
 ### Windows
 
-1. **[Download HarpoonMP-2.6-Setup.exe](https://github.com/snigrott/harpoon-mp/releases/download/R2.6/HarpoonMP-2.6-Setup.exe)** and run it. It needs 64-bit Windows 10 version 1903 or newer, and no administrator rights.
+1. **[Download HarpoonMP-2.7-Setup.exe](https://github.com/snigrott/harpoon-mp/releases/download/R2.7/HarpoonMP-2.7-Setup.exe)** and run it. It needs 64-bit Windows 10 version 1903 or newer, and no administrator rights.
 2. Windows may warn about an unknown publisher, because the file is not signed: choose **More info**, then **Run anyway**.
 3. Open **Play Harpoon MP** from the Start menu and begin with **Tutorial 1: Two Ships**.
 
