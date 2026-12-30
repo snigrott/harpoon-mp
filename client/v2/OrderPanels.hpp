@@ -55,6 +55,7 @@ public:
             grid->addWidget(value, row, 1);
             grid->addWidget(own, row++, 2);
             if (group == game_doctrine::WRA_FULL) value->setToolTip(game_doctrine::WRA_HELP);
+            if (static_cast<DoctrineField>(i) == DoctrineField::SelfDefense) value->setToolTip(game_doctrine::MISSILE_DEFENSE_HELP);
             connect(value, qOverload<int>(&QComboBox::currentIndexChanged), this, [this, i](int) { emit edited(1u << i, 0); });
             connect(own, &QCheckBox::toggled, this, [this, i](bool on) { emit edited(on ? 1u << i : 0, on ? 0 : 1u << i); });
         }

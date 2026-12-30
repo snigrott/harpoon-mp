@@ -104,9 +104,9 @@ enum class PacketType : uint8_t {
 };
 
 enum class DoctrinePosture : uint8_t {
-    Hold = 0,       // No automatic defensive expendables or point defense
-    Defensive = 1,  // Engage threats closing inside defensive envelope
-    Free = 2        // Unrestricted / early defensive response
+    Hold = 0,  // Nothing by itself: no missiles, point defense, chaff or jammer
+    Tight = 1, // Against missiles that come at the unit
+    Free = 2   // Against every missile, and chaff earlier
 };
 
 enum class WeaponControlStatus : uint8_t {

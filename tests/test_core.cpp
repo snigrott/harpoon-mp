@@ -6128,7 +6128,7 @@ int main() {
             };
             radiate(ship, true);
             check(defend().empty()); // Hold posture.
-            ship.doctrine.set_self_defense(DoctrinePosture::Defensive);
+            ship.doctrine.set_self_defense(DoctrinePosture::Tight);
             radiate(ship, false);
             check(defend().empty());
             radiate(ship, true);
@@ -7014,7 +7014,7 @@ int main() {
             Simulation blind;
             setup(blind, 1769, 593, 60.0);
             Entity& ship = blind.entities[0];
-            ship.doctrine.set_self_defense(DoctrinePosture::Defensive); ship.doctrine[DoctrineField::AutoChaff] = 1; ship.chaff_count = 6;
+            ship.doctrine.set_self_defense(DoctrinePosture::Tight); ship.doctrine[DoctrineField::AutoChaff] = 1; ship.chaff_count = 6;
             Entity& near = inbound(blind, ship, 5401, 2.5);
             blind.evaluate_defense_doctrine(ship);
             check(ship.chaff_count == 6);
@@ -7991,7 +7991,7 @@ int main() {
             Simulation sim;
             setup(sim, 1769, 685, 2.0);
             Entity& columbia = sim.entities[1];
-            columbia.doctrine.set_self_defense(hold ? DoctrinePosture::Hold : DoctrinePosture::Defensive);
+            columbia.doctrine.set_self_defense(hold ? DoctrinePosture::Hold : DoctrinePosture::Tight);
             track(sim, sim.entities[0].side, columbia, FireControlQuality::Positional);
             check(sim.launch_single_missile(sim.entities[0], columbia, weapon(sim.entities[0], "Mk46"), false));
             for (int i = 0; i < 6000 && sim.entities.back().alive; ++i) sim.tick(0.1);

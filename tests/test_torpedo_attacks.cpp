@@ -80,14 +80,14 @@ void attacks() {
     const auto turn = [](Entity& ship) { ship.speed_kts = 21.0; ship.heading_deg += 60.0; };
     Rates r = rates(false, "hold", 0);         CHECK(near(r.hit, 0.70) && r.decoyed == 0);
     r = rates(false, "hold", 0, turn);         CHECK(near(r.hit, 0.56));
-    r = rates(false, "defensive", 2);          CHECK(near(r.hit, 0.56) && near(r.decoyed, 0.14));
-    r = rates(false, "defensive", 2, turn);    CHECK(near(r.hit, 0.45));
+    r = rates(false, "tight", 2);          CHECK(near(r.hit, 0.56) && near(r.decoyed, 0.14));
+    r = rates(false, "tight", 2, turn);    CHECK(near(r.hit, 0.45));
     r = rates(false, "hold", 2);               CHECK(near(r.hit, 0.70)); // Told not to defend itself.
     // Wake homers: harder to evade, and only a third-generation decoy sets them off.
     r = rates(true, "hold", 0, turn);          CHECK(near(r.hit, 0.70));
     r = rates(true, "hold", 0, run);           CHECK(near(r.hit, 0.61));
-    r = rates(true, "defensive", 2);           CHECK(near(r.hit, 0.70) && r.decoyed == 0);
-    r = rates(true, "defensive", 3);           CHECK(near(r.decoyed, 1.0 - 0.39) && near(r.hit, 0.39 * 0.70));
+    r = rates(true, "tight", 2);           CHECK(near(r.hit, 0.70) && r.decoyed == 0);
+    r = rates(true, "tight", 3);           CHECK(near(r.decoyed, 1.0 - 0.39) && near(r.hit, 0.39 * 0.70));
 }
 
 void chase() {
