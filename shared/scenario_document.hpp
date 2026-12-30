@@ -343,6 +343,14 @@ public:
         return ids;
     }
     static bool has_station(const Json& unit) { return followed(unit).size() == 1 && unit["follow"].contains("bearing_deg"); }
+    std::vector<uint32_t> followers(uint32_t id) const {
+        std::vector<uint32_t> found;
+        for (const auto& unit : root_["units"]) {
+            const auto ids = followed(unit);
+            if (std::find(ids.begin(), ids.end(), id) != ids.end()) found.push_back(unit.value("unit_id", 0u));
+        }
+        return found;
+    }
     void nobody_follows(uint32_t id) {
         for (auto& unit : units()) {
             auto ids = followed(unit);

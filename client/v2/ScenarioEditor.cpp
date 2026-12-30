@@ -424,8 +424,13 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
         change("nation", [&](Json& u) { if (text.isEmpty()) u.erase("nationality"); else u["nationality"] = text.toStdString(); });
     });
     connect(unitSide_, qOverload<int>(&QComboBox::activated), this, [this, change](int) {
+        const auto* before = document_->unit(selected_);
+        if (!before || text_of(*before, "side") == unitSide_->currentData().toString()) return;
+        const QString name = selectedName();
+        const auto escorts = document_->followers(selected_);
         change("side", [&](Json& u) { document_->put_in_air(u); u.erase("based_on"); u["side"] = unitSide_->currentData().toString().toStdString(); u.erase("mission"); u.erase("follow"); document_->nobody_follows(selected_); });
         refreshUnit();
+        reportLostGuide(name, escorts);
     });
     connect(platform_, qOverload<int>(&QComboBox::activated), this, [this, change](int) {
         change("class", [&](Json& u) {
@@ -1103,6 +1108,28 @@ void ScenarioEditor::refreshFormation() {
     formation_->update(side, true);
 }
 
+QString ScenarioEditor::selectedName() {
+    const auto* unit = document_->unit(selected_);
+    return unit ? text_of(*unit, "name") : QString();
+}
+
+void ScenarioEditor::reportLostGuide(const QString& guide, const std::vector<uint32_t>& escorts) {
+    QStringList names;
+    for (const uint32_t id : escorts) if (const auto* unit = document_->unit(id)) names << text_of(*unit, "name");
+    if (names.isEmpty()) return;
+    if (names.size() > 8) names = names.mid(0, 8) << QString("%1 more").arg(names.size() - 8);
+    QMessageBox box(QMessageBox::Warning, "Formation Without a Guide",
+        QString("%1 was the guide of a formation. These units no longer keep station on it:\n\n%2").arg(guide, names.join("\n")), QMessageBox::NoButton, this);
+    box.setInformativeText("Each keeps its own course now. Update the formation to give them a new guide, or use Undo to go back.");
+    auto* update = box.addButton("Update Formation…", QMessageBox::AcceptRole);
+    box.addButton("Later", QMessageBox::RejectRole);
+    box.setDefaultButton(update);
+    box.exec();
+    if (box.clickedButton() != update) return;
+    select(escorts.front());
+    openFormation();
+}
+
 bool ScenarioEditor::storeStation(const CommandPacket& order) {
     bool stored = true;
     edit("formation", [&] {
@@ -1192,9 +1219,12 @@ void ScenarioEditor::addUnit(double x, double y) {
 void ScenarioEditor::removeUnit() {
     if (!selected_) return;
     document_->pause();
+    const QString name = selectedName();
+    const auto escorts = document_->followers(selected_);
     edit("", [&] { document_->remove(selected_); selected_ = 0; });
     refreshUnit();
     statusBar()->showMessage("Unit deleted. Undo brings it back.", 4000);
+    reportLostGuide(name, escorts);
 }
 
 void ScenarioEditor::editUnitRules() {

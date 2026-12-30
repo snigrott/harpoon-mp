@@ -76,6 +76,8 @@ private:
     void openFormation(); // GR-089.
     bool storeStation(const CommandPacket& order);
     void refreshFormation();
+    QString selectedName();
+    void reportLostGuide(const QString& guide, const std::vector<uint32_t>& escorts); // After it left the formation.
     FormationEditor* formation_{nullptr};
     ContactAffiliation formationSide_{}; // Whose units it shows.
     QTimer formationTimer_;

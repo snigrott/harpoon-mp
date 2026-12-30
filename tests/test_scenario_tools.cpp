@@ -783,6 +783,7 @@ int main() {
         // A copy does not take the same place, and nobody follows a unit that is gone.
         CHECK(!d.unit(d.copy(escort, 0, 40))->contains("follow"));
         d.put_on_deck(*d.unit(aircraft), guide, "parked");
+        CHECK(d.followers(guide) == std::vector<uint32_t>{escort} && d.followers(enemy).empty());
         d.remove(guide);
         CHECK(!d.unit(escort)->contains("follow") && ScenarioDocument::has_station(*d.unit(third)) && plays());
         (*d.unit(third))["follow"] = {{"units", Json::array({escort, enemy})}, {"distance_nm", 2.0}};
