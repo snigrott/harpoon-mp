@@ -10,6 +10,7 @@ void Simulation::reject_out_of_action(const Entity& ship, const WeaponInventoryI
 void Simulation::order_follow(Entity& e, const CommandPacket& cmd) {
     const auto refuse = [&](const char* why) { tell_damage(e, "HELM", std::string("cannot follow: ") + why); };
     if (cmd.follow_count == 0) {
+        if (!cmd.by_computer) e.patrol.reset();
         if (!e.following.empty()) { e.following.clear(); tell_damage(e, "HELM", "stops following, holding course"); }
         return;
     }
@@ -53,6 +54,22 @@ void Simulation::order_follow(Entity& e, const CommandPacket& cmd) {
     e.route.clear(); e.ramming_id = 0;
     stop_returning(e);
     if (e.unmanned.waiting) { e.unmanned.waiting.reset(); e.unmanned.direct_at_sec = -1.0; }
+    // GR-092: another place around one own unit is a new place for the whole patrol; anything else ends its turns.
+    if (e.patrol && !cmd.by_computer) {
+        const auto before = *e.patrol;
+        const Entity* guide = e.station != Station::AnySide && e.following.size() == 1 ? find_by_id(e.following.front()) : nullptr;
+        if (!guide || guide->side != e.side || guide->flight.fitted()) e.patrol.reset();
+        else {
+            const Entity::AirPatrol after{guide->id, e.follow_nm, e.station_deg, e.station, before.count};
+            for (Entity& other : entities) {
+                if (other.side != e.side || !other.patrol || !other.patrol->same_place(before)) continue;
+                const bool there = other.following.size() == 1 && other.following.front() == before.guide;
+                other.patrol = after;
+                if (there) take_patrol_station(other);
+            }
+            for (Stowed& s : aboard) if (s.unit.side == e.side && s.unit.patrol && s.unit.patrol->same_place(before)) s.unit.patrol = after;
+        }
+    }
     char place[64];
     if (e.station == Station::AnySide) std::snprintf(place, sizeof(place), " at %.3g nm", e.follow_nm);
     else std::snprintf(place, sizeof(place), " at %.3g nm, %03.0f degrees %s", e.follow_nm, e.station_deg, e.station == Station::Relative ? "from its bow" : "true");
@@ -125,6 +142,7 @@ bool Simulation::order_route(Side side, const RoutePacket& order, bool by_comput
     unit->route = std::move(next);
     unit->route_loop = loop;
     unit->ramming_id = 0; unit->following.clear();
+    if (!by_computer) unit->patrol.reset(); // GR-092.
     if (order.count) stop_returning(*unit);
     if (!by_computer) set_computer_command(*unit, false);
     if (unit->handles_as_ship() && !unattended.contains(side)) {
@@ -283,10 +301,12 @@ void Simulation::order_aircraft(Side side, const CommandPacket& cmd) {
         if (e && e->alive && e->side == side && e->flight.fitted()) order_refuel(*e, cmd);
         return;
     }
+    if (cmd.air_order == AirOrder::Patrol) { order_patrol(side, cmd); return; }
     Stowed* plane = find_aboard(cmd.controlled_id);
     if (!plane || plane->unit.side != side) return;
     auto& work = plane->work;
     if (cmd.air_order == AirOrder::StandDown) {
+        plane->unit.patrol.reset(); // GR-092.
         if (!work.prepare) return;
         work.stand_down();
         work.stood_down_sec = sim_time;
@@ -304,6 +324,44 @@ void Simulation::order_aircraft(Side side, const CommandPacket& cmd) {
     if (work.status == game_air_operations::Status::Launching) tell_damage(plane->unit, "FLIGHT", "ordered to launch");
     else if (work.status != game_air_operations::Status::Ready)
         tell_damage(plane->unit, "FLIGHT", std::string(launch ? "launches" : "ready") + " in about " + std::to_string(std::max(1L, std::lround(left))) + " min");
+}
+
+// GR-092. The new number applies to everybody at that place.
+void Simulation::order_patrol(Side side, const CommandPacket& cmd) {
+    Entity* e = find_by_id(cmd.controlled_id);
+    Stowed* plane = e ? nullptr : find_aboard(cmd.controlled_id);
+    if (plane) e = &plane->unit;
+    if (!e || !e->alive || e->side != side || !e->flight.fitted()) return;
+    if (!plane && e->unmanned.fitted && !e->unmanned.link) { tell_damage(*e, "HELM", "no control link, order not received"); return; }
+    const auto refuse = [&](const char* why) { tell_damage(*e, "FLIGHT", std::string("cannot patrol there: ") + why); };
+    if (cmd.follow_count == 0) {
+        if (!e->patrol) return;
+        const bool there = !plane && e->following.size() == 1 && e->following.front() == e->patrol->guide;
+        e->patrol.reset();
+        tell_damage(*e, "FLIGHT", "taken off the air patrol");
+        if (plane) { if (plane->work.prepare) plane->work.stand_down(); return; }
+        if (!there || e->flight.returning_to) return;
+        if (const Entity* host = choose_base(*e)) return_to(*e, *host, "returning to ");
+        return;
+    }
+    const Entity* guide = cmd.follow_count == 1 && cmd.follow[0] <= std::numeric_limits<uint32_t>::max() ? find_by_id(static_cast<uint32_t>(cmd.follow[0])) : nullptr;
+    if (!guide || !guide->alive || guide->side != side || guide->flight.fitted() || guide->is_missile) return refuse("it needs an own ship or base to go around");
+    if (cmd.station == Station::AnySide || !(cmd.station_deg >= 0.0f && cmd.station_deg < 360.0f) || !std::isfinite(cmd.follow_nm) ||
+        cmd.patrol_count < 1 || cmd.patrol_count > MAX_PATROL_COUNT) return;
+    const Entity::AirPatrol patrol{guide->id, std::clamp<double>(cmd.follow_nm, game_follow::MIN_NM, game_follow::MAX_NM), cmd.station_deg, cmd.station, cmd.patrol_count};
+    const Entity* home = plane ? find_by_id(plane->host_id) : nullptr;
+    const auto& f = e->flight;
+    const double way = (home ? distance(*home, *guide) : distance(*e, *guide)) + patrol.nm;
+    if (2.0 * way + f.reserve_nm() > 0.8 * f.spec.range_nm) return refuse("it is too far for its fuel");
+    if (!cmd.by_computer) set_computer_command(*e, false);
+    e->patrol = patrol;
+    for (Entity& other : entities) if (other.side == side && other.patrol && other.patrol->same_place(patrol)) other.patrol->count = patrol.count;
+    for (Stowed& other : aboard) if (other.unit.side == side && other.unit.patrol && other.unit.patrol->same_place(patrol)) other.unit.patrol->count = patrol.count;
+    char place[80];
+    std::snprintf(place, sizeof(place), ", %.3g nm, %03.0f degrees %s", patrol.nm, patrol.deg, patrol.station == Station::Relative ? "from its bow" : "true");
+    tell_damage(*e, "FLIGHT", std::string("takes turns on patrol around ") + guide->name + place);
+    if (!plane && !f.returning_to) take_patrol_station(*e);
+    next_patrol_sec = 0.0;
 }
 
 void Simulation::apply_helm_order(Entity& ship, const CommandPacket& cmd) {
@@ -524,7 +582,7 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
         cmd.set_elevation > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 || cmd.ram > 1 ||
         cmd.set_follow > 1 || cmd.follow_count > MAX_FOLLOWED || (cmd.set_follow && (!std::isfinite(cmd.follow_nm) || !(cmd.station_deg >= 0.0f && cmd.station_deg < 360.0f))) || static_cast<unsigned>(cmd.station) > 2 || static_cast<unsigned>(cmd.computer_order) > 2 || static_cast<unsigned>(cmd.fire_hold) > 2 ||
         static_cast<unsigned>(cmd.torpedo_speed) > 3 || cmd.set_path > 1 || !game_weapon_path::valid(cmd.path) || static_cast<unsigned>(cmd.link_jammer_order) > 2 || static_cast<unsigned>(cmd.press_on_order) > 2 ||
-        static_cast<unsigned>(cmd.air_order) > 5 || cmd.accept_risk > 1 ||
+        static_cast<unsigned>(cmd.air_order) > 6 || cmd.accept_risk > 1 ||
         static_cast<unsigned>(cmd.mast_order) > 2 || static_cast<unsigned>(cmd.wire_order) > 2 || static_cast<unsigned>(cmd.snorkel_order) > 2 ||
         (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m))) return nullptr;
     if (cmd.doctrine_scope != DoctrineScope::None) { apply_doctrine_order(side, cmd); return nullptr; }
@@ -602,7 +660,7 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
     if (cmd.evading_missile && cmd.by_computer && ship->vertical.domain == OperatingDomain::Air)
         ship->evading_missile_until_sec = sim_time + EVADING_SEC;
     if (cmd.fire_hold != SwitchOrder::Preserve) { if (cmd.by_computer) ship->fire_held = cmd.fire_hold == SwitchOrder::On; return nullptr; }
-    if (cmd.computer_order != SwitchOrder::Preserve) { set_computer_command(*ship, cmd.computer_order == SwitchOrder::On); return nullptr; }
+    if (cmd.computer_order != SwitchOrder::Preserve) { ship->patrol.reset(); set_computer_command(*ship, cmd.computer_order == SwitchOrder::On); return nullptr; }
     if (ship->computer_commanded && !cmd.by_computer && (cmd.set_follow || cmd.new_course || cmd.set_elevation || cmd.ram || cmd.emergency_blow || cmd.crash_dive ||
             std::abs(cmd.target_speed_kts - ship->ordered_speed_kts.value_or(ship->speed_kts)) > 1.0)) set_computer_command(*ship, false);
     const bool homeward = ship->flight.returning_to != 0 || ship->flight.refuel_from != 0;
@@ -638,7 +696,7 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
     if (homeward && !cmd.new_course) return ship;
     if (cmd.new_course) stop_returning(*ship);
     if (cmd.new_course) {
-        if (!cmd.by_computer) ship->left_station.reset();
+        if (!cmd.by_computer) { ship->left_station.reset(); ship->patrol.reset(); } // Steered by hand: no more turns on patrol (GR-092).
         else if (ship->station != Station::AnySide && ship->following.size() == 1)
             ship->left_station = Entity::LeftStation{ship->following.front(), ship->follow_nm, ship->station_deg, ship->station};
         ship->route.clear(); ship->ramming_id = 0; ship->following.clear();

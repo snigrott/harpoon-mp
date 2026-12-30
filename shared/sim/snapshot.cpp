@@ -28,6 +28,7 @@ void Simulation::describe_flight(const Entity& e, TrackState& t) const {
     t.home_nm = static_cast<float>(f.to_home_nm);
     t.home_id = f.nearest_base;
     t.returning_to = f.returning_to;
+    if (e.patrol) t.patrol = e.patrol->shown();
     t.can_refuel = static_cast<uint8_t>((f.spec.refuel_from_ships ? game_flight::FROM_SHIP : 0) | f.spec.takes_fuel);
     t.gives_fuel = f.gear;
     t.fuel_to_give_kg = static_cast<float>(game_flight::to_give_nm(f) * f.spec.kg_per_nm);
@@ -70,6 +71,7 @@ void Simulation::describe_aboard(Side side, SnapshotPacket& snap) const {
             a.host_ready = host->air_operations_out() ? 0 : 1;
             a.risk_pct = static_cast<uint8_t>(std::lround(100.0 * game_air_operations::crash_chance(sea_state, safe_sea_state(*host, s.unit.flight.spec, false))));
         }
+        if (s.unit.patrol) a.patrol = s.unit.patrol->shown();
         snap.aircraft.push_back(a);
     }
 }

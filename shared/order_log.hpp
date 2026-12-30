@@ -87,6 +87,7 @@ inline std::string describe(const CommandPacket& c, const Before& before, const 
         case AirOrder::StandDown: return "Stand down";
         case AirOrder::Return: return "Return to base";
         case AirOrder::Refuel: return "Refuel";
+        case AirOrder::Patrol: return c.follow_count ? "Air patrol" : "End the air patrol";
     }
     if (c.call_up) return "Come up and report";
     if (c.set_contact_affiliation) {

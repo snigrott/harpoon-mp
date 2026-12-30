@@ -249,6 +249,14 @@ void Simulation::replace_guide(Entity& lost) {
             e.left_station->guide = next->id;
         }
     }
+    // GR-092: so do air patrols, also for aircraft on deck or on their way home.
+    const auto move_patrol = [&](Entity& e) {
+        if (e.side != lost.side || !e.patrol || e.patrol->guide != lost.id) return;
+        const auto place = game_follow::recount({e.patrol->nm, e.patrol->deg, e.patrol->station == Station::Relative}, from, lost.heading_deg);
+        e.patrol->guide = next->id; e.patrol->nm = place.nm; e.patrol->deg = place.deg;
+    };
+    for (Entity& e : entities) move_patrol(e);
+    for (Stowed& s : aboard) move_patrol(s.unit);
     next->left_station.reset();
     // An escort of somebody else itself: the formation goes on around that one.
     const Entity* above = lost.station != Station::AnySide && lost.following.size() == 1 ? find_by_id(lost.following.front()) : nullptr;
@@ -300,8 +308,10 @@ void Simulation::follow_others(Entity& e) {
         : game_follow::steer(e.x_nm, e.y_nm, e.heading_deg, middle, e.follow_nm, closing_sec, fastest, closing_kts);
     e.ordered_speed_kts = helm.speed_kts;
     // GR-049: too slow to stay beside it, an aeroplane flies circles around it.
-    if (e.flight.fitted() && helm.speed_kts < minimum_kts(e)) {
-        e.ordered_speed_kts = game_flight::LOITER_SPEED * e.flight.spec.bands[game_flight::band_index(altitude_of(e))].cruise;
+    // On patrol a helicopter does so as well: hovering takes more fuel (GR-092).
+    const double loiter = e.flight.fitted() ? game_flight::LOITER_SPEED * e.flight.spec.bands[game_flight::band_index(altitude_of(e))].cruise : 0.0;
+    if (e.flight.fitted() && helm.speed_kts < (e.patrol ? std::max(loiter, minimum_kts(e)) : minimum_kts(e))) {
+        e.ordered_speed_kts = loiter;
         return circle(e, place.x_nm, place.y_nm, stationed ? 1.0 : std::max(1.0, e.follow_nm));
     }
     if (e.steers_gradually()) { e.ordered_heading_deg = helm.course_deg; return; }

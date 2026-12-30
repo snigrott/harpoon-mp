@@ -230,6 +230,7 @@ public:
     void order_flight_speed(Entity& e, double knots, bool tell = true);
     void order_refuel(Entity& e, const CommandPacket& cmd);
     void order_aircraft(Side side, const CommandPacket& cmd);
+    void order_patrol(Side side, const CommandPacket& cmd);
     void apply_helm_order(Entity& ship, const CommandPacket& cmd);
     bool queue_command(Side side, const CommandPacket& cmd, uint64_t order_id = 0);
     void take_orders();
@@ -300,6 +301,11 @@ public:
     std::string launch_refusal(const Stowed& s, const Entity& host) const;
     void keep_watch(const Entity& host);
     void run_air_operations();
+    void run_air_patrols();
+    void run_air_patrol(Side side, const Entity::AirPatrol& patrol);
+    static void take_patrol_station(Entity& e);
+    static double patrol_minutes_left(const Entity& e);
+    double next_patrol_sec = 0.0;
     void take_off(const Stowed& s, const Entity& host);
     void recover_aircraft();
     static bool fired_anything(const Entity& e);
