@@ -89,14 +89,23 @@ void ComputerCommander::pace_fire(const TrackState& unit, Unit& memory) {
         }
 }
 
-// GR-036: the nearest course on which something can fire at a target in range.
-double ComputerCommander::unmask(const TrackState& unit, const Unit& memory, const TrackState& target, double course) const {
+// GR-048: whether a ship that is running may still fire missiles at whoever attacked it. Only for ships whose
+// fire the computer paces: after a salvo they go on running.
+bool ComputerCommander::can_answer(const TrackState& unit, const TrackState& enemy) const {
+    return commanded_ == &unit && !unit.is_aircraft && !unit.is_submarine && doctrine::current(enemy) && enemy.fcs_quality >= FireControlQuality::Positional &&
+        (allowed(unit) != WeaponControlStatus::Hold || unit.doctrine[DoctrineField::ReturnFire]) &&
+        game_doctrine::position_good_enough(unit.doctrine, enemy, game_doctrine::HOMING_MISSILE_TOLERANCE_NM);
+}
+
+// GR-036: the nearest course on which something can fire at a target in range. answers: with missiles, in return.
+double ComputerCommander::unmask(const TrackState& unit, const Unit& memory, const TrackState& target, double course, bool answers) const {
     const bool submerged = target.platform_domain == PlatformDomain::Subsurface;
-    if ((!submerged && (memory.waiting || memory.holding)) || allowed(unit, submerged) == WeaponControlStatus::Hold) return course;
+    if ((!submerged && (memory.waiting || memory.holding)) || (!answers && allowed(unit, submerged) == WeaponControlStatus::Hold)) return course;
     const double relative = turn(course, bearing(unit, target)), range = distance(unit, target);
     double best = 360.0;
     for (size_t i = 0; i < unit.weapon_count; ++i) {
         const auto& w = unit.weapons[i];
+        if (answers && w.weapon_type != 1) continue;
         const double part = w.weapon_type == 4 ? share(unit, TORPEDO_SHOT, submerged) : w.weapon_type == 2 ? 1.0
             : unit.doctrine[submerged ? DoctrineField::RangeSubsurface : DoctrineField::RangeSurface] / 100.0;
         if (!(w.weapon_type == 4 || w.weapon_type == 2 || (w.weapon_type == 1 && w.weapon_id <= 1)) ||

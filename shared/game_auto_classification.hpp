@@ -298,10 +298,17 @@ std::vector<HostileAct> assess(Contacts& contacts, const Logs& logs, const std::
             now - missile.last_position_sec > CLOSING_HOLD_SEC ||
             speed_sigma_kts(missile) > missile.estimated_speed_kts * std::tan(TRACE_COURSE_DEG * game_esm::rad)) continue;
         missile.automatic.trace_wanted = false;
-        const uint32_t shooter = only(id, [&](const auto& c) {
+        const auto may_have_fired = [](const auto& c) {
             return c.contact_type == "surface" && c.affiliation != ContactAffiliation::Friendly && !c.automatic.known_unarmed &&
-                (c.automatic.other_radar || c.automatic.civil_radar_sec < 0.0) && course_leads_back_to(missile, c);
-        });
+                (c.automatic.other_radar || c.automatic.civil_radar_sec < 0.0);
+        };
+        // It did not come over the horizon but appeared next to a ship, and has turned since. Its course now says nothing.
+        if (std::any_of(contacts.begin(), contacts.end(), [&](const auto& entry) {
+                const auto& c = entry.second;
+                return entry.first != id && c.last_position_sec >= 0.0 && now - c.last_position_sec <= SHOOTER_PLOT_AGE_SEC && may_have_fired(c) &&
+                    std::hypot(c.estimated_x_nm - missile.automatic.origin_x_nm, c.estimated_y_nm - missile.automatic.origin_y_nm) <=
+                        std::min(MAX_ORIGIN_NM, ORIGIN_NM + missile.automatic.origin_sigma_nm + c.uncertainty_major_nm); })) continue;
+        const uint32_t shooter = only(id, [&](const auto& c) { return may_have_fired(c) && course_leads_back_to(missile, c); });
         if (shooter) hostile(shooter, "missile's course leads back to it");
     }
     double shelled = -1.0;

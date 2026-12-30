@@ -189,6 +189,7 @@ void ComputerCommander::fly(const TrackState& unit, Unit& memory) {
             because(unit, doctrine::Stage::Fight, "attacks submarine", boat);
             return go(unit, bearing(unit, *boat), speed, distance(unit, *boat) < 5.0 ? 60.0 : memory.cruise_elevation);
         }
+    if (find_attacker(unit, memory)) return;
     // Look at whatever nobody has identified yet, one aircraft for each.
     if (const TrackState* contact = most_suspicious(unit, [&](const TrackState& c) {
             return c.platform_domain != PlatformDomain::Subsurface && evidence(c).looked_sec < LOOK_SEC &&

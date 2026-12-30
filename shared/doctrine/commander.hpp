@@ -78,6 +78,7 @@ private:
         // GR-097.
         bool fought = false, hiding = false, lane_planned = false, radar_own = false;
         int dp_seen = -1;
+        uint64_t told_of = 0; // The missile of the last attack this unit has heard about.
         uint8_t radar_before = 0;
         double speed_before = 0.0;
         std::vector<std::pair<float, float>> lane_points; // Those added to its route.
@@ -119,6 +120,9 @@ private:
     static constexpr double ROUGH_NM = 1.5;              // A position less certain than this is not worth steering for.
     static constexpr double HEARD_SEC = 900.0;           // Keeps going on a bearing it no longer hears.
     static constexpr double FOLLOW_UP_SEC = 3600.0;      // After this long on a bearing it gives up.
+    static constexpr double TRAIL_SEC = 2700.0;          // So long somebody looks for whoever fired at us,
+    static constexpr double TRAIL_NM = 70.0;             // this far out from the ship attacked,
+    static constexpr double TRAIL_DEG = 20.0;            // and this far to each side.
     static constexpr double LANE_LOW_KTS = 10.0, LANE_HIGH_KTS = 15.0; // As merchants sail.
     static constexpr double FOUND_OUT_NM = 10.0;         // An enemy this close sees what it is.
     static constexpr double SAME_FIGHT_NM = 60.0;        // Own missiles in the air this near mean a fight.
@@ -284,7 +288,8 @@ private:
     double course_to_look(const TrackState& unit, Unit& memory, const TrackState& c, double wanted_nm, double speed) const;
     std::optional<double> still_looking(const TrackState& unit, Unit& memory) const;
 
-    double unmask(const TrackState& unit, const Unit& memory, const TrackState& target, double course) const;
+    double unmask(const TrackState& unit, const Unit& memory, const TrackState& target, double course, bool answers = false) const;
+    bool can_answer(const TrackState& unit, const TrackState& enemy) const;
 
     void hold_station(const TrackState& unit, Unit& memory, double speed, std::optional<double> elevation = {});
 
@@ -311,4 +316,10 @@ private:
     void stalk(const TrackState& unit, Unit& memory);
 
     void fly(const TrackState& unit, Unit& memory);
+
+    // Missiles have come and nobody knows from whom: the direction they came from, for an aircraft to search.
+    struct Trail { uint64_t missile = 0, scout = 0; double x = 0.0, y = 0.0, bearing_deg = 0.0, since = 0.0, alarm = 0.0; };
+    std::optional<Trail> trail_;
+    void note_attack(const TrackState& unit, Unit& memory);
+    bool find_attacker(const TrackState& unit, Unit& memory);
 };

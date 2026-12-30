@@ -71,6 +71,53 @@ int main() {
         CHECK(forward >= 0.0 && std::abs(std::remainder(forward - 90.0, 360.0)) <= 90.0);
     }
 
+    // GR-048: a ship that withdraws from missiles first turns enough to fire back, if it may and can. Without launchers that need it, it just runs.
+    {
+        const auto course = [](uint16_t arc, float uncertainty, bool lost) {
+            ComputerCommander c;
+            auto ship = own_ship(1, 0, 0); ship.weapons[0].arc = arc; ship.heading_deg = ship.ordered_heading_deg = 0;
+            auto enemy = contact(0x100000009ULL, 40, 0, ContactAffiliation::Hostile); enemy.uncertainty_major_nm = uncertainty; enemy.lost = lost;
+            auto missile = contact(0x10000000AULL, 20, 0, ContactAffiliation::Hostile); missile.speed_kts = 550; missile.heading_deg = 270; missile.platform_domain = PlatformDomain::Air;
+            missile.aging = static_cast<uint8_t>(contact_aging::Kind::Missile); std::snprintf(missile.label, sizeof(missile.label), "VAMPIRE-010");
+            double last = -1.0;
+            for (double now = 0.0; now <= 20.0; now += 5.0) {
+                if (const double ordered = course_of(c.think(picture(now, {ship, enemy, missile})), 1); ordered >= 0.0) last = ordered;
+                if (last >= 0.0) ship.ordered_heading_deg = static_cast<float>(last);
+            }
+            return last;
+        };
+        const auto off = [](double ordered) { return std::abs(std::remainder(ordered - 90.0, 360.0)); }; // From the bearing to the enemy.
+        const uint16_t forward = game_firing_arcs::named("PB") | game_firing_arcs::named("SB");
+        CHECK(off(course(forward, 0.5f, false)) <= 90.0);
+        CHECK(off(course(0x0FFF, 0.5f, false)) > 170.0 && off(course(forward, 20.0f, false)) > 170.0 && off(course(forward, 0.5f, true)) > 170.0);
+    }
+    // GR-030: missiles from nobody on the plot. An aircraft searches where they came from, once it has heard of them, and then stays with the enemy.
+    {
+        const auto search = [](bool told, std::vector<TrackState> others) {
+            ComputerCommander c;
+            auto ship = own_ship(1, 0, 0), scout = own_ship(2, -5, 0);
+            scout.is_aircraft = 1; std::snprintf(scout.label, sizeof(scout.label), "Scout"); scout.weapon_count = 0; scout.speed_kts = scout.ordered_speed_kts = 80; scout.heading_deg = scout.ordered_heading_deg = 270;
+            auto missile = contact(0x10000000AULL, 20, 20, ContactAffiliation::Hostile); missile.speed_kts = 550; missile.heading_deg = 225; missile.platform_domain = PlatformDomain::Air;
+            missile.aging = static_cast<uint8_t>(contact_aging::Kind::Missile); std::snprintf(missile.label, sizeof(missile.label), "VAMPIRE-010");
+            const auto knows = [told](uint64_t unit, uint64_t id) { return told || unit != 2 || id != 0x10000000AULL; };
+            std::vector<TrackState> all{ship, scout, missile}; all.insert(all.end(), others.begin(), others.end());
+            c.think(picture(0.0, all), false, knows);
+            all.erase(all.begin() + 2); // Shot down. The aircraft was busy saving itself.
+            std::string why;
+            for (double now = 5.0; now <= 600.0; now += 5.0) {
+                c.think(picture(now, all), false, knows);
+                for (const auto& reason : c.take_reasons()) if (reason.find("Scout") != std::string::npos) why = reason;
+            }
+            return why;
+        };
+        const auto said = [](const std::string& why, const char* text) { return why.find(text) != std::string::npos; };
+        const auto suspect = contact(0x100000009ULL, 30, 28, ContactAffiliation::Unknown), elsewhere = contact(0x10000000BULL, -10, 0, ContactAffiliation::Unknown);
+        CHECK(said(search(true, {}), "searches where the missiles came from"));
+        CHECK(!said(search(false, {}), "searches where"));
+        CHECK(said(search(true, {elsewhere, suspect}), (std::string("may have fired at us, takes a look at ") + suspect.label).c_str()));
+        CHECK(said(search(true, {elsewhere, contact(0x100000009ULL, 30, 28, ContactAffiliation::Hostile)}), "keeps an eye on"));
+    }
+
     // GR-081: one answer to each shared question, whether a ship asks or the commander.
     {
         using namespace doctrine;
@@ -191,6 +238,31 @@ int main() {
         CHECK(lines("fired #", "AS-4 Kitchen") >= 2 && lines("Severomorsk Backfire 1", "goes home") >= 1);
         CHECK(lines("Nimitz Intruder", "launched to") == 0 && lines("Nimitz Intruder", "airborne") == 0);
         for (const auto& line : sim.event_log) CHECK(line.find("fired #") == std::string::npos || line.find("TLAM") == std::string::npos); // Against bases, and only by order.
+    }
+
+    // The frigates fire from beyond RED's radar, and none of RED has seen them: RED finds out who it was and fires back.
+    {
+        Simulation sim;
+        CHECK(sim.load_scenario(scenario.c_str()));
+        std::erase_if(sim.entities, [](const Entity& e) { return std::abs(e.y_nm) > 150.0 || std::abs(e.x_nm) > 100.0; }); // Only this fight.
+        ComputerPlayers computer(true);
+        int fired = 0; bool answered = false;
+        for (double t = 0.0; t < 1200.0 && !answered; t += 0.5) {
+            computer.update(sim, blue_player);
+            if (t >= 240.0 && fired < 4 && std::fmod(t, 5.0) == 0.0) {
+                const auto view = sim.build_snapshot(Side::Blue);
+                const auto petrov = std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.id == 3; });
+                for (size_t i = 0; i < view.track_count; ++i) {
+                    const auto& track = view.tracks[i];
+                    if (track.solution == ContactSolution::Exact || track.solution == ContactSolution::BearingOnly || std::hypot(track.x_nm - petrov->x_nm, track.y_nm - petrov->y_nm) > 2.5) continue;
+                    CommandPacket shot{}; shot.controlled_id = 2; shot.fire_missile = 1; shot.target_contact_handle = track.id; shot.target_heading_deg = 225; shot.target_speed_kts = 12;
+                    CHECK(sim.queue_command(Side::Blue, shot)); ++fired; break;
+                }
+            }
+            sim.tick(0.5);
+            answered = std::any_of(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.is_missile && e.missile_launcher_id == 4 && e.munition.kind == Munition::AntiShip; });
+        }
+        CHECK(fired == 4 && answered);
     }
 
     // GR-086: who is sent, against whom, and only on what the base has been told.
