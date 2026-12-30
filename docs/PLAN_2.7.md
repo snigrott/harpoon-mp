@@ -8,7 +8,7 @@ The owner is about to move to release 2.7. The work below **starts there, not on
 |---|---|
 | 1. Opening the 2.7 line | Waits for the owner's word |
 | 2. Turrets and tail guns (A19) | Not started. Nobody has it yet: write your branch here when you take it |
-| 3. Interface, left from the readability work (#197): U1 to U6 | Not started. U2, U3 and U4 need the owner's decision first |
+| 3. Interface, left from the readability work (#197): U1 to U7 | Not started. U2, U3 and U4 need the owner's decision first |
 | 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | Not started. T1 first; T4 and T5 need the owner's decision |
 
 ## 1. Opening the 2.7 line
@@ -96,6 +96,7 @@ Rule page GR-096 (or a new one) says how it works, records and schema have the d
 - **U4. The name WRA (owner, testers).** In Command: Modern Operations it means rounds and ranges, here Hold, Tight and Free. Ask testers who know that game whether it confuses them.
 - **U5. Themes as data.** The map colors of a theme are in `config/map_palette.json`, but those of panels, letters and units are in `client/v2/Theme.hpp`. Moved to a JSON file, a player could change a theme or make one. `test_theme` must then check the file.
 - **U6. Old words.** A few pages still say "weapons Tight" or "Weapons free" instead of WRA: `git grep -nE "[Ww]eapons (Hold|Tight|[Ff]ree)" docs rules`. The state of torn-off menus is not remembered between sessions; decide whether it should be.
+- **U7. The handbook in the game.** `docs/gameplay/` is installed with the game, but nothing opens it: add **Help > Player's Handbook**. The files are Markdown, so show them in a `QTextBrowser` or make HTML of them.
 
 Games are open to other computers by default since #197. That makes **P1, passwords for sides**, in the punch list more urgent.
 
@@ -112,7 +113,7 @@ Games are open to other computers by default since #197. That makes **P1, passwo
 - **T3. "Random hunt" in the start window.** `--random-hunt` exists only on the command line of `sim_server`.
 - **T4. Hailing (owner).** Ask a contact for its name and voyage. A merchant answers; a warship is silent or lies. Needs a false voyage for ships that hide, and a button.
 - **T5. Pirate hunt (owner).** A mother ship that poses as a fishing boat until it closes on a merchant. Only merchants' behavior can be copied today, not a fishing boat's. Needs a scenario in the Gulf of Aden.
-- **T6. Player's own ships hide by an order**, as the computer's do. Today a player plots the lane by hand; only the Scenario Editor has **Sail the Shipping Lane**.
+- **T6. Player's own ships hide by an order**, as the computer's do. Today **Course and Speed > Sail the Shipping Lane** gives the route, but not the speed or the silent radar, and does not end when a fight begins.
 - **T7. Gaps in the chart.** No ranges for the United Kingdom (not free to use), China, Japan and most of Russia; no lanes in the Danish straits; the lanes in the Persian Gulf and the Black Sea are our estimates. NGA's closed areas are a snapshot of December 29, 2026 and mostly short-lived: load them again with `tools/map_import/generate_sea_use.py` when NGA's site works, or leave them out.
 - **T8. Lanes of today in old wars.** The chart is that of 2026 whatever the date of the scenario, so neutral ships of 1941 would follow it too. Decide by year, or by a key in the scenario.
 - **T9. Traffic outside Norway from recorded data.** `tools/ais/shipping_traffic.py` reads only the Norwegian service. NOAA has data for the United States, 90 to 120 days old.

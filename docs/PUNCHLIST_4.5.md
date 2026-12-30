@@ -171,6 +171,7 @@ For the doctrine and rules-of-engagement work:
 - [ ] U4. Ask testers whether the name WRA confuses those who know Command: Modern Operations
 - [ ] U5. Themes in a JSON file that players can change, not in code
 - [ ] U6. Old words for WRA in a few pages; decide whether torn-off menus are remembered
+- [ ] U7. Open the player's handbook (`docs/gameplay/`) from the Help menu
 
 ### Merchant traffic and hiding
 
