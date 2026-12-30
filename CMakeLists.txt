@@ -79,6 +79,8 @@ add_library(sim_core STATIC
     shared/doctrine/fight.cpp
     shared/doctrine/identify.cpp
     shared/doctrine/mission.cpp
+    shared/doctrine/blend.cpp
+    shared/sim/skippers.cpp
     shared/sim/contacts.cpp
     shared/sim/comms.cpp
     shared/sim/tactics.cpp
@@ -395,6 +397,10 @@ if(BUILD_TESTING)
     target_link_libraries(test_scenario_tools PRIVATE sim_core)
     add_test(NAME scenario_tools COMMAND test_scenario_tools)
 
+    add_executable(test_lanes tests/test_lanes.cpp)
+    target_link_libraries(test_lanes PRIVATE sim_core)
+    add_test(NAME lanes COMMAND test_lanes)
+
     add_executable(test_database_catalog tests/test_database_catalog.cpp)
     target_link_libraries(test_database_catalog PRIVATE sim_core)
     target_compile_definitions(test_database_catalog PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
@@ -455,7 +461,7 @@ if(BUILD_TESTING)
     add_test(NAME picture_file COMMAND test_picture_file)
 
     harpoon_windows_executable(test_connection test_staff_picture test_group_orders test_media_cues test_audio_player test_picture_file test_network_state test_units test_core test_display_history
-        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer test_scenario_tools test_air_operations test_start_game test_play_view test_local_server test_database_catalog test_database_editor)
+        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer test_scenario_tools test_lanes test_air_operations test_start_game test_play_view test_local_server test_database_catalog test_database_editor)
 
     # What a player made must not decide whether the game's tests pass.
     get_property(all_tests DIRECTORY PROPERTY TESTS)

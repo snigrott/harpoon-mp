@@ -1,6 +1,8 @@
 #pragma once
 
 #include "doctrine/commander.hpp"
+#include "civil_skippers.hpp"
+#include "sea_use.hpp"
 #include "sim_core.hpp"
 #include <algorithm>
 #include <array>
@@ -23,7 +25,7 @@ public:
             else sim.unattended.insert(side); // GR-041: lookouts, whether or not the computer commands.
         // A neutral player's ships save themselves too.
         if (players[static_cast<size_t>(Side::Neutral)] > 0) protect(sim, neutral_);
-        else { neutral_.guard.reset(); assist(sim, neutral_); } // Some may be handed to the computer.
+        else { neutral_.guard.reset(); assist(sim, neutral_); skippers_.update(sim); } // Some may be handed to the computer.
         for (Seat& seat : seats_) {
             const bool vacant = enabled_ && somebody && players[static_cast<size_t>(seat.side)] == 0;
             if (!vacant) {
@@ -40,6 +42,7 @@ public:
                 announce(sim, players, std::string("COMPUTER: now commands ") + player_side_name(seat.side));
             }
             if (!seat.commander->due(sim.sim_time)) continue; // A picture is costly to draw.
+            seat.commander->set_waters(waters(sim));
             for (const auto& order : seat.commander->think(sim.build_snapshot(seat.side), false, knows(sim))) sim.queue_command(seat.side, order);
             for (const auto& route : seat.commander->take_routes()) sim.order_route(seat.side, route, true);
             seat.commander->take_notices(); // Nobody there to read them.
@@ -78,6 +81,7 @@ private:
         if (!wanted && !seat.helper) return;
         if (!seat.helper) seat.helper.emplace();
         if (!seat.helper->due(sim.sim_time)) return;
+        seat.helper->set_waters(waters(sim));
         for (const auto& order : seat.helper->think(sim.build_snapshot(seat.side), true, knows(sim))) sim.queue_command(seat.side, order);
         for (const auto& route : seat.helper->take_routes()) sim.order_route(seat.side, route, true);
         for (const auto& notice : seat.helper->take_notices()) sim.queue_side_event(seat.side, notice);
@@ -103,7 +107,14 @@ private:
     }
 
     bool enabled_;
-    // Without a player, neutral shipping simply keeps to its course.
+    // GR-097. Only ships whose scenario says so may hide.
+    static ComputerCommander::Waters waters(const Simulation& sim) {
+        return {sim.sea_use.get(), sim.coastline.get(), [&sim](uint64_t id) {
+            return std::any_of(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id && e.hides_in_traffic; }); }};
+    }
+
+    CivilSkippers skippers_;
+    // Without a player, neutral shipping keeps to its course or its lane.
     Seat neutral_{Side::Neutral, -1.0, {}, {}};
     std::array<Seat, 2> seats_{Seat{Side::Blue, -1.0, {}, {}}, Seat{Side::Red, -1.0, {}, {}}};
 };

@@ -23,6 +23,8 @@ FOLDER holds these files. All may be used freely with a credit, which goes into 
   faa_warning_areas.json       Warning Areas over the sea, FAA, public domain
                                https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Special_Use_Airspace
                                /FeatureServer/0/query?where=TYPE_CODE='W'&outFields=*&outSR=4326&f=geojson
+  nga/DailyMem*.txt            warnings in force, NGA Maritime Safety Information, public domain; five files, linked from
+                               https://msi.nga.mil (while that is being repaired: /apology_objects/DailyMemIV.txt, XII, LAN, PAC, ARC)
   ne_10m_ports.geojson         ports, Natural Earth 5.1.2, public domain
 
 Coordinates in the output are longitude, latitude, longitude, ... in thousandths of a degree.
@@ -45,7 +47,7 @@ SOURCES = [
     "Shipping lanes: P. Benden (2022), Global Shipping Lanes, doi.org/10.5281/zenodo.6361763, after a map of the CIA, CC BY 4.0, changed",
     "Routes and lanes off Norway: Kystverket, NLOD 2.0", "Lanes of the United States: NOAA, public domain",
     "Ranges off Norway: Forsvarsbygg, NLOD", "Military areas in Europe: EMODnet Human Activities, CC BY 4.0, simplified",
-    "Danger zones and Warning Areas of the United States: NOAA and FAA, public domain", "Ports: Natural Earth, public domain"]
+    "Danger zones and Warning Areas of the United States: NOAA and FAA, public domain", "Areas closed by a warning: NGA Maritime Safety Information, public domain, those in force on 29 December 2026", "Ports: Natural Earth, public domain"]
 # Our own estimate of where ships sail between the official routes off Norway and the lanes of the world,
 # and in waters where the source has no lanes.
 LINKS = [("Utsira to the North Sea", [(4.147, 59.04), (4.0, 57.0), (3.9, 55.0), (4.66, 53.73)]),
@@ -227,6 +229,34 @@ def military(folder):
             yield name, country, kind, joined.buffer(-0.002, join_style="mitre")
 
 
+def warnings(folder):
+    """Areas of firing, missiles and other hazardous operations in NGA's lists of warnings. (name, kind, polygon)"""
+    found = {}
+    head = r"(NAVAREA (?:IV|XII)|HYDROLANT|HYDROPAC|HYDROARC)\s+(\d+/\d\d)"
+    place = re.compile(r"(\d\d)-(\d\d(?:\.\d+)?)(?:-?\d\d)?([NS])\s+(\d\d\d)-(\d\d(?:\.\d+)?)(?:-?\d\d)?([EW])")
+    for path in sorted((folder / "nga").glob("*.txt")):
+        text = path.read_text(encoding="ascii", errors="replace")
+        for m in re.finditer(head + r"\.?(.*?)(?=\n\s*\d{6}Z [A-Z]{3} \d\d|\Z)", text, re.S):
+            body = " ".join(m[3].split())
+            what = re.search(r"GUNNERY|MISSILE|ROCKET|HAZARDOUS OPERATIONS|FIRING|NAVAL EXERCISE|MILITARY EXERCISE", body)
+            if not what or re.search(r"MINE(S|D| DANGER)|SPACE DEBRIS", body[:400]):
+                continue
+            title = {"GUNNERY": "Gunnery", "FIRING": "Firing", "MISSILE": "Missile firing", "ROCKET": "Rocket launch", "HAZARDOUS OPERATIONS": "Hazardous operations"}.get(what[0], "Exercise")
+            # One warning may name several areas, each a list of corners after "BOUND BY" or a letter.
+            for part in re.split(r"BOUND BY|\b[A-Z]\. ", body)[1:]:
+                corners = []
+                for p in place.finditer(re.split(r"\b\d\. [A-Z]|CANCEL", part)[0]):
+                    lat, lon = int(p[1]) + float(p[2]) / 60, int(p[4]) + float(p[5]) / 60
+                    corners.append((-lon if p[6] == "W" else lon, -lat if p[3] == "S" else lat))
+                if len(corners) < 3 or max(c[0] for c in corners) - min(c[0] for c in corners) > 20:
+                    continue
+                area = make_valid(Polygon(corners))
+                if 1e-4 < area.area < 60:
+                    # Ships do not all go around an area as large as a sea.
+                    found[tuple(corners)] = (f"{title}, {m[1]} {m[2]}", "closed" if area.area < 1.5 else "exercise", area)
+    return found.values()
+
+
 def main():
     folder = Path(sys.argv[1])
     output = Path(sys.argv[2] if len(sys.argv) > 2 else "maps/regional/sea_use.json")
@@ -276,6 +306,9 @@ def main():
     for name, country, kind, area in military(folder):
         for simple in rings(area, 0.002, 2e-5):
             result["areas"].append({"name": name, "country": country, "kind": kind, "rings": simple})
+    for name, kind, area in warnings(folder):
+        for simple in rings(area, 0.002, 2e-5):
+            result["areas"].append({"name": name, "country": "", "kind": kind, "rings": simple})
     for f in json.loads((folder / "ne_10m_ports.geojson").read_text(encoding="utf-8"))["features"]:
         p, (x, y) = f["properties"], f["geometry"]["coordinates"][:2]
         if len(p["name"].encode()) < 24:

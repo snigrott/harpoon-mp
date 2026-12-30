@@ -23,6 +23,7 @@ platform movement calls the SI helper. The eventual authoritative runtime is SI.
 | unit | `name` | Optional display name; otherwise platform name |
 | unit | `side` | BLUE, RED, NEUTRAL; default NEUTRAL |
 | unit | `voyage` | `from` and `to` of a merchant, 23 letters each, shown once it is identified ([GR-091](../rules/GR-091-shipping-traffic.md)) |
+| unit | `hides_in_traffic` | `true`: the computer may take this ship through a shipping lane, among the merchants, until a fight begins ([GR-097](../rules/GR-097-hiding-among-merchants.md)) |
 | unit.position | `latitude`, `longitude` | Decimal degrees; both required if geographic |
 | unit.position | `x_nm`, `y_nm` | Preferred flat-map local offsets, signed, both required |
 | unit.position | `x_m`, `y_m` | Alternative signed local offsets in metres, both required |
