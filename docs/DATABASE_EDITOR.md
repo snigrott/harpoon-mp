@@ -27,7 +27,7 @@ In the table, Ctrl+C and Ctrl+V copy and paste blocks of cells, also from and to
 
 ## Pictures
 
-The **Picture** tab shows the picture that the Contact Report has for the record ([GR-077](../rules/GR-077-battle-sounds-and-contact-pictures.md)) and the path of its file. Type another path or use **Choose...** to take a picture of your own: PNG, JPG or WebP, from anywhere on this computer. **Use Default** gives it up again. A new record can have a picture as soon as it is saved.
+The **Picture** tab shows the picture that the Contact Report has for the record ([GR-077](../rules/GR-077-battle-sounds-and-contact-pictures.md)) and the path of its file. Type another path or use **Choose...** to take a picture of your own: PNG, JPG or WebP, from anywhere on this computer. **Use Default** gives it up again: then the picture that comes with the game is shown, if there is one. A new record can have a picture as soon as it is saved.
 
 A change here is kept at once and is not undone with Ctrl+Z. It does not make the record yours: which record has which picture is in `player/images/index.csv`. The file is not copied, so keep it where it is. Put it in `player/images/` first if you want to pass the folder on. Sensors have no pictures.
 

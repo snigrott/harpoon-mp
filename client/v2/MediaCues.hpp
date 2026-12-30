@@ -4,6 +4,7 @@
 // Only what the player has already been sent is used. No Qt, so that it can be tested.
 #include "protocol.hpp"
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <filesystem>
 #include <fstream>
@@ -122,54 +123,32 @@ inline std::string trimmed(std::string text) {
     return text;
 }
 
-struct Entry { fs::path picture, description; };
+struct Entry {
+    fs::path picture, description;
+    bool game = false; // Comes with the game, not from the player's folder.
+};
 
-// The player's pictures and descriptions, from one folder and the folders in it.
+// Pictures and descriptions: the player's, and for what those leave out the game's own
+// (database/images). Each from one folder and the folders in it.
 // A file is found by its name: kind and database number (Ship_123, Weapon_10), or
 // the class name. index.csv ("number, kind and number, or class,file") overrides that:
 // a name in this folder, or the path of a file anywhere on this computer.
 class PictureLibrary {
 public:
-    void load(const fs::path& folder) {
-        files_.clear(); index_.clear();
-        std::error_code error;
-        for (fs::recursive_directory_iterator it(folder, error), end; !error && it != end; it.increment(error)) {
-            // CMO's other database: its numbers mean other things.
-            if (it->is_directory(error) && plain(utf8(it->path().filename())) == "cwdb") { it.disable_recursion_pending(); continue; }
-            if (!it->is_regular_file(error)) continue;
-            const auto& file = it->path();
-            const auto extension = plain(utf8(file.extension()));
-            const bool picture = is_picture(file);
-            if (!picture && extension != "txt") continue;
-            auto& entry = files_[plain(utf8(file.stem()))];
-            (picture ? entry.picture : entry.description) = file;
-        }
-        std::ifstream index(folder / "index.csv");
-        for (std::string line; std::getline(index, line);) {
-            const auto comma = line.find(',');
-            if (comma == std::string::npos) continue;
-            const auto key = plain(line.substr(0, comma));
-            const auto wanted = from_utf8(trimmed(line.substr(comma + 1)));
-            if (key.empty() || wanted.empty()) continue;
-            const auto path = folder / wanted; // An absolute path stays as it is.
-            if (is_picture(path) && fs::is_regular_file(path, error)) {
-                auto text = path;
-                text.replace_extension(".txt");
-                index_[key] = {path, fs::is_regular_file(text, error) ? text : fs::path{}};
-            } else if (const auto file = files_.find(plain(utf8(wanted.stem()))); file != files_.end()) index_[key] = file->second;
-        }
+    void load(const fs::path& player, const fs::path& game = {}) {
+        layers_[0] = read(player);
+        layers_[1] = game.empty() ? Layer{} : read(game);
     }
-    size_t size() const { return files_.size(); }
+    size_t size() const { return layers_[0].files.size() + layers_[1].files.size(); }
 
     // catalog_id is zero for a contact that is not identified: it gets nothing.
     std::optional<Entry> find(uint32_t catalog_id, PlatformDomain domain, const std::string& class_name, bool weapon = false) const {
         if (!catalog_id) return std::nullopt;
-        const auto id = std::to_string(catalog_id);
-        const std::string kind = plain(kind_name(domain, weapon));
-        for (const auto& key : {kind + id, id, plain(class_name)})
-            if (const auto named = index_.find(key); named != index_.end()) return named->second;
-        for (const auto& key : {kind + id, plain(class_name)})
-            if (const auto file = files_.find(key); !key.empty() && file != files_.end()) return file->second;
+        for (const auto& layer : layers_)
+            if (auto entry = layer.find(catalog_id, plain(kind_name(domain, weapon)), plain(class_name))) {
+                entry->game = &layer == &layers_[1];
+                return entry;
+            }
         return std::nullopt;
     }
     static const char* kind_name(PlatformDomain domain, bool weapon) {
@@ -222,7 +201,48 @@ private:
         const auto key = plain(line.substr(0, line.find(',')));
         return key == plain(kind) + std::to_string(id) || (id >= 999000000 && key == std::to_string(id));
     }
-    std::map<std::string, Entry> files_, index_;
+    struct Layer {
+        std::map<std::string, Entry> files, index;
+        std::optional<Entry> find(uint32_t catalog_id, const std::string& kind, const std::string& class_name) const {
+            const auto id = std::to_string(catalog_id);
+            for (const auto& key : {kind + id, id, class_name})
+                if (const auto named = index.find(key); named != index.end()) return named->second;
+            for (const auto& key : {kind + id, class_name})
+                if (const auto file = files.find(key); !key.empty() && file != files.end()) return file->second;
+            return std::nullopt;
+        }
+    };
+    static Layer read(const fs::path& folder) {
+        Layer layer;
+        std::error_code error;
+        for (fs::recursive_directory_iterator it(folder, error), end; !error && it != end; it.increment(error)) {
+            // CMO's other database: its numbers mean other things.
+            if (it->is_directory(error) && plain(utf8(it->path().filename())) == "cwdb") { it.disable_recursion_pending(); continue; }
+            if (!it->is_regular_file(error)) continue;
+            const auto& file = it->path();
+            const auto extension = plain(utf8(file.extension()));
+            const bool picture = is_picture(file);
+            if (!picture && extension != "txt") continue;
+            auto& entry = layer.files[plain(utf8(file.stem()))];
+            (picture ? entry.picture : entry.description) = file;
+        }
+        std::ifstream index(folder / "index.csv");
+        for (std::string line; std::getline(index, line);) {
+            const auto comma = line.find(',');
+            if (comma == std::string::npos) continue;
+            const auto key = plain(line.substr(0, comma));
+            const auto wanted = from_utf8(trimmed(line.substr(comma + 1)));
+            if (key.empty() || wanted.empty()) continue;
+            const auto path = folder / wanted; // An absolute path stays as it is.
+            if (is_picture(path) && fs::is_regular_file(path, error)) {
+                auto text = path;
+                text.replace_extension(".txt");
+                layer.index[key] = {path, fs::is_regular_file(text, error) ? text : fs::path{}};
+            } else if (const auto file = layer.files.find(plain(utf8(wanted.stem()))); file != layer.files.end()) layer.index[key] = file->second;
+        }
+        return layer;
+    }
+    std::array<Layer, 2> layers_;
 };
 
 } // namespace media
