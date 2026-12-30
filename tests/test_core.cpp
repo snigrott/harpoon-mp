@@ -6354,7 +6354,7 @@ int main() {
             const Side side = perry.side;
             const auto value = [](const Entity& e, DoctrineField f) { return static_cast<int>(e.doctrine[f]); };
             check(value(perry, DoctrineField::WeaponsSurface) == 1 && value(perry, DoctrineField::ChaffReserve) == 0);
-            check(value(sim.entities[1], DoctrineField::WeaponsSurface) == 0);
+            check(value(sim.entities[1], DoctrineField::WeaponsSurface) == 1 && value(sim.entities[1], DoctrineField::ChaffReserve) == 1); // Only its play style (GR-104).
             const auto order = [&](Side from, DoctrineScope scope, uint32_t set, uint32_t reset, DoctrineField field, int number) {
                 CommandPacket cmd{}; cmd.controlled_id = perry.id; cmd.doctrine_scope = scope;
                 cmd.target_heading_deg = 123.0f; cmd.target_speed_kts = 1.0f; // Must be ignored.
@@ -6392,7 +6392,7 @@ int main() {
             order(side, DoctrineScope::Unit, 0, chaff, DoctrineField::ChaffReserve, 5);
             check(value(perry, DoctrineField::ChaffReserve) == 1 && perry.doctrine_own == 0); // Now the side's.
             order(side, DoctrineScope::Unit, ships, 0, DoctrineField::WeaponsSurface, 0);
-            order(side, DoctrineScope::Side, ships, 0, DoctrineField::WeaponsSurface, 1);
+            order(side, DoctrineScope::Side, ships, 0, DoctrineField::WeaponsSurface, 2);
             check(value(perry, DoctrineField::WeaponsSurface) == 0 && perry.doctrine_own == ships);
             order(side, DoctrineScope::Unit, ships, 0, DoctrineField::WeaponsSurface, 9); // Not a setting.
             order(sim.entities[1].side, DoctrineScope::Unit, ships, 0, DoctrineField::WeaponsSurface, 2); // Not theirs.
@@ -6401,7 +6401,7 @@ int main() {
             sim.queue_command(side, turn); sim.tick(0.1);
             check(perry.ordered_heading_deg == 45.0 && value(perry, DoctrineField::WeaponsSurface) == 0); // Steering changes no rules.
             const auto snapshot = sim.build_snapshot(side), other = sim.build_snapshot(sim.entities[1].side);
-            check(snapshot.side_doctrine[DoctrineField::WeaponsSurface] == 1 && other.side_doctrine[DoctrineField::WeaponsSurface] == 0);
+            check(snapshot.side_doctrine[DoctrineField::WeaponsSurface] == 2 && other.side_doctrine[DoctrineField::WeaponsSurface] == 1);
         }
         { // GR-033: the rulebook's three-minute steps, as smooth motion.
             namespace handling = game_ship_handling;

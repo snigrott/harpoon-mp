@@ -201,7 +201,21 @@ static void send_game_info(ENetPeer* peer, const ClientConnection& client, const
     const auto briefing = sim.briefings.find(client.side);
     send_text(peer, PacketType::GameInfo, {{"game", game}, {"file", file}, {"title", sim.scenario_title},
         {"description", sim.scenario_description}, {"briefing", briefing == sim.briefings.end() ? std::string{} : briefing->second},
+        {"styles", {{"BLUE", sim.play_styles.count(Side::Blue) ? sim.play_styles.at(Side::Blue) : ""}, {"RED", sim.play_styles.count(Side::Red) ? sim.play_styles.at(Side::Red) : ""}}}, // GR-104: everybody may know.
         {"host", host}, {"read", client.event_base + read_up_to}}); // GR-065.
+}
+
+// GR-104: loads a scenario, with another way to play for BLUE or RED if somebody has chosen one.
+static bool load_styled(Simulation& sim, const std::filesystem::path& path, const std::filesystem::path& root, const std::array<std::string, 2>& styles, nlohmann::json& content) {
+    try {
+        std::ifstream input(path);
+        if (!input) throw std::runtime_error("cannot open scenario JSON: " + path.string());
+        content = nlohmann::json::parse(input);
+        const auto catalog = game_strategy::Catalog::load(root);
+        catalog.choose_style(content, "BLUE", styles[0]);
+        catalog.choose_style(content, "RED", styles[1]);
+    } catch (const std::exception& error) { sim.load_error = error.what(); return false; }
+    return sim.load_scenario_json(content, root);
 }
 
 static std::string client_label(const ClientConnection& client) {
@@ -578,7 +592,7 @@ static std::filesystem::path make_random_hunt(const std::filesystem::path& root,
     return file;
 }
 
-static constexpr const char* USAGE = "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--port=NUMBER] [--bind=IPv4] [--lobby] [--debug-view | --debug-view-remote] [--computer=on|off] [--turns=GAME_MINUTES [--deadline=MINUTES] [--missed-deadline=standing-orders|wait|computer]] [--time-rate=1|2|5|10|30] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json | --random-hunt[=any|convoy|ferry|patrol]]\n"
+static constexpr const char* USAGE = "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--port=NUMBER] [--bind=IPv4] [--lobby] [--debug-view | --debug-view-remote] [--computer=on|off] [--style-blue=STYLE] [--style-red=STYLE] [--turns=GAME_MINUTES [--deadline=MINUTES] [--missed-deadline=standing-orders|wait|computer]] [--time-rate=1|2|5|10|30] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json | --random-hunt[=any|convoy|ferry|patrol]]\n"
     "   or: %s --resume=GAME_FILE [other options, but no scenario or seed]\n"
     "   or: %s --start-window (choose the scenario and side in a window)\n";
 
@@ -587,6 +601,7 @@ int main(int argc, char** argv) {
     bool stop_with_input = false;
     std::optional<uint64_t> seed;
     std::filesystem::path scenario_arg, data_root_arg, resume_arg;
+    std::array<std::string, 2> styles; // GR-104: BLUE and RED. Empty: as the scenario says.
     bool allow_debug_view = false, allow_remote_debug_view = false, computer = true;
     std::string bind_address; // Without these two, player/network.json and config/network.json say (GR-101).
     int port_arg = 0;
@@ -664,6 +679,8 @@ int main(int argc, char** argv) {
         }
         else if (arg.rfind("--bind=", 0) == 0 && arg.size() > 7) bind_address = arg.substr(7);
         else if (arg == "--lobby") lobby_arg = true;
+        else if (arg.rfind("--style-blue=", 0) == 0) styles[0] = arg.substr(13);
+        else if (arg.rfind("--style-red=", 0) == 0) styles[1] = arg.substr(12);
         else if (arg.rfind("--port=", 0) == 0) {
             port_arg = NetworkSettings::split("x:" + arg.substr(7), 0).port;
             if (!port_arg) {
@@ -828,17 +845,20 @@ int main(int argc, char** argv) {
     std::unordered_map<ENetPeer*, ClientConnection> clients;
     log_line("Harpoon server listening on UDP " + bind_address + ":" + std::to_string(listening_port) + "; loading scenario...");
 
+    nlohmann::json played_scenario; // With the styles chosen. It goes into the saved game.
     Simulation sim;
     sim.trace_contact_pipeline = true;
     if (seed) sim.use_seed(*seed);
     const auto saved_root = !data_root_arg.empty() ? data_root_arg : resume_arg.empty() ? std::filesystem::path{} : default_data_root(argv[0]);
     if (!resume_arg.empty()) sim.use_seed(start.seed);
-    if (!(resume_arg.empty() ? sim.load_scenario(scenario_json_path.string().c_str(), data_root_arg) : sim.load_scenario_json(start.scenario, saved_root))) {
+    if (!(resume_arg.empty() ? load_styled(sim, scenario_json_path, data_root_arg.empty() ? Simulation::project_root_of(scenario_json_path) : data_root_arg, styles, played_scenario) : sim.load_scenario_json(start.scenario, saved_root))) {
         std::fprintf(stderr, "Failed to load scenario JSON: %s\n", sim.load_error.c_str());
         enet_host_destroy(server);
         enet_deinitialize();
         return 1;
     }
+
+    if (!resume_arg.empty()) played_scenario = start.scenario;
 
     for (const auto& line : sim.event_log) {
         log_line(line, sim.sim_time);
@@ -846,6 +866,8 @@ int main(int argc, char** argv) {
     sim.event_log.clear();
     // Authoritative startup diagnostics only: report display-data coverage
     // without interpreting an absent field as proof of a platform defect.
+    const auto report_styles = [&sim] { log_line("Play styles: BLUE " + sim.play_styles[Side::Blue] + ", RED " + sim.play_styles[Side::Red]); };
+    report_styles();
     const auto report_missing_ranges = [&sim] {
         for (const auto side : {Side::Blue, Side::Red, Side::Neutral}) {
             const auto snapshot = sim.build_snapshot(side);
@@ -940,7 +962,7 @@ int main(int argc, char** argv) {
 
     GameJournal journal;
     TurnReports turn_reports; // GR-068. Beside the game file.
-    const auto save_game = [&](const std::filesystem::path& scenario_path) {
+    const auto save_game = [&] {
         GameJournal::Start now{scenario_file, std::string(HARPOON_MP_VERSION) + " " + HARPOON_GIT_COMMIT, {}, sim.seed(), computer,
             turns.on() ? DecisionWindows::save(turns) : nlohmann::json(), fixed_rate};
         std::error_code failed;
@@ -949,14 +971,13 @@ int main(int argc, char** argv) {
         const std::string name = "harpoon-game-" + time_stamp();
         auto path = games / (name + ".hgame");
         for (int copy = 2; std::filesystem::exists(path, failed); ++copy) path = games / (name + "-" + std::to_string(copy) + ".hgame");
-        std::ifstream input(scenario_path);
-        now.scenario = nlohmann::json::parse(input, nullptr, false);
+        now.scenario = played_scenario;
         turn_reports = TurnReports{};
         if (turns.on()) turn_reports.open(TurnReports::beside(path));
         if (journal.create(path, now)) log_line("Game file: " + path.string());
         else log_line("[WARN] This game cannot be saved: cannot write " + path.string());
     };
-    if (resume_arg.empty()) save_game(scenario_json_path);
+    if (resume_arg.empty()) save_game();
     else {
         if (start.program != std::string(HARPOON_MP_VERSION) + " " + HARPOON_GIT_COMMIT)
             log_line("[WARN] The game was saved by another build: " + start.program);
@@ -1007,13 +1028,15 @@ int main(int argc, char** argv) {
         return best;
     };
     if (waiting) log_line("LOBBY: time stands still until the host starts the game");
-    const auto change_scenario = [&](const std::string& file) -> std::string {
+    const auto change_scenario = [&](const std::string& file, const std::array<std::string, 2>& wanted) -> std::string {
         const auto path = scenario_files::find(project_root, file);
         if (!path) return "There is no scenario '" + file + "' on the server.";
         auto next = std::make_unique<Simulation>();
         next->trace_contact_pipeline = true;
         if (seed) next->use_seed(*seed);
-        if (!next->load_scenario(path->string().c_str(), project_root)) return next->load_error;
+        nlohmann::json content;
+        if (!load_styled(*next, *path, project_root, wanted, content)) return next->load_error;
+        played_scenario = std::move(content);
         next->coastline = sim.coastline; // The maps outlive the scenario.
         next->sea_use = sim.sea_use;
         next->use_sea_depths(sim.sea_depths);
@@ -1039,8 +1062,9 @@ int main(int argc, char** argv) {
         report_missing_ranges();
         report_ashore();
         log_line("Random seed: " + std::to_string(sim.seed()));
+        report_styles();
         log_line("Scenario ready: " + path->string());
-        save_game(*path);
+        save_game();
         journal_lost = !journal.good();
         for (auto& [peer, client] : clients) {
             client.event_base += client.last_side_event_sequence;
@@ -1304,14 +1328,16 @@ int main(int argc, char** argv) {
                             if (!may) problem = "Only the host can choose the scenario.";
                             else if (request.action == ScenarioAction::Load) {
                                 log_line("[NET] " + client_label(it->second) + " starts scenario " + request.file);
-                                problem = change_scenario(request.file);
+                                for (auto& style : request.styles) style[sizeof(style) - 1] = '\0';
+                                problem = change_scenario(request.file, {request.styles[0], request.styles[1]});
                                 if (!problem.empty()) log_line("[WARN] Scenario not loaded: " + problem, sim.sim_time);
                             }
                             if (!problem.empty()) answer["error"] = problem;
                             answer["loaded"] = request.action == ScenarioAction::Load && problem.empty();
                             answer["host"] = may;
                             answer["current"] = scenario_file;
-                            if (may) answer["scenarios"] = scenario_files::list(project_root);
+                            if (may) { answer["scenarios"] = scenario_files::list(project_root); answer["play_styles"] = sim.doctrines.style_list();
+                                answer["playing_styles"] = {{"BLUE", game_strategy::Catalog::style_of(played_scenario, "BLUE")}, {"RED", game_strategy::Catalog::style_of(played_scenario, "RED")}}; }
                             send_text(event.peer, PacketType::ScenarioList, answer);
                         }
                     } else if (type == PacketType::CommandOrder && event.packet->dataLength == sizeof(CommandPacket)) {

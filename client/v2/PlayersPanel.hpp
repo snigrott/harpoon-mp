@@ -34,6 +34,7 @@ public:
     void show(const State& state);
     void add(const chat::Line& line);
     void clearChat();
+    void setStyles(const QString& styles); // GR-104.
     void write(); // Puts the cursor into the line.
 
     std::function<void(const QString& text, bool toAll)> say;
@@ -44,7 +45,7 @@ private:
     void send();
     QString chosen() const;
     State state_;
-    QLabel *status_{nullptr}, *addresses_{nullptr};
+    QLabel *status_{nullptr}, *addresses_{nullptr}, *styles_{nullptr};
     QTreeWidget* list_{nullptr};
     QPushButton *ready_{nullptr}, *start_{nullptr}, *pause_{nullptr}, *scenario_{nullptr}, *remove_{nullptr};
     QPlainTextEdit* history_{nullptr};

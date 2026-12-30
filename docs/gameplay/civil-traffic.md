@@ -24,7 +24,7 @@ Civilian ships do not start in the hatched areas and fishing boats keep out of t
 
 ## Warships that hide
 
-The computer may take a warship or a convoy through a shipping lane so that it looks like one of many. The scenario must allow it for that ship.
+The computer may take a warship or a convoy through a shipping lane so that it looks like one of many. It does so when its side plays [Sneaky](command.md#play-styles), or when the rule **Computer hides ships among merchants** is on for the ship, its mission or its side.
 
 - It works a stretch of the lane into its route, sails at 10 to 15 knots with its **radar off**, and goes to look at nobody. A patrol goes up and down on the lane inside its area. Escorts come along.
 - It stays near its course: at most 25 nm off, or 30 % of that leg if that is less, and at most 20 % farther to sail.

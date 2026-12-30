@@ -16,7 +16,7 @@ Json unit(int id, int ship, const char* side, double x, double y) {
             {"position", {{"x_nm", x}, {"y_nm", y}}}, {"navigation", {{"heading_deg", 0.0}, {"speed_kts", 0.0}}}};
 }
 void load(Simulation& sim, Json units) {
-    if (sim.load_scenario_json({{"schema_version", "1.1"}, {"map", {{"center_lat", 61.0}, {"center_lon", 2.0}}}, {"environment", Json::object({{"visibility_percent", 100}})}, {"units", std::move(units)}}, root)) return;
+    if (sim.load_scenario_json({{"schema_version", "1.1"}, {"map", {{"center_lat", 61.0}, {"center_lon", 2.0}}}, {"environment", Json::object({{"visibility_percent", 100}})}, {"sides", Json::array({Json{{"id", "BLUE"}, {"rules_of_engagement", Json::object({{"radar", "passive"}})}}, Json{{"id", "RED"}, {"rules_of_engagement", Json::object({{"radar", "passive"}})}}})}, {"units", std::move(units)}}, root)) return;
     std::fprintf(stderr, "%s\n", sim.load_error.c_str()); CHECK(false);
 }
 Entity& ship(Simulation& sim, uint32_t id) { for (auto& e : sim.entities) if (e.id == id) return e; CHECK(false); return sim.entities[0]; }

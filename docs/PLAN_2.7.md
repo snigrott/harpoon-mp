@@ -8,14 +8,14 @@ The owner opened the 2.7 line on December 30, 2026, and all work goes there ([AG
 |---|---|
 | 1. Opening the 2.7 line | Done |
 | 2. Turrets and tail guns (A19) | Not started. Nobody has it yet: write your branch here when you take it |
-| 3. Interface, left from the readability work (#197): U1 to U7 | Not started. U2 and U3 are decided; U4 waits for the testers |
+| 3. Interface, left from the readability work (#197): U1 to U7 | U3 done. U2 is decided; U4 waits for the testers |
 | 4. Latitude and longitude for distances and movement (G1) | Not started. Touches much of the game: agree on a moment with whoever else is working |
 | 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | Not started. After part 10. T5 is dropped for now |
 | 6. Aircraft, air combat and airliners: A20 to A25, V1 to V9 | V3 and V9 are done. A20 after part 2; V2 is decided and can start |
 | 7. The rest of the agreed order: MAD, sonobuoys, infrared, chapters 7 and 9 | Not started |
 | 8. Answering an attack from out of sight: K1 to K3 | Not started |
 | 9. Loose ends: C10, C11, U8, U9, G5, G6, O4 | Not started. Small, each on its own |
-| 10. Play styles and default rules for each side: C12 | Not started, decided. A pull request of its own. False answers by the computer (V3, T4) need it |
+| 10. Play styles and default rules for each side: C12 | Done ([GR-104](../rules/GR-104-play-styles.md)) |
 
 **Order, agreed with the owner on December 30, 2026:** V3 (asking who it is), V9 (IFF), C12 (play styles), then V2, T4 and T1, then G1, then A19 and A20, then S1 to S3. Small things fit in between. **Passwords for sides (P1): not yet**, by his decision.
 
@@ -82,7 +82,7 @@ Rule page GR-096 (or a new one) says how it works, records and schema have the d
 
 - **U1. Try it on real computers.** Seen only on Ubuntu 24.04 with a plain window manager, not on Linux Mint's own desktop. On a Mac nobody has tried **Map > Open in a Window**; the dashed line does not exist in its menu bar. The Night theme has passed only the contrast test (`tests/test_theme.cpp`).
 - **U2. Words for missile defense.** Decided by the owner on December 30, 2026: **Off, Defensive, Full** instead of Hold, Defensive, Free, because Hold and Free are also WRA steps and mean something else there. Only the words on screen change: the scenario key `self_defense` and its values are in files, so they must still be read ([GR-029](../rules/GR-029-doctrine.md)).
-- **U3. Tell a choice from a default.** `StartWindow::save` writes every setting, also those nobody touched. Because a saved setting counts more than a default, a new default reaches only new players: whoever started a game before #197 still has "Players on other computers can join" off. Decided by the owner on December 30, 2026: write only what the player changed. C12 needs it. Files that exist already cannot tell the difference, so they stay as they are.
+- **U3. Tell a choice from a default.** Done with C12: `StartWindow::keep` and the network settings write only what the player changed. Files that exist already stay as they are.
 - **U4. The name WRA (owner, testers).** In Command: Modern Operations it means rounds and ranges, here Hold, Tight and Free. Ask testers who know that game whether it confuses them.
 - **U5. Themes as data.** The map colors of a theme are in `config/map_palette.json`, but those of panels, letters and units are in `client/v2/Theme.hpp`. Moved to a JSON file, a player could change a theme or make one. `test_theme` must then check the file.
 - **U6. Old words.** A few pages still say "weapons Tight" or "Weapons free" instead of WRA: `git grep -nE "[Ww]eapons (Hold|Tight|[Ff]ree)" docs rules`. The state of torn-off menus is not remembered between sessions; decide whether it should be.
@@ -144,7 +144,7 @@ The three distances above are right to 1%, the tests that GR-007 lists pass, an 
   - *Where:* `note` and `interest` in `shared/doctrine/identify.cpp`. The chart is there: `waters_`, `on_globe`, `SeaUse::nearest`.
   - *Traps:* It decides only **whom to look at first**. The contact stays UNKNOWN until it is identified; suspicion alone never permits fire. Use the contact as the side sees it, never the ship itself. Without a chart nothing may change. Fishing boats and supply ships are off the lanes for good reasons, and many places have no lane on the chart: count it as weak evidence. One merchant's radar heard makes a contact unsuspicious for good (`civil_since`); a warship that switches on a navigation radar would get through.
   - *Done when:* `tests/test_lanes.cpp` shows a hidden ship looked at earlier than without it and ordinary merchants not looked at more often, and `test_computer` still passes. More visits to merchants slow RED down in the default scenario, as #187 showed.
-- **T2. A switch for hiding in the Scenario Editor.** `hides_in_traffic` can be set only in the file.
+- **T2. A switch for hiding in the Scenario Editor.** Done with C12: it is the rule `hide_among_merchants`, for a side, a mission or a unit.
 - **T3. "Random hunt" in the start window.** `--random-hunt` exists only on the command line of `sim_server`.
 - **T4. Hailing ships and submarines.** The second step of V3, in the same module: read [GR-102](../rules/GR-102-asking-who-it-is.md) first. Only `may_be_asked` and `run_calls` in `shared/sim/hailing.cpp`, and the words, know that it is for aircraft. A merchant answers with its name and voyage; a warship by its doctrine, and it may lie as V3 says. Needs a false voyage for ships that hide. A submerged submarine cannot be called: it hears no radio (owner, December 30, 2026).
 - **T5. Pirate hunt.** Dropped for now by the owner on December 30, 2026. The idea: a mother ship that poses as a fishing boat until it closes on a merchant, in the Gulf of Aden.
@@ -234,24 +234,5 @@ Named as open in a merged pull request or a rule page, but on no list until Dece
 
 ## 10. Play styles for the computer
 
-- **C12. The computer plays in a certain style.** Asked for by the owner on December 30, 2026: a setting for the computer player, tied to doctrine. **Only listed here; nothing is built.** It is a task and a pull request of its own in 2.7.
-
-  | Style (named by the owner) | Proposed effect, to be agreed with him |
-  |---|---|
-  | **Normal**, the default | Plays as the computer does today, and answers truthfully |
-  | **Sneaky** | Gives false answers while nobody has fired (V3), switches IFF off (V9), hides among merchants and on airways (GR-097, V4), keeps its radar silent |
-  | **Bold** | Calls contacts early and answers truthfully, goes close to look, presses the attack, withdraws late |
-  | **Conservative** | Answers truthfully or not at all, keeps its distance, waits until a contact is identified, withdraws early |
-
-  - *What exists:* `aggressiveness` (Cautious, Normal, Press the attack) counts only in surface battles (GR-075). The doctrines in `config/doctrines.json` are tasks, such as Blockade a port, not characters. Neither says anything about deceiving.
-  - *Proposed:* a style is a named set of values for settings that exist or come with V3 and V9, kept as data in `config/`. The code asks for the setting, never for the name of the style. What a scenario, mission or unit sets still counts more (GR-044).
-  - *Decided by the owner on December 30, 2026:*
-    - **Normal** is the fourth style and the default.
-    - **Default doctrine rules for each side** are to be made that fit the style, so that nobody has to set anything up before a first game. This goes for a player's side as well as the computer's.
-    - **The scenario sets the style; the player can change it.**
-    - **Everybody knows it.** The style of each side is shown when a game is started and to those who join: in the start window and in the lobby (GR-101).
-  - *The default rules today:* one set for all sides, `defaults` in `config/doctrines.json`, for whatever a scenario leaves out. All weapons are on Hold there and `aggressiveness` is Cautious, so a side without rules of its own hardly fights by itself. All our scenarios have rules of their own for their sides or units. To agree with the owner: the values for Normal, side by side with today's.
-  - *Traps:* the default scenario presses the attack, so "Normal" must not overwrite what a scenario says: compare `test_computer` and the default scenario before and after. `StartWindow::save` keeps settings nobody touched (U3); saved that way, one game's style would override the next scenario's. The start window must still not show the other side's briefing or units (GR-038): the style only. Old scenarios and saved games without a style count as Normal.
-  - *BLUE on Hold:* `default.json` and `norwegian_sea_shipping.json` put all of BLUE's weapons on Hold. Decided by the owner on December 30, 2026: those lines go, so that the style decides. Do it here, not before: today's defaults are Hold too. In the tutorials Hold is part of the lesson and stays.
-  - *To settle when building:* who may change the style in a game with several players (proposed: the host, before the start), and whether it can change during a game.
-  - *Order:* after V3 and V9, which bring the settings. V3 can be built before it: without a style, the computer does not lie.
+- **C12. The computer plays in a certain style.** Done: [GR-104](../rules/GR-104-play-styles.md). Normal, Sneaky, Bold and Conservative are sets of rules of engagement in `config/doctrines.json`, for players' units too. The values are our proposal; the owner may still adjust them.
+  - *Left open:* changing a style during a game, and choosing missions or courses by style.

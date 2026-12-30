@@ -85,6 +85,7 @@
         "aggressiveness": { "enum": ["cautious", "normal", "press_the_attack"], "description": "Surface ships without anti-ship missiles (GR-075). Cautious: keep away and run when hit. Normal: close to gun or torpedo range and fight until withdraw_below. Press the attack: the same, closer. All ships: cautious and normal ones turn away from missiles, normal and pressing ones go after whoever fired." },
         "answer_calls": { "enum": ["tell_the_truth", "stay_silent", "lie"], "description": "What a military unit does that is asked by radio who it is (GR-102). It lies only until somebody has fired between the two sides. Civilians always tell the truth." },
         "transponder": { "enum": ["on", "off_in_a_fight", "off"], "description": "Whether a unit tells others who it is by transponder: IFF for aircraft, AIS for ships (GR-103). What it sends is the truth, or a lie if answer_calls says so. Neutrals always send." },
+        "hide_among_merchants": { "type": "boolean", "description": "The computer may take surface ships through a shipping lane, among the merchants (GR-097)." },
         "ask_aircraft": { "type": "boolean", "description": "Units under the computer ask unknown aircraft who they are (GR-102)." },
         "withdraw_below": { "type": "integer", "minimum": 0, "maximum": 100, "multipleOf": 5, "description": "Percent of hull points left at which a ship withdraws; 0 is never." },
         "weapons_air": {
@@ -222,6 +223,7 @@
           "briefing": { "type": "string", "description": "Shown to a player of this side." },
           "satellite_links": { "type": "integer", "minimum": 0, "description": "GR-043. How many unmanned vehicles of this side can use a satellite link at a time. Default no limit." },
           "doctrine": { "$ref": "#/$defs/doctrine" },
+          "play_style": { "type": "string", "pattern": "^[a-z0-9_]{1,23}$", "description": "How BLUE or RED plays (GR-104): normal, sneaky, bold, conservative, or one of the player's own. Omitted: normal. Rules of engagement given here count more." },
           "rules_of_engagement": { "$ref": "#/$defs/rules_of_engagement" },
           "missions": { "type": "array", "maxItems": 16, "items": { "$ref": "#/$defs/mission" } },
           "relations": {

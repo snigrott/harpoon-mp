@@ -1,4 +1,6 @@
 #include "scenario_document.hpp"
+#include "StyleChoice.hpp"
+#include "game_strategy.hpp"
 #include "ClientSettings.hpp"
 #include "start_game.hpp"
 #include "StartWindow.hpp"
@@ -278,6 +280,17 @@ QWidget* StartWindow::buildNewGame() {
         connect(button, &QPushButton::clicked, this, [this, i] { wantedSide_ = SIDES[i]; chooseSide(SIDES[i]); });
     }
     rightColumn->addLayout(row);
+    auto* styleRow = new QHBoxLayout;
+    styleRow->addWidget(new QLabel("Play style:", right));
+    for (int i = 0; i < 2; ++i) {
+        styles_[i] = new QComboBox(right);
+        styles_[i]->setAccessibleName(i ? "Play style of RED" : "Play style of BLUE");
+        styleRow->addSpacing(8);
+        styleRow->addWidget(new QLabel(i ? "RED" : "BLUE", right));
+        styleRow->addWidget(styles_[i]);
+    }
+    styleRow->addStretch(1);
+    rightColumn->addLayout(styleRow);
     briefingTitle_ = new QLabel(right);
     briefingTitle_->setObjectName("StartHeading");
     rightColumn->addWidget(briefingTitle_);
@@ -417,7 +430,10 @@ void StartWindow::setSimple(bool simple) {
 }
 
 void StartWindow::readScenarios(const QString& wanted) {
-    if (!root_.empty()) scenarios_ = scenario_files::list(root_);
+    if (!root_.empty()) {
+        scenarios_ = scenario_files::list(root_);
+        try { playStyles_ = game_strategy::Catalog::load(root_).style_list(); } catch (const std::exception&) {} // The server says what is wrong with the file.
+    }
     list_->fill(scenarios_, wanted, search_->text());
     showScenario();
 }
@@ -431,6 +447,8 @@ const nlohmann::json* StartWindow::scenario() const {
 void StartWindow::showScenario() {
     const auto* chosen = scenario();
     if (!busy_) status_->clear();
+    style_choice::fill(styles_[0], playStyles_, chosen ? *chosen : nlohmann::json(), "BLUE");
+    style_choice::fill(styles_[1], playStyles_, chosen ? *chosen : nlohmann::json(), "RED");
     edit_->setEnabled(chosen != nullptr);
     for (int i = 0; i < 3; ++i) {
         sides_[i]->setEnabled(chosen && start_game::can_play(*chosen, SIDES[i]));
@@ -501,7 +519,8 @@ void StartWindow::startGame() {
     const start_game::Choice choice{list_->chosen().toStdString(), side_, computer_->isChecked(), others_->isChecked(), others_->isChecked() && lobby_->isChecked(),
         debug_->isChecked() && !debug_->isHidden(),
         {turns_->isChecked() ? turnLength_->currentData().toDouble() : 0.0, turnDeadline_->currentData().toDouble(),
-         static_cast<DecisionWindows::Missed>(turnMissed_->currentData().toInt())}};
+         static_cast<DecisionWindows::Missed>(turnMissed_->currentData().toInt())},
+        {styles_[0]->currentData().toString().toStdString(), styles_[1]->currentData().toString().toStdString()}};
     QStringList arguments;
     for (const auto& argument : start_game::server_arguments(choice, root_)) arguments << QString::fromStdString(argument);
     if (arguments.isEmpty()) {
@@ -575,18 +594,33 @@ void StartWindow::giveUp(const QString& why) {
     status_->setText(why);
 }
 
+void StartWindow::keep(const char* key, const QVariant& now, const QVariant& usual) const {
+    ClientSettings settings;
+    if (settings.contains(key) || now != usual) settings.setValue(key, now);
+}
+
 void StartWindow::save() const {
     ClientSettings settings;
     if (!list_->chosen().isEmpty()) settings.setValue("start/scenario", list_->chosen());
     settings.setValue("start/side", player_side_name(wantedSide_));
-    settings.setValue("start/computer", computer_->isChecked());
-    settings.setValue("start/debug", debug_->isChecked());
-    settings.setValue("start/turns", turns_->isChecked());
-    settings.setValue("start/turnLength", turnLength_->currentData());
-    settings.setValue("start/turnDeadline", turnDeadline_->currentData());
-    settings.setValue("start/turnMissed", turnMissed_->currentData());
-    if (!root_.empty()) NetworkSettings::save(client_root(), {{"player_name", player_name::tidy(name_->text().toStdString())},
-        {"join_address", address().toStdString()}, {"open_to_others", others_->isChecked()}, {"wait_in_lobby", others_->isChecked() && lobby_->isChecked()}});
+    // Only what the player has changed: a saved setting counts more than a default, so that a new default
+    // would reach nobody who has started the game before.
+    keep("start/computer", computer_->isChecked(), true);
+    keep("start/debug", debug_->isChecked(), false);
+    keep("start/turns", turns_->isChecked(), false);
+    keep("start/turnLength", turnLength_->currentData(), 30);
+    keep("start/turnDeadline", turnDeadline_->currentData(), 5);
+    keep("start/turnMissed", turnMissed_->currentData(), 0);
+    if (!root_.empty()) {
+        const NetworkSettings now = network_settings();
+        nlohmann::json changes = nlohmann::json::object();
+        const auto change = [&](const char* key, const auto& value, const auto& before) { if (value != before) changes[key] = value; };
+        change("player_name", player_name::tidy(name_->text().toStdString()), now.player_name);
+        change("join_address", address().toStdString(), now.join_address);
+        change("open_to_others", others_->isChecked(), now.open_to_others);
+        change("wait_in_lobby", others_->isChecked() && lobby_->isChecked(), now.wait_in_lobby);
+        if (!changes.empty()) NetworkSettings::save(client_root(), changes);
+    }
     settings.setValue("start/joinSide", joinSide_->currentText());
     settings.setValue("start/page", pages_->currentIndex());
     settings.setValue("start/geometry", saveGeometry());

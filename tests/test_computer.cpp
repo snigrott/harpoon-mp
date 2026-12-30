@@ -52,6 +52,15 @@ double course_of(const std::vector<CommandPacket>& orders, uint32_t unit) {
 }
 }
 
+// As a player would who wants to give every order to fire himself.
+static void hold_fire(Simulation& sim) {
+    CommandPacket hold{};
+    hold.doctrine_scope = DoctrineScope::Side;
+    hold.doctrine_set = doctrine_bit(DoctrineField::WeaponsAir) | doctrine_bit(DoctrineField::WeaponsSurface) | doctrine_bit(DoctrineField::WeaponsSubsurface);
+    hold.doctrine.set_weapon_control(WeaponControlStatus::Hold);
+    CHECK(sim.queue_command(Side::Blue, hold));
+}
+
 int main() {
     const std::string scenario = std::string(HARPOON_SOURCE_DIR) + "/scenarios/default.json";
 
@@ -233,6 +242,8 @@ int main() {
         CHECK(rounds(41, "Harpoon") == 16 && rounds(41, "TASM") == -1 && rounds(41, "TLAM") == 32); // GR-019: land attack.
         CHECK(sim.find_aboard(372) && sim.find_aboard(372)->host_id == 40);
         CHECK(at(20).computer_commanded && !at(40).computer_commanded && !at(1).computer_commanded);
+        CHECK(at(1).doctrine[DoctrineField::WeaponsSurface] == static_cast<uint8_t>(WeaponControlStatus::Tight)); // GR-104: ready to fight without a word from anybody.
+        hold_fire(sim);
         ComputerPlayers computer(true);
         const int harpoons = rounds(1, "Harpoon"), sandbox = rounds(30, "SS-N-12");
         bool iowa_hit = false, jersey_hit = false, petrov = false, slava = false, ivanator = false, nimitz = false;
@@ -254,7 +265,7 @@ int main() {
             petrov = petrov || known(sim.blue_contacts, 3); slava = slava || known(sim.blue_contacts, 4); ivanator = ivanator || known(sim.red_contacts, 2);
             nimitz = nimitz || known(sim.red_contacts, 20) || known(sim.red_contacts, 21);
             if (t == 1200.0) CHECK(!at(203).alive || at(203).dp * 2 < at(203).max_dp); // The base is a wreck before New Jersey arrives. The rest is luck.
-            // BLUE's frigates keep their fire on Hold while others of their side fight, until they are attacked.
+            // BLUE's frigates have been told to hold their fire, and do while others of their side fight, until they are attacked.
             if (t == 1500.0) CHECK(rounds(1, "Harpoon") == harpoons && known(sim.blue_contacts, 30));
         }
         CHECK(petrov && slava && ivanator); // The first fight goes on as before.
@@ -561,6 +572,7 @@ int main() {
         Simulation sim;
         const std::filesystem::path root = HARPOON_SOURCE_DIR;
         CHECK(sim.load_scenario((root / "scenarios/default.json").string().c_str(), root));
+        hold_fire(sim); // Nobody disturbs the ships.
         const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
         ComputerPlayers computer(true);
         std::array<int, 3> players{}; players[static_cast<size_t>(Side::Blue)] = players[static_cast<size_t>(Side::Red)] = 1;
@@ -997,11 +1009,12 @@ int main() {
         ComputerCommander h; CHECK(!h.protect(picture(10, {ship, enemy})).empty());
     }
 
-    // GR-029: a player who does nothing still sees their ships shoot back when the
+    // GR-029: a player who holds fire still sees their ships shoot back when the
     // computer attacks, and only then. Switched off, Hold means Hold.
     for (const bool return_fire : {true, false}) {
         Simulation sim; CHECK(sim.load_scenario(scenario.c_str()));
-        for (auto& e : sim.entities) if (e.side == Side::Blue) e.doctrine[DoctrineField::ReturnFire] = return_fire;
+        hold_fire(sim);
+        for (auto& e : sim.entities) if (e.side == Side::Blue) { e.doctrine[DoctrineField::ReturnFire] = return_fire; e.doctrine_own |= doctrine_bit(DoctrineField::ReturnFire); }
         ComputerPlayers computer(true);
         double red_fired = -1.0, blue_answered = -1.0, blue_sam = -1.0;
         std::set<uint32_t> seen;
@@ -1038,6 +1051,7 @@ int main() {
         const auto path = std::filesystem::temp_directory_path() / "harpoon_test_neutral.json";
         { std::ofstream out(path); out << root; }
         Simulation sim; CHECK(sim.load_scenario(path.string().c_str(), HARPOON_SOURCE_DIR));
+        hold_fire(sim);
         std::filesystem::remove(path);
         const auto label = [](const std::map<uint32_t, SideContact>& contacts, uint32_t id) {
             const auto found = contacts.find(id);

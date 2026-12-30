@@ -158,7 +158,7 @@ For the doctrine and rules-of-engagement work:
 - [ ] C9. Strikes on a list of targets, missions with patrols by turns (players can order them, GR-092), start times for missions
 - [ ] C10. Paths for missiles that the computer or automatic fire launches (GR-047)
 - [ ] C11. Use groups, for example to attack together (GR-098)
-- [ ] C12. Play styles tied to doctrine: normal (default), sneaky, bold, conservative, with default rules for each side. Set by the scenario, changeable by the player, shown to everybody. **For 2.7**, notes in the [plan](PLAN_2.7.md)
+- [x] C12. Play styles tied to doctrine: normal (default), sneaky, bold, conservative, with default rules for each side. Set by the scenario, changeable by the host, shown to everybody (GR-104)
 - [ ] K1 to K3. After an attack from out of sight: what a ship does whose missiles do not reach, aircraft launched to search, a search that widens (GR-030; [plan](PLAN_2.7.md))
 
 ### Playing the game
@@ -177,7 +177,7 @@ For the doctrine and rules-of-engagement work:
 
 - [ ] U1. Try the readable labels, fields and torn-off menus on Linux Mint, a Mac and in the Night theme
 - [ ] U2. The steps of missile defense become Off, Defensive and Full on screen
-- [ ] U3. Save only settings that the player changed, so that new defaults reach everybody else
+- [x] U3. Save only settings that the player changed, so that new defaults reach everybody else
 - [ ] U4. Ask testers whether the name WRA confuses those who know Command: Modern Operations
 - [ ] U5. Themes in a JSON file that players can change, not in code
 - [ ] U6. Old words for WRA in a few pages; decide whether torn-off menus are remembered
@@ -204,7 +204,7 @@ For the doctrine and rules-of-engagement work:
 **For 2.7**, notes in the [plan](PLAN_2.7.md):
 
 - [ ] T1. The computer suspects ships that are off the lanes or do not fit their voyage, so that RED can catch a player's ship that hides (GR-097)
-- [ ] T2. Switch for hiding in the Scenario Editor
+- [x] T2. Switch for hiding in the Scenario Editor: a rule of engagement now (GR-104)
 - [ ] T3. "Random hunt" in the start window
 - [ ] T4. The same for ships and submarines, after V3. Submerged submarines cannot be called
 - [ ] T5. Pirate hunt, with a mother ship that poses as a fishing boat. **Dropped for now** (owner, December 30, 2026)

@@ -17,7 +17,7 @@ Json unit(int id, const char* ship, const char* side, double x, double y, double
             {"position", {{"x_nm", x}, {"y_nm", y}}}, {"navigation", {{"heading_deg", course}, {"speed_kts", speed}}}};
 }
 Json side(const char* id, const char* other, const char* surface) {
-    return {{"id", id}, {"relations", {{other, "hostile"}}}, {"rules_of_engagement", {{"weapons_air", "hold"}, {"weapons_surface", surface}, {"self_defense", "hold"}, {"evade", false}, {"auto_guns", false}, {"return_fire", false}}}};
+    return {{"id", id}, {"relations", {{other, "hostile"}}}, {"rules_of_engagement", {{"radar", "passive"}, {"aggressiveness", "cautious"}, {"weapons_air", "hold"}, {"weapons_surface", surface}, {"self_defense", "hold"}, {"evade", false}, {"auto_guns", false}, {"return_fire", false}}}};
 }
 void load(Simulation& sim, Json units, const char* blue = "hold") {
     const Json file{{"schema_version", "1.1"}, {"scenario", {{"id", "t"}, {"title", "T"}}}, {"environment", {{"sea_state", 1}}}, {"map", {{"center_lat", 45.0}, {"center_lon", -30.0}}},

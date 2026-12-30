@@ -48,6 +48,11 @@ PlayersPanel::PlayersPanel(QWidget* parent) : QWidget(parent) {
     status_->setWordWrap(true);
     status_->setTextFormat(Qt::PlainText);
     column->addWidget(status_);
+    styles_ = new QLabel(this);
+    styles_->setTextFormat(Qt::PlainText);
+    styles_->setToolTip("How each side plays. The host chooses it with the scenario");
+    styles_->hide();
+    column->addWidget(styles_);
     addresses_ = new QLabel(this);
     addresses_->setWordWrap(true);
     addresses_->setTextFormat(Qt::PlainText);
@@ -95,6 +100,11 @@ PlayersPanel::PlayersPanel(QWidget* parent) : QWidget(parent) {
     connect(line_, &QLineEdit::returnPressed, this, &PlayersPanel::send);
     connect(list_, &QTreeWidget::itemSelectionChanged, this, [this] { remove_->setEnabled(state_.host && !chosen().isEmpty()); });
     show(State{});
+}
+
+void PlayersPanel::setStyles(const QString& styles) {
+    styles_->setText("Play styles: " + styles);
+    styles_->setVisible(!styles.isEmpty());
 }
 
 QString PlayersPanel::chosen() const {

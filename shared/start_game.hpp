@@ -5,6 +5,7 @@
 #include "protocol.hpp"
 #include "scenario_files.hpp"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -27,6 +28,7 @@ struct Choice {
     bool lobby = false;     // GR-101: time waits until the host starts the game.
     bool debug_view = false;
     DecisionWindows::Options turns; // GR-065. Off: a live game.
+    std::array<std::string, 2> styles{}; // GR-104: how BLUE and RED play. Empty: as the scenario says.
 };
 
 inline constexpr const char* READY = "Scenario ready: "; // The server's line once it can be joined.
@@ -155,6 +157,8 @@ inline std::vector<std::string> server_arguments(const Choice& choice, const fs:
         choice.computer ? "--computer=on" : "--computer=off", "--data-root=" + scenario_files::utf8(root)};
     if (!choice.others) arguments.push_back("--bind=127.0.0.1"); // Local play needs no firewall permission. Else network.json says where.
     if (choice.lobby) arguments.push_back("--lobby");
+    if (!choice.styles[0].empty()) arguments.push_back("--style-blue=" + choice.styles[0]);
+    if (!choice.styles[1].empty()) arguments.push_back("--style-red=" + choice.styles[1]);
     if (choice.debug_view) arguments.push_back("--debug-view");
     if (choice.turns.on()) {
         const auto number = [](double value) { char text[32]; std::snprintf(text, sizeof(text), "%.0f", value); return std::string(text); };

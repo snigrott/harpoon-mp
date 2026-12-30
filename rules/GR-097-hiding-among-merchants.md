@@ -20,8 +20,9 @@ So when the recorded ships of GR-091 reach the end of their recorded tracks, aft
 
 ## Hiding in a lane
 
-The computer may take a surface ship through a shipping lane, so that it looks like one of many. **It does so only if the scenario
-allows it** for that ship: `"hides_in_traffic": true`. No scenario that came with the game before has it.
+The computer may take a surface ship through a shipping lane, so that it looks like one of many. **It does so only if the rules
+of engagement allow it** (*Computer hides ships among merchants*, `hide_among_merchants`): for a side, a mission or a ship ([GR-044](GR-044-missions-and-inheritance.md)). It is off, except
+in the play style Sneaky ([GR-104](GR-104-play-styles.md)). The older `"hides_in_traffic": true` or `false` of a unit is still read and means the same for that ship.
 
 All of this must be true:
 
@@ -63,4 +64,4 @@ ferry run or on patrol; and a BLUE frigate with a Seahawk 50 to 70 nm on the oth
 | Tests | `tests/test_lanes.cpp` |
 
 The numbers are provisional. The form of saved games is now 2: games saved before cannot be loaded, because their merchants would sail differently.
-Not done: a player's own ships do not hide by themselves; the computer does not yet suspect a contact for being far from a lane; no switch in the windows. These are T1, T2 and T6 in the [plan for 2.7](../docs/PLAN_2.7.md).
+Not done: a player's own ships do not hide by themselves; the computer does not yet suspect a contact for being far from a lane. These are T1 and T6 in the [plan for 2.7](../docs/PLAN_2.7.md).

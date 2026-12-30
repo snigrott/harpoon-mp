@@ -334,6 +334,7 @@ public:
     std::vector<Call> calls;
     std::map<std::pair<Side, Side>, double> shots; // The first one, by who fired and at whom.
     std::map<Side, std::string> side_names;
+    std::map<Side, std::string> play_styles; // GR-104: only for people to read.
     game_hailing::Settings hailing;
     bool may_be_asked(const SideContact& contact) const;
     const Entity* speaker_for(Side side, uint32_t told, const SideContact& contact) const;

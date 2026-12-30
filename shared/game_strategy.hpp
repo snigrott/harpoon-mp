@@ -253,11 +253,21 @@ template<class Json> Json write_style(const DoctrineStyle& d) {
     return object;
 }
 
+// GR-104: how a side plays, as rules of engagement for everything a scenario leaves open. Data only:
+// nothing in the game may ask for a style by its name.
+struct PlayStyle {
+    std::string key, name, summary;
+    Doctrine rules;
+    uint32_t rules_set = 0;
+};
+
 class Catalog {
 public:
     std::vector<Definition> list;
+    std::vector<PlayStyle> styles; // The first is the usual one.
     Doctrine defaults; // What a side has where its scenario sets nothing.
     nlohmann::json user_defaults; // Those the player has changed.
+    nlohmann::json user_styles;   // The player's own.
     std::string user_problem; // The player's own file could not be read; the game goes on without it.
 
     static std::filesystem::path supplied_file(const std::filesystem::path& root) { return root / "config" / "doctrines.json"; }
@@ -274,6 +284,52 @@ public:
             catch (const std::exception& problem) { c.user_problem = problem.what(); }
         }
         return c;
+    }
+    // Empty: the usual one.
+    const PlayStyle* style(const std::string& key) const {
+        for (const auto& s : styles) if (key.empty() || key == s.key) return &s;
+        return nullptr;
+    }
+    // What a side starts from. The usual style counts less than what the player has set as defaults, another one more.
+    // Neutrals have no style: they do not fight.
+    Doctrine side_rules(const std::string& key, bool neutral) const {
+        Doctrine rules = defaults;
+        if (neutral || styles.empty()) return rules;
+        const auto take = [&](const PlayStyle& s) { for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) if (s.rules_set >> i & 1u) rules.value[i] = s.rules.value[i]; };
+        take(styles.front());
+        if (user_defaults.is_object()) game_doctrine::read(user_defaults, rules);
+        const PlayStyle* chosen = style(key);
+        if (!chosen) throw std::runtime_error("unknown play style '" + key + "'");
+        if (chosen != &styles.front()) take(*chosen);
+        return rules;
+    }
+    // For people to choose from.
+    nlohmann::json style_list() const {
+        auto all = nlohmann::json::array();
+        for (const auto& s : styles) all.push_back({{"key", s.key}, {"name", s.name}, {"summary", s.summary}});
+        return all;
+    }
+    static std::string style_of(const nlohmann::json& scenario, const std::string& side) {
+        if (scenario.is_object() && scenario.contains("sides") && scenario.at("sides").is_array())
+            for (const auto& entry : scenario.at("sides"))
+                if (entry.is_object() && entry.contains("play_style") && entry.at("play_style").is_string() && entry.value("id", std::string{}) == side) return entry.at("play_style").get<std::string>();
+        return {};
+    }
+    // A player wants a side to play otherwise than the scenario says. Then the style counts more than the side's own
+    // rules, where it has something to say. Missions and units keep theirs: those are their tasks.
+    void choose_style(nlohmann::json& scenario, const std::string& side, const std::string& key) const {
+        const PlayStyle* wanted = style(key);
+        if (!wanted) throw std::runtime_error("unknown play style '" + key + "'");
+        if (key.empty() || style(style_of(scenario, side)) == wanted) return;
+        if (!scenario.contains("sides") || !scenario["sides"].is_array()) scenario["sides"] = nlohmann::json::array();
+        nlohmann::json* entry = nullptr;
+        for (auto& s : scenario["sides"]) if (s.is_object() && s.value("id", std::string{}) == side) entry = &s;
+        if (!entry) { scenario["sides"].push_back({{"id", side}}); entry = &scenario["sides"].back(); }
+        (*entry)["play_style"] = wanted->key;
+        for (const char* place : {"rules_of_engagement", "doctrine"}) // Older files have the rules in "doctrine".
+            if (entry->contains(place) && (*entry)[place].is_object())
+                for (size_t i = 0; i < DOCTRINE_FIELDS; ++i)
+                    if ((wanted->rules_set | styles.front().rules_set) >> i & 1u) (*entry)[place].erase(game_doctrine::info(static_cast<DoctrineField>(i)).key);
     }
     const Definition* find(const std::string& key) const {
         for (const auto& d : list) if (key == d.style.key) return &d;
@@ -312,6 +368,7 @@ public:
             std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
             nlohmann::ordered_json content;
             if (user_defaults.is_object()) content["defaults"] = user_defaults;
+            if (user_styles.is_array()) content["play_styles"] = user_styles;
             content["doctrines"] = std::move(all);
             output << content.dump(2, ' ', false, nlohmann::ordered_json::error_handler_t::replace) << '\n';
             if (!output.flush()) throw std::runtime_error("cannot write " + file.string());
@@ -329,6 +386,18 @@ private:
             game_doctrine::read(root.at("defaults"), defaults);
             if (user) user_defaults = root.at("defaults");
         }
+        if (root.contains("play_styles"))
+            for (const auto& entry : root.at("play_styles")) {
+                PlayStyle s;
+                s.key = entry.at("key").get<std::string>(); s.name = entry.at("name").get<std::string>(); s.summary = entry.value("summary", std::string{});
+                if (s.key.empty() || s.key.size() > 23 || s.name.empty() || s.name.size() > 39) throw std::runtime_error("play style: a key has 1 to 23 letters and a name 1 to 39");
+                s.rules_set = game_doctrine::read(entry.value("rules_of_engagement", nlohmann::json::object()), s.rules);
+                // A player's own may replace one that comes with the game, and stays where it was.
+                const auto known = std::find_if(styles.begin(), styles.end(), [&](const PlayStyle& other) { return other.key == s.key; });
+                if (known != styles.end() && !user) throw std::runtime_error("two play styles have the key '" + s.key + "'");
+                if (user) user_styles = root.at("play_styles");
+                if (known != styles.end()) *known = std::move(s); else styles.push_back(std::move(s));
+            }
         for (const auto& entry : root.at("doctrines")) {
             Definition d;
             d.style = read_style(entry);

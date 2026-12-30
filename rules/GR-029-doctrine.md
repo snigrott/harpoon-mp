@@ -13,8 +13,10 @@ and a unit follow them unless given their own, one setting at a time ([GR-044](G
 An order from a player is always carried out if it can be. These settings limit only
 automatic action.
 
+**What a side does that says nothing about itself is its play style** ([GR-104](GR-104-play-styles.md)), Normal unless chosen otherwise. The defaults on this page are those of Normal.
+
 A **preset** sets WRA, return fire and missile defense together: Do not fire,
-Self-defense only (the default), Known enemies, or Anyone not cleared.
+Self-defense only, Known enemies (the default), or Anyone not cleared.
 
 ## Weapons Release Authorization (WRA)
 
@@ -24,8 +26,8 @@ scale of its own, below. In Command: Modern Operations, WRA means rounds and ran
 
 | Setting | Automatic weapons fire at |
 |---|---|
-| Hold (default) | Nothing, unless attacked: see Return fire |
-| Tight | Contacts marked HOSTILE |
+| Hold | Nothing, unless attacked: see Return fire |
+| Tight (default) | Contacts marked HOSTILE |
 | Free | Anything not marked FRIENDLY or NEUTRAL |
 
 Only the side's own knowledge counts: the label, the kind of contact and its position.
@@ -54,6 +56,7 @@ first, then the closest.
 | When asked who they are: Tell the truth, Stay silent, Lie ([GR-102](GR-102-asking-who-it-is.md)) | `answer_calls` | Tell the truth |
 | Transponder (IFF, AIS): On, Off in a fight, Off ([GR-103](GR-103-transponders.md)) | `transponder` | Off in a fight |
 | Computer asks unknown aircraft ([GR-102](GR-102-asking-who-it-is.md)) | `ask_aircraft` | On |
+| Computer hides ships among merchants ([GR-097](GR-097-hiding-among-merchants.md)) | `hide_among_merchants` | Off |
 
 - **Uncertain positions:** each weapon can absorb some position error: 0.25 nm for guns,
   1 nm for SAMs, torpedoes and anti-submarine weapons, 3 nm for homing missiles.
