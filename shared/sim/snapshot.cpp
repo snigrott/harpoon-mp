@@ -28,6 +28,7 @@ void Simulation::describe_flight(const Entity& e, TrackState& t) const {
     t.home_nm = static_cast<float>(f.to_home_nm);
     t.home_id = f.nearest_base;
     t.returning_to = f.returning_to;
+    if (e.patrol) t.patrol = e.patrol->shown();
     t.can_refuel = static_cast<uint8_t>((f.spec.refuel_from_ships ? game_flight::FROM_SHIP : 0) | f.spec.takes_fuel);
     t.gives_fuel = f.gear;
     t.fuel_to_give_kg = static_cast<float>(game_flight::to_give_nm(f) * f.spec.kg_per_nm);
@@ -70,6 +71,7 @@ void Simulation::describe_aboard(Side side, SnapshotPacket& snap) const {
             a.host_ready = host->air_operations_out() ? 0 : 1;
             a.risk_pct = static_cast<uint8_t>(std::lround(100.0 * game_air_operations::crash_chance(sea_state, safe_sea_state(*host, s.unit.flight.spec, false))));
         }
+        if (s.unit.patrol) a.patrol = s.unit.patrol->shown();
         snap.aircraft.push_back(a);
     }
 }
@@ -217,7 +219,8 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 std::snprintf(t.voyage_from, sizeof(t.voyage_from), "%s", e.voyage_from);
                 std::snprintf(t.voyage_to, sizeof(t.voyage_to), "%s", e.voyage_to);
                 std::snprintf(t.class_name, sizeof(t.class_name), "%s", e.class_name);
-                t.catalog_id = static_cast<uint32_t>(e.platform_source_id);
+                // Another side's weapon has no record here: that would tell more than its class name does.
+                t.catalog_id = static_cast<uint32_t>(!e.is_missile ? e.platform_source_id : friendly ? e.weapon_source_id : 0);
             }
             t.motion_known = friendly ? 1 :
                 (persisted_contact && persisted_contact->motion_known ? 1 : 0);

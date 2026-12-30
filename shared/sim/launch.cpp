@@ -225,6 +225,10 @@ std::string Simulation::gr017_refusal(const Entity& ship, const Entity& target,
             if (!has_free_engagement_channel(ship, weapon.director_roles, target.id, range))
                 return "has no free guidance channel";
         }
+        // GR-096: its seeker has to see the target before it leaves.
+        if (ship.vertical.domain == OperatingDomain::Air && weapon.payload.off_nose_deg < 180.0)
+            if (const auto side = relative_bearing(ship, target.id); side && std::abs(std::remainder(*side, 360.0)) > weapon.payload.off_nose_deg)
+                return "needs the target closer to the nose";
         // 7.4.2: heat does not come through clouds. Its seeker finds nothing to lock on to.
         if (weapon.payload.infrared && ship.vertical.altitude_m && target.vertical.altitude_m && !sighting.clouds.empty() &&
             sighting.gap_chance(*ship.vertical.altitude_m, *target.vertical.altitude_m, units::nm_to_m(distance(ship, target))) <= 0.0)
@@ -333,6 +337,7 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
     shot.radar_signature = weapon.radar_signature;
     shot.contact_type = "unknown_missile";
     std::snprintf(shot.name, sizeof(shot.name), "%s", weapon.name.c_str());
+    shot.weapon_source_id = weapon.catalogue_id;
     shot.x_nm = ship.x_nm; shot.y_nm = ship.y_nm;
     shot.speed_kts = setting.kts;
     // A fractional warhead value still counts as a hit.
@@ -589,6 +594,7 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
     missile.missile_seeker = seeker;
     missile.radar_signature = weapon.radar_signature;
     std::snprintf(missile.name, sizeof(missile.name), "%s", weapon.name.c_str());
+    missile.weapon_source_id = weapon.catalogue_id;
     missile.x_nm = ship.x_nm;
     missile.y_nm = ship.y_nm;
     missile.speed_kts = weapon.speed_kts;

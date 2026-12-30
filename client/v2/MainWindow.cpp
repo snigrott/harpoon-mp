@@ -2160,6 +2160,17 @@ void MainWindow::showAirOperations(uint32_t host) {
     if (!airOperations_) {
         airOperations_ = new AirOperationsWindow(this);
         airOperations_->order = [this](uint32_t aircraft, AirOrder order, bool risk, uint32_t base) { orderAircraft(aircraft, order, risk, base); };
+        airOperations_->patrol = [this](uint32_t aircraft, const PatrolState& place) { // GR-092.
+            if (!canCommand()) return;
+            CommandPacket command{};
+            command.controlled_id = aircraft;
+            command.air_order = AirOrder::Patrol;
+            command.follow_count = place.guide ? 1 : 0;
+            command.follow[0] = place.guide;
+            command.follow_nm = place.nm; command.station = place.station; command.station_deg = place.deg;
+            command.patrol_count = place.count;
+            sendPacket(&command, sizeof(command), "Aircraft order not sent");
+        };
         airOperations_->chosen = [this](uint64_t id) { selectContact(id); centerOnSelected(); };
     }
     airOperations_->update(snapshot_, canCommand());
@@ -2759,8 +2770,8 @@ void MainWindow::inspectContact(uint64_t id) {
 
 // GR-077. A picture only once the server says what the contact is.
 void MainWindow::showContactMedia(const TrackState* track) {
-    const auto entry = track && !track->is_missile
-        ? pictures_.find(track->catalog_id, track->platform_domain, track->class_name) : std::nullopt;
+    const auto entry = track
+        ? pictures_.find(track->catalog_id, track->platform_domain, track->class_name, track->is_missile) : std::nullopt;
     const QString key = entry ? QString::fromStdString(media::utf8(entry->picture) + "|" + media::utf8(entry->description)) : QString{};
     if (key == shownPicture_) return;
     shownPicture_ = key;
@@ -2768,9 +2779,10 @@ void MainWindow::showContactMedia(const TrackState* track) {
     contactDescription_->clear(); contactDescription_->hide();
     if (!entry) return;
     if (!entry->picture.empty()) {
-        const QPixmap picture = QPixmap::fromImage(read_picture(QString::fromStdString(media::utf8(entry->picture))));
+        const QPixmap picture = QPixmap::fromImage(framed_picture(
+            read_picture(QString::fromStdString(media::utf8(entry->picture))), devicePixelRatioF()));
         if (!picture.isNull()) {
-            contactPicture_->setPixmap(picture.scaled(300, 200, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+            contactPicture_->setPixmap(picture);
             contactPicture_->show();
         }
     }

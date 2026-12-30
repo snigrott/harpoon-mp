@@ -98,7 +98,7 @@ Both follow its rules of engagement: *Self-defense* and *Evade when attacked*. A
 - The weight of weapons does not lower the maneuver rating yet (A6 on the punch list).
 - All heat seekers in the catalogue can be fired from any side. Older ones, which need the tail of the target, are not in it.
 - Rain and snow do not disturb heat seekers.
-- A heat seeker cannot be fired far to the side by looking through the helmet, as the AIM-9X and R-73 can.
+- How far to the side a heat seeker can be fired is in [GR-096](GR-096-guns-and-dogfight-missiles.md).
 - The figures of the modern radars, missiles and jammers are thin guesses from public claims; each record says how it was made. The PL-12's own radar and the Type 1493 are the weakest.
 - A target that flies into a cloud after the launch is not lost.
 - No dogfights with guns yet, nor missiles that are better or worse in one.

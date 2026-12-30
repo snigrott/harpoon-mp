@@ -13,5 +13,14 @@ int main() {
     };
     const QImage image = read_picture(write("red.WEBP", sizeof(red)));
     if (image.width() != 3 || image.height() != 2 || image.pixelColor(2, 1) != QColor(255, 0, 0)) { std::fputs("not read\n", stderr); return 1; }
+    // Small or large, wide or tall: always the same frame, with the whole picture in the middle.
+    for (const QSize size : {QSize(3, 2), QSize(4000, 500), QSize(200, 900)}) {
+        QImage any(size, QImage::Format_RGB32);
+        any.fill(Qt::red);
+        const QImage frame = framed_picture(any, 2.0);
+        if (frame.size() != PICTURE_FRAME * 2 || frame.deviceIndependentSize().toSize() != PICTURE_FRAME ||
+            frame.pixelColor(frame.width() / 2, frame.height() / 2) != QColor(255, 0, 0)) { std::fputs("not framed\n", stderr); return 1; }
+    }
+    if (!framed_picture({}).isNull()) return 1;
     return read_picture(write("broken.webp", 10)).isNull() ? 0 : 1;
 }

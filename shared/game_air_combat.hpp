@@ -39,6 +39,7 @@ struct Shot {
 struct Target {
     bool missile = false;
     bool evades = false;
+    bool turns = false;           // Hard, for another reason (GR-096).
     double maneuver = 0.0;        // Rating of an aircraft.
     double speed_kts = 0.0;
     int size = 0;                 // 0 large to 4 stealthy.
@@ -51,6 +52,7 @@ struct Settings {
     std::array<double, 6> radar_aircraft{}, radar_missiles{};
     std::vector<std::pair<double, double>> speed;
     std::array<double, 5> size{};
+    double turning_from_g = 0.0, turning_share = 0.0;
     double missile_maneuver = 0.0, worth_firing = 0.0, fastest_kts = 0.0;
     std::array<double, 3> low{};
     std::array<double, 4> jammer{}, decoys{};
@@ -70,7 +72,7 @@ struct Settings {
         for (const auto& [up_to, adds] : speed) if (target.speed_kts <= up_to) { result += adds; break; }
         if (target.low) result += low[static_cast<size_t>(std::clamp(shot.low_capability, 0, 2))];
         if (target.missile) return result + (target.weaves ? missile_maneuver : 0.0);
-        return result - (target.evades ? target.maneuver : 0.0) -
+        return result - (target.evades ? target.maneuver : target.turns ? target.maneuver * turning_share : 0.0) -
             countermeasures(target.countermeasures, shot.infrared, shot.seeker_generation) * (target.evades ? 1.0 : 0.5);
     }
     double chance(double points) const {
@@ -113,6 +115,7 @@ inline Settings read(const nlohmann::json& file) {
     }
     list(file, "target_size", s.size); list(file, "low_target", s.low);
     s.missile_maneuver = one(file, "missile_maneuver");
+    s.turning_from_g = one(file, "turning_from_g"); s.turning_share = one(file, "turning_share");
     s.fastest_kts = one(file, "fastest_missile_to_shoot_at_kts");
     s.worth_firing = one(file, "worth_firing_at_missile_percent") / 100.0;
     const auto& cm = part("countermeasures");

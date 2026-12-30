@@ -1109,7 +1109,83 @@ void standard_at_a_ship() {
 }
 } // namespace
 
+// GR-092: aircraft take turns at a place around a ship.
+void air_patrol() {
+    const auto order = [](Game& g, uint32_t id, uint32_t guide, float nm, float deg, int count, Station station = Station::Relative) {
+        CommandPacket c{};
+        c.controlled_id = id; c.air_order = AirOrder::Patrol; c.follow_nm = nm; c.station = station; c.station_deg = deg; c.patrol_count = static_cast<uint8_t>(count);
+        if (guide) { c.follow_count = 1; c.follow[0] = guide; }
+        g.send(Side::Blue, c);
+    };
+    // How many are there, and how many are up at all.
+    const auto there = [](Game& g, uint32_t guide_id, double nm, double deg) {
+        const Entity& guide = g.at(guide_id);
+        const auto place = game_follow::station({guide.x_nm, guide.y_nm, 0.0, 0.0, guide.heading_deg}, nm, deg, true);
+        return std::count_if(g.sim.entities.begin(), g.sim.entities.end(), [&](const Entity& e) {
+            return e.alive && e.patrol && !e.flight.returning_to && std::hypot(e.x_nm - place.x_nm, e.y_nm - place.y_nm) < 6.0; });
+    };
+    struct Case { int record, host; bool base; int planes, count; double nm; };
+    for (const Case& c : {Case{SEAHAWK, PERRY, false, 2, 1, 15.0}, Case{EAGLE, KEFLAVIK, true, 4, 1, 40.0}, Case{EAGLE, KEFLAVIK, true, 8, 2, 40.0}}) {
+        Json units = Json::array({unit(1, c.host, "BLUE", 0, 0), unit(2, PERRY, "BLUE", 5, 0, 0, 10), unit(3, PERRY, "RED", 900, 900)});
+        if (c.base) units[0].erase("navigation");
+        for (int i = 0; i < c.planes; ++i) units.push_back(parked(10 + i, c.record, "BLUE", 1));
+        auto g = std::make_unique<Game>(scenario(units));
+        for (int i = 0; i < c.planes; ++i) order(*g, static_cast<uint32_t>(10 + i), 1, static_cast<float>(c.nm), 90.0f, c.count);
+        int covered = 0, minutes = 0, most = 0, started = -1;
+        for (int minute = 0; minute < 600; ++minute) {
+            g->run(60.0, 0.5);
+            const int now = static_cast<int>(there(*g, 1, c.nm, 90.0));
+            if (started < 0 && now >= c.count) started = minute;
+            if (started < 0) continue;
+            ++minutes; covered += now >= c.count; most = std::max(most, now);
+        }
+        std::printf("patrol: %d of record %d, %d up: begins after %d min, covered %d%% of %d min, at most %d there\n", c.planes, c.record, c.count, started, 100 * covered / std::max(1, minutes), minutes, most);
+        CHECK(started >= 0 && covered >= 0.97 * minutes && most <= c.count + 1);
+        for (int i = 0; i < c.planes; ++i) CHECK(g->find(static_cast<uint32_t>(10 + i)) || g->sim.find_aboard(static_cast<uint32_t>(10 + i))); // Nobody was lost.
+        CHECK(g->said("relieved on patrol"));
+    }
+    // Orders.
+    Json units = Json::array({unit(1, PERRY, "BLUE", 0, 0, 0, 10), unit(2, PERRY, "BLUE", 0, 6, 0, 10), unit(3, PERRY, "RED", 900, 900),
+        parked(10, SEAHAWK, "BLUE", 1, "ready"), parked(11, SEAHAWK, "BLUE", 1), flying(12, SEAHAWK, "BLUE", 5, 5, 0, 90, 300)});
+    Game g(scenario(units));
+    order(g, 10, 3, 10, 0, 1); order(g, 10, 12, 10, 0, 1); order(g, 10, 1, 10, 0, 9); order(g, 10, 1, 10, 0, 1, Station::AnySide);
+    CHECK(!g.aboard(10).unit.patrol); // Not around an enemy or an aircraft, not nine at a time, not without a place.
+    order(g, 12, 1, 10, 0, 1); order(g, 11, 1, 10, 0, 1);
+    CHECK(g.at(12).following == std::vector<uint32_t>{1} && g.at(12).patrol->count == 1 && !g.aboard(11).work.launch); // One is up already.
+    order(g, 10, 1, 10, 0, 2);
+    CHECK(g.at(12).patrol->count == 2 && g.aboard(11).unit.patrol->count == 2);
+    g.run(10.0);
+    CHECK(g.find(10) || g.aboard(10).work.launch); // The one that is ready goes first.
+    g.run(300.0);
+    CHECK(g.at(10).patrol && g.at(10).following == std::vector<uint32_t>{1});
+    { // Dragged elsewhere in the Formation Editor: all of them.
+        CommandPacket c{};
+        c.controlled_id = 12; c.set_follow = 1; c.follow_count = 1; c.follow[0] = 1; c.follow_nm = 8; c.station = Station::Relative; c.station_deg = 90;
+        g.send(Side::Blue, c);
+        CHECK(g.at(10).follow_nm == 8.0 && g.at(10).station_deg == 90.0 && g.aboard(11).unit.patrol->deg == 90.0);
+    }
+    g.steer(Side::Blue, 12, 180, 90, true); CHECK(g.at(12).patrol); // The computer throws off a missile.
+    g.steer(Side::Blue, 12, 180, 90); CHECK(!g.at(12).patrol);      // By hand.
+    g.run(10.0); CHECK(g.aboard(11).work.launch);                    // Another takes its place.
+    // The guide is lost: with an escort in station the patrol goes on around that one, else it ends.
+    { CommandPacket c{}; c.controlled_id = 2; c.set_follow = 1; c.follow_count = 1; c.follow[0] = 1; c.follow_nm = 6; c.station = Station::Relative; g.send(Side::Blue, c); }
+    const double heading = g.at(1).heading_deg;
+    const auto moved = game_follow::recount({8.0, 90.0, true}, {6.0, 0.0, true}, heading);
+    g.sim.aboard.clear(); g.at(1).alive = false; g.run(1.0);
+    CHECK(g.at(10).patrol && g.at(10).patrol->guide == 2 && g.at(10).following == std::vector<uint32_t>{2} && std::abs(g.at(10).patrol->nm - moved.nm) < 0.01);
+    g.at(2).alive = false; g.run(6.0);
+    CHECK(!g.at(10).patrol && g.said("the ship it patrolled around is lost"));
+    // Ended by order.
+    Game end(scenario(units));
+    order(end, 12, 1, 10, 0, 1); order(end, 11, 1, 10, 0, 1);
+    order(end, 12, 0, 0, 0, 0); CHECK(!end.at(12).patrol && end.at(12).flight.returning_to);
+    end.air(Side::Blue, 11, AirOrder::StandDown); CHECK(!end.aboard(11).unit.patrol);
+    order(end, 10, 1, 10, 45, 1); const auto seen = end.sim.build_snapshot(Side::Blue);
+    CHECK(std::any_of(seen.aircraft.begin(), seen.aircraft.end(), [](const AircraftAboard& a) { return a.id == 10 && a.patrol.guide == 1 && a.patrol.deg == 45.0f && a.patrol.count == 1; }));
+}
+
 int main() {
+    air_patrol();
     standard_at_a_ship();
     flight_rules();
     turning();

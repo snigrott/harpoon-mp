@@ -190,6 +190,7 @@ enum class Livelihood : uint8_t { None, Merchant, Fishing };
 struct Entity {
     uint32_t id = 0;
     int platform_source_id = 0;
+    int weapon_source_id = 0; // GR-077: a weapon in flight: its database record, for its picture.
     Side side = Side::Neutral;
     bool is_missile = false;
     bool is_submarine = false; // Internal search-domain eligibility; never copied to contact knowledge.
@@ -253,6 +254,12 @@ struct Entity {
     double station_deg = 0.0;
     struct LeftStation { uint32_t guide = 0; double nm = 0.0, deg = 0.0; Station station = Station::AnySide; };
     std::optional<LeftStation> left_station; // While the computer has it do something more pressing.
+    struct AirPatrol { // GR-092: aircraft with the same place take turns there.
+        uint32_t guide = 0; double nm = 0.0, deg = 0.0; Station station = Station::Relative; int count = 1;
+        bool same_place(const AirPatrol& o) const { return guide == o.guide && nm == o.nm && deg == o.deg && station == o.station; }
+        PatrolState shown() const { return {guide, static_cast<float>(nm), static_cast<float>(deg), station, static_cast<uint8_t>(count)}; }
+    };
+    std::optional<AirPatrol> patrol;
     double formation_limit_kts = -1.0;       // Of a guide: what its escorts can keep up with. Negative without any.
     uint32_t formation_slowest = 0, formation_told = 0;
     double runs_until_sec = -1.0;            // Saving itself: it waits for nobody.
@@ -314,7 +321,7 @@ struct Entity {
     game_ship_handling::Hull hull() const {
         return {game_visual::size_class(displacement_t), merchant_hull, controllable_pitch, base_max_speed_kts, waterjet};
     }
-    game_dogfight::State dogfight; // GR-094.
+    game_dogfight::State dogfight; // GR-094, GR-096.
     double evading_missile_until_sec = -1.0; // GR-048, aircraft only.
     double guided_on_until_sec = -1.0, guided_on_deg = 0.0;
     double wake_until_sec = -1.0, wake_bearing_deg = 0.0, wake_track_deg = 0.0, wake_range_nm = 0.0; // GR-074: torpedo tracks in sight.

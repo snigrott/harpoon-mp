@@ -115,8 +115,8 @@ inline std::string utf8(const fs::path& path) {
 struct Entry { fs::path picture, description; };
 
 // The player's pictures and descriptions, from one folder and the folders in it.
-// A file is found by its name: CMO's kind and number (Ship_123, Aircraft_10), or
-// the class name. index.csv ("game number or class,file name") overrides that.
+// A file is found by its name: kind and database number (Ship_123, Weapon_10), or
+// the class name. index.csv ("number, kind and number, or class,file name") overrides that.
 class PictureLibrary {
 public:
     void load(const fs::path& folder) {
@@ -145,12 +145,12 @@ public:
     size_t size() const { return files_.size(); }
 
     // catalog_id is zero for a contact that is not identified: it gets nothing.
-    std::optional<Entry> find(uint32_t catalog_id, PlatformDomain domain, const std::string& class_name) const {
+    std::optional<Entry> find(uint32_t catalog_id, PlatformDomain domain, const std::string& class_name, bool weapon = false) const {
         if (!catalog_id) return std::nullopt;
         const auto id = std::to_string(catalog_id);
-        const std::string kind = domain == PlatformDomain::Air ? "aircraft" : domain == PlatformDomain::Subsurface ? "submarine"
+        const std::string kind = weapon ? "weapon" : domain == PlatformDomain::Air ? "aircraft" : domain == PlatformDomain::Subsurface ? "submarine"
             : domain == PlatformDomain::Land ? "facility" : "ship";
-        for (const auto& key : {id, plain(class_name)})
+        for (const auto& key : {kind + id, id, plain(class_name)})
             if (const auto named = index_.find(key); named != index_.end())
                 if (const auto file = files_.find(named->second); file != files_.end()) return file->second;
         for (const auto& key : {kind + id, plain(class_name)})

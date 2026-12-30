@@ -97,7 +97,7 @@ given. Scenarios without missions work as before. `tests/scenarios/convoy.json` 
 ## Limitations
 
 - No groups yet. They belong between unit and mission. Escorts do not keep station.
-- No strikes on a list of targets, no patrol of an area by turns, and no times at which a
+- No strikes on a list of targets, no patrol of an area by turns (a place around a ship: GR-092), and no times at which a
   mission starts.
 - In CMO a mission can be locked for the player; not here.
 

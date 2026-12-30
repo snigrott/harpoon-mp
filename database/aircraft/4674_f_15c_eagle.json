@@ -94,6 +94,16 @@
           "fuel_g_per_kn_s"
         ]
       }
+    },
+    "gun": {
+      "name": "M61A1",
+      "rounds": 940,
+      "rounds_per_minute": 6000,
+      "muzzle_velocity_mps": 1050,
+      "shell_g": 100,
+      "estimated": [
+        "shell_g"
+      ]
     }
   },
   "sensor_fit": [

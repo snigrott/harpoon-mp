@@ -48,7 +48,8 @@
     "radar_signature": "very_small",
     "reload_sec": 5,
     "sea_skimmer_capable": false,
-    "target_altitude_max_m": 25000
+    "target_altitude_max_m": 25000,
+    "off_nose_deg": 90
   },
-  "notes": "Rocket motor and warhead of the AIM-9M (U.S. Air Force), so speed and damage are the same. Range: published figures run from more than 10 miles (Air & Space Forces Magazine) to 22 miles (Wikipedia, for the family); here the middle, about 16 statute miles. Hits by its rating (GR-090). Damage from the warheads of the other air-to-air missiles here. Minimum range and launch interval are estimates. Rating and seeker generation are ESTIMATED: imaging seeker and vanes in the jet; above the R-73. That it can be fired far to the side is not modelled yet."
+  "notes": "Rocket motor and warhead of the AIM-9M (U.S. Air Force), so speed and damage are the same. Range: published figures run from more than 10 miles (Air & Space Forces Magazine) to 22 miles (Wikipedia, for the family); here the middle, about 16 statute miles. Hits by its rating (GR-090). Damage from the warheads of the other air-to-air missiles here. Minimum range and launch interval are estimates. Rating and seeker generation are ESTIMATED: imaging seeker and vanes in the jet; above the R-73. Angle off the nose at launch (GR-096): a forum figure of 90 degrees."
 }

@@ -46,6 +46,7 @@ double Simulation::turn_hard(Entity& e, double course_deg, double dt_sec) {
 void Simulation::handle_aircraft(Entity& e, double dt_sec) {
     auto& f = e.flight;
     mind_fuel(e);
+    const double heading_before = e.heading_deg;
     const bool fights = mind_dogfight(e); // GR-094: then he leaves his orders for a while.
     if (f.returning_to && !fights && !steers_clear(e)) fly_home(e);
     if (f.refuel_from && fights) f.refuel_since_sec = -1.0;
@@ -63,6 +64,8 @@ void Simulation::handle_aircraft(Entity& e, double dt_sec) {
         if (course) e.heading_deg = game_flight::turn_towards(e.heading_deg, *course, flight_turn_rate(e) * dt_sec);
         f.fuel_nm -= game_flight::burn_per_hour(f.spec, e.speed_kts, altitude_of(e)) * dt_sec / 3600.0;
     }
+    if (dt_sec > 0.0) e.dogfight.turn_deg_per_sec = std::remainder(e.heading_deg - heading_before, 360.0) / dt_sec;
+    if (fights) mind_gun(e);
     if (f.refuel_since_sec >= 0.0) take_fuel(e);
     if (f.tanks > 0 && f.fuel_nm <= f.spec.range_nm) {
         f.tanks = 0;
@@ -414,6 +417,107 @@ void Simulation::run_air_operations() {
     std::erase_if(aboard, [&](const Stowed& s) { return std::find(gone.begin(), gone.end(), s.unit.id) != gone.end(); });
 }
 
+// GR-092. Aircraft that share a place around a ship take turns there.
+namespace {
+constexpr double PATROL_CHECK_SEC = 5.0;
+constexpr double RELIEF_MARGIN_MIN = 5.0; // PROVISIONAL: for the deck, the climb and finding the place.
+constexpr double PATROL_THERE_NM = 3.0;
+}
+
+void Simulation::take_patrol_station(Entity& e) {
+    if (!e.patrol) return;
+    e.route.clear(); e.route_hold_until_sec = -1.0; e.route_resume_kts.reset(); e.ramming_id = 0;
+    e.left_station.reset();
+    e.following.assign(1, e.patrol->guide);
+    e.follow_nm = e.patrol->nm; e.station_deg = e.patrol->deg; e.station = e.patrol->station;
+}
+
+// Until it must turn back.
+double Simulation::patrol_minutes_left(const Entity& e) {
+    const auto& f = e.flight;
+    const double altitude = e.vertical.ordered_elevation_m.value_or(altitude_of(e)); // It may still be climbing.
+    const double burn = game_flight::burn_per_hour(f.spec, game_flight::LOITER_SPEED * f.spec.bands[game_flight::band_index(altitude)].cruise, altitude);
+    return burn > 0.0 ? std::max(0.0, f.fuel_nm - std::max(0.0, f.to_home_nm) - f.reserve_nm()) / burn * 60.0 : 0.0;
+}
+
+void Simulation::run_air_patrols() {
+    if (sim_time < next_patrol_sec) return;
+    next_patrol_sec = sim_time + PATROL_CHECK_SEC;
+    std::vector<std::pair<Side, Entity::AirPatrol>> patrols;
+    const auto note = [&](const Entity& e) {
+        if (e.alive && e.patrol && std::none_of(patrols.begin(), patrols.end(), [&](const auto& p) { return p.first == e.side && p.second.same_place(*e.patrol); }))
+            patrols.emplace_back(e.side, *e.patrol);
+    };
+    for (const Entity& e : entities) note(e);
+    for (const Stowed& s : aboard) note(s.unit);
+    for (const auto& [side, patrol] : patrols) run_air_patrol(side, patrol);
+}
+
+void Simulation::run_air_patrol(Side side, const Entity::AirPatrol& patrol) {
+    const auto takes_part = [&](const Entity& e) { return e.alive && e.side == side && e.patrol && e.patrol->same_place(patrol); };
+    const Entity* guide = find_by_id(patrol.guide);
+    if (!guide || !guide->alive || guide->damage.abandoned()) {
+        for (Entity& e : entities) {
+            if (!takes_part(e)) continue;
+            e.patrol.reset();
+            if (e.flight.returning_to) continue;
+            tell_damage(e, "FLIGHT", "the ship it patrolled around is lost");
+            if (const Entity* host = choose_base(e)) return_to(e, *host, "returning to ");
+        }
+        for (Stowed& s : aboard) if (takes_part(s.unit)) { s.unit.patrol.reset(); if (s.work.launch) s.work.stand_down(); }
+        return;
+    }
+    const auto place = game_follow::station({guide->x_nm, guide->y_nm, 0.0, 0.0, guide->heading_deg}, patrol.nm, patrol.deg, patrol.station == Station::Relative);
+    std::vector<Entity*> up;
+    for (Entity& e : entities) {
+        if (!takes_part(e) || e.flight.returning_to) continue;
+        const auto stores = [](const WeaponInventoryItem& w) { return w.category != WeaponInventoryCategory::Gun && w.max_quantity > 0; };
+        const bool armed = std::any_of(e.weapon_inventory.begin(), e.weapon_inventory.end(), stores);
+        const bool spent = armed && std::none_of(e.weapon_inventory.begin(), e.weapon_inventory.end(), [&](const auto& w) { return stores(w) && w.quantity > 0; });
+        if (const Entity* host = spent ? choose_base(e) : nullptr) { return_to(e, *host, "no weapons left, returning to "); continue; }
+        // After refuelling, or when it lost its place. One that evades comes back by itself.
+        if (!e.flight.refuel_from && !e.computer_commanded && !e.left_station && !steers_clear(e) && (e.following.size() != 1 || e.following.front() != patrol.guide)) take_patrol_station(e);
+        up.push_back(&e);
+    }
+    // Enough there already: those with the least fuel go home.
+    std::vector<Entity*> there;
+    for (Entity* e : up) if (std::hypot(e->x_nm - place.x_nm, e->y_nm - place.y_nm) <= std::max(PATROL_THERE_NM, 2.5 * turn_radius_nm(*e))) there.push_back(e);
+    std::sort(there.begin(), there.end(), [](const Entity* a, const Entity* b) {
+        const double left_a = patrol_minutes_left(*a), left_b = patrol_minutes_left(*b);
+        return left_a != left_b ? left_a > left_b : a->id < b->id; });
+    for (size_t i = static_cast<size_t>(patrol.count); i < there.size(); ++i)
+        if (const Entity* host = choose_base(*there[i])) { return_to(*there[i], *host, "relieved on patrol, returning to "); std::erase(up, there[i]); }
+    // The next ones leave in time to be there before somebody has to turn back: the one that must go
+    // first is relieved by the one that can come first, the second by the second, and so on.
+    std::vector<double> stays(static_cast<size_t>(patrol.count), 0.0); // Zero: a place with nobody.
+    for (const Entity* e : up) stays.push_back(patrol_minutes_left(*e));
+    std::sort(stays.rbegin(), stays.rend());
+    stays.resize(static_cast<size_t>(patrol.count));
+    std::reverse(stays.begin(), stays.end());
+    const auto coming = static_cast<size_t>(std::count_if(aboard.begin(), aboard.end(), [&](const Stowed& s) { return takes_part(s.unit) && s.work.launch && !s.held; }));
+    std::vector<std::pair<double, Stowed*>> reliefs; // Minutes until it can be there.
+    for (Stowed& s : aboard) {
+        const Entity* host = takes_part(s.unit) && !s.work.launch ? find_by_id(s.host_id) : nullptr;
+        if (!host || !host->alive || !launch_refusal(s, *host).empty()) continue;
+        const auto& spec = s.unit.flight.spec;
+        // One at Ready 5 can leave at once. When its hour is up it needs a new alert: better a little early then.
+        double ready = s.work.minutes_left(sim_time, s.unit.load, spec);
+        if (s.work.status == game_air_operations::Status::Ready)
+            ready = ready > 2.0 * PATROL_CHECK_SEC / 60.0 ? 0.0 : game_air_operations::alert_min(spec.size, spec.rotary()) + game_air_operations::READY_AFTER_ALERT_MIN;
+        const double way = std::hypot(host->x_nm - place.x_nm, host->y_nm - place.y_nm) / std::max(1.0, spec.bands[0].cruise) * 60.0;
+        reliefs.emplace_back(ready + way, &s);
+    }
+    std::sort(reliefs.begin(), reliefs.end(), [](const auto& a, const auto& b) { return a.first != b.first ? a.first < b.first : a.second->unit.id < b.second->unit.id; });
+    for (size_t i = coming; i < stays.size() && i - coming < reliefs.size(); ++i) {
+        const auto [minutes, next] = reliefs[i - coming];
+        if (stays[i] > minutes + RELIEF_MARGIN_MIN) continue;
+        next->work.launch = true;
+        next->work.watch = next->work.refused = next->work.accept_risk = false;
+        next->work.begin(sim_time, next->unit.load, next->unit.flight.spec);
+        tell_damage(next->unit, "FLIGHT", "is next on patrol around " + std::string(guide->name));
+    }
+}
+
 // Leaves slow and low, climbs out and circles near by until it is told where to go.
 void Simulation::take_off(const Stowed& s, const Entity& host) {
     namespace flying = game_flight;
@@ -440,6 +544,12 @@ void Simulation::take_off(const Stowed& s, const Entity& host) {
         e.unmanned.home_x = host.x_nm; e.unmanned.home_y = host.y_nm; e.unmanned.next_check_sec = 0.0;
     }
     follow_orders(e);
+    if (e.patrol) { // GR-092: at the height of the one that is there.
+        for (const auto& other : entities)
+            if (other.alive && other.side == e.side && other.patrol && other.patrol->same_place(*e.patrol) && !other.flight.returning_to && other.vertical.ordered_elevation_m)
+                e.vertical.ordered_elevation_m = std::min(*other.vertical.ordered_elevation_m, e.vertical_limits.max_elevation_m);
+        take_patrol_station(e);
+    }
     entities.push_back(std::move(e));
     tell_damage(entities.back(), "FLIGHT", "airborne from " + from);
 }

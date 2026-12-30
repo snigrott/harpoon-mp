@@ -16,18 +16,20 @@ Sounds are played by [miniaudio](https://miniaud.io/), compiled into the client,
 
 ## Pictures
 
-The Contact Report shows a picture and a description once a contact is identified, never before. Put them in `player/images/` (folders inside it are read too):
+The Contact Report shows a picture and a description once a contact is identified, never before. A side's own weapon in flight has one too; another side's never does. Every picture is enlarged or reduced to the same frame (320 × 180) and shown whole, with bars where its shape differs. Put them in `player/images/` (folders inside it are read too):
 
 Pictures may be `.webp`, `.jpg` or `.png`. A folder named `CWDB` is skipped: its numbers belong to another database.
 
 | File name | Matches |
 |---|---|
-| `Ship_123.jpg`, `Aircraft_10.png`, `Submarine_5.jpg`, `Facility_7.jpg` | the database record with that number |
+| `Ship_123.jpg`, `Aircraft_10.png`, `Submarine_5.jpg`, `Facility_7.jpg`, `Weapon_1840.jpg` | the database record with that number |
 | `Kongo.jpg` | the class or type by name |
 
-A `.txt` file of the same name is the description. Where the names differ, `player/images/index.csv` has lines `number or class,file name`. Restart the client after adding files.
+A `.txt` file of the same name is the description. Where the names differ, `player/images/index.csv` has lines `number or class,file name`; `Weapon_1840,file name` says which kind is meant. Restart the client after adding files.
 
-Most records that come with the game have Harpoon-MP numbers (999000000 and up), not CMO numbers: name those pictures by class or list them in `index.csv`.
+Most records that come with the game have Harpoon-MP numbers (999000000 and up), not CMO numbers: name those pictures by that number (`Ship_999000173.jpg`) or by class, or list them in `index.csv`.
+
+Check CMO's weapon pictures before using them: some numbers belong to another weapon in a different database version (`Weapon_2210` shows a 20 mm gun, our 2210 is the Mk 46 torpedo).
 
 `player/` is not in Git, so pictures taken from another game are not published with this one.
 
