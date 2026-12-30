@@ -29,7 +29,7 @@ Pictures may be `.webp`, `.jpg` or `.png`. A folder named `CWDB` is skipped: its
 | `Ship_123.jpg`, `Aircraft_10.png`, `Submarine_5.jpg`, `Facility_7.jpg`, `Weapon_1840.jpg` | the database record with that number |
 | `Kongo.jpg` | the class or type by name |
 
-A `.txt` file of the same name is the description. Where the names differ, `player/images/index.csv` has lines `number or class,file name`; `Weapon_1840,file name` says which kind is meant. Restart the client after adding files.
+A `.txt` file of the same name is the description. Where the names differ, `player/images/index.csv` has lines `number or class,file`, with a file name in the folder or the path of a file anywhere (the database editor's **Picture** tab writes them); `Weapon_1840,file name` says which kind is meant. Restart the client after adding files.
 
 Most records that come with the game have Harpoon-MP numbers (999000000 and up), not CMO numbers: name those pictures by that number (`Ship_999000173.jpg`) or by class, or list them in `index.csv`.
 

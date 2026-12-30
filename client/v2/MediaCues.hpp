@@ -112,11 +112,22 @@ inline std::string utf8(const fs::path& path) {
     return std::string(text.begin(), text.end());
 }
 
+inline fs::path from_utf8(const std::string& text) { return fs::path(std::u8string(text.begin(), text.end())); }
+inline bool is_picture(const fs::path& file) {
+    const auto extension = plain(utf8(file.extension()));
+    return extension == "jpg" || extension == "jpeg" || extension == "png" || extension == "webp";
+}
+inline std::string trimmed(std::string text) {
+    while (!text.empty() && (text.back() == '\r' || text.back() == ' ')) text.pop_back();
+    return text;
+}
+
 struct Entry { fs::path picture, description; };
 
 // The player's pictures and descriptions, from one folder and the folders in it.
 // A file is found by its name: kind and database number (Ship_123, Weapon_10), or
-// the class name. index.csv ("number, kind and number, or class,file name") overrides that.
+// the class name. index.csv ("number, kind and number, or class,file") overrides that:
+// a name in this folder, or the path of a file anywhere on this computer.
 class PictureLibrary {
 public:
     void load(const fs::path& folder) {
@@ -128,7 +139,7 @@ public:
             if (!it->is_regular_file(error)) continue;
             const auto& file = it->path();
             const auto extension = plain(utf8(file.extension()));
-            const bool picture = extension == "jpg" || extension == "jpeg" || extension == "png" || extension == "webp";
+            const bool picture = is_picture(file);
             if (!picture && extension != "txt") continue;
             auto& entry = files_[plain(utf8(file.stem()))];
             (picture ? entry.picture : entry.description) = file;
@@ -138,8 +149,14 @@ public:
             const auto comma = line.find(',');
             if (comma == std::string::npos) continue;
             const auto key = plain(line.substr(0, comma));
-            const auto name = plain(utf8(fs::path(std::u8string(line.begin() + comma + 1, line.end())).stem()));
-            if (!key.empty() && !name.empty()) index_[key] = name;
+            const auto wanted = from_utf8(trimmed(line.substr(comma + 1)));
+            if (key.empty() || wanted.empty()) continue;
+            const auto path = folder / wanted; // An absolute path stays as it is.
+            if (is_picture(path) && fs::is_regular_file(path, error)) {
+                auto text = path;
+                text.replace_extension(".txt");
+                index_[key] = {path, fs::is_regular_file(text, error) ? text : fs::path{}};
+            } else if (const auto file = files_.find(plain(utf8(wanted.stem()))); file != files_.end()) index_[key] = file->second;
         }
     }
     size_t size() const { return files_.size(); }
@@ -148,18 +165,64 @@ public:
     std::optional<Entry> find(uint32_t catalog_id, PlatformDomain domain, const std::string& class_name, bool weapon = false) const {
         if (!catalog_id) return std::nullopt;
         const auto id = std::to_string(catalog_id);
-        const std::string kind = weapon ? "weapon" : domain == PlatformDomain::Air ? "aircraft" : domain == PlatformDomain::Subsurface ? "submarine"
-            : domain == PlatformDomain::Land ? "facility" : "ship";
+        const std::string kind = plain(kind_name(domain, weapon));
         for (const auto& key : {kind + id, id, plain(class_name)})
-            if (const auto named = index_.find(key); named != index_.end())
-                if (const auto file = files_.find(named->second); file != files_.end()) return file->second;
+            if (const auto named = index_.find(key); named != index_.end()) return named->second;
         for (const auto& key : {kind + id, plain(class_name)})
             if (const auto file = files_.find(key); !key.empty() && file != files_.end()) return file->second;
         return std::nullopt;
     }
+    static const char* kind_name(PlatformDomain domain, bool weapon) {
+        return weapon ? "Weapon" : domain == PlatformDomain::Air ? "Aircraft" : domain == PlatformDomain::Subsurface ? "Submarine"
+            : domain == PlatformDomain::Land ? "Facility" : "Ship";
+    }
+    // Whether index.csv names a picture for this record.
+    static bool linked(const fs::path& folder, const std::string& kind, uint32_t id) {
+        std::ifstream index(folder / "index.csv", std::ios::binary);
+        for (std::string line; std::getline(index, line);) if (names(line, kind, id)) return true;
+        return false;
+    }
+    // Writes the record's line in index.csv, or with an empty path takes it out. The other
+    // lines stay as they are. Returns what went wrong.
+    static std::string link(const fs::path& folder, const std::string& kind, uint32_t id, const fs::path& picture) {
+        std::error_code error;
+        fs::create_directories(folder, error);
+        const auto place = folder / "index.csv";
+        std::string text;
+        {
+            std::ifstream index(place, std::ios::binary);
+            if (!index && fs::exists(place, error)) return "index.csv cannot be read.";
+            for (std::string line; std::getline(index, line);) if (!names(line, kind, id)) text += line + "\n";
+        }
+        if (!picture.empty()) {
+            // A file in the folder by its name in it, so that the folder can be copied.
+            const auto inside = fs::weakly_canonical(picture, error).lexically_relative(fs::weakly_canonical(folder, error));
+            const auto& path = inside.empty() || inside.is_absolute() || *inside.begin() == ".." ? picture : inside;
+            const auto name = path.generic_u8string();
+            text += kind + "_" + std::to_string(id) + "," + std::string(name.begin(), name.end()) + "\n";
+        }
+        auto draft = place;
+        draft += ".new";
+        {
+            std::ofstream out(draft, std::ios::binary | std::ios::trunc);
+            out << text;
+            out.close();
+            if (!out) { fs::remove(draft, error); return "index.csv cannot be written."; }
+        }
+        fs::rename(draft, place, error);
+        if (!error) return {};
+        const auto why = error.message();
+        fs::remove(draft, error);
+        return "index.csv cannot be written: " + why;
+    }
 private:
-    std::map<std::string, Entry> files_;
-    std::map<std::string, std::string> index_;
+    // A line for this record. A bare number counts only for Harpoon-MP numbers: smaller
+    // ones may mean a ship and a weapon at once.
+    static bool names(const std::string& line, const std::string& kind, uint32_t id) {
+        const auto key = plain(line.substr(0, line.find(',')));
+        return key == plain(kind) + std::to_string(id) || (id >= 999000000 && key == std::to_string(id));
+    }
+    std::map<std::string, Entry> files_, index_;
 };
 
 } // namespace media
