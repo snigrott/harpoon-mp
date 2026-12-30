@@ -130,7 +130,9 @@ target_link_libraries(sim_server PRIVATE sim_core enet)
 # Keep symbols and frame pointers in the server even in the normal Release
 # build so fatal-signal backtraces can be resolved to useful source locations.
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-    target_compile_options(sim_server PRIVATE -g -fno-omit-frame-pointer)
+    # -g1 has functions and lines, which is all that needs. The rest of -g makes this file, the slowest
+    # of all, take two thirds longer to compile.
+    target_compile_options(sim_server PRIVATE -g1 -fno-omit-frame-pointer)
 elseif(MSVC)
     target_compile_options(sim_server PRIVATE /Zi)
     target_link_options(sim_server PRIVATE /DEBUG /OPT:REF /OPT:ICF)
