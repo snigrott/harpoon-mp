@@ -9,6 +9,9 @@
 #include "RouteEditor.hpp"
 #include "TacticalPlotWidget.hpp"
 #include "Graticule.hpp"
+#include "UnitPalette.hpp"
+#include <QDropEvent>
+#include <QGuiApplication>
 #include "Theme.hpp"
 
 #include <QAction>
@@ -87,6 +90,7 @@ void ScenarioEditor::readPlatforms() {
         for (const auto& [id, p] : catalog_->platforms)
             if (p.domain == domain) platform_->addItem(QString::fromStdString(p.name), id);
     platform_->setCurrentIndex(now.isValid() ? platform_->findData(now) : 0);
+    palette_->setPlatforms(catalog_->platforms);
 }
 
 ScenarioEditor::ScenarioEditor(QWidget* parent)
@@ -113,10 +117,20 @@ ScenarioEditor::ScenarioEditor(QWidget* parent)
     tabs_ = new QTabWidget(this);
     tabs_->setMinimumWidth(380);
     auto* split = new QSplitter(Qt::Horizontal, this);
+    palette_ = new UnitPalette(this);
+    palette_->setMinimumWidth(170);
+    connect(palette_, &UnitPalette::placeRequested, this, [this](int platform) {
+        newPlatform_ = platform;
+        newSide_ = palette_->side();
+        pick(Pick::AddUnit, "CLICK THE MAP: where the unit starts. Shift to place several, Esc to cancel");
+    });
+    plot_->setAcceptDrops(true);
+    plot_->installEventFilter(this);
+    split->addWidget(palette_);
     split->addWidget(center);
     split->addWidget(tabs_);
-    split->setStretchFactor(0, 1);
-    split->setSizes({880, 400});
+    split->setStretchFactor(1, 1);
+    split->setSizes({230, 760, 400});
     setCentralWidget(split);
     buildUnitsPage(tabs_);
     buildSidesPage(tabs_);
@@ -988,7 +1002,10 @@ void ScenarioEditor::pick(Pick what, const QString& prompt) {
 void ScenarioEditor::picked(double x, double y) {
     const Pick what = std::exchange(pick_, Pick::None);
     document_->pause();
-    if (what == Pick::AddUnit) addUnit(x, y);
+    if (what == Pick::AddUnit) {
+        addUnit(x, y);
+        if (QGuiApplication::keyboardModifiers() & Qt::ShiftModifier) pick(Pick::AddUnit, "CLICK THE MAP: where the next one starts. Esc to stop");
+    }
     if (what == Pick::CopyUnit) {
         uint32_t id = 0;
         edit("", [&] { id = document_->copy(selected_, x, y); });
@@ -1095,6 +1112,48 @@ void ScenarioEditor::addUnit(double x, double y) {
     edit("", [&] { id = document_->add(platform->second, newSide_.toStdString(), x, y); });
     select(id);
     tabs_->setCurrentIndex(0);
+}
+
+uint32_t ScenarioEditor::hostAt(int platform, const QPointF& at) const {
+    const auto found = catalog_->platforms.find(platform);
+    const auto host = static_cast<uint32_t>(plot_->hitTest(at));
+    return host && found != catalog_->platforms.end() && document_->takes(host, found->second, palette_->side().toStdString(), catalog_->platforms) ? host : 0;
+}
+
+void ScenarioEditor::dropUnit(int platform, const QPointF& at) {
+    const auto found = catalog_->platforms.find(platform);
+    if (found == catalog_->platforms.end()) return;
+    newPlatform_ = platform;
+    newSide_ = palette_->side();
+    document_->pause();
+    if (const uint32_t host = hostAt(platform, at)) {
+        edit("", [&] { document_->add_aboard(found->second, newSide_.toStdString(), host); });
+        const auto* ship = document_->unit(host);
+        statusBar()->showMessage(QString("%1 is aboard %2, ready to launch").arg(QString::fromStdString(found->second.name), text_of(*ship, "name")), 6000);
+        select(host);
+        refreshUnits();
+    } else {
+        const QPointF world = plot_->screenToWorld(at);
+        addUnit(world.x(), world.y());
+    }
+    plot_->setFocus();
+}
+
+bool ScenarioEditor::eventFilter(QObject* watched, QEvent* event) {
+    if (watched != plot_ || (event->type() != QEvent::DragEnter && event->type() != QEvent::DragMove && event->type() != QEvent::Drop && event->type() != QEvent::DragLeave))
+        return QMainWindow::eventFilter(watched, event);
+    if (event->type() == QEvent::DragLeave) { prompt_->clear(); return true; }
+    auto* drop = static_cast<QDropEvent*>(event);
+    const auto platform = UnitPalette::platformIn(drop->mimeData());
+    if (!platform) { drop->ignore(); return true; }
+    drop->setDropAction(Qt::CopyAction);
+    drop->accept();
+    if (event->type() == QEvent::Drop) {
+        prompt_->clear();
+        dropUnit(*platform, drop->position());
+    } else if (const uint32_t host = hostAt(*platform, drop->position())) prompt_->setText("ABOARD " + text_of(*document_->unit(host), "name").toUpper());
+    else prompt_->clear();
+    return true;
 }
 
 void ScenarioEditor::removeUnit() {

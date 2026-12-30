@@ -25,6 +25,7 @@ class RulesPanel;
 class ScenarioDocument;
 class StrategyPanel;
 class TacticalPlotWidget;
+class UnitPalette;
 
 // Makes and changes scenarios. The map is the game's own: click a unit to select it,
 // drag it to move it. Scenarios that come with the game are never overwritten; a
@@ -47,6 +48,7 @@ signals:
 
 protected:
     void closeEvent(QCloseEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override; // Units dropped on the map.
 
 private:
     enum class Pick { None, AddUnit, CopyUnit, AreaPoint };
@@ -68,6 +70,8 @@ private:
     void select(uint32_t id);
     void chooseNewUnit(bool atPoint, double x = 0.0, double y = 0.0);
     void addUnit(double x, double y);
+    void dropUnit(int platform, const QPointF& at);
+    uint32_t hostAt(int platform, const QPointF& at) const; // The ship or base that would take the aircraft, or 0.
     void removeUnit();
     void editUnitRules();
     void drawRoute();
@@ -93,6 +97,7 @@ private:
     QTimer checkTimer_;
 
     TacticalPlotWidget* plot_{nullptr};
+    UnitPalette* palette_{nullptr};
     QTabWidget* tabs_{nullptr};
     QListWidget* checks_{nullptr};
     QLabel* prompt_{nullptr};
