@@ -2160,6 +2160,17 @@ void MainWindow::showAirOperations(uint32_t host) {
     if (!airOperations_) {
         airOperations_ = new AirOperationsWindow(this);
         airOperations_->order = [this](uint32_t aircraft, AirOrder order, bool risk, uint32_t base) { orderAircraft(aircraft, order, risk, base); };
+        airOperations_->patrol = [this](uint32_t aircraft, const PatrolState& place) { // GR-092.
+            if (!canCommand()) return;
+            CommandPacket command{};
+            command.controlled_id = aircraft;
+            command.air_order = AirOrder::Patrol;
+            command.follow_count = place.guide ? 1 : 0;
+            command.follow[0] = place.guide;
+            command.follow_nm = place.nm; command.station = place.station; command.station_deg = place.deg;
+            command.patrol_count = place.count;
+            sendPacket(&command, sizeof(command), "Aircraft order not sent");
+        };
         airOperations_->chosen = [this](uint64_t id) { selectContact(id); centerOnSelected(); };
     }
     airOperations_->update(snapshot_, canCommand());

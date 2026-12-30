@@ -148,7 +148,7 @@ For the doctrine and rules-of-engagement work:
 - [ ] C6. Manage a diesel submarine's battery and snorkel
 - [ ] C7. Close to a range at which ships get a clear shot. In `russia_china.json` they may never fire.
 - [ ] C8. Avoid firing near neutrals and giving away a silent ship by gunfire
-- [ ] C9. Strikes on a list of targets, patrols by turns, start times for missions
+- [ ] C9. Strikes on a list of targets, missions with patrols by turns (players can order them, GR-092), start times for missions
 
 ### Playing the game
 
