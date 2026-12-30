@@ -107,8 +107,8 @@ inline std::string civil_words(const std::string& who, const std::string& from, 
     if (!from.empty() && !to.empty()) return who + ", " + from + " to " + to;
     return to.empty() ? who : who + ", to " + to;
 }
-inline std::string military_words(const std::string& who, const std::string& country, bool ship = false) {
-    return std::string(ship ? "Warship" : "Military aircraft") + (country.empty() ? std::string{} : " of " + country) + ", callsign " + who;
+inline std::string military_words(const std::string& who, const std::string& country, const std::string& kind = "Military aircraft") {
+    return kind + (country.empty() ? std::string{} : " of " + country) + ", callsign " + who;
 }
 
 // What somebody says of himself, by voice or by transponder. Nobody has checked it.

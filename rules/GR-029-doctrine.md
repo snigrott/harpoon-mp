@@ -55,7 +55,7 @@ first, then the closest.
 | Range against aircraft, ships, submarines | `range_air`, `range_surface`, `range_subsurface` | 85% |
 | When asked who they are: Tell the truth, Stay silent, Lie ([GR-102](GR-102-asking-who-it-is.md)) | `answer_calls` | Tell the truth |
 | Transponder (IFF, AIS): On, Off in a fight, Off ([GR-103](GR-103-transponders.md)) | `transponder` | Off in a fight |
-| Computer asks unknown aircraft ([GR-102](GR-102-asking-who-it-is.md)) | `ask_aircraft` | On |
+| Computer asks unknown contacts ([GR-102](GR-102-asking-who-it-is.md)) | `ask_contacts` | On |
 | Computer hides ships among merchants ([GR-097](GR-097-hiding-among-merchants.md)) | `hide_among_merchants` | Off |
 
 - **Missile defense** has the words of WRA, for missiles (decided by the owner on December 30, 2026). *Hold:* nothing by itself, no missiles, point defense, chaff or jammer.

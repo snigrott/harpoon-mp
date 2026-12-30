@@ -71,9 +71,11 @@ Neutral airliners behave in the same way: they follow the airways from city to c
 
 > BOGEY-002 says: "Kittiwake 283, Oslo to London" (not confirmed)
 
-It stays in the contact's report, as what it *says*. **It proves nothing.** An enemy may tell the truth, stay silent or pose as an airliner, as its rules of engagement say; once shots have been fired it no longer lies, and hardly ever answers. Silence proves nothing either: it may be out of reach. Does it fly where and how such a flight would?
+This works for aircraft, for ships some 20 to 30 nm from yours, and for submarines on the surface. It is most useful before 2002, when ships have no AIS, and for one whose AIS is silent.
 
-Others hear your call. The computer asks your aircraft too. What yours answer is up to you: **Doctrine/ROE > Rules of Engagement > When asked who they are** (with Simple Controls, choose **Game > Advanced Controls** first). Ships cannot be asked yet.
+It stays in the contact's report, as what it *says*. **It proves nothing.** An enemy may tell the truth, stay silent or pose as an airliner or a merchant, as its rules of engagement say; once shots have been fired it no longer lies, and hardly ever answers. Silence proves nothing either: it may be out of reach. Does it go where and how such a flight or ship would?
+
+Others hear your call. The computer asks your aircraft and ships too. What yours answer is up to you: **Doctrine/ROE > Rules of Engagement > When asked who they are** (with Simple Controls, choose **Game > Advanced Controls** first).
 
 ## Exactly how it works
 

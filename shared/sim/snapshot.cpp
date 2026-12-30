@@ -229,6 +229,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
             if (!friendly && persisted_contact && !persisted_contact->claim.words.empty()) {
                 std::snprintf(t.claim, sizeof(t.claim), "%s", persisted_contact->claim.words.c_str());
                 t.claim_age_sec = static_cast<float>(sim_time - persisted_contact->claim.sec);
+                t.claim_military = persisted_contact->claim.civil ? 0 : 1;
             }
             t.platform_identified = friendly || (persisted_contact && persisted_contact->platform_identified) ? 1 : 0;
             if (t.platform_identified) {

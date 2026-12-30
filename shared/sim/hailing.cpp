@@ -1,5 +1,5 @@
 // Asking somebody by radio who it is (GR-102). Part of class Simulation (sim_core.hpp).
-// Nothing here is special to aircraft but may_be_asked: ships and submarines come next.
+// For aircraft, ships and submarines alike.
 #include "sim_core.hpp"
 #include "doctrine/hailing.hpp"
 #include "air_use.hpp"
@@ -7,7 +7,7 @@
 // By what the side knows of it. A missile may be asked too: that it does not answer is news.
 bool Simulation::may_be_asked(const SideContact& contact) const {
     const std::string& type = contact.contact_type;
-    return type != "surface" && type != "subsurface" && type != "submarine" && type != "torpedo" && type != "land";
+    return type != "torpedo" && type != "land";
 }
 
 // Whoever is nearest to the contact speaks: the unit that was told to, or one that need not keep silent.
@@ -28,7 +28,7 @@ void Simulation::ask_identity(Side side, const CommandPacket& cmd) {
     if (!contact || contact->ended) return;
     const std::string name = contact_designators.format(contact->contact_type, contact->track_number);
     const auto tell = [&](const std::string& text) { side_weapon_event(side, std::string("RADIO: [") + side_str(side) + "] " + text); };
-    if (!may_be_asked(*contact)) { tell(name + " cannot be asked: only aircraft can, so far"); return; }
+    if (!may_be_asked(*contact)) { tell(name + " cannot be asked"); return; }
     if (std::any_of(calls.begin(), calls.end(), [&](const Call& c) { return c.side == side && c.target_id == contact->target_id; })) return; // It is being called already.
     const Entity* speaker = speaker_for(side, cmd.controlled_id, *contact);
     if (!speaker) { tell("nobody can call " + name + ": no unit with a working radio that may use it"); return; }
@@ -103,7 +103,8 @@ std::string Simulation::identity_of(Entity& e, bool false_one) const {
 std::string Simulation::true_identity(const Entity& e) const {
     if (e.civilian) return game_hailing::civil_words(e.callsign, e.voyage_from, e.voyage_to);
     const auto name = side_names.find(e.side);
-    return game_hailing::military_words(e.callsign, e.nationality[0] ? e.nationality : name == side_names.end() ? std::string{} : name->second, !e.flight.fitted());
+    return game_hailing::military_words(e.callsign, e.nationality[0] ? e.nationality : name == side_names.end() ? std::string{} : name->second,
+        e.flight.fitted() ? "Military aircraft" : e.is_submarine ? "Submarine" : "Warship");
 }
 
 void Simulation::run_calls() {
@@ -116,11 +117,12 @@ void Simulation::run_calls() {
         std::string words;
         if (!call.heard) {
             call.heard = true; // Or not: the time for an answer has come.
-            const bool reached = speaker && target && speaker->alive && target->alive && !target->is_missile && !target->unmanned.fitted &&
-                target->vertical.domain == OperatingDomain::Air && within_voice(*speaker, *target);
+            const bool reached = speaker && target && speaker->alive && target->alive && !target->is_missile && !target->unmanned.fitted && !target->land_base &&
+                within_voice(*speaker, *target);
             if (reached) {
                 const doctrine::Asked asked{target->civilian || target->side == Side::Neutral, knows_of_fight(*target, call.side),
-                    static_cast<game_hailing::Answer>(target->doctrine[DoctrineField::AnswerCalls]), weapon_roll(*speaker, target->id, 0x661)};
+                    static_cast<game_hailing::Answer>(target->doctrine[DoctrineField::AnswerCalls]), weapon_roll(*speaker, target->id, 0x661),
+                    target->is_submarine && target->vertical.domain != OperatingDomain::Surface, target->handles_as_ship() && target->doctrine[DoctrineField::HideAmongMerchants]};
                 const auto answer = doctrine::answers(asked, hailing.answers_in_a_fight);
                 const bool lies = answer == game_hailing::Answer::Lie;
                 if (answer != game_hailing::Answer::Silence) words = identity_of(*target, lies);
@@ -136,7 +138,7 @@ void Simulation::run_calls() {
                 for (const Side side : {Side::Blue, Side::Red})
                     if (side != call.side && !(reached && target->side == side) &&
                         std::any_of(entities.begin(), entities.end(), [&](const Entity& e) { return e.side == side && !e.unmanned.fitted && within_voice(*speaker, e); }))
-                        tell(side, "heard somebody ask an aircraft who it is" + (words.empty() ? std::string{} : ". The answer: \"" + words + "\""));
+                        tell(side, std::string("heard somebody ask ") + (!target || target->is_missile ? "a contact" : target->flight.fitted() ? "an aircraft" : "a ship") + " who it is" + (words.empty() ? std::string{} : ". The answer: \"" + words + "\""));
             if (!words.empty()) { tell(call.side, call.name + " says: \"" + words + "\" (not confirmed)"); call.done = true; }
         }
         if (!call.done && last) { tell(call.side, call.name + " does not answer"); call.done = true; }

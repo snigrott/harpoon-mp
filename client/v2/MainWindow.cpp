@@ -3475,9 +3475,9 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         engage->setEnabled(canCommand());
         connect(engage, &QAction::triggered, this, [this] { allocateWeapons(); });
         // GR-102. Offered by what the side knows, never by what it is.
-        if (track->platform_domain == PlatformDomain::Air || track->platform_domain == PlatformDomain::Unknown) {
+        if (!track->is_base && track->platform_domain != PlatformDomain::Land) {
             QAction* ask = menu.addAction("Ask Who It Is");
-            ask->setToolTip("By radio. Others hear the call too");
+            ask->setToolTip(track->platform_domain == PlatformDomain::Subsurface ? "By radio. Only a submarine on the surface can answer" : "By radio. Others hear the call too");
             ask->setEnabled(canCommand() && !track->lost);
             connect(ask, &QAction::triggered, this, [this, id] { askIdentity(id); });
         }

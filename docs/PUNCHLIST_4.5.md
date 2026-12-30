@@ -206,7 +206,7 @@ For the doctrine and rules-of-engagement work:
 - [ ] T1. The computer suspects ships that are off the lanes or do not fit their voyage, so that RED can catch a player's ship that hides (GR-097)
 - [x] T2. Switch for hiding in the Scenario Editor: a rule of engagement now (GR-104)
 - [ ] T3. "Random hunt" in the start window
-- [ ] T4. The same for ships and submarines, after V3. Submerged submarines cannot be called
+- [x] T4. Ask ships who they are by radio, and submarines on the surface (GR-102)
 - [ ] T5. Pirate hunt, with a mother ship that poses as a fishing boat. **Dropped for now** (owner, December 30, 2026)
 - [ ] T6. An order for a player's own ship to hide in a lane
 - [ ] T7. Missing ranges and lanes; renew the closed areas from NGA (GR-095)
