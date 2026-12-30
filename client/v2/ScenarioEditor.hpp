@@ -79,6 +79,7 @@ private:
     void removeUnit();
     void addShipping(); // GR-095.
     void addLaneItems(QMenu& menu);
+    void addAirTraffic(); // GR-099.
     bool readSea(); // The coastline and depths, when first needed.
     void editUnitRules();
     void drawRoute();
@@ -110,6 +111,10 @@ private:
     int merchants_{12}, boats_{4}; // As last asked for.
     uint32_t shippingSeed_{0};
     bool lanes_{true}, ranges_{true};
+    int flights_{10}; // As last asked for.
+    double flightHours_{4.0};
+    uint32_t flightSeed_{0};
+    bool airRoutes_{false};
     QString file_; // As listed; empty until saved.
     bool dirty_{false}, canPlay_{false}, valid_{false}, filling_{false};
     uint32_t selected_{0};

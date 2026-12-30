@@ -848,6 +848,11 @@ int main(int argc, char** argv) {
             log_line("Land heights ready: NOAA ETOPO 2022, " + std::to_string(heights->band_count()) + " height bands");
             sim.use_land_heights(std::move(heights));
         } else log_line("[WARN] Land heights unavailable: " + problem);
+        auto routes = std::make_shared<AirUse>();
+        if (routes->load(root / AirUse::MAP_FILE, problem)) {
+            log_line("Air routes ready: " + std::to_string(routes->airports.size()) + " airports, " + std::to_string(routes->routes.size()) + " routes");
+            sim.air_routes = std::move(routes);
+        } else log_line("[WARN] Air routes unavailable: " + problem);
         auto use = std::make_shared<SeaUse>(); // GR-097.
         if (use->load(root / SeaUse::MAP_FILE, problem)) {
             log_line("Shipping lanes ready: " + std::to_string(use->lanes.size()) + " lanes, " + std::to_string(use->areas.size()) + " military areas");
@@ -955,6 +960,7 @@ int main(int argc, char** argv) {
         next->sea_use = sim.sea_use;
         next->use_sea_depths(sim.sea_depths);
         next->use_land_heights(sim.land_heights);
+        next->air_routes = sim.air_routes;
         sim = std::move(*next);
         scenario_file = file;
         ++game;

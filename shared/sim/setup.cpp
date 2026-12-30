@@ -198,6 +198,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
     wind_from_deg.reset(); wind_kts = 0.0;
     sonar_conditions = {};
     sonar_memory.clear();
+    departures.clear(); civil_flights.clear();
     thermal_layer = ThermalLayer::None;
     game_sensor_environment = {};
     satellite_links.clear();
@@ -1107,6 +1108,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                 continue;
             }
             if (unit.contains("aircraft_status")) throw std::runtime_error("aircraft_status is only for an aircraft on deck: " + name);
+            if (awaits_departure(ent, unit)) continue; // GR-099.
             entities.push_back(ent);
             log_event("SCENARIO: [%s] %s at (%.2f, %.2f) HDG %.1f SPD %.1f kts",side_str(ent.side),ent.name,ent.x_nm,ent.y_nm,ent.heading_deg,ent.speed_kts);
         }

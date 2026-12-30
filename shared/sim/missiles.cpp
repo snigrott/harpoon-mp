@@ -40,34 +40,6 @@ void Simulation::advance_munition(Entity& shot, double dt_sec, double made_good)
     }
 }
 
-// ---- GR-090: air-to-air missiles ----
-
-// The best radar that is on and can guide missiles. Zero without one.
-int Simulation::fighter_radar_generation(const Entity& aircraft) {
-    int best = 0;
-    if (aircraft.vertical.domain == OperatingDomain::Air && !aircraft.radar_damaged)
-        for (const auto& radar : aircraft.radars)
-            if (radar.fire_control_director && radar_sensor::transmitting(aircraft, radar)) best = std::max(best, radar.generation);
-    return best;
-}
-
-double Simulation::air_missile_chance(const Entity& missile, const Entity& target) const {
-    namespace air = game_air_combat;
-    const auto& m = missile.munition;
-    const air::Shot shot{m.air_rating.value_or(0.0), m.guidance_generation, m.infrared, m.radar_generation, m.sea_skimmer_capable ? 0 : m.sea_skimmer_partial ? 1 : 2};
-    air::Target at;
-    at.missile = target.is_missile;
-    at.evades = !target.is_missile && target.evades_missile(sim_time);
-    at.turns = !target.is_missile && turn_g(target) >= air_combat.turning_from_g;
-    at.maneuver = target.flight.spec.maneuver;
-    at.speed_kts = target.speed_kts;
-    at.size = static_cast<int>(target.radar_signature);
-    at.low = target.vertical.altitude_m.value_or(1.0e9) < game_weapon_employment::SAM_LOW_TARGET_M;
-    at.weaves = target.maneuver == game_point_defense::Maneuver::Weaving;
-    at.countermeasures = target.missile_countermeasures;
-    return air_combat.chance(shot, at);
-}
-
 void Simulation::update_sam(Entity& sam, double dt_sec) {
     namespace rules = game_weapon_employment;
     Entity* target = find_by_id(sam.target_id);

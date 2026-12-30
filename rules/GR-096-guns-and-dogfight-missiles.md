@@ -78,4 +78,4 @@ Gun and sight: `config/dogfight.json` (`player/dogfight.json`). Turning targets:
 - The height difference counts for the range but not for the aim.
 - The player does not see the shells left on the unit's page, only in the messages.
 
-Code: `shared/game_air_gun.hpp`, `shared/sim/dogfight.cpp`, `shared/sim/launch.cpp`. Tests: `tests/test_dogfight.cpp`.
+Code: `shared/game_air_gun.hpp`, `shared/sim/air_combat.cpp`, `shared/sim/launch.cpp`. Tests: `tests/test_dogfight.cpp`.

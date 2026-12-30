@@ -92,6 +92,13 @@ TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
     QString useError;
     if (!seaUse_.load(usePath, useError)) qWarning() << "Shipping lanes and military areas unavailable:" << useError;
 
+    QString airPath = QString::fromLatin1(AirUse::MAP_FILE);
+#ifdef HARPOON_SOURCE_DIR
+    if (!QFile::exists(airPath)) airPath = QString::fromUtf8(HARPOON_SOURCE_DIR) + '/' + airPath;
+#endif
+    QString airError;
+    if (!airRouteMap_.load(airPath, airError)) qWarning() << "Air routes unavailable:" << airError;
+
     QString depthPath = QString::fromLatin1(SeaDepths::MAP_FILE);
 #ifdef HARPOON_SOURCE_DIR
     if (!QFile::exists(depthPath)) depthPath = QString::fromUtf8(HARPOON_SOURCE_DIR) + '/' + depthPath;
@@ -143,6 +150,14 @@ void TacticalPlotWidget::setSeaLanes(bool on) {
     if (seaLanes_ == on) return;
     seaLanes_ = on;
     geography_ = QPixmap();
+    update();
+}
+
+void TacticalPlotWidget::setAirRoutes(bool on) {
+    if (airRoutes_ == on) return;
+    airRoutes_ = on;
+    geography_ = QPixmap();
+    depthAtNm_ = {1e9, 1e9};
     update();
 }
 
@@ -260,6 +275,7 @@ void TacticalPlotWidget::copyDisplay(const TacticalPlotWidget& from) {
     if (cadrgLand_ != from.cadrgLand_) setCadrgLand(from.cadrgLand_);
     setReference(from.reference_);
     setSeaLanes(from.seaLanes_);
+    setAirRoutes(from.airRoutes_);
     setMilitaryAreas(from.militaryAreas_);
     update();
 }
@@ -397,6 +413,10 @@ void TacticalPlotWidget::drawGeography(QPainter& p, double lat, double lon) {
             seaUse_.draw(map, area, lat, lon, panNm_, pixelsPerNm_, seaLanes_, militaryAreas_, theme::luminance(sea) <= 0.4, sea);
         }
         drawLand(map, area, lat, lon, panNm_, pixelsPerNm_, reference_);
+        if (airRoutes_) {
+            const QColor sea(QString::fromStdString(shownPalette_.depth_color(0.0, mapColorScheme_)));
+            airRouteMap_.draw(map, area, lat, lon, panNm_, pixelsPerNm_, theme::luminance(sea) <= 0.4, sea);
+        }
     }
     p.drawPixmap(QPointF(std::round(shift.x() * ratio) / ratio - margin, std::round(-shift.y() * ratio) / ratio - margin), geography_);
 }
@@ -412,11 +432,13 @@ QString TacticalPlotWidget::depthText() {
         depthAtNm_ = at;
         depthOnLand_ = geographicMap_.isLand(at);
         areaText_.clear();
+        const QString air = airRoutes_ && lonNm > 1e-6 ? airRouteMap_.nameAt(AirUse::Chart{shown.map_center_lat, shown.map_center_lon}.point(at.x(), at.y()), 6.0 / pixelsPerNm_) : QString();
         if (const SeaUse::Shape* there = militaryAreas_ && !depthOnLand_ && seaUse_.data() && lonNm > 1e-6
                 ? seaUse_.data()->area_at({SeaUse::wrapped(shown.map_center_lon + at.x() / lonNm), shown.map_center_lat + at.y() / 60.0}) : nullptr)
             areaText_ = (there->strong ? QStringLiteral("  |  Military range: %1") : QStringLiteral("  |  Exercise area: %1")).arg(QString::fromStdString(there->name));
+        if (!air.isEmpty()) areaText_ += depthOnLand_ ? air : "  |  " + air;
     }
-    if (depthOnLand_) return {};
+    if (depthOnLand_) return areaText_;
     if (shown.scenario_depth_m > 0.0f) return QStringLiteral("Sea depth %1 m (set by the scenario)").arg(shown.scenario_depth_m, 0, 'f', 0) + areaText_;
     if (std::abs(lonNm) < 1e-6) return {};
     const auto band = bathymetry_.at(shown.map_center_lat + at.y() / 60.0, shown.map_center_lon + at.x() / lonNm);
