@@ -135,6 +135,7 @@ add_executable(sim_client
     client/v2/PanelSection.hpp
     client/v2/MainWindow.hpp
     client/v2/PlayView.hpp
+    client/v2/LaneMenu.hpp
     client/v2/MainWindow.cpp
     client/v2/ClassicSymbols.hpp
     client/v2/ClassicView.hpp

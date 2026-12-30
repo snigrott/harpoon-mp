@@ -83,6 +83,16 @@ int main() {
     order = formation::order(escort, 0, {}, true);
     CHECK(order.set_follow && order.follow_count == 0);
     CHECK(!formation::keeps_station(escort, 1)); escort.station = Station::True; CHECK(formation::keeps_station(escort, 1));
+    { // GR-098: groups that the server keeps.
+        auto view = std::make_unique<SnapshotPacket>();
+        view->track_count = 5;
+        for (size_t i = 0; i < 5; ++i) { view->tracks[i] = TrackState{}; view->tracks[i].id = 1 + i; view->tracks[i].solution = ContactSolution::Exact; view->tracks[i].group = i < 3 ? 2 : i == 3 ? 5 : 0; }
+        CHECK((group_orders::saved(*view, 2) == std::vector<uint64_t>{1, 2, 3}) && group_orders::saved(*view, 0).empty());
+        CHECK(group_orders::saved(*view, 5).empty() && group_orders::saved_numbers(*view) == std::vector<uint8_t>{2}); // One alone is none.
+        view->tracks[1].abandoned = 1; CHECK((group_orders::saved(*view, 2) == std::vector<uint64_t>{1, 3}));
+        CommandPacket join{}; join.controlled_id = 1; join.group_order = GroupOrder::Join;
+        CHECK(!group_orders::for_member(join, false, view->tracks[0], view->tracks[2], {&view->tracks[0], &view->tracks[2]})); // Not passed on to the others.
+    }
     { // Form a Screen.
         using formation::Role;
         std::vector<TrackState> fleet;

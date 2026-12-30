@@ -326,6 +326,42 @@ void Simulation::order_aircraft(Side side, const CommandPacket& cmd) {
         tell_damage(plane->unit, "FLIGHT", std::string(launch ? "launches" : "ready") + " in about " + std::to_string(std::max(1L, std::lround(left))) + " min");
 }
 
+// GR-098. The staff's own list: no unit has to hear of it, so no link is needed.
+void Simulation::order_group(Side side, const CommandPacket& cmd) {
+    const auto all = [&](const auto& what) {
+        for (Entity& e : entities) if (e.alive && e.side == side) what(e);
+        for (Stowed& s : aboard) if (s.unit.side == side) what(s.unit);
+    };
+    const auto own = [&](uint32_t id) -> Entity* {
+        Entity* e = find_by_id(id);
+        if (!e) if (Stowed* s = find_aboard(id)) e = &s->unit;
+        return e && e->alive && e->side == side && !e->is_missile && !e->land_base ? e : nullptr;
+    };
+    const auto fresh = [&]() -> uint8_t {
+        for (unsigned n = 1; n <= MAX_GROUPS; ++n) {
+            bool used = false;
+            all([&](const Entity& e) { used |= e.group == n; });
+            if (!used) return static_cast<uint8_t>(n);
+        }
+        return 0;
+    };
+    Entity* e = own(cmd.controlled_id);
+    if (!e) return;
+    uint8_t begun = 0;
+    if (cmd.group_order == GroupOrder::Split) {
+        if (const uint8_t ends = e->group) all([&](Entity& other) { if (other.group == ends) other.group = 0; });
+    } else if (cmd.group_order == GroupOrder::Leave) e->group = 0;
+    else if (cmd.group_with == e->id) { e->group = 0; e->group = begun = fresh(); }
+    else if (Entity* with = own(cmd.group_with)) {
+        if (!with->group) with->group = fresh();
+        e->group = with->group;
+    }
+    // One alone is no group, except the one that has just begun it.
+    std::array<int, MAX_GROUPS + 1> count{};
+    all([&](const Entity& other) { ++count[other.group]; });
+    all([&](Entity& other) { if (count[other.group] == 1 && other.group != begun) other.group = 0; });
+}
+
 // GR-092. The new number applies to everybody at that place.
 void Simulation::order_patrol(Side side, const CommandPacket& cmd) {
     Entity* e = find_by_id(cmd.controlled_id);
@@ -582,12 +618,13 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
         cmd.set_elevation > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 || cmd.ram > 1 ||
         cmd.set_follow > 1 || cmd.follow_count > MAX_FOLLOWED || (cmd.set_follow && (!std::isfinite(cmd.follow_nm) || !(cmd.station_deg >= 0.0f && cmd.station_deg < 360.0f))) || static_cast<unsigned>(cmd.station) > 2 || static_cast<unsigned>(cmd.computer_order) > 2 || static_cast<unsigned>(cmd.fire_hold) > 2 ||
         static_cast<unsigned>(cmd.torpedo_speed) > 3 || cmd.set_path > 1 || !game_weapon_path::valid(cmd.path) || static_cast<unsigned>(cmd.link_jammer_order) > 2 || static_cast<unsigned>(cmd.press_on_order) > 2 ||
-        static_cast<unsigned>(cmd.air_order) > 6 || cmd.accept_risk > 1 ||
+        static_cast<unsigned>(cmd.group_order) > 3 || static_cast<unsigned>(cmd.air_order) > 6 || cmd.accept_risk > 1 ||
         static_cast<unsigned>(cmd.mast_order) > 2 || static_cast<unsigned>(cmd.wire_order) > 2 || static_cast<unsigned>(cmd.snorkel_order) > 2 ||
         (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m))) return nullptr;
     if (cmd.doctrine_scope != DoctrineScope::None) { apply_doctrine_order(side, cmd); return nullptr; }
     if (cmd.torpedo_id) { order_torpedo_speed(side, cmd); return nullptr; }
     if (cmd.air_order != AirOrder::None) { order_aircraft(side, cmd); return nullptr; }
+    if (cmd.group_order != GroupOrder::None) { order_group(side, cmd); return nullptr; }
     Entity* ship = cmd.controlled_id ? find_by_id(cmd.controlled_id) : find_ship(side);
     if (!ship || !ship->alive || ship->is_missile || ship->side != side) return nullptr;
     if (cmd.call_up) { if (ship->unmanned.fitted) call_up(*ship); return nullptr; }
