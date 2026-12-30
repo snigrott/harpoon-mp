@@ -685,6 +685,14 @@
             "maximum": 99,
             "description": "Units of a side with the same number are a group at the start: players order them together (GR-098)."
           },
+          "flight_plan": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "departs_min": { "type": "number", "minimum": 0, "maximum": 100000, "description": "Minutes after the start of the scenario. Until then the aircraft is not there." }
+            },
+            "description": "For an airliner (GR-099): it appears at its time, and leaves the map where its route ends. Needs altitude_m and a route."
+          },
           "voyage": {
             "type": "object",
             "additionalProperties": false,

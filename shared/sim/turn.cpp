@@ -357,6 +357,7 @@ void Simulation::tick(double dt_sec) {
     }
 
     recover_aircraft();
+    run_civil_flights();
     check_collisions();
 
     enter(TickPhase::PlannedActions);

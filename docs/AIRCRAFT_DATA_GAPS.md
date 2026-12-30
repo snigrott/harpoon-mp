@@ -10,6 +10,9 @@ These turn by their maneuver rating and burn fuel by the rulebook's factors, as 
 |---|---|---|
 | Ar 196 | propeller | fuel weight, wing area, g limit, thrust or power, fuel use of the engine |
 | Forger A | jet | fuel weight, g limit, fuel use of the engine |
+| Generic Airliner | jet | wing area, g limit, thrust or power, fuel use of the engine |
+| Generic Regional Airliner | propeller | wing area, g limit, thrust or power, fuel use of the engine |
+| Generic Wide-Body Airliner | jet | wing area, g limit, thrust or power, fuel use of the engine |
 | Helix A | turboshaft | fuel weight, g limit |
 | Hormone A | turboshaft | fuel weight, g limit |
 | Hudson I | propeller | fuel weight, wing area, g limit, thrust or power, fuel use of the engine |

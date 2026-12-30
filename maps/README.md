@@ -29,6 +29,15 @@ military ranges and exercise areas of the United States, Norway and 16 countries
 To rebuild it, download the files named in `tools/map_import/generate_sea_use.py` and run that; it takes about four minutes.
 Sources and licenses are in that file, in the data itself and in [SOURCES.md](../SOURCES.md). **Not for navigation.**
 
+## Airways and airports
+
+`regional/airways.json` has the airways and waypoints of the world of October 2013, `regional/air_use.json` airports, runways and the
+cities that airlines connect ([GR-099](../rules/GR-099-airways-and-civil-flights.md)). Client and server both use them.
+To rebuild them, see `tools/map_import/generate_airways.py` and `generate_air_use.py`.
+
+**Licenses differ:** `airways.json` is under the [GNU GPL 2 or later](licenses/GPL-2.0.txt), `air_use.json` under the
+[Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Do not join them into one file. **Not for navigation.**
+
 ## World sea depths
 
 `depth/world_depth_bands.bin` holds the depth of the sea for the whole world, one value to the

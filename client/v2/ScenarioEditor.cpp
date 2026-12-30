@@ -1,6 +1,7 @@
 // Before Qt, whose keyword "signals" is a variable in the simulation.
 #include "scenario_document.hpp"
 #include "scenario_shipping.hpp"
+#include "scenario_air_traffic.hpp"
 #include "ClientSettings.hpp"
 
 #include "ScenarioEditor.hpp"
@@ -112,6 +113,8 @@ ScenarioEditor::ScenarioEditor(QWidget* parent)
     lanes_ = settings.value("map/editor_sea_lanes", true).toBool();
     ranges_ = settings.value("map/editor_military_areas", true).toBool();
     plot_->setSeaLanes(lanes_);
+    airRoutes_ = settings.value("map/editor_air_routes", false).toBool();
+    plot_->setAirRoutes(airRoutes_);
     plot_->setMilitaryAreas(ranges_);
     if (const int grid = settings.value("map/grid", 0).toInt(); graticule::valid(grid)) plot_->setGrid(grid);
     plot_->setMapStyle(static_cast<MapStyle>(std::clamp(settings.value("map/style", 0).toInt(), 0, 2)));
@@ -179,6 +182,7 @@ ScenarioEditor::ScenarioEditor(QWidget* parent)
     bar->addSeparator();
     action("Add Unit…", QKeySequence("Ctrl+U"), "Choose a unit, then click where it starts", [this] { chooseNewUnit(false); });
     if (plot_->seaUse()) action("Add Shipping…", QKeySequence("Ctrl+Shift+U"), "Put merchants on the shipping lanes and fishing boats beside them, in the part of the map you see", [this] { addShipping(); });
+    if (plot_->airUse()) action("Add Air Traffic…", QKeySequence("Ctrl+Shift+A"), "Put airliners on the airways over the part of the map you see", [this] { addAirTraffic(); });
     copy_ = action("Copy Unit", QKeySequence("Ctrl+K"), "Copy the selected unit, then click where the copy starts", [this] {
         if (selected_) pick(Pick::CopyUnit, "CLICK THE MAP: where the copy starts. Esc to cancel");
     });
@@ -1421,6 +1425,46 @@ void ScenarioEditor::addShipping() {
     statusBar()->showMessage(text, 12000);
 }
 
+void ScenarioEditor::addAirTraffic() {
+    if (!plot_->airUse()) return;
+    QDialog dialog(this);
+    dialog.setWindowTitle("Add Air Traffic");
+    auto* form = new QFormLayout(&dialog);
+    auto* about = new QLabel("Neutral airliners over the part of the map you see now, between the cities that airlines serve and along the airways. They climb out, cruise and land as real ones do. "
+                             "Some are in the air when the scenario starts, the others follow during the hours given here.", &dialog);
+    about->setWordWrap(true);
+    about->setMinimumWidth(360);
+    form->addRow(about);
+    auto* flights = new QSpinBox(&dialog);
+    flights->setRange(1, 60);
+    flights->setValue(flights_);
+    form->addRow("Flights", flights);
+    auto* hours = new QSpinBox(&dialog);
+    hours->setRange(1, 48);
+    hours->setValue(static_cast<int>(flightHours_));
+    hours->setSuffix(" h");
+    form->addRow("Spread over", hours);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    buttons->button(QDialogButtonBox::Ok)->setText("Add");
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted) return;
+    flights_ = flights->value();
+    flightHours_ = hours->value();
+    const QRectF shown = plot_->shownNm();
+    if (!flightSeed_) flightSeed_ = QRandomGenerator::global()->generate();
+    int added = 0;
+    document_->pause();
+    edit("", [&] {
+        added = scenario_air_traffic::add(*document_, catalog_->platforms, *plot_->airUse(), {shown.left(), shown.top(), shown.right(), shown.bottom(), flights_, flightHours_, ++flightSeed_});
+    });
+    refreshUnits();
+    QString text = QString("Added %1 flights. Undo takes them away again.").arg(added);
+    if (added < flights_) text += added ? " There is not enough traffic here for more." : " No airline route passes over this part of the map.";
+    statusBar()->showMessage(text, 12000);
+}
+
 // For a convoy, an escort or a raider: along the nearest lane, either way.
 void ScenarioEditor::addLaneItems(QMenu& menu) {
     const auto unit = selectedTrack();
@@ -1464,6 +1508,8 @@ void ScenarioEditor::showMapMenu(uint64_t id, const QPoint& at) {
                 item->setChecked(shown);
                 connect(item, &QAction::toggled, this, [this, key, &shown, show](bool on) { shown = on; (plot_->*show)(on); ClientSettings().setValue(key, on); });
             };
+            if (plot_->airUse()) connect(menu.addAction("Add Air Traffic…"), &QAction::triggered, this, [this] { addAirTraffic(); });
+            layer("Airways and Airports", "map/editor_air_routes", airRoutes_, &TacticalPlotWidget::setAirRoutes);
             layer("Shipping Lanes", "map/editor_sea_lanes", lanes_, &TacticalPlotWidget::setSeaLanes);
             layer("Military Ranges and Exercise Areas", "map/editor_military_areas", ranges_, &TacticalPlotWidget::setMilitaryAreas);
         }

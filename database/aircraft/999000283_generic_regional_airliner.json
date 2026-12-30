@@ -1,0 +1,69 @@
+{
+  "aircraft_id": 999000283,
+  "name": "Generic Regional Airliner",
+  "year": 2000,
+  "era": "Modern",
+  "category": "fixed_wing",
+  "map_symbol": "01120100",
+  "operator_country": "Civilian / Generic",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Airliner with two propellers for short flights.",
+  "notes": "Synthetic civilian aircraft authored for Harpoon-MP (GR-099). Not a real aircraft and not a CMO DB3000 record. Size, wing, range, climb at sea level and cruising speed are those of the ATR 72-600. Estimates: weights, damage points, maneuver rating, slowest speed, climb rate as an average over the whole climb, and speed near the ground. No radar: weather radars are not modelled.",
+  "characteristics": {
+    "crew": 4,
+    "length_m": 27.2,
+    "wingspan_m": 27.1,
+    "height_m": 7.65,
+    "empty_weight_kg": 13500,
+    "max_takeoff_weight_kg": 23000,
+    "max_payload_kg": 7500,
+    "engine_model": "PW127M",
+    "engine_count": 2,
+    "fuel_kg": 5000
+  },
+  "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "max_speed_kts": 275,
+    "max_range_nm": 758,
+    "climb_rate_mps": 5,
+    "max_altitude_ft": 25000,
+    "damage_points": 9,
+    "agility": 1,
+    "radar_signature": "medium",
+    "role": "airliner",
+    "flight": {
+      "engine": "propeller",
+      "size": "medium",
+      "maneuver_rating": 0.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 220,
+          "full_military": 250
+        },
+        "medium": {
+          "cruise": 265,
+          "full_military": 275
+        }
+      },
+      "cruise_range_nm": 758,
+      "minimum_speed_kts": 100,
+      "runway_m": 1200,
+      "data_quality": "estimated"
+    }
+  },
+  "references": [
+    {
+      "title": "ATR, fact sheet ATR 72-600",
+      "url": "https://www.atr-aircraft.com/wp-content/uploads/2020/07/Factsheets_-_ATR_72-600.pdf"
+    }
+  ],
+  "sensors": [],
+  "weapons": []
+}

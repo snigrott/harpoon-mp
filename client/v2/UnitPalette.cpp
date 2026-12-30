@@ -109,10 +109,10 @@ void UnitPalette::fill() {
     const auto civil = [](const scenario_files::Platform& p) { return p.country.starts_with("Civilian"); };
     struct Group { const char* name; PlatformDomain domain; bool civil; };
     for (const Group& group : {Group{"Warships", PlatformDomain::Surface, false}, Group{"Civilian Ships", PlatformDomain::Surface, true}, Group{"Submarines", PlatformDomain::Subsurface, false},
-                               Group{"Aircraft", PlatformDomain::Air, false}, Group{"Air Bases", PlatformDomain::Land, false}}) {
+                               Group{"Aircraft", PlatformDomain::Air, false}, Group{"Civilian Aircraft", PlatformDomain::Air, true}, Group{"Air Bases", PlatformDomain::Land, false}}) {
         QList<QTreeWidgetItem*> items;
         for (const auto& [id, p] : platforms_) {
-            if (p.domain != group.domain || (p.domain == PlatformDomain::Surface && civil(p) != group.civil)) continue;
+            if (p.domain != group.domain || ((p.domain == PlatformDomain::Surface || p.domain == PlatformDomain::Air) && civil(p) != group.civil)) continue;
             const QString name = QString::fromStdString(p.name), type = QString::fromStdString(p.type).replace('_', ' '), country = QString::fromStdString(p.country), era = QString::fromStdString(p.era);
             if (!game_era::shows(era_->currentData().toString().toStdString(), p.era)) continue;
             const QString all = name + ' ' + type + ' ' + country + ' ' + era + ' ' + group.name;

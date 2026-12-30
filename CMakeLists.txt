@@ -64,7 +64,8 @@ add_library(sim_core STATIC
     shared/sim/orders.cpp
     shared/sim/movement.cpp
     shared/sim/flight.cpp
-    shared/sim/dogfight.cpp
+    shared/sim/civil_flights.cpp
+    shared/sim/air_combat.cpp
     shared/sim/unmanned.cpp
     shared/sim/detection.cpp
     shared/sensors/radar.cpp
@@ -151,7 +152,9 @@ add_executable(sim_client
     client/v2/GeographicMapLayer.hpp
     client/v2/GeographicMapLayer.cpp
     client/v2/SeaUseLayer.hpp
+    client/v2/AirRouteLayer.hpp
     client/v2/SeaUseLayer.cpp
+    client/v2/AirRouteLayer.cpp
     client/v2/ReferenceMapLayer.hpp
     client/v2/ReferenceMapLayer.cpp
     client/v2/CellField.hpp
@@ -243,6 +246,7 @@ if(BUILD_TESTING)
         client/v2/GeographicMapLayer.cpp
         client/v2/ReferenceMapLayer.cpp
         client/v2/SeaUseLayer.cpp
+        client/v2/AirRouteLayer.cpp
         client/v2/ElevationMapLayer.cpp
         client/v2/BathymetryMapLayer.cpp
     )
@@ -345,6 +349,11 @@ if(BUILD_TESTING)
     target_link_libraries(test_dogfight PRIVATE sim_core)
     target_compile_definitions(test_dogfight PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME dogfight COMMAND test_dogfight)
+
+    add_executable(test_air_traffic tests/test_air_traffic.cpp)
+    target_link_libraries(test_air_traffic PRIVATE sim_core)
+    target_compile_definitions(test_air_traffic PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME air_traffic COMMAND test_air_traffic)
 
     add_executable(test_fire_reports tests/test_fire_reports.cpp)
     target_link_libraries(test_fire_reports PRIVATE sim_core)

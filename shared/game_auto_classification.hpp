@@ -44,6 +44,8 @@ inline std::string domain_of(const std::string& type) { return is_missile(type) 
 // Kept with the side's track.
 struct Memory {
     bool missile = false, vampire = false;
+    bool like_airliner = false;    // GR-099: flies high along an air route, or up from or down to an airport.
+    double airliner_checked_sec = -1.0e9;
     bool shooter_wanted = false;   // Waits until the missile's course is known.
     bool trace_wanted = false;     // No ship was near its first plot: waits until its course is exact.
     double civil_radar_sec = -1.0; // Last heard with a navigation radar,
@@ -224,7 +226,7 @@ std::vector<HostileAct> assess(Contacts& contacts, const Logs& logs, const std::
             const int speed = speed_score(slowest);
             int score = speed + (steady ? 2 : 0) + (low ? 2 : 0);
             // An airliner overhead is on a collision course too, but far too high.
-            if (height && c.height_m > HIGH_HEIGHT_M && speed < 3) score -= 2;
+            if (((height && c.height_m > HIGH_HEIGHT_M) || (memory.like_airliner && !low)) && speed < 3) score -= 2;
             if (speed > 0 && score >= MISSILE_SCORE) {
                 memory.missile = true;
                 memory.reason = std::to_string(static_cast<int>(std::lround(c.estimated_speed_kts / 10.0)) * 10) + " kt" +

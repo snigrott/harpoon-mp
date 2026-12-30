@@ -31,6 +31,10 @@ public:
         return contact_aging::gone(*target.contact, sim_.sim_time) ? FireControlQuality::None : target.contact->fcs_quality;
     }
     bool hears(uint32_t id) const override { return sim_.platform_bearing(ship_, id).has_value(); }
+    // Only for units under the computer. A player who sets weapons free means it.
+    bool taken_for_airliner(const Known& target) const override {
+        return (ship_.computer_commanded || sim_.unattended.contains(ship_.side)) && target.contact->automatic.like_airliner;
+    }
     bool any_friend(const std::function<bool(const Entity&)>& is) const override {
         return std::any_of(sim_.entities.begin(), sim_.entities.end(), [&](const Entity& e) { return e.side == ship_.side && is(e); });
     }
