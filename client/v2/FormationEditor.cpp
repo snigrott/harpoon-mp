@@ -13,6 +13,7 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QSpinBox>
 #include <QTableWidget>
 #include <QVBoxLayout>
 
@@ -139,6 +140,22 @@ FormationEditor::FormationEditor(Send send, QWidget* parent, bool planning) : QD
         side->addWidget(inPlace_);
         connect(inPlace_, &QCheckBox::clicked, this, [this] { refresh(); });
     }
+    auto* screenRow = new QHBoxLayout;
+    side->addLayout(screenRow);
+    screen_ = new QPushButton("Form a Screen", this);
+    screen_->setAutoDefault(false);
+    screen_->setToolTip("Proposes a place for every ship by its type: carriers, battleships and auxiliaries in the main body, cruisers and\n"
+        "destroyers around it, frigates and smaller ships ahead against submarines, own submarines farthest ahead.\nNothing is ordered yet, and you can still move them.");
+    facing_ = new QSpinBox(this);
+    facing_->setRange(0, 359);
+    facing_->setWrapping(true);
+    facing_->setSingleStep(15);
+    facing_->setSuffix("°");
+    facing_->setToolTip("Where the threat is, counted as the stations are: from the guide's bow, or from north");
+    screenRow->addWidget(screen_, 1);
+    screenRow->addWidget(new QLabel("facing", this));
+    screenRow->addWidget(facing_);
+    connect(screen_, &QPushButton::clicked, this, [this] { formScreen(); });
     table_ = new QTableWidget(0, 3, this);
     table_->setHorizontalHeaderLabels({"Unit", "Station", "Status"});
     table_->verticalHeader()->setVisible(false);
@@ -164,11 +181,13 @@ FormationEditor::FormationEditor(Send send, QWidget* parent, bool planning) : QD
 
     connect(guides_, qOverload<int>(&QComboBox::activated), this, [this](int i) { setGuide(guides_->itemData(i).toULongLong()); });
     connect(scale_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) { grid_->ring_nm = scale_->currentData().toDouble(); grid_->update(); });
+    connect(scale_, qOverload<int>(&QComboBox::activated), this, [this](int) { ownScale_ = true; });
     connect(turns_, &QCheckBox::clicked, this, [this](bool on) { // Nobody moves: the same places are counted the other way.
         if (guide_) for (auto& [id, member] : members_) {
             if (member.wanted) member.wanted = formation::recount(*member.wanted, guide_->heading_deg, on);
             else if (formation::keeps_station(member.unit, guideId_)) member.wanted = formation::recount({member.unit.follow_nm, member.unit.station_deg}, guide_->heading_deg, on);
         }
+        if (guide_) facing_->setValue(static_cast<int>(formation::recount({1.0, static_cast<double>(facing_->value())}, guide_->heading_deg, on).deg));
         refresh();
     });
     connect(table_, &QTableWidget::itemSelectionChanged, this, [this] { if (!filling_) { leave_->setEnabled(canCommand_ && selected()); grid_->update(); } });
@@ -240,6 +259,7 @@ void FormationEditor::open(const SnapshotPacket& snapshot, uint64_t guide, const
 void FormationEditor::setGuide(uint64_t id) {
     guideId_ = id;
     members_.clear();
+    screened_.clear();
     update(snapshot_, canCommand_);
 }
 
@@ -298,6 +318,8 @@ void FormationEditor::refresh() {
     if (kept) select(kept);
     filling_ = false;
     execute_->setEnabled(canCommand_ && moved > 0);
+    if (!moved) screened_.clear();
+    screen_->setEnabled(canCommand_ && guide_ && std::any_of(members_.begin(), members_.end(), [](const auto& m) { return formation::screens(m.second.unit); }));
     leave_->setEnabled(canCommand_ && selected());
     const TrackState* slowest = formation::slowest(snapshot_, guideId_);
     const QString pace = slowest ? QString(" %1 is the slowest escort: %2 kt at most, and less while somebody is out of station.")
@@ -308,7 +330,28 @@ void FormationEditor::refresh() {
         : planning_ ? "Give the guide a course, speed and route on the map. The others come along." + pace
         : (guide_->speed_kts < 1.0f ? QString("The guide lies still. Order its course and speed as usual; the others come along.")
             : QString("The guide steers %1° at %2 kt.").arg(guide_->heading_deg, 3, 'f', 0, QChar('0')).arg(guide_->speed_kts, 0, 'f', 0)) + pace);
+    if (!screened_.isEmpty()) note_->setText(screened_ + " " + note_->text());
     grid_->update();
+}
+
+// Only proposed: Execute orders it.
+void FormationEditor::formScreen() {
+    if (!guide_) return;
+    std::vector<const TrackState*> units;
+    for (const auto& [id, member] : members_) units.push_back(&member.unit);
+    int ring = ownScale_ ? scale_->currentIndex() : scale_->findData(4.0);
+    std::vector<formation::Post> posts;
+    for (;; ++ring) { // Wide enough for ships to keep a mile between them.
+        posts = formation::screen(units, *guide_, scale_->itemData(ring).toDouble(), facing_->value(), relative());
+        if (formation::closest(posts) >= 1.0 || ring + 1 >= scale_->count()) break;
+    }
+    scale_->setCurrentIndex(ring);
+    int count[formation::ROLES]{};
+    for (const auto& post : posts) { ++count[static_cast<size_t>(post.role)]; members_[post.id].wanted = post.place; }
+    QStringList parts;
+    for (size_t i = 0; i < formation::ROLES; ++i) if (count[i]) parts << QString("%1 %2").arg(QString(Rings[i]).toLower()).arg(count[i]);
+    screened_ = "Screen: " + parts.join(", ") + (posts.size() < members_.size() ? ". Aircraft, unmanned vehicles and disabled ships are left out." : ".");
+    refresh();
 }
 
 void FormationEditor::place(uint64_t id, const formation::Place& p) {

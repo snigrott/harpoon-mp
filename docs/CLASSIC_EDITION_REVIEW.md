@@ -29,7 +29,7 @@ the functions the menus use. Box selection and group orders send the ordinary or
 | L1 | Formation editor: keep a place on a bearing from the guide | Follow kept a distance, on whatever side the unit is | **Built** as [GR-089](../rules/GR-089-formations.md), on its own branch: bearing in `CommandPacket`, `TrackState` and `Entity`; steer for that point; new protocol number | Small |
 | L2 | Groups the server knows: saved, seen by other players of the side, used by the computer | Groups live in one client until it closes or the scenario changes | Group number on each unit, join and split orders, saved games | Medium |
 | L3 | The group goes at the speed of its slowest ship, also after damage | The client limits the order once | **Built** for units with a station ([GR-089](../rules/GR-089-formations.md)), with another guide when it is lost | Small |
-| L4 | Screens by role: main body, air defense, anti-submarine, picket | None | A default station from the class of ship; punch list C5 | Medium, after L1 |
+| L4 | Screens by role: main body, air defense, anti-submarine, picket | **Form a Screen** in the Formation Editor | **Built** for players ([GR-089](../rules/GR-089-formations.md)); the computer does not use it yet, punch list C5 | Medium, after L1 |
 | L5 | Air patrol over a sector of the formation | Aircraft follow, or fly a repeated route | Station for aircraft, relieved in turn; punch list C9 | Medium, after L1 |
 | L6 | One attack order for the group, weapons spread by the staff | Engage works for one ship at a time | Allocation over several shooters and their arrival times | Medium |
 | L7 | "We are out of range. Close and attack?" | The order is refused with a reason | An order that closes to range, then fires | Medium |
@@ -61,4 +61,4 @@ of player can meet in one game. Whatever is hidden keeps its default or is decid
 | Contact detail | Side's color until exact, an area around it | Symbol and area | Bearings, error lines, classification steps | No |
 | Tools | None in the game | Editors hidden | Scenario, doctrine and database editors | No |
 
-Suggested order: Simple mode, which is client work only; then L4; L2, L6 and L7 last.
+Suggested order: Simple mode, which is client work only; then L2, L6 and L7.

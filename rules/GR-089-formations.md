@@ -25,6 +25,18 @@ from the guide.
 be placed. Drag one on the grid, or select it in the list and click the grid. **Execute** sends the orders. The names of the rings (main body, air
 defense, anti-submarine, picket) are a guide for the player only: nothing in the game depends on them.
 
+**Form a Screen** proposes a place for every ship by its type. Nothing is ordered until Execute, and each can still be moved.
+
+| Ring | Who | Where |
+|---|---|---|
+| Main body | Carriers, battleships, landing ships, auxiliaries, merchants | All around, astern first |
+| Air defense | Cruisers and destroyers | All around |
+| Anti-submarine | Frigates, corvettes and smaller warships; without any, every other destroyer | Ahead, up to 75° to each side |
+| Picket | Own submarines | Farthest ahead |
+
+Each stands in the middle of its ring. "Ahead" is where the screen **faces**: the guide's bow unless another direction is chosen. The rings grow until ships
+are a mile apart. Aircraft, unmanned vehicles, and ships that make less than 5 kt are left out. The type alone decides, not the weapons aboard.
+
 Move the formation by ordering the guide.
 
 ## Speed

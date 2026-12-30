@@ -83,6 +83,44 @@ int main() {
     order = formation::order(escort, 0, {}, true);
     CHECK(order.set_follow && order.follow_count == 0);
     CHECK(!formation::keeps_station(escort, 1)); escort.station = Station::True; CHECK(formation::keeps_station(escort, 1));
+    { // Form a Screen.
+        using formation::Role;
+        std::vector<TrackState> fleet;
+        const auto add = [&](const char* symbol, float x, float y) {
+            TrackState t{};
+            t.id = 10 + fleet.size(); t.x_nm = x; t.y_nm = y; t.speed_limit_kts = 25.0f;
+            std::snprintf(t.symbol, sizeof(t.symbol), "%s", symbol);
+            t.is_submarine = symbol[1] == '5'; t.is_aircraft = symbol[0] == '0';
+            fleet.push_back(t);
+        };
+        const auto roles = [&](const char* symbol) { fleet.clear(); add(symbol, 0, 0); return formation::role(fleet[0]); };
+        CHECK(roles("30120100") == Role::MainBody && roles("30120201") == Role::MainBody && roles("30140101") == Role::MainBody && roles("30120202") == Role::AirDefense);
+        CHECK(roles("30120203") == Role::AirDefense && roles("30120204") == Role::AntiSubmarine && roles("30120205") == Role::AntiSubmarine && roles("351101000802") == Role::Picket);
+        const auto form = [&](double ring, double facing) {
+            std::vector<const TrackState*> units;
+            for (const auto& t : fleet) units.push_back(&t);
+            return formation::screen(units, fleet[0], ring, facing, true);
+        };
+        const auto at = [](const std::vector<formation::Post>& posts, uint64_t id) -> formation::Post {
+            for (const auto& p : posts) if (p.id == id) return p;
+            return {}; };
+        fleet.clear(); // A carrier steering north, a tanker, two cruisers, two frigates, a submarine and an aircraft.
+        add("30120100", 0, 0); add("30140101", 3, 0); add("30120202", 9, 1); add("30120202", -9, 1); add("30120204", -4, 9); add("30120204", 4, 9); add("351101000802", 0, 20); add("01110100", 5, 5);
+        auto posts = form(4.0, 0.0);
+        CHECK(posts.size() == 6 && at(posts, 11).place.nm == 2.0 && at(posts, 11).place.deg == 180.0);
+        CHECK(at(posts, 12).place.nm == 6.0 && at(posts, 12).place.deg == 60.0 && at(posts, 13).place.deg == 300.0); // Each on its own side.
+        CHECK(at(posts, 14).place.nm == 10.0 && at(posts, 14).place.deg == 330.0 && at(posts, 15).place.deg == 30.0);
+        CHECK(at(posts, 16).place.nm == 14.0 && at(posts, 16).place.deg == 0.0 && formation::closest(posts) == 2.0);
+        CHECK(at(form(4.0, 90.0), 16).place.deg == 90.0 && at(form(4.0, 90.0), 11).place.deg == 270.0);
+        fleet.clear(); // Destroyers only: every other one hunts submarines.
+        for (int i = 0; i < 7; ++i) add("30120203", static_cast<float>(i), 0);
+        posts = form(4.0, 0.0);
+        CHECK(posts.size() == 6 && std::count_if(posts.begin(), posts.end(), [](const auto& p) { return p.role == Role::AntiSubmarine; }) == 3);
+        while (fleet.size() < 40) add("30120204", 1, 1); // Crowded, but no two in one place.
+        CHECK(form(4.0, 0.0).size() == 39 && formation::closest(form(4.0, 0.0)) > 0.5 && formation::closest(form(12.0, 0.0)) > 1.0);
+        fleet[1].speed_limit_kts = 2.0f; fleet[2].unmanned_control = 1; fleet[3].abandoned = 1;
+        CHECK(form(4.0, 0.0).size() == 36);
+    }
     {
         auto view = std::make_unique<SnapshotPacket>();
         view->track_count = 2;
