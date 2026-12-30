@@ -798,6 +798,15 @@ int main() {
         const uint32_t twin = d.copy(ship, 9, 9);
         CHECK(twin != ship && d.place(*d.unit(twin)).x == 9.0 && d.place(*d.unit(ship)).x == 1.23);
     }
+    // A bearing just short of north, rounded, is a course that the game takes.
+    {
+        auto d = ScenarioDocument::blank(catalog_of_game);
+        const uint32_t ship = d.add(catalog.at(1769), "BLUE", 0, 0);
+        for (const auto& [given, kept] : {std::pair{360.0, 0.0}, {-90.0, 270.0}, {365.0, 5.0}, {359.0, 359.0}, {0.0, 0.0}}) {
+            ScenarioDocument::set_course(*d.unit(ship), given);
+            CHECK(ScenarioDocument::course(*d.unit(ship)) == kept);
+        }
+    }
     // GR-089: stations around a guide.
     {
         auto d = ScenarioDocument::blank(catalog_of_game);

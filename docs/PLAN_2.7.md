@@ -13,7 +13,8 @@ The owner is about to move to release 2.7. The work below **starts there, not on
 | 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | Not started. T1 first; T4 and T5 need the owner's decision |
 | 6. Aircraft, air combat and airliners: A20 to A25, V1 to V8 | Not started. A20 after part 2; V1, V2 and V3 need the owner's decision |
 | 7. The rest of the agreed order: MAD, sonobuoys, infrared, chapters 7 and 9 | Not started |
-| 8. Loose ends: C10, C11, U8, U9, G5, G6, O4 | Not started. Small, each on its own |
+| 8. Answering an attack from out of sight: K1 to K3 | Not started |
+| 9. Loose ends: C10, C11, U8, U9, G5, G6, O4 | Not started. Small, each on its own |
 
 ## 1. Opening the 2.7 line
 
@@ -213,7 +214,18 @@ The owner agreed to this order: dogfights, MAD, sonobuoys, infrared, then what i
 
 How we decide when the rulebook and our engine disagree: real physics and the engine win (AGENTS.md).
 
-## 8. Loose ends found when 2.6 was checked
+## 8. Answering an attack from out of sight
+
+Since #207 the computer looks for whoever fired at it and fires back ([GR-030](../rules/GR-030-computer-opponent.md), [GR-075](../rules/GR-075-captains-in-surface-battles.md)). Known limits:
+
+- **K1. A ship whose missiles do not reach.** Petrov's SS-N-14 reaches 22 nm at the usual 85%, the Harpoon she is fired at with much farther. She has to
+  close for half an hour under fire. Decide whether she should do that alone, stay with Slava, or screen her.
+- **K2. No aircraft in the air.** Then only ships search. `launch_aircraft` in `shared/doctrine/air.cpp` sends aircraft up only against an
+  enemy that is on the plot. It should also launch one to search after an attack.
+- **K3. Waypoints.** Harpoons sent round by waypoints lead the search the wrong way. That is fair, but a searcher that finds nothing could
+  widen its search instead of flying the same line again.
+
+## 9. Loose ends found when 2.6 was checked
 
 Named as open in a merged pull request or a rule page, but on no list until December 30, 2026.
 

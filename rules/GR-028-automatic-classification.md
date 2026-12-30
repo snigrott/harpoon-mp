@@ -44,8 +44,7 @@ A contact becomes HOSTILE when it is the only one that fits:
 - the VAMPIRE first appeared far from any ship, as a sea-skimmer does when it comes over the
   horizon, and its course on radar leads back to the ship: known to 2°, passing within 1 to 4 nm,
   at most 100 nm away (PROVISIONAL). A ship heard with a navigation radar and never with
-  another is left out, because that is how merchants sound. If any ship that could have fired it lay within 3 to 5 nm of its
-  first plot, it did not come over the horizon and nobody is marked: a SAM that has turned would lead to a bystander.
+  another is left out, because that is how merchants sound.
 
 If two contacts fit, neither is marked.
 
@@ -94,7 +93,8 @@ These used to react to missiles nobody had detected.
 
 - All numbers are provisional game values.
 - A fast aircraft flying straight at a ship can be called a VAMPIRE.
-- An innocent ship close to where a missile first appears can be marked HOSTILE.
+- An innocent ship close to where a missile first appears can be marked HOSTILE, also one that the course of a turned SAM happens to
+  lead back to. **This is wanted** (the owner's decision, December 30, 2026): a side only knows what it knows, and may fire at the wrong ship.
 - An enemy SAM can be called a VAMPIRE for a few seconds after it passes our missile.
 - No IFF or radio challenge.
 - Guns and CIWS still react to any missile within 4 nm that is aimed at the ship.

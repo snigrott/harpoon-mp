@@ -135,6 +135,7 @@ void ComputerCommander::sail(const TrackState& unit, Unit& memory) {
         return go(unit, unmask(unit, memory, *enemy, course_to_range(unit, *enemy, wanted, speed)), speed);
     }
     if (memory.hiding) return patrol(unit, memory, cruise); // GR-097: a merchant looks at nobody.
+    if (pursue_attacker(unit, memory)) return;
     if (const TrackState* contact = most_suspicious(unit, [](const TrackState& c) { return c.platform_domain != PlatformDomain::Subsurface; })) {
         // Let an aircraft look first. Go closer when it could not tell.
         const bool wait = has_scout_ && evidence(*contact).looked_sec < LOOK_SEC;

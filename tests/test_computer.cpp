@@ -116,6 +116,34 @@ int main() {
         CHECK(!said(search(false, {}), "searches where"));
         CHECK(said(search(true, {elsewhere, suspect}), (std::string("may have fired at us, takes a look at ") + suspect.label).c_str()));
         CHECK(said(search(true, {elsewhere, contact(0x100000009ULL, 30, 28, ContactAffiliation::Hostile)}), "keeps an eye on"));
+
+        // It goes on, even after an hour and with a stranger near, until the enemy is seen to sink. The captain's setting says whether a ship runs or goes there too.
+        const auto fight = [](uint8_t how, bool found, bool sunk) {
+            ComputerCommander c;
+            auto ship = own_ship(1, 0, 0), scout = own_ship(2, -5, 0);
+            std::snprintf(ship.label, sizeof(ship.label), "Ship"); std::snprintf(scout.label, sizeof(scout.label), "Scout");
+            ship.doctrine[DoctrineField::Aggressiveness] = how; ship.doctrine_own = doctrine_bit(DoctrineField::Aggressiveness);
+            scout.is_aircraft = 1; scout.weapon_count = 0;
+            auto missile = contact(0x10000000AULL, 20, 20, ContactAffiliation::Hostile); missile.speed_kts = 550; missile.heading_deg = 225; missile.platform_domain = PlatformDomain::Air;
+            missile.aging = static_cast<uint8_t>(contact_aging::Kind::Missile); std::snprintf(missile.label, sizeof(missile.label), "VAMPIRE-010");
+            const auto enemy = contact(0x100000009ULL, 30, 28, ContactAffiliation::Hostile), stranger = contact(0x10000000BULL, -10, 0, ContactAffiliation::Unknown);
+            std::array<std::string, 2> why;
+            for (double now = 0.0; now <= 4000.0; now += 5.0) {
+                std::vector<TrackState> all{ship, scout, stranger};
+                if (now < 20.0) all.push_back(missile);
+                if (found && now >= 20.0 && now < 60.0) all.push_back(enemy);
+                auto p = picture(now, all);
+                if (sunk && now >= 60.0) { SunkMarker marker; marker.id = enemy.id; marker.affiliation = ContactAffiliation::Hostile; p.sunk.push_back(marker); }
+                c.think(p);
+                for (const auto& reason : c.take_reasons()) if (reason.find("RULES") == std::string::npos) why[reason.find("Scout") != std::string::npos] = reason;
+            }
+            return why;
+        };
+        const auto cautious = fight(0, false, false), press = fight(2, false, false), lost = fight(2, true, false), over = fight(2, true, true);
+        CHECK(said(press[0], "goes after whoever fired") && !said(cautious[0], "goes after"));
+        CHECK(said(press[1], "searches where the missiles came from") && said(cautious[1], "searches where the missiles came from"));
+        CHECK(said(lost[0], "goes where the enemy was last seen") && said(lost[1], "searches where the enemy was last seen"));
+        CHECK(!said(over[0], "enemy") && !said(over[1], "enemy"));
     }
 
     // GR-081: one answer to each shared question, whether a ship asks or the commander.
@@ -263,6 +291,13 @@ int main() {
             answered = std::any_of(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.is_missile && e.missile_launcher_id == 4 && e.munition.kind == Munition::AntiShip; });
         }
         CHECK(fired == 4 && answered);
+        // It then waits for the result of its salvo, although it is under attack.
+        std::set<uint32_t> salvo;
+        for (double t = 0.0; t < 45.0; t += 0.5) {
+            computer.update(sim, blue_player); sim.tick(0.5);
+            for (const Entity& e : sim.entities) if (e.is_missile && e.missile_launcher_id == 4 && e.munition.kind == Munition::AntiShip) salvo.insert(e.id);
+        }
+        CHECK(salvo.size() == 4);
     }
 
     // GR-086: who is sent, against whom, and only on what the base has been told.
@@ -628,6 +663,7 @@ int main() {
         ComputerCommander red;
         std::set<uint32_t> seen;
         int launches = 0;
+        std::set<uint32_t> blamed;
         for (double t = 0.0; t < 2700.0; t += 0.5) {
             const auto view = sim.build_snapshot(Side::Red);
             for (const auto& order : red.think(view)) {
@@ -651,7 +687,9 @@ int main() {
                 CHECK(target->second.affiliation == ContactAffiliation::Hostile);
                 ++launches;
             }
-            for (const auto& e : sim.entities) if (e.side == Side::Neutral) CHECK(e.dp == e.max_dp);
+            // A side can take a merchant for the one that fired at it (GR-028), but nobody fires at one that nobody took for an enemy.
+            for (const auto* contacts : {&sim.blue_contacts, &sim.red_contacts}) for (const auto& [id, c] : *contacts) if (c.affiliation == ContactAffiliation::Hostile) blamed.insert(id);
+            for (const auto& e : sim.entities) if (e.side == Side::Neutral && e.dp != e.max_dp) CHECK(blamed.contains(e.id));
         }
         CHECK(launches > 0 || seen.size() > 0);
     }
@@ -967,6 +1005,7 @@ int main() {
         ComputerPlayers computer(true);
         double red_fired = -1.0, blue_answered = -1.0, blue_sam = -1.0;
         std::set<uint32_t> seen;
+        std::set<uint32_t> blamed;
         for (double t = 0.0; t < 4800.0; t += 0.5) { // Long enough for distant targets to settle (GR-083).
             computer.update(sim, blue_player);
             sim.tick(0.5);
@@ -977,7 +1016,9 @@ int main() {
                 if (e.side == Side::Blue) (e.munition.kind == Munition::Sam ? blue_sam : blue_answered) = sim.sim_time;
                 if (e.side == Side::Blue) CHECK(red_fired >= 0.0); // Never opens fire by itself.
             }
-            for (const auto& e : sim.entities) if (e.side == Side::Neutral) CHECK(e.dp == e.max_dp);
+            // A side can take a merchant for the one that fired at it (GR-028), but nobody fires at one that nobody took for an enemy.
+            for (const auto* contacts : {&sim.blue_contacts, &sim.red_contacts}) for (const auto& [id, c] : *contacts) if (c.affiliation == ContactAffiliation::Hostile) blamed.insert(id);
+            for (const auto& e : sim.entities) if (e.side == Side::Neutral && e.dp != e.max_dp) CHECK(blamed.contains(e.id));
         }
         CHECK(red_fired >= 0.0);
         CHECK(blue_sam >= 0.0);
