@@ -27,7 +27,7 @@ the functions the menus use. Box selection and group orders send the ordinary or
 | # | Wanted | Today | Change | Size |
 |---|---|---|---|---|
 | L1 | Formation editor: keep a place on a bearing from the guide | Follow kept a distance, on whatever side the unit is | **Built** as [GR-089](../rules/GR-089-formations.md), on its own branch: bearing in `CommandPacket`, `TrackState` and `Entity`; steer for that point; new protocol number | Small |
-| L2 | Groups the server knows: saved, seen by other players of the side, used by the computer | Groups live in one client until it closes or the scenario changes | Group number on each unit, join and split orders, saved games | Medium |
+| L2 | Groups the server knows: saved, seen by other players of the side, used by the computer | Group numbers, join, leave and split orders | **Built** ([GR-097](../rules/GR-097-groups.md)); the computer does not use them | Medium |
 | L3 | The group goes at the speed of its slowest ship, also after damage | The client limits the order once | **Built** for units with a station ([GR-089](../rules/GR-089-formations.md)), with another guide when it is lost | Small |
 | L4 | Screens by role: main body, air defense, anti-submarine, picket | **Form a Screen** in the Formation Editor | **Built** for players ([GR-089](../rules/GR-089-formations.md)); the computer does not use it yet, punch list C5 | Medium, after L1 |
 | L5 | Air patrol over a sector of the formation | Aircraft follow, or fly a repeated route | **Built** at a point, not a sector: several aircraft take turns ([GR-092](../rules/GR-092-air-patrols.md)) | Medium, after L1 |
@@ -46,7 +46,7 @@ of player can meet in one game. Whatever is hidden keeps its default or is decid
 
 | Subject | Harpoon Classic | Simple | Advanced (today) | Needs logic? |
 |---|---|---|---|---|
-| Who gets orders | Groups | Groups; a click takes all of it | Single units or groups | No (L2 to keep them) |
+| Who gets orders | Groups | Groups; a click takes all of it | Single units or groups | No (L2 keeps them) |
 | Menus | File, Orders, Settings, Reports, Misc, Windows, Help | Game, Orders, Settings, Reports, Help | All nine | No |
 | Course | Legs clicked on the map | Draw route, set course | Also orders at each waypoint, repeats, edits | No |
 | Speed and depth | Presets: Stop, Creep, Cruise; Periscope | Presets only | Exact values, helm, throttles, press on | No |
@@ -61,4 +61,4 @@ of player can meet in one game. Whatever is hidden keeps its default or is decid
 | Contact detail | Side's color until exact, an area around it | Symbol and area | Bearings, error lines, classification steps | No |
 | Tools | None in the game | Editors hidden | Scenario, doctrine and database editors | No |
 
-Suggested order: Simple mode, which is client work only; then L2, L6 and L7.
+Suggested order: Simple mode, which is client work only; then L6 and L7.

@@ -11,6 +11,24 @@ namespace group_orders {
 
 using Units = std::vector<const TrackState*>;
 
+// GR-097: the units of a saved group that can take orders now. Fewer than two are no group.
+inline std::vector<uint64_t> saved(const SnapshotPacket& snapshot, uint8_t number) {
+    std::vector<uint64_t> found;
+    for (size_t i = 0; number && i < snapshot.track_count; ++i) {
+        const TrackState& t = snapshot.tracks[i];
+        if (t.group == number && t.solution == ContactSolution::Exact && !t.is_missile && !t.abandoned) found.push_back(t.id);
+    }
+    if (found.size() < 2) found.clear();
+    return found;
+}
+inline std::vector<uint8_t> saved_numbers(const SnapshotPacket& snapshot) {
+    std::vector<uint8_t> found;
+    bool used[MAX_GROUPS + 1]{};
+    for (size_t i = 0; i < snapshot.track_count; ++i) used[std::min(snapshot.tracks[i].group, MAX_GROUPS)] = true;
+    for (unsigned n = 1; n <= MAX_GROUPS; ++n) if (used[n] && !saved(snapshot, static_cast<uint8_t>(n)).empty()) found.push_back(static_cast<uint8_t>(n));
+    return found;
+}
+
 // Keeps station on somebody else in the group, so moving the group moves it too.
 inline bool escorts(const TrackState& unit, const Units& group) {
     for (size_t i = 0; i < std::min<size_t>(unit.follow_count, MAX_FOLLOWED); ++i)
@@ -30,7 +48,7 @@ inline float together_kts(float wanted, const TrackState& leader, const Units& g
 inline std::optional<CommandPacket> for_member(const CommandPacket& given, bool new_speed, const TrackState& leader, const TrackState& unit, const Units& group) {
     if (unit.id == given.controlled_id || given.fire_missile || given.fire_gun || given.deploy_chaff || given.ram || given.call_up ||
         given.crash_dive || given.emergency_blow || given.set_sensor_emcon || given.torpedo_id || given.set_contact_affiliation ||
-        given.air_order != AirOrder::None) return std::nullopt;
+        given.air_order != AirOrder::None || given.group_order != GroupOrder::None) return std::nullopt;
     const bool alike = unit.is_aircraft == leader.is_aircraft, steered = !escorts(unit, group);
     CommandPacket next{};
     next.controlled_id = static_cast<uint32_t>(unit.id);

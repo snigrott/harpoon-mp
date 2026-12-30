@@ -1,5 +1,6 @@
 #pragma once
 
+#include "game_coastline.hpp"
 #include "BattleSounds.hpp"
 #include <memory>
 #include "game_doctrine.hpp"
@@ -104,7 +105,7 @@ private:
     void selectContact(uint64_t id, bool takeCommand = true);
     void stackPanels();
     void connectMap(TacticalPlotWidget* map); // Clicks and orders on the main map or the Unit map.
-    // Several own units that take orders together. Kept by this client only.
+    // Several own units that take orders together: selected here, or a group the server keeps (GR-097).
     void setGroup(std::vector<uint64_t> units, bool tell = true);
     void groupFor(uint64_t id); // Taking command of a unit takes those joined to it.
     void joinGroup();
@@ -114,7 +115,12 @@ private:
     void addGroupItems(QMenu* menu);
     std::vector<const TrackState*> groupUnits() const; // Empty unless the unit under command is one of them.
     std::vector<uint64_t> group_;
-    std::vector<std::vector<uint64_t>> joined_;
+    bool groupSaved_{false}; // group_ is the saved group of the unit under command and changes with it.
+    uint8_t savedGroup() const; // Its number, or zero.
+    void refreshGroup();
+    void orderGroup(uint64_t unit, GroupOrder order, uint64_t with = 0);
+    void addLaneItems(QMenu* menu, const TrackState& unit);
+    std::unique_ptr<Coastline> coast_; // Read when a lane is first asked for.
     ClassicView* classic_{nullptr};
     QActionGroup* symbolChoices_{nullptr};
     QAction *overviewAction_{nullptr}, *colorSchemes_{nullptr};

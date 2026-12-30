@@ -678,6 +678,12 @@
             "maxLength": 23,
             "description": "Shown once the unit is identified. Neutral units without one get a random nationality (GR-031)."
           },
+          "group": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99,
+            "description": "Units of a side with the same number are a group at the start: players order them together (GR-097)."
+          },
           "voyage": {
             "type": "object",
             "additionalProperties": false,

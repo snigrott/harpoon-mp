@@ -232,6 +232,7 @@ public:
     void order_refuel(Entity& e, const CommandPacket& cmd);
     void order_aircraft(Side side, const CommandPacket& cmd);
     void order_patrol(Side side, const CommandPacket& cmd);
+    void order_group(Side side, const CommandPacket& cmd);
     void apply_helm_order(Entity& ship, const CommandPacket& cmd);
     bool queue_command(Side side, const CommandPacket& cmd, uint64_t order_id = 0);
     void take_orders();

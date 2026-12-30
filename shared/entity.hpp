@@ -258,6 +258,7 @@ struct Entity {
         PatrolState shown() const { return {guide, static_cast<float>(nm), static_cast<float>(deg), station, static_cast<uint8_t>(count)}; }
     };
     std::optional<AirPatrol> patrol;
+    uint8_t group = 0; // GR-097: units its side orders together. Zero: none.
     double formation_limit_kts = -1.0;       // Of a guide: what its escorts can keep up with. Negative without any.
     uint32_t formation_slowest = 0, formation_told = 0;
     double runs_until_sec = -1.0;            // Saving itself: it waits for nobody.
