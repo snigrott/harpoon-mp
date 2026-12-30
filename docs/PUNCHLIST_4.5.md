@@ -9,7 +9,7 @@ This is the project's list of open work. It replaces the gate-by-gate list of De
 
 1. [x] **Chapter 6** (combat systems and fire control): compared and built (GR-082 to GR-084)
 2. [ ] **Chapter 7** (weapons): compared and mostly built (GR-087, GR-088). Left: W17 and W18, after sonobuoys and MAD
-3. [ ] **Dogfights and the rest of chapter 9** (A1–A5). Compared; missiles built (GR-090), modern and Chinese fighters added (A14); turning (GR-093) and pilots' decisions (GR-094) built, guns and dogfight missiles (GR-096) too; left: A2, A9, A11, A12.
+3. [ ] **Dogfights and the rest of chapter 9** (A1–A5). Compared; missiles built (GR-090), modern and Chinese fighters added (A14); turning (GR-093) and pilots' decisions (GR-094) built, guns and dogfight missiles (GR-096) too, propellers and helicopters (GR-100); left: A2, A4, A9, A11 to A13, A19 to A25.
 4. [ ] **Magnetic detection (MAD)** (S1)
 5. [ ] **Sonobuoys** (S2)
 6. [ ] **Infrared sensors** (S3)
@@ -49,6 +49,12 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. The ot
 - [x] A16. Aircraft turn, slow down and burn fuel by their own wing, thrust, weight and g limit (GR-093). First step to A1.
 - [x] A17. Turn and fuel data for every aircraft, propellers and helicopters included (GR-100); what is still estimated is in the [list](AIRCRAFT_DATA_GAPS.md)
 - [ ] A19. Turrets and tail guns: Sunderland, Hudson, Tu-22M3 (GR-096). **For 2.7**, notes in the [plan](PLAN_2.7.md)
+- [ ] A20. A damaged aircraft slows down, turns worse and goes home (GR-096)
+- [ ] A21. Dives and climbs in a dogfight, and height in the aim of guns (GR-094)
+- [ ] A22. Wingmen who work together (GR-094)
+- [ ] A23. Shells left on the unit's page, not only in the messages (GR-096)
+- [ ] A24. Gun pods, as on the Yak-38
+- [ ] A25. What the turning model leaves out: weight of fired weapons, drag of tanks, swing wings, movable nozzles, gearboxes (GR-093, GR-100)
 - [x] A18. Pilots attack, break and leave at close range (GR-094). Second step to A1.
 - [x] A1. Dogfights: guns, and missiles that need the nose (4.1, 9.4; GR-093 to GR-096). From the real positions, turn rates and speeds of the aircraft, not from the circle and the position throw of the rulebook.
 - [ ] A2. Aircraft maneuver and damage ratings (9.1, 9.2)
@@ -172,6 +178,19 @@ For the doctrine and rules-of-engagement work:
 - [ ] U5. Themes in a JSON file that players can change, not in code
 - [ ] U6. Old words for WRA in a few pages; decide whether torn-off menus are remembered
 - [ ] U7. Open the player's handbook (`docs/gameplay/`) from the Help menu
+
+### Airliners
+
+**For 2.7**, notes in the [plan](PLAN_2.7.md):
+
+- [ ] V1. Decide: airliners in our own scenarios; so far only the editor adds them (GR-099)
+- [ ] V2. Decide: airliners turn away from a fight
+- [ ] V3. Decide: calling an aircraft, IFF; with T4
+- [ ] V4. Computer pilots pose as airliners, and the computer sends somebody to look at one that may be false
+- [ ] V5. Airways and aircraft that fit the year of the scenario; with T8
+- [ ] V6. One-way airways and closed airspace
+- [ ] V7. Airports as units (after X1 and X2)
+- [ ] V8. Newer airways than those of 2013, if a free source turns up
 
 ### Merchant traffic and hiding
 
