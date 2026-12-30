@@ -1,0 +1,36 @@
+# Aircraft
+
+Launching, fuel, patrols, carriers and drones.
+
+[All pages of the player's handbook](README.md)
+
+## Flying
+
+**Aircraft** ([GR-049](../../rules/GR-049-flight-and-fuel.md), [GR-050](../../rules/GR-050-air-operations.md)). To try them in the default scenario:
+
+1. Press F6 for **Air Operations**. It lists your aircraft aboard ships and at bases, and how long each needs.
+2. Pick one at **Ready 5** and choose **Launch**. Each base always keeps one there. Select several with Shift or Ctrl (Cmd on a Mac) to launch them together. Others need **Get Ready** first, or leave when they are ready. After take-off it circles near by.
+3. Select it on the map and give it a course or a route. Unit Status shows its fuel and has buttons for **Loiter**, **Cruise**, **Full Military** and **Afterburner**.
+4. It comes home by itself at Bingo fuel. A new course overrides that; without fuel it is lost. **Return and Land** sends it back sooner.
+
+Aircraft climb over high ground by themselves and then return to the height you ordered. An aeroplane at 100 ft or lower over the sea, or at 330 ft or lower over land, may crash; Unit Status shows the risk. Down there it can fire only some of its weapons ([GR-053](../../rules/GR-053-low-flight.md)).
+
+## Refuelling
+
+**Refuelling from a ship:** right-click a Seahawk, Seasprite or Sea King and choose **Refuel From**. It flies beside the ship for 15 minutes and is full, even at a ship it cannot land on ([GR-055](../../rules/GR-055-refuelling-from-ships.md)).
+
+**Tankers:** launch the Stratotanker at Keflavik for the Eagles or the one at Lossiemouth for the Tomcats. Then right-click a fighter in the air and choose **Refuel From** ([GR-056](../../rules/GR-056-tankers.md)).
+
+## Patrols
+
+**Air patrols:** in Air Operations (F6), select two or more aircraft and choose **Patrol…** to have them take turns at a place around a ship or base. Each leaves in time to relieve the one that is there, and the patrol moves with the ship ([GR-092](../../rules/GR-092-air-patrols.md)).
+
+## Carriers and bases
+
+**Carriers:** launch aircraft with F6 as from a base. A carrier turns into the wind for them by herself and then goes back to the course you ordered ([GR-057](../../rules/GR-057-carriers.md)).
+
+**Air bases** are on both sides' maps from the start. Ships' guns can fire at them, but missiles made for ships cannot ([GR-052](../../rules/GR-052-land-bases.md)).
+
+## Unmanned vehicles
+
+An unmanned helicopter takes a new route at once. For a direct course, speed or altitude order its operator first needs 3 minutes to take over ([GR-043](../../rules/GR-043-unmanned-vehicles.md)). The other side may jam the control links. A unit with such a jammer has a **Jam control links** box under its orders. An underwater vehicle is out of touch while submerged, until it comes up or you call it with **Orders > Call Up to Report**.
