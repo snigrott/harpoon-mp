@@ -95,6 +95,17 @@
           "fuel_g_per_kn_s.afterburner"
         ]
       }
+    },
+    "gun": {
+      "name": "M61A2",
+      "rounds": 412,
+      "rounds_per_minute": 6000,
+      "muzzle_velocity_mps": 1050,
+      "shell_g": 100,
+      "estimated": [
+        "rounds",
+        "shell_g"
+      ]
     }
   },
   "sensor_fit": [

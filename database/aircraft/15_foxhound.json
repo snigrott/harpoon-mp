@@ -93,6 +93,14 @@
           "load_kg"
         ]
       }
+    },
+    "gun": {
+      "name": "GSh-6-23",
+      "rounds": 260,
+      "rounds_per_minute": 8000,
+      "muzzle_velocity_mps": 715,
+      "shell_g": 175,
+      "estimated": []
     }
   },
   "sensor_fit": [

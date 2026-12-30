@@ -46,6 +46,7 @@ double Simulation::turn_hard(Entity& e, double course_deg, double dt_sec) {
 void Simulation::handle_aircraft(Entity& e, double dt_sec) {
     auto& f = e.flight;
     mind_fuel(e);
+    const double heading_before = e.heading_deg;
     const bool fights = mind_dogfight(e); // GR-094: then he leaves his orders for a while.
     if (f.returning_to && !fights && !steers_clear(e)) fly_home(e);
     if (f.refuel_from && fights) f.refuel_since_sec = -1.0;
@@ -63,6 +64,8 @@ void Simulation::handle_aircraft(Entity& e, double dt_sec) {
         if (course) e.heading_deg = game_flight::turn_towards(e.heading_deg, *course, flight_turn_rate(e) * dt_sec);
         f.fuel_nm -= game_flight::burn_per_hour(f.spec, e.speed_kts, altitude_of(e)) * dt_sec / 3600.0;
     }
+    if (dt_sec > 0.0) e.dogfight.turn_deg_per_sec = std::remainder(e.heading_deg - heading_before, 360.0) / dt_sec;
+    if (fights) mind_gun(e);
     if (f.refuel_since_sec >= 0.0) take_fuel(e);
     if (f.tanks > 0 && f.fuel_nm <= f.spec.range_nm) {
         f.tanks = 0;

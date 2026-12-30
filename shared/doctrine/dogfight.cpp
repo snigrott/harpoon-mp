@@ -12,7 +12,8 @@ constexpr double RADIANS = 3.14159265358979323846 / 180.0;
 constexpr double STEEP_DEG = 20.0;       // A turn of more than this is worth a hard one.
 constexpr double KEEP_TARGET = 0.5;      // Another one has to be this much closer to be fought instead.
 constexpr double KEEP_FIGHT = 1.5;       // A fight goes on out to this many times the range at which it began.
-constexpr double OVERTAKE_KTS = 40.0;    // Behind him, so as not to fly past.
+constexpr double OVERTAKE_KTS = 40.0, DROP_BACK_KTS = 60.0, KTS_PER_NM = 150.0; // Behind him, so as not to fly past.
+constexpr double GUN_AIM_DEG = 4.0;      // Behind him with the gun he turns hard for less.
 constexpr double BEHIND_DEG = 60.0;
 
 double range(const Pilot& p, const Opponent& o) { return std::hypot(o.x_nm - p.x_nm, o.y_nm - p.y_nm); }
@@ -35,6 +36,11 @@ double pursue(const Pilot& p, const Opponent& o, const Settings& s) {
     const double dx = std::sin(*o.heading_deg * RADIANS), dy = std::cos(*o.heading_deg * RADIANS);
     if (away > s.break_nm) { // Still far: to where they meet.
         const double ahead = std::min(away, o.speed_kts * away / std::max(p.speed_kts, 1.0));
+        return course_to(p, o.x_nm + dx * ahead, o.y_nm + dy * ahead);
+    }
+    // In reach of the gun: to where he will be when the shells are there.
+    if (away <= p.gun_reach_nm && is_behind(p, o)) {
+        const double ahead = o.speed_kts * away / (p.speed_kts + p.shell_kts);
         return course_to(p, o.x_nm + dx * ahead, o.y_nm + dy * ahead);
     }
     // Pointing at one who crosses or comes on leads past him. Behind his tail there is room to turn in.
@@ -62,14 +68,15 @@ Plan dogfight(const Pilot& p, const std::vector<Opponent>& opponents, const Sett
     // First whoever is about to shoot him: towards him, which spoils his aim the most.
     if (threat && p.may_break) return turn_to(Move::Break, *threat, course_to(p, *threat), p.top_kts, true);
     const bool losing = p.short_of_fuel || close >= s.outnumbered * (1 + p.friends);
-    if (p.may_attack && !losing) {
+    if (p.may_attack && !losing && (!p.only_gun || range(p, *nearest) <= s.break_nm)) {
         if (!target || range(p, *nearest) < KEEP_TARGET * range(p, *target)) target = nearest;
         const double away = range(p, *target);
         if (away > s.fight_nm * (p.before.move == Move::Attack ? KEEP_FIGHT : 1.0)) return {};
         const bool there = away <= s.break_nm && is_behind(p, *target) && target->heading_deg;
         Plan plan = turn_to(Move::Attack, *target, pursue(p, *target, s),
-            there ? std::clamp(target->speed_kts + OVERTAKE_KTS, std::min(p.best_kts, p.top_kts), p.top_kts) : away <= s.break_nm ? p.top_kts : p.military_kts,
+            there ? std::min(target->speed_kts + std::clamp((away - p.trail_nm) * KTS_PER_NM, -DROP_BACK_KTS, OVERTAKE_KTS), p.top_kts) : away <= s.break_nm ? p.top_kts : p.military_kts,
             away <= s.break_nm * 2.0);
+        if (there && away <= p.gun_reach_nm && off(p.heading_deg, plan.course_deg) > GUN_AIM_DEG) plan.hard = true;
         plan.height_m = target->height_m;
         return plan;
     }

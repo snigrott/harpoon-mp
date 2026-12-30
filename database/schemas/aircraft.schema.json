@@ -323,6 +323,20 @@
         "role": {
           "type": "string"
         },
+        "gun": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "GR-096: the fixed gun of a fighter.",
+          "required": ["name", "rounds", "rounds_per_minute", "muzzle_velocity_mps", "shell_g", "estimated"],
+          "properties": {
+            "name": {"type": "string", "minLength": 1},
+            "rounds": {"type": "integer", "minimum": 1},
+            "rounds_per_minute": {"type": "number", "exclusiveMinimum": 0},
+            "muzzle_velocity_mps": {"type": "number", "exclusiveMinimum": 0},
+            "shell_g": {"type": "number", "exclusiveMinimum": 0},
+            "estimated": {"type": "array", "uniqueItems": true, "items": {"type": "string"}, "description": "The fields above for which no source was found."}
+          }
+        },
         "missile_countermeasures": {
           "type": "object",
           "description": "GR-090. What it has against missiles, by generation 1 to 4. Leave out what it does not have.",
