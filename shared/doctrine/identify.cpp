@@ -31,6 +31,22 @@ void ComputerCommander::note(const TrackState& c) {
     else if (c.platform_domain == PlatformDomain::Subsurface || e.silent_sec >= SILENT_SEC || e.formation_sec >= FORMATION_SEC) e.suspicion = 1;
 }
 
+// GR-102: asks an aircraft nobody knows who it is. Whoever keeps radio silence asks nobody.
+void ComputerCommander::ask_who(const TrackState& unit) {
+    if (!unit.doctrine[DoctrineField::AskAircraft] || unit.radio != RadioState::Reports || unit.unmanned_control || unit.is_base) return;
+    const TrackState* who = nearest(unit, [&](const TrackState& c) {
+        const auto asked = asked_.find(c.id);
+        return plotted(c) && doctrine::current(c) && c.platform_domain == PlatformDomain::Air && c.affiliation == ContactAffiliation::Unknown && !c.platform_identified &&
+            !c.claim[0] && c.motion_known && c.speed_kts <= ASK_KTS && c.aging == static_cast<uint8_t>(contact_aging::Kind::Aircraft) &&
+            distance(unit, c) <= ASK_NM && (asked == asked_.end() || now_ - asked->second >= ASK_AGAIN_SEC); });
+    if (!who) return;
+    asked_[who->id] = now_;
+    CommandPacket order = blank(&unit);
+    order.ask_identity = 1;
+    order.target_contact_handle = who->id;
+    orders_.push_back(order);
+}
+
 ComputerCommander::Evidence ComputerCommander::evidence(const TrackState& c) const {
     const auto found = evidence_.find(c.id);
     return found == evidence_.end() ? Evidence{} : found->second;

@@ -61,6 +61,8 @@ inline const std::array<FieldInfo, DOCTRINE_FIELDS>& fields() {
         {"urgent_reports", "Report an attack at once", "EMCON", 0, 1, 1, off_on},
         {"withdraw_below", "Withdraw below", "Withdrawal", 0, 100, 5, {}, "% of hull points"},
         {"aggressiveness", "Aggressiveness", "Surface battle", 0, 2, 1, {"Cautious", "Normal", "Press the attack"}}, // GR-075.
+        {"answer_calls", "When asked who they are", "Radio calls", 0, 2, 1, {"Tell the truth", "Stay silent", "Lie"}}, // GR-102. In the order of game_hailing::Answer.
+        {"ask_aircraft", "Computer asks unknown aircraft", "Radio calls", 0, 1, 1, off_on},
     }};
     return table;
 }

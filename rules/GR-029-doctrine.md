@@ -51,6 +51,8 @@ first, then the closest.
 | Weapons kept back, of each type | `missile_reserve` | 0 |
 | Rounds per missile, aircraft, ship, submarine | `rounds_missile`, `rounds_air`, `rounds_surface`, `rounds_subsurface` | 2 |
 | Range against aircraft, ships, submarines | `range_air`, `range_surface`, `range_subsurface` | 85% |
+| When asked who they are: Tell the truth, Stay silent, Lie ([GR-102](GR-102-asking-who-it-is.md)) | `answer_calls` | Tell the truth |
+| Computer asks unknown aircraft ([GR-102](GR-102-asking-who-it-is.md)) | `ask_aircraft` | On |
 
 - **Uncertain positions:** each weapon can absorb some position error: 0.25 nm for guns,
   1 nm for SAMs, torpedoes and anti-submarine weapons, 3 nm for homing missiles.

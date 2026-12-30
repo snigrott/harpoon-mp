@@ -191,7 +191,7 @@ For the doctrine and rules-of-engagement work:
 
 - [x] V1. Airliners in our own scenarios: allowed, none needed now (owner, December 30, 2026). The editor adds them (GR-099)
 - [ ] V2. Airliners turn away from a fight (decided: yes)
-- [ ] V3. Right-click a contact and ask who it is: civilians give callsign or tail number, military aircraft answer by doctrine and may lie until somebody has fired. The computer asks too. A module for all kinds of units, aircraft first
+- [x] V3. Right-click an aircraft and ask who it is: civilians give callsign or tail number, military aircraft answer by doctrine and may lie until somebody has fired. The computer asks too (GR-102)
 - [ ] V4. Computer pilots pose as airliners, and the computer sends somebody to look at one that may be false
 - [ ] V5. Airways and aircraft that fit the year of the scenario; with T8
 - [ ] V6. One-way airways and closed airspace

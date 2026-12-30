@@ -127,6 +127,8 @@ private:
     static constexpr double LANE_LOW_KTS = 10.0, LANE_HIGH_KTS = 15.0; // As merchants sail.
     static constexpr double FOUND_OUT_NM = 10.0;         // An enemy this close sees what it is.
     static constexpr double SAME_FIGHT_NM = 60.0;        // Own missiles in the air this near mean a fight.
+    static constexpr double ASK_NM = 80.0, ASK_AGAIN_SEC = 900.0; // Who are you? Far enough for time to think.
+    static constexpr double ASK_KTS = 700.0;             // Nobody asks what flies like a missile.
     static constexpr double STATION_NM = 1.5;            // Near enough to a point of the beat to turn for the next.
 
     double now_ = 0.0, next_think_sec_ = 0.0;
@@ -216,6 +218,9 @@ private:
     bool in_company(const TrackState& a, const TrackState& b) const;
 
     void note(const TrackState& c);
+    // GR-102.
+    std::map<uint64_t, double> asked_;
+    void ask_who(const TrackState& unit);
     Evidence evidence(const TrackState& c) const;
 
     int interest(const TrackState& c) const;

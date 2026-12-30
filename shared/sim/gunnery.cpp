@@ -275,6 +275,7 @@ void Simulation::fire_gun_salvo(Entity& ship, Entity& enemy, WeaponInventoryItem
     weapon.cooldown_sec = std::max(0.0, weapon.reload_sec);
     const double caliber = gun_number(weapon, "caliber_mm");
     ship.show_flash(caliber >= 75.0 ? 3 : 2, sim_time);
+    note_shot(ship, enemy);
     if (enemy.vertical.domain != OperatingDomain::Air) {
         fire_surface_salvo(ship, enemy, weapon, d, auto_triggered);
         enemy.shelled_sec = sim_time;

@@ -371,6 +371,7 @@ void Simulation::tick(double dt_sec) {
     // knowledge before any reaction or combat processing.
     enter(TickPhase::DetectionAndContacts);
     evaluate_sensors();
+    run_calls();
 
     settle_losses(); // What was seen to go is no target any more.
     enter(TickPhase::ReactionActions);

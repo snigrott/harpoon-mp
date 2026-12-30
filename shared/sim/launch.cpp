@@ -410,6 +410,7 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
     side_weapon_event(ship.side, std::string(auto_triggered ? "LAUNCH [AUTO]: " : "LAUNCH: ") + ship.name +
         " fired " + number + shot.name + " at " + designation + " (" + where + by_way_of(solution) + ", Ammo left: " +
         std::to_string(weapon.quantity) + ")");
+    note_shot(ship, target); // Before the list grows.
     entities.push_back(std::move(shot));
     return true;
 }
@@ -642,6 +643,7 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
         }
         missile.update_missile_seeker_emission(d);
     }
+    note_shot(ship, enemy);
     entities.push_back(missile);
     if (bearing_only) {
         log_event("LAUNCH: [%s] %s fired #%u %s down bearing %03.0f at #%u %s (bearing-only, Ammo left: %d)",

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "game_hailing.hpp"
 #include "contact_aging.hpp"
 #include "game_uncertainty.hpp"
 #include <functional>
@@ -143,6 +144,7 @@ struct SideContact {
     // correct this state; Block 5 publishes it read-only.
     double track_state_sec = -1.0;
     game_auto_classification::Memory automatic; // GR-028
+    game_hailing::Claim claim; // GR-102: who it says it is.
 };
 
 // GR-014 Block 3C: mutable tactical tracks. Consumes already prepared

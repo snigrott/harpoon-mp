@@ -213,6 +213,11 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
             }
             t.radar_emcon = EmconMode::Passive; // No commanded mode for foreign contacts.
             t.classified = classified ? 1 : 0;
+            if (friendly) std::snprintf(t.callsign, sizeof(t.callsign), "%s", e.callsign);
+            else if (persisted_contact && !persisted_contact->claim.words.empty()) {
+                std::snprintf(t.claim, sizeof(t.claim), "%s", persisted_contact->claim.words.c_str());
+                t.claim_age_sec = static_cast<float>(sim_time - persisted_contact->claim.sec);
+            }
             t.platform_identified = friendly || (persisted_contact && persisted_contact->platform_identified) ? 1 : 0;
             if (t.platform_identified) {
                 std::snprintf(t.nationality, sizeof(t.nationality), "%s", e.nationality);

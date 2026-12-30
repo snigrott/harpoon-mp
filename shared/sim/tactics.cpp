@@ -3,6 +3,7 @@
 // nothing here may choose a target, a weapon or a moment.
 #include "sim_core.hpp"
 #include "doctrine/captain.hpp"
+#include "doctrine/hailing.hpp"
 
 namespace {
 using doctrine::Known;
@@ -33,7 +34,12 @@ public:
     bool hears(uint32_t id) const override { return sim_.platform_bearing(ship_, id).has_value(); }
     // Only for units under the computer. A player who sets weapons free means it.
     bool taken_for_airliner(const Known& target) const override {
-        return (ship_.computer_commanded || sim_.unattended.contains(ship_.side)) && target.contact->automatic.like_airliner;
+        if (!ship_.computer_commanded && !sim_.unattended.contains(ship_.side)) return false;
+        const SideContact& c = *target.contact;
+        if (c.automatic.like_airliner) return true;
+        // GR-102: what it says of itself counts until the shooting starts.
+        const bool height_known = c.height_time_sec >= 0.0 && sim_.sim_time - c.height_time_sec <= CONTACT_HEIGHT_VALID_SEC;
+        return doctrine::sounds_true(c, height_known) && !sim_.knows_of_fight(ship_, unit(target).side);
     }
     bool any_friend(const std::function<bool(const Entity&)>& is) const override {
         return std::any_of(sim_.entities.begin(), sim_.entities.end(), [&](const Entity& e) { return e.side == ship_.side && is(e); });

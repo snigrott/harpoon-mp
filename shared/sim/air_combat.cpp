@@ -143,6 +143,7 @@ void Simulation::mind_gun(Entity& e) {
 
     const int fired = std::min(state.rounds, std::max(1, static_cast<int>(std::lround(state.gun.per_minute / 60.0 * skill.burst_sec))));
     state.rounds -= fired;
+    note_shot(e, *target);
     state.fires_again_sec = sim_time + skill.burst_sec + skill.pause_sec;
     const auto& body = target->dogfight;
     const double off_tail = std::abs(std::remainder(target->heading_deg - heading_to(e, target->x_nm, target->y_nm), 360.0)), g = turn_g(*target);

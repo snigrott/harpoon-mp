@@ -96,5 +96,5 @@ These used to react to missiles nobody had detected.
 - An innocent ship close to where a missile first appears can be marked HOSTILE, also one that the course of a turned SAM happens to
   lead back to. **This is wanted** (the owner's decision, December 30, 2026): a side only knows what it knows, and may fire at the wrong ship.
 - An enemy SAM can be called a VAMPIRE for a few seconds after it passes our missile.
-- No IFF or radio challenge.
+- No IFF. What a contact says when asked ([GR-102](GR-102-asking-who-it-is.md)) does not count here.
 - Guns and CIWS still react to any missile within 4 nm that is aimed at the ship.
