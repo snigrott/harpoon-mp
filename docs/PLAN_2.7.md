@@ -9,6 +9,7 @@ The owner is about to move to release 2.7. The work below **starts there, not on
 | 1. Opening the 2.7 line | Waits for the owner's word |
 | 2. Turrets and tail guns (A19) | Not started. Nobody has it yet: write your branch here when you take it |
 | 3. Interface, left from the readability work (#197): U1 to U6 | Not started. U2, U3 and U4 need the owner's decision first |
+| 4. Latitude and longitude for distances and movement (G1) | Not started. Touches much of the game: agree on a moment with whoever else is working |
 
 ## 1. Opening the 2.7 line
 
@@ -97,6 +98,51 @@ Rule page GR-096 (or a new one) says how it works, records and schema have the d
 - **U6. Old words.** A few pages still say "weapons Tight" or "Weapons free" instead of WRA: `git grep -nE "[Ww]eapons (Hold|Tight|[Ff]ree)" docs rules`. The state of torn-off menus is not remembered between sessions; decide whether it should be.
 
 Games are open to other computers by default since #197. That makes **P1, passwords for sides**, in the punch list more urgent.
+
+## 4. Latitude and longitude for distances and movement (G1)
+
+**Asked for by the owner on December 30, 2026:** calculate distances, movement and the like from projected latitude and longitude. The design was adopted on December 17 ([GR-007](../rules/GR-007-geographic-coordinate-model.md)) but never built.
+
+**Why.** A position is `x_nm`, `y_nm` on a flat map around the middle of the scenario. East and west are right only at the latitude of that middle: north of it everything is too long, south of it too short. In `scenarios/default.json` (middle 61.3° N):
+
+| From, to | Real | In the game | Error |
+|---|---|---|---|
+| Andoya, Severomorsk | 368 nm | 498 nm | +35% |
+| Andoya, Olenya | 382 nm | 504 nm | +32% |
+| Bergen, Shetland | 194 nm | 188 nm | −3% |
+
+So flights take too long, fuel runs out too early, and ranges and bearings are wrong far from the middle.
+
+**How big.** `x_nm` is on about 400 lines in 67 files, and distances are worked out by hand with `std::hypot` in 50 files (`shared`, `server`, `client`), besides some 30 tests.
+
+### Suggested way
+
+Each step is a pull request of its own that leaves the game playable.
+
+1. **One place for the math, results unchanged.** Functions for distance, bearing, "so far on this course" and closest approach, and all code calls them instead of `std::hypot` and `std::atan2`. They still calculate flat, so repeatable games must come out exactly the same. This is most of the work and little of the risk.
+2. **Then calculate on the globe** inside those functions. `namespace globe` in `shared/airways.hpp` has distance, bearing and great circles already; move it to a file of its own.
+3. **Positions become latitude and longitude** in `Entity`, routes, contacts, scenarios, saved games and `shared/protocol.hpp`. That needs a new protocol number and ends old saved games.
+4. **The map** draws with a projection that does not change any distance: range rings, uncertainty ellipses, routes and the scale.
+
+A **local projection** around the fight itself is right for dogfights, torpedoes, gunnery and position tracking: within some 50 nm it is as good as the globe, faster, and that code can stay as it is. What must go is one projection for the whole map.
+
+### Ask the owner
+
+- GR-007 says: calculate on the globe, use a projection only for drawing and close by. He said "projected": is that what he means? No single projection keeps all distances right.
+- Do units hold a compass course (as now) or follow the great circle on long routes?
+
+### Traps
+
+- `heading_deg` stays a compass course. On a great circle it changes under way.
+- Longitude jumps at 180°: use `wrapped`. Near the poles nothing may divide by the cosine of the latitude.
+- Old scenarios give `x_nm`, `y_nm` or latitude and longitude. Convert the first with the old formula, or units move.
+- Several places have the flat formula of their own: `scenario_document.hpp`, `scenario_shipping.hpp`, `air_use.hpp`, `sea_way.hpp`, `sim/skippers.cpp`, `sim/flight.cpp`, `sim/unmanned.cpp`, `sim/setup.cpp`, `doctrine/blend.cpp`. Find them with `git grep -nE "center_lat|nm_per_deg|lon_nm"`.
+- **Balance changes:** the Kola bases come much closer to Norway. Play the default scenario before and after.
+- Measure the time for each step of a large battle: sines and cosines cost more than `hypot`.
+
+### Done when
+
+The three distances above are right to 1%, the tests that GR-007 lists pass, an aircraft flies the real distance in the right time, old scenarios start with every unit where it was in latitude and longitude, and GR-007, GR-091 and G1 are updated.
 
 ## Worth knowing from the last weeks
 
