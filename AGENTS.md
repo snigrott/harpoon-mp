@@ -1,5 +1,7 @@
 # AGENTS.md — Harpoon MP
 
+> **Closed on December 30, 2026. All work now goes into `version-2.7`:** `git fetch origin && git switch version-2.7`. Do not start branches from here or open pull requests into `version-2.6`; what the rest of this page says about 2.6 is history.
+
 Multiplayer naval combat sim: authoritative C++20 server and Qt 6 desktop client, the only client. The game itself lives in `shared/`.
 
 ## Branch policy (non-negotiable)
