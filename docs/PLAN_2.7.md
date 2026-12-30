@@ -15,7 +15,7 @@ The owner is about to move to release 2.7. The work below **starts there, not on
 | 7. The rest of the agreed order: MAD, sonobuoys, infrared, chapters 7 and 9 | Not started |
 | 8. Answering an attack from out of sight: K1 to K3 | Not started |
 | 9. Loose ends: C10, C11, U8, U9, G5, G6, O4 | Not started. Small, each on its own |
-| 10. Play styles for the computer: C12 | Not started. A pull request of its own. False answers (V3, T4) need it |
+| 10. Play styles for the computer: C12 | Not started. A pull request of its own. False answers by the computer (V3, T4) need it |
 
 ## 1. Opening the 2.7 line
 
@@ -277,13 +277,13 @@ Named as open in a merged pull request or a rule page, but on no list until Dece
 
 - **C12. The computer plays in a certain style.** Asked for by the owner on December 30, 2026: a setting for the computer player, tied to doctrine. **Only listed here; nothing is built.** It is a task and a pull request of its own in 2.7.
 
-  | Style | What the owner named it for | Proposed effect, to be agreed |
-  |---|---|---|
-  | **Sneaky** | Deceives | Gives false answers while nobody has fired (V3), switches IFF off (V9), hides among merchants and on airways (GR-097, V4), keeps its radar silent |
-  | **Bold** | Takes risks | Calls contacts early and answers truthfully, goes close to look, presses the attack, withdraws late |
-  | **Conservative** | Takes few risks | Answers truthfully or not at all, keeps its distance, waits until a contact is identified, withdraws early |
+  | Style (named by the owner) | Proposed effect, to be agreed with him |
+  |---|---|
+  | **Sneaky** | Gives false answers while nobody has fired (V3), switches IFF off (V9), hides among merchants and on airways (GR-097, V4), keeps its radar silent |
+  | **Bold** | Calls contacts early and answers truthfully, goes close to look, presses the attack, withdraws late |
+  | **Conservative** | Answers truthfully or not at all, keeps its distance, waits until a contact is identified, withdraws early |
 
   - *What exists:* `aggressiveness` (Cautious, Normal, Press the attack) counts only in surface battles (GR-075). The doctrines in `config/doctrines.json` are tasks, such as Blockade a port, not characters. Neither says anything about deceiving.
   - *Proposed:* a style is a named set of values for settings that exist or come with V3 and V9, kept as data in `config/`. The code asks for the setting, never for the name of the style. What a scenario, mission or unit sets still counts more (GR-044).
   - *To ask the owner:* are these three enough, or is a "normal" one needed for how the computer plays today? Is it chosen in the start window, by the scenario, or both? Is the player told which one he faces?
-  - *Order:* after V3 and V9, which bring the settings. V3 can be built before it: without a style, nobody lies.
+  - *Order:* after V3 and V9, which bring the settings. V3 can be built before it: without a style, the computer does not lie.
