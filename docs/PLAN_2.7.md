@@ -9,6 +9,7 @@ The owner is about to move to release 2.7. The work below **starts there, not on
 | 1. Opening the 2.7 line | Waits for the owner's word |
 | 2. Turrets and tail guns (A19) | Not started. Nobody has it yet: write your branch here when you take it |
 | 3. Interface, left from the readability work (#197): U1 to U6 | Not started. U2, U3 and U4 need the owner's decision first |
+| 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | Not started. T1 first; T4 and T5 need the owner's decision |
 
 ## 1. Opening the 2.7 line
 
@@ -97,6 +98,24 @@ Rule page GR-096 (or a new one) says how it works, records and schema have the d
 - **U6. Old words.** A few pages still say "weapons Tight" or "Weapons free" instead of WRA: `git grep -nE "[Ww]eapons (Hold|Tight|[Ff]ree)" docs rules`. The state of torn-off menus is not remembered between sessions; decide whether it should be.
 
 Games are open to other computers by default since #197. That makes **P1, passwords for sides**, in the punch list more urgent.
+
+## 5. Merchant traffic, lanes and hiding
+
+2.6 has merchants with voyages, lanes and ranges on the map, traffic that keeps to the lanes, and a computer that may hide a ship among it ([GR-091](../rules/GR-091-shipping-traffic.md), [GR-095](../rules/GR-095-sea-lanes-and-ranges.md), [GR-097](../rules/GR-097-hiding-among-merchants.md)). Left:
+
+- **T1. The computer becomes suspicious of a ship that does not behave like a merchant.** Asked for by the owner. Today only players can catch a ship that hides; with this RED catches a player's too. Game logic only, nothing under `client/`.
+  - *What counts:* far from any lane without fishing; lying in open water where there is no field; a course that does not fit the voyage, once the contact is identified; a change of course when somebody comes near. No radar and keeping company count already.
+  - *Where:* `note` and `interest` in `shared/doctrine/identify.cpp`. The chart is there: `waters_`, `on_globe`, `SeaUse::nearest`.
+  - *Traps:* It decides only **whom to look at first**. The contact stays UNKNOWN until it is identified; suspicion alone never permits fire. Use the contact as the side sees it, never the ship itself. Without a chart nothing may change. Fishing boats and supply ships are off the lanes for good reasons, and many places have no lane on the chart: count it as weak evidence. One merchant's radar heard makes a contact unsuspicious for good (`civil_since`); a warship that switches on a navigation radar would get through.
+  - *Done when:* `tests/test_lanes.cpp` shows a hidden ship looked at earlier than without it and ordinary merchants not looked at more often, and `test_computer` still passes. More visits to merchants slow RED down in the default scenario, as #187 showed.
+- **T2. A switch for hiding in the Scenario Editor.** `hides_in_traffic` can be set only in the file.
+- **T3. "Random hunt" in the start window.** `--random-hunt` exists only on the command line of `sim_server`.
+- **T4. Hailing (owner).** Ask a contact for its name and voyage. A merchant answers; a warship is silent or lies. Needs a false voyage for ships that hide, and a button.
+- **T5. Pirate hunt (owner).** A mother ship that poses as a fishing boat until it closes on a merchant. Only merchants' behavior can be copied today, not a fishing boat's. Needs a scenario in the Gulf of Aden.
+- **T6. Player's own ships hide by an order**, as the computer's do. Today a player plots the lane by hand; only the Scenario Editor has **Sail the Shipping Lane**.
+- **T7. Gaps in the chart.** No ranges for the United Kingdom (not free to use), China, Japan and most of Russia; no lanes in the Danish straits; the lanes in the Persian Gulf and the Black Sea are our estimates. NGA's closed areas are a snapshot of December 29, 2026 and mostly short-lived: load them again with `tools/map_import/generate_sea_use.py` when NGA's site works, or leave them out.
+- **T8. Lanes of today in old wars.** The chart is that of 2026 whatever the date of the scenario, so neutral ships of 1941 would follow it too. Decide by year, or by a key in the scenario.
+- **T9. Traffic outside Norway from recorded data.** `tools/ais/shipping_traffic.py` reads only the Norwegian service. NOAA has data for the United States, 90 to 120 days old.
 
 ## Worth knowing from the last weeks
 
