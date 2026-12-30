@@ -225,6 +225,10 @@ std::string Simulation::gr017_refusal(const Entity& ship, const Entity& target,
             if (!has_free_engagement_channel(ship, weapon.director_roles, target.id, range))
                 return "has no free guidance channel";
         }
+        // GR-096: its seeker has to see the target before it leaves.
+        if (ship.vertical.domain == OperatingDomain::Air && weapon.payload.off_nose_deg < 180.0)
+            if (const auto side = relative_bearing(ship, target.id); side && std::abs(std::remainder(*side, 360.0)) > weapon.payload.off_nose_deg)
+                return "needs the target closer to the nose";
         // 7.4.2: heat does not come through clouds. Its seeker finds nothing to lock on to.
         if (weapon.payload.infrared && ship.vertical.altitude_m && target.vertical.altitude_m && !sighting.clouds.empty() &&
             sighting.gap_chance(*ship.vertical.altitude_m, *target.vertical.altitude_m, units::nm_to_m(distance(ship, target))) <= 0.0)

@@ -58,6 +58,7 @@ double Simulation::air_missile_chance(const Entity& missile, const Entity& targe
     air::Target at;
     at.missile = target.is_missile;
     at.evades = !target.is_missile && target.evades_missile(sim_time);
+    at.turns = !target.is_missile && turn_g(target) >= air_combat.turning_from_g;
     at.maneuver = target.flight.spec.maneuver;
     at.speed_kts = target.speed_kts;
     at.size = static_cast<int>(target.radar_signature);

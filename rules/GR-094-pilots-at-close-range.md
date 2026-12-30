@@ -14,7 +14,7 @@ In this order:
 |---|---|---|
 | Throws off a missile | One is coming ([GR-048](GR-048-evading-and-withdrawing.md)) | Before anything else |
 | **Breaks** | Somebody within 3 nm is behind him with the nose on him | The hardest turn, towards the other |
-| **Leaves** | He is short of fuel, has no missiles left, or there are twice as many of them as fighters on his side | Straight away until 25 nm clear. Afterburner only while they are within 8 nm, and not when short of fuel |
+| **Leaves** | He is short of fuel, has no missiles left (with a gun he still attacks within 3 nm, see [GR-096](GR-096-guns-and-dogfight-missiles.md)), or there are twice as many of them as fighters on his side | Straight away until 25 nm clear. Afterburner only while they are within 8 nm, and not when short of fuel |
 | **Attacks** | Somebody comes within 10 nm; the fight goes on out to 15 nm | Meets him, turns in behind his tail, matches his height, and stays there without racing past |
 
 - **Who attacks:** fighters with air-to-air missiles left and a maneuver rating of at least 3. A MiG-31 or a bomber does not look for a turning fight, but it breaks.
@@ -62,7 +62,6 @@ In `config/dogfight.json`; `player/dogfight.json` changes them. All PROVISIONAL.
 
 ## Limitations
 
-- **Being behind somebody is not worth anything yet.** Heat seekers can still be fired in any direction, and there are no guns. That is the next step (A1, A9).
 - Fights are level: nobody climbs or dives to win speed.
 - Each pilot decides for himself. Wingmen do not split up or cover each other.
 - Aircraft do not run into each other.

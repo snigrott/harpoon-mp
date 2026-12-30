@@ -102,11 +102,68 @@ void who_does_not() {
         CHECK(at(sim, 1).dogfight.plan.move != Move::Attack && (record == EAGLE || !at(sim, 1).dogfight.plan.active()));
     }
 }
+
+// GR-096.
+void gun_physics() {
+    namespace gun = game_air_gun;
+    const auto skill = settings().gun;
+    // Farther off, or at one that turns, fewer shells hit; from the side it is a bigger target.
+    const double near = gun::share_of_hits(skill, 300, 0.3, 1, 7), far = gun::share_of_hits(skill, 800, 0.8, 1, 7);
+    CHECK(near > 3.0 * far && gun::share_of_hits(skill, 800, 0.8, 7, 7) < far);
+    CHECK(gun::area_m2(19, 13, 4.7, 0, 1) < 7.0 && gun::area_m2(19, 13, 4.7, 90, 1) > 30.0 && gun::area_m2(19, 13, 4.7, 90, 6) > gun::area_m2(19, 13, 4.7, 90, 1));
+    CHECK(gun::shell_dp(skill, 0.39) > 2.0 * gun::shell_dp(skill, 0.1));
+    double sum = 0.0;
+    for (int i = 0; i < 1000; ++i) sum += gun::hits(4.0, (i + 0.5) / 1000.0);
+    CHECK(std::abs(sum / 1000.0 - 4.0) < 0.05 && gun::hits(0.0, 0.99) == 0);
+}
+
+void no_missiles(Simulation& sim, uint32_t id) { for (auto& w : at(sim, id).weapon_inventory) w.quantity = 0; }
+
+void guns() {
+    // Close behind an aircraft that suspects nothing: a few bursts bring it down, and use up shells.
+    Simulation sim; load(sim, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), unit(2, INTRUDER, "RED", 0, 1.0, 0)}));
+    no_missiles(sim, 1);
+    CHECK(at(sim, 1).dogfight.gun.name == "M61A1" && at(sim, 1).dogfight.rounds == 940);
+    for (int i = 0; i < 180 && at(sim, 2).alive; ++i) run(sim, 1.0);
+    CHECK(!at(sim, 2).alive && at(sim, 1).dogfight.rounds < 940 && at(sim, 1).dogfight.rounds % 100 == 40);
+    // Far off he does not go after anybody with the gun alone, and with his weapons held not at all.
+    Simulation far; load(far, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), unit(2, INTRUDER, "RED", 0, 7.0, 0)}));
+    no_missiles(far, 1); run(far, 5.0);
+    CHECK(at(far, 1).dogfight.plan.move == Move::Leave);
+    Simulation held; load(held, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), unit(2, INTRUDER, "RED", 0, 0.3, 0)}), "hold");
+    run(held, 30.0);
+    CHECK(at(held, 1).dogfight.rounds == 940);
+}
+
+void nose_and_back() {
+    // A Sidewinder needs the target near the nose; the newest can be fired far to the side.
+    Simulation sim; load(sim, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), unit(2, FLANKER, "RED", 0, 6, 180), unit(3, 999000272, "BLUE", 0, 0, 0)}));
+    run(sim, 5.0);
+    const auto refusal = [&](uint32_t id, double heading, int weapon) {
+        Entity& e = at(sim, id);
+        e.heading_deg = sim.heading_to(e, at(sim, 2).x_nm, at(sim, 2).y_nm) + heading; e.sam_cooldown_sec = 0.0;
+        for (auto& w : e.weapon_inventory) if (w.catalogue_id == weapon) return sim.gr017_refusal(e, at(sim, 2), w, Munition::Sam, false);
+        return std::string("not carried");
+    };
+    constexpr int AIM_9M = 1384, AIM_9X = 999000260;
+    CHECK(refusal(1, 0, AIM_9M).empty() && refusal(1, 45, AIM_9M) == "needs the target closer to the nose");
+    CHECK(refusal(3, 45, AIM_9X).empty() && !refusal(3, 120, AIM_9X).empty());
+    // Nobody looks through his own tail.
+    Entity& eagle = at(sim, 1);
+    const double there = sim.heading_to(eagle, at(sim, 2).x_nm, at(sim, 2).y_nm);
+    eagle.heading_deg = there + 180.0;
+    CHECK(sim.behind_his_back(eagle, at(sim, 2)) && !sim.keeps_eyes_on(eagle, at(sim, 2)));
+    eagle.heading_deg = there + 120.0;
+    CHECK(!sim.behind_his_back(eagle, at(sim, 2)));
+}
 } // namespace
 
 int main() {
     decisions();
     in_flight();
     who_does_not();
-    std::puts("GR-094 dogfights: ok");
+    gun_physics();
+    guns();
+    nose_and_back();
+    std::puts("GR-094, GR-096 dogfights: ok");
 }

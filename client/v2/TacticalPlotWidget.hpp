@@ -8,6 +8,7 @@
 #include "map_palette.hpp"
 #include "GeographicMapLayer.hpp"
 #include "ReferenceMapLayer.hpp"
+#include "SeaUseLayer.hpp"
 #include "ElevationMapLayer.hpp"
 #include "BathymetryMapLayer.hpp"
 #include "contact_presentation.hpp"
@@ -70,6 +71,10 @@ public:
     QPointF screenToWorld(const QPointF& screen) const;
     uint64_t hitTest(const QPointF& point) const; // The unit there, or 0.
     void setReference(bool on); // Names of places, borders, rivers and lakes.
+    void setSeaLanes(bool on); // GR-095.
+    void setMilitaryAreas(bool on);
+    const SeaUse* seaUse() const { return seaUse_.data(); } // Null without a file.
+    QRectF shownNm() const; // The part of the world on the screen, south at the top as Qt counts.
     void setGrid(int minutes) { grid_ = minutes; update(); } // Of arc between the lines, or see Graticule.hpp.
     void setLinkLines(link_presentation::Lines lines) { linkLines_ = lines; update(); }
     void setContactDisplayOptions(const ContactDisplayOptions& options);
@@ -182,7 +187,8 @@ private:
     GeographicMapLayer geographicMap_{};
     ElevationMapLayer elevationMap_{};
     ReferenceMapLayer referenceMap_{};
-    bool cadrgLand_{false}, reference_{true};
+    SeaUseLayer seaUse_{};
+    bool cadrgLand_{false}, reference_{true}, seaLanes_{true}, militaryAreas_{true};
     void drawLand(QPainter& painter, const QRectF& area, double lat, double lon, const QPointF& center, double pixelsPerNm, bool names);
     BathymetryMapLayer::Lines depthLines() const;
     void drawGeography(QPainter& painter, double lat, double lon);
@@ -228,6 +234,7 @@ private:
     QString depthText();
     QPointF depthAtNm_{1e9, 1e9}; // Where depthOnLand_ was last found out.
     bool depthOnLand_{false};
+    QString areaText_; // The military area there.
     bool panning_{false};
     QPointF lastMousePosition_{};
     QPointF rightPressPosition_{};

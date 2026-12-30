@@ -52,6 +52,11 @@ void Simulation::read_air_operations(Entity& e, const nlohmann::json& record, co
             try { e.flight.spec.performance = game_flight::read_performance(flight.at("performance"), body, e.flight.spec.minimum_kts, flight_physics); }
             catch (const std::exception& error) { throw std::runtime_error(std::string(e.name) + ": " + error.what()); }
         } else log_event("DATA: %s has no wing, thrust and fuel data in its record: it turns by its maneuver rating", e.name);
+        e.dogfight.length_m = body.value("length_m", 0.0); e.dogfight.span_m = body.value("wingspan_m", 0.0); e.dogfight.height_m = body.value("height_m", 0.0);
+        if (attrs.contains("gun")) {
+            e.dogfight.gun = game_air_gun::read_gun(attrs.at("gun"));
+            e.dogfight.rounds = e.dogfight.gun.rounds;
+        }
         if ((e.flight.spec.takes_fuel || e.flight.spec.gives_fuel) && e.flight.spec.kg_per_nm <= 0.0)
             throw std::runtime_error(std::string(e.name) + ": refuelling in the air needs characteristics.fuel_kg");
         if (const uint8_t can = e.flight.spec.gives_fuel) e.flight.gear = can & game_flight::BOOM ? game_flight::BOOM : game_flight::DROGUE;
@@ -91,6 +96,7 @@ void Simulation::restock(Entity& e) {
     if (fresh == as_loaded.end()) return;
     const Entity& full = fresh->second;
     e.weapon_inventory = full.weapon_inventory;
+    e.dogfight.rounds = full.dogfight.rounds;
     e.countermeasure_inventory = full.countermeasure_inventory;
     e.chaff_count = full.chaff_count;
     e.magazine_expenditures.clear();
@@ -1179,6 +1185,8 @@ void Simulation::load_employment_data(WeaponInventoryItem& item, const nlohmann:
         item.payload.air_rating = rating->get<double>();
         if (!std::isfinite(*item.payload.air_rating) || std::abs(*item.payload.air_rating) > 10.0) throw std::runtime_error("invalid weapon field: air_to_air_rating");
     }
+    item.payload.off_nose_deg = number(ga, "off_nose_deg", 180.0); // GR-096.
+    if (item.payload.off_nose_deg <= 0.0 || item.payload.off_nose_deg > 180.0) throw std::runtime_error("invalid weapon field: off_nose_deg");
     item.payload.submarine_damage_dp = number(ga, "submarine_damage_dp", 0.0);
     item.wire_guided = listed("post_launch_support", "wire_guidance");
     item.payload.straight = torpedo && listed("terminal_seeker", "none");

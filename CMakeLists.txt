@@ -147,6 +147,8 @@ add_executable(sim_client
     client/v2/TacticalPlotWidget.cpp
     client/v2/GeographicMapLayer.hpp
     client/v2/GeographicMapLayer.cpp
+    client/v2/SeaUseLayer.hpp
+    client/v2/SeaUseLayer.cpp
     client/v2/ReferenceMapLayer.hpp
     client/v2/ReferenceMapLayer.cpp
     client/v2/CellField.hpp
@@ -237,6 +239,7 @@ if(BUILD_TESTING)
         client/v2/TacticalPlotWidget.cpp
         client/v2/GeographicMapLayer.cpp
         client/v2/ReferenceMapLayer.cpp
+        client/v2/SeaUseLayer.cpp
         client/v2/ElevationMapLayer.cpp
         client/v2/BathymetryMapLayer.cpp
     )

@@ -18,7 +18,10 @@ struct Pilot {
     double x_nm = 0.0, y_nm = 0.0, heading_deg = 0.0, speed_kts = 0.0;
     double best_kts = 0.0, military_kts = 0.0, top_kts = 0.0; // At this height. best: for a long turn.
     double turn_radius_nm = 0.0;
-    bool may_attack = false;       // A fighter with missiles left, and rules that let it fire.
+    bool may_attack = false;       // A fighter with missiles or shells left, and rules that let it fire.
+    bool only_gun = false;         // No missiles left: worth it only when he is close already.
+    double gun_reach_nm = 0.0, shell_kts = 0.0; // Zero without a gun; from the muzzle.
+    double trail_nm = 0.0;         // How far behind the other he wants to sit.
     bool may_break = false;        // Told to evade.
     bool may_leave = false;        // The same, and a fighter that is not on its way home already.
     bool short_of_fuel = false;

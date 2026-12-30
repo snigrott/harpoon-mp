@@ -550,6 +550,12 @@
           "maximum": 4,
           "description": "Torpedoes: Harpoon V guidance generation, published or estimated (GR-032). It decides hit_probability, which the engine reads. Air-to-air missiles: generation of the seeker (GR-090)."
         },
+        "off_nose_deg": {
+          "type": ["number", "null"],
+          "exclusiveMinimum": 0,
+          "maximum": 180,
+          "description": "GR-096: how far to the side of the aircraft's nose its target may be when an air-to-air missile leaves. Omit where only the radar sets the limit."
+        },
         "air_to_air_rating": {
           "type": ["number", "null"],
           "minimum": -10,
