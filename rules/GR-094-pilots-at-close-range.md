@@ -67,4 +67,4 @@ In `config/dogfight.json`; `player/dogfight.json` changes them. All PROVISIONAL.
 - Aircraft do not run into each other.
 - Helicopters and drones do not take part.
 
-Code: `shared/doctrine/dogfight.cpp`, `shared/sim/dogfight.cpp`, `shared/game_dogfight.hpp`. Tests: `tests/test_dogfight.cpp`.
+Code: `shared/doctrine/dogfight.cpp`, `shared/sim/air_combat.cpp`, `shared/game_dogfight.hpp`. Tests: `tests/test_dogfight.cpp`.

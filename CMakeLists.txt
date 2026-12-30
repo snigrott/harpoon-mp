@@ -64,7 +64,7 @@ add_library(sim_core STATIC
     shared/sim/orders.cpp
     shared/sim/movement.cpp
     shared/sim/flight.cpp
-    shared/sim/dogfight.cpp
+    shared/sim/air_combat.cpp
     shared/sim/unmanned.cpp
     shared/sim/detection.cpp
     shared/sensors/radar.cpp
