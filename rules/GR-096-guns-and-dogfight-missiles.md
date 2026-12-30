@@ -37,7 +37,11 @@ A shell of 100 g does 1.5 damage points, heavier ones more. An aircraft is lost 
 | F-15C | M61A1 | 940 | 9 | 100 g |
 | F/A-18E | M61A2, 6,000 a minute | 412 | 4 | 100 g |
 | Su-27, MiG-29, J-11B, J-15, Su-35S | GSh-30-1, 1,500 a minute | 150 | 6 | 390 g |
+| Ar 196 | 2 MG FF/M, 1,080 a minute | 180 | 10 | 115 g |
+| Hudson | 2 Browning .303, 2,300 a minute | 1,000 | 26 | 11 g |
 | MiG-31 | GSh-6-23, 8,000 a minute | 260 | 2 | 175 g |
+
+**Aircraft that never carry missiles**, as those of 1941, attack too, if their maneuver rating is at least 1 (`least_rating_with_gun_only`).
 
 **With only the gun left** a pilot attacks somebody within 3 nm. Farther away he leaves: the other may still have missiles. While he has missiles he stays about 0.9 nm behind the other, with only the gun 300 m.
 
@@ -72,7 +76,7 @@ Gun and sight: `config/dogfight.json` (`player/dogfight.json`). Turning targets:
 ## Limitations
 
 - A damaged aircraft flies as well as before, and does not go home for it.
-- No tail guns, as on the Tu-22M3, no gun pods, and no guns yet for the aircraft of the Second World War: their records have none.
+- No tail guns or turrets, as on the Tu-22M3, Sunderland and Hudson, and no gun pods. **So the big aircraft of 1941 are easier prey than they were:** in 20 fights an Ar 196 close behind a Sunderland shot it down 19 times. The nimble Walrus got away every time.
 - Guns are not used against ships, helicopters that hover, or missiles, except that a pilot also fires at a helicopter he is behind.
 - No missile in the catalogue needs the tail of its target. Older ones would (A9).
 - The height difference counts for the range but not for the aim.

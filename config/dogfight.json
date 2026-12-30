@@ -1,6 +1,7 @@
 {
   "about": "GR-094 and GR-096: when pilots fight at close range, and when they leave. Copy to player/dogfight.json and keep only what you change.",
   "least_maneuver_rating": 3.0,
+  "least_rating_with_gun_only": 1.0,
   "fight_within_nm": 10.0,
   "break_within_nm": 3.0,
   "nose_on_deg": 45.0,

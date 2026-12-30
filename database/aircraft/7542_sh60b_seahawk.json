@@ -13,7 +13,7 @@
     "url": "https://cmo-db.com/en/cmo/aircraft/7542"
   },
   "description": "U.S. Navy shipborne LAMPS Mark III helicopter used for anti-submarine warfare, anti-surface surveillance and targeting, and maritime utility missions.",
-  "notes": "Representative late SH-60B fit from CMO DB3000 record 7542. Performance and equipment are profile-specific; do not conflate this with SH-60F or later MH-60R configurations. The CMO ASW patrol loadout lists a 35 nm combat radius; actual radius varies by payload, fuel tanks, and mission profile. The current Perry catalogue record is short-hull and remains assigned one SH-2F; this SH-60B is available for a future long-hull Perry profile or scenario-specific assignment. 2026-12-25 data review: runtime radar/ESM fitted from sensor_fit. MAD stays descriptive: the engine has no MAD model. 2026-12-25 data review: radar signature matched to the other catalogue helicopters (it defaulted to medium); range and ceiling are Seahawk family figures from Wikipedia. 2026-12-25 rules audit: 7 m/s climb rate (GR-018). 2026-12-25 rules audit: 2 x Mk46 NEARTIP Mod 5 fitted (listed as a payload option). The quantity is a representative game load. 2026-12-25 size review (GR-024): Small size and radar signature, from the SH-60B data sheet in the Harpoon V Jumpstart. 2026-12-25 published values: speed 155 to 145 kt, range 450 to 300 nm and ceiling 12,000 to 18,996 ft (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, SH-60B sheet). 2026-12-26 flight data (GR-049): speeds, range, maneuver rating and tank range from the SH-60B sheet in the Harpoon V Jumpstart; the rating is the loaded one.",
+  "notes": "Representative late SH-60B fit from CMO DB3000 record 7542. Performance and equipment are profile-specific; do not conflate this with SH-60F or later MH-60R configurations. The CMO ASW patrol loadout lists a 35 nm combat radius; actual radius varies by payload, fuel tanks, and mission profile. The current Perry catalogue record is short-hull and remains assigned one SH-2F; this SH-60B is available for a future long-hull Perry profile or scenario-specific assignment. 2026-12-25 data review: runtime radar/ESM fitted from sensor_fit. MAD stays descriptive: the engine has no MAD model. 2026-12-25 data review: radar signature matched to the other catalogue helicopters (it defaulted to medium); range and ceiling are Seahawk family figures from Wikipedia. 2026-12-25 rules audit: 7 m/s climb rate (GR-018). 2026-12-25 rules audit: 2 x Mk46 NEARTIP Mod 5 fitted (listed as a payload option). The quantity is a representative game load. 2026-12-25 size review (GR-024): Small size and radar signature, from the SH-60B data sheet in the Harpoon V Jumpstart. 2026-12-25 published values: speed 155 to 145 kt, range 450 to 300 nm and ceiling 12,000 to 18,996 ft (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, SH-60B sheet). 2026-12-26 flight data (GR-049): speeds, range, maneuver rating and tank range from the SH-60B sheet in the Harpoon V Jumpstart; the rating is the loaded one. 2026-12-30 flight performance (GR-100): Fuel use of the T700-GE-701A from Wikipedia. Fuel weight from the litres in the record at 0.8 kg each. Estimates: load limit, load, usual turn.",
   "characteristics": {
     "crew": 3,
     "length_m": 15.24,
@@ -24,7 +24,8 @@
     "engine_model": "T700-GE-401C",
     "engine_count": 2,
     "engine_power_shp_each": 1720,
-    "fuel_capacity_l": 1810
+    "fuel_capacity_l": 1810,
+    "fuel_kg": 1450
   },
   "game_attributes": {
     "data_link": {
@@ -68,6 +69,18 @@
       "drop_tanks": {
         "max": 2,
         "added_range_nm": 85
+      },
+      "performance": {
+        "max_load_factor_g": 3.0,
+        "load_kg": 1000,
+        "power_each_kw": 1283,
+        "fuel_g_per_kwh": 283,
+        "ordinary_turn_g": 1.2,
+        "estimated": [
+          "max_load_factor_g",
+          "load_kg",
+          "ordinary_turn_g"
+        ]
       }
     }
   },
@@ -165,6 +178,10 @@
     {
       "title": "Wikipedia, Sikorsky SH-60 Seahawk",
       "url": "https://en.wikipedia.org/wiki/Sikorsky_SH-60_Seahawk"
+    },
+    {
+      "title": "Wikipedia, General Electric T700",
+      "url": "https://en.wikipedia.org/wiki/General_Electric_T700"
     }
   ],
   "sensors": [
