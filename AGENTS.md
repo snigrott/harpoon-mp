@@ -63,6 +63,7 @@ ctest --test-dir build --output-on-failure
 - Keep platform differences in `server/windows_support.hpp` and `cmake/WindowsSupport.cmake`, not in `shared/`.
 - `build_and_run.ps1` has the options of `build_and_run.sh` except `--vnc-sound`, but does not install missing tools. Keep it ASCII and compatible with Windows PowerShell 5.1.
 - New executables need `harpoon_windows_executable(target)` (UTF-8 paths).
+- Include `shared/enet_library.hpp`, never `<enet/enet.h>`: it removes the macros `near` and `far` of the Windows headers.
 - Close files before renaming or deleting them.
 
 ## Architecture / code map

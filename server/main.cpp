@@ -14,7 +14,7 @@
 
 #include "version_info.hpp"
 #include "harpoon_version.hpp"
-#include <enet/enet.h>
+#include "enet_library.hpp"
 #include <cstdio>
 #include <cstring>
 #include <chrono>

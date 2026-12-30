@@ -20,7 +20,7 @@
 #include <QByteArray>
 #include <QElapsedTimer>
 #include <QMainWindow>
-#include <enet/enet.h>
+#include "enet_library.hpp"
 #include <QTimer>
 #include <cstdint>
 
