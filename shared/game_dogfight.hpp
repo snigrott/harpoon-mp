@@ -14,7 +14,8 @@
 namespace game_dogfight {
 
 struct Settings {
-    double least_rating = 0.0;                      // Aircraft that turn worse than this do not look for a dogfight.
+    double least_rating = 0.0;                      // Aircraft that turn worse than this do not look for a dogfight,
+    double least_with_gun = 0.0;                    // nor worse than this those that have nothing but a gun.
     double fight_nm = 0.0, break_nm = 0.0, nose_deg = 0.0;
     double outnumbered = 0.0;
     double burner_nm = 0.0, clear_nm = 0.0;         // Leaving: on afterburner while they are this close, and until they are this far.
@@ -36,6 +37,7 @@ inline Settings read(const nlohmann::json& j) {
     const auto number = [&](const char* key, double least, double most) { return of(j, key, least, most); };
     Settings s;
     s.least_rating = number("least_maneuver_rating", 0.0, 10.0);
+    s.least_with_gun = number("least_rating_with_gun_only", 0.0, 10.0);
     s.fight_nm = number("fight_within_nm", 0.0, 50.0);
     s.break_nm = number("break_within_nm", 0.0, 20.0);
     s.nose_deg = number("nose_on_deg", 5.0, 90.0);

@@ -12,7 +12,7 @@
     "url": "https://en.wikipedia.org/wiki/Supermarine_Walrus"
   },
   "description": "Amphibious biplane that cruisers and battleships launched by catapult to scout and to spot.",
-  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. Bombs and depth charges are left out: no records of that time. No runway is given, so it flies from any ship with room for it, one every three minutes (GR-076).",
+  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. Bombs and depth charges are left out: no records of that time. No runway is given, so it flies from any ship with room for it, one every three minutes (GR-076). 2026-12-30 flight performance (GR-100): Wing, power and the height of the top speed from Wikipedia, fuel use from its page on the Pegasus. Estimates: fuel weight, load limit, load. A biplane, counted as one wing. Its two hand-held machine guns are not modelled.",
   "characteristics": {
     "crew": 3,
     "length_m": 11.46,
@@ -21,7 +21,8 @@
     "empty_weight_kg": 2223,
     "max_takeoff_weight_kg": 3651,
     "engine_model": "Bristol Pegasus VI",
-    "engine_count": 1
+    "engine_count": 1,
+    "fuel_kg": 505
   },
   "game_attributes": {
     "data_link": {
@@ -49,13 +50,32 @@
       },
       "cruise_range_nm": 521,
       "minimum_speed_kts": 45,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 56.7,
+        "max_load_factor_g": 4.0,
+        "load_kg": 500,
+        "power_each_kw": 560,
+        "fuel_g_per_kwh": 316,
+        "top_speed_at_m": 1448,
+        "full_power_to_m": 1448,
+        "estimated": [
+          "fuel_kg",
+          "max_load_factor_g",
+          "load_kg",
+          "full_power_to_m"
+        ]
+      }
     }
   },
   "references": [
     {
       "title": "Wikipedia, Supermarine Walrus",
       "url": "https://en.wikipedia.org/wiki/Supermarine_Walrus"
+    },
+    {
+      "title": "Wikipedia, Bristol Pegasus",
+      "url": "https://en.wikipedia.org/wiki/Bristol_Pegasus"
     }
   ],
   "sensors": [],

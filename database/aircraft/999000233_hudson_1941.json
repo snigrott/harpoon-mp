@@ -12,7 +12,7 @@
     "url": "https://en.wikipedia.org/wiki/Lockheed_Hudson"
   },
   "description": "Land-based patrol aircraft of RAF Coastal Command.",
-  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. No source used says whether it had radar, so it has none. Bombs and depth charges are left out: no records of that time. The runway need is an estimate.",
+  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. No source used says whether it had radar, so it has none. Bombs and depth charges are left out: no records of that time. The runway need is an estimate. 2026-12-30 flight performance (GR-100): Wing, power, guns and the height of the top speed from Wikipedia. Estimates: fuel weight, load limit, load, fuel use. Of its guns the two fixed ones in the nose are fitted; the turret is not modelled.",
   "characteristics": {
     "crew": 5,
     "length_m": 13.51,
@@ -21,7 +21,8 @@
     "empty_weight_kg": 5275,
     "max_takeoff_weight_kg": 7938,
     "engine_model": "Wright GR-1820-G102A Cyclone",
-    "engine_count": 2
+    "engine_count": 2,
+    "fuel_kg": 1750
   },
   "game_attributes": {
     "data_link": {
@@ -37,6 +38,19 @@
     "agility": 2,
     "radar_signature": "medium",
     "role": "maritime_patrol",
+    "gun": {
+      "name": "2 Browning, .303 inch",
+      "rounds": 1000,
+      "rounds_per_minute": 2300,
+      "muzzle_velocity_mps": 740,
+      "shell_g": 11.3,
+      "estimated": [
+        "rounds",
+        "rounds_per_minute",
+        "muzzle_velocity_mps",
+        "shell_g"
+      ]
+    },
     "flight": {
       "engine": "propeller",
       "size": "medium",
@@ -50,7 +64,23 @@
       "cruise_range_nm": 1703,
       "minimum_speed_kts": 75,
       "runway_m": 1000,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 51.2,
+        "max_load_factor_g": 3.5,
+        "load_kg": 900,
+        "power_each_kw": 820,
+        "fuel_g_per_kwh": 300,
+        "top_speed_at_m": 2000,
+        "full_power_to_m": 2000,
+        "estimated": [
+          "fuel_kg",
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kwh",
+          "full_power_to_m"
+        ]
+      }
     }
   },
   "references": [

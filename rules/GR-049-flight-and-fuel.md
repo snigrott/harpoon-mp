@@ -18,7 +18,7 @@ and **Afterburner** in Unit Status order the speeds that belong to them at the p
 | Slowest, aeroplanes | From the record, or 20% of full military power. Helicopters can hover, up to 2,000 m |
 | Under 30 m | Below the speed of sound |
 | With drop tanks | At most 650 kt low, 640 kt medium, 570 kt above |
-| Turning | Jets with the data: [GR-093](GR-093-turning-and-energy.md). Others: a level turn at 1 + 0.6 × maneuver rating g, never faster than 6° a second |
+| Turning | By physics, with the data in the record: [GR-093](GR-093-turning-and-energy.md), [GR-100](GR-100-propellers-and-rotors.md). Without it: a level turn at 1 + 0.6 × maneuver rating g, never faster than 6° a second |
 | Speeding up and slowing down | Jets 6 kt a second, propeller aircraft 2, helicopters 3 |
 
 ## Fuel
@@ -29,7 +29,7 @@ Fuel is counted in miles at cruise speed.
 |---|---|
 | Loiter, three quarters of cruise speed or less | 0.8 × cruise |
 | Cruise | 1 |
-| Full military power | 3 × for jets, 1.5 × for propellers and helicopters, for each mile |
+| Full military power, and hovering, without that data | 3 × for jets, 1.5 × for propellers and helicopters, for each mile |
 | Afterburner | 10 × for each mile |
 | Jets in the low band | Twice as much |
 | Hovering | As at full power |

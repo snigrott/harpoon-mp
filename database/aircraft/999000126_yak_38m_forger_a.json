@@ -13,7 +13,7 @@
     "url": "https://en.wikipedia.org/wiki/Yakovlev_Yak-38"
   },
   "description": "Soviet Navy vertical take-off attack aircraft.",
-  "notes": "Wikipedia: weights, engines, 1,050 km/h, 1,300 km, 11,000 m, 75 m/s, two Kh-23 and R-60M missiles. It has no radar, and none of the sources names a warning receiver. Estimates: maneuver rating, damage points, cruise speed, speeds above low level and a practical climb rate. The gun pods, bombs and rockets are not modelled.",
+  "notes": "Wikipedia: weights, engines, 1,050 km/h, 1,300 km, 11,000 m, 75 m/s, two Kh-23 and R-60M missiles. It has no radar, and none of the sources names a warning receiver. Estimates: maneuver rating, damage points, cruise speed, speeds above low level and a practical climb rate. The gun pods, bombs and rockets are not modelled. 2026-12-30 flight performance (GR-100): Wing and thrust from Wikipedia, fuel from Aerocorner. Only the main engine pushes it along. Estimates: load limit, load, stall speed, and fuel use, as for other Soviet engines without afterburner.",
   "characteristics": {
     "crew": 1,
     "length_m": 16.37,
@@ -26,7 +26,8 @@
     "engine_count": 3,
     "best_climb_mps": 75,
     "wing_area_m2": 18.5,
-    "main_engine_thrust_kn": 66.7
+    "main_engine_thrust_kn": 66.7,
+    "fuel_kg": 2300
   },
   "game_attributes": {
     "data_link": {
@@ -61,13 +62,36 @@
         }
       },
       "cruise_range_nm": 700,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 18.5,
+        "max_load_factor_g": 6.0,
+        "load_kg": 700,
+        "thrust_each_kn": {
+          "military": 66.7
+        },
+        "fuel_g_per_kn_s": {
+          "military": 22.0
+        },
+        "engines_for_flight": 1,
+        "stall_speed_kts": 155,
+        "estimated": [
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kn_s",
+          "stall_speed_kts"
+        ]
+      }
     }
   },
   "references": [
     {
       "title": "Wikipedia, Yakovlev Yak-38",
       "url": "https://en.wikipedia.org/wiki/Yakovlev_Yak-38"
+    },
+    {
+      "title": "Aerocorner, Yakovlev Yak-38",
+      "url": "https://aerocorner.com/aircraft/yakovlev-yak-38/"
     }
   ],
   "sensors": [],

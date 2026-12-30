@@ -49,9 +49,10 @@ void Simulation::read_air_operations(Entity& e, const nlohmann::json& record, co
         const auto& body = record.value("characteristics", nlohmann::json::object());
         if (const double fuel = body.value("fuel_kg", 0.0); fuel > 0.0) e.flight.spec.kg_per_nm = fuel / e.flight.spec.range_nm;
         if (const auto& flight = attrs.at("flight"); flight.contains("performance")) {
-            try { e.flight.spec.performance = game_flight::read_performance(flight.at("performance"), body, e.flight.spec.minimum_kts, flight_physics); }
+            try { e.flight.spec.performance = game_flight::read_performance(flight.at("performance"), body, e.flight.spec.minimum_kts, e.flight.spec.rotary(), flight_physics,
+                [&](double altitude_m) { return e.flight.spec.bands[game_flight::band_index(altitude_m)].military; }); }
             catch (const std::exception& error) { throw std::runtime_error(std::string(e.name) + ": " + error.what()); }
-        } else log_event("DATA: %s has no wing, thrust and fuel data in its record: it turns by its maneuver rating", e.name);
+        } else log_event("DATA: %s lacks flight performance data in its record: it turns by its maneuver rating", e.name);
         e.dogfight.length_m = body.value("length_m", 0.0); e.dogfight.span_m = body.value("wingspan_m", 0.0); e.dogfight.height_m = body.value("height_m", 0.0);
         if (attrs.contains("gun")) {
             e.dogfight.gun = game_air_gun::read_gun(attrs.at("gun"));

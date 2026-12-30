@@ -12,7 +12,7 @@
     "url": "https://en.wikipedia.org/wiki/Short_Sunderland"
   },
   "description": "Flying boat of RAF Coastal Command for patrols of up to 13 hours.",
-  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. Radar is left out: Wikipedia has it fitted from October 1941. Bombs and depth charges are left out: no records of that time. It needs sheltered water, for which the runway stands: it can use bases, not ships.",
+  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. Radar is left out: Wikipedia has it fitted from October 1941. Bombs and depth charges are left out: no records of that time. It needs sheltered water, for which the runway stands: it can use bases, not ships. 2026-12-30 flight performance (GR-100): Wing, power, 2,552 gallons of fuel and the height of the top speed from Wikipedia, fuel use from its page on the Pegasus. Estimates: load limit, load, usual turn. Its gun turrets are not modelled.",
   "characteristics": {
     "crew": 9,
     "length_m": 26.01,
@@ -21,7 +21,8 @@
     "empty_weight_kg": 15649,
     "max_takeoff_weight_kg": 26308,
     "engine_model": "Bristol Pegasus XVIII",
-    "engine_count": 4
+    "engine_count": 4,
+    "fuel_kg": 8350
   },
   "game_attributes": {
     "data_link": {
@@ -50,13 +51,33 @@
       "cruise_range_nm": 1547,
       "minimum_speed_kts": 75,
       "runway_m": 1500,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 138.1,
+        "max_load_factor_g": 2.5,
+        "load_kg": 2000,
+        "power_each_kw": 794,
+        "fuel_g_per_kwh": 316,
+        "top_speed_at_m": 2000,
+        "full_power_to_m": 2000,
+        "ordinary_turn_g": 1.4,
+        "estimated": [
+          "max_load_factor_g",
+          "load_kg",
+          "full_power_to_m",
+          "ordinary_turn_g"
+        ]
+      }
     }
   },
   "references": [
     {
       "title": "Wikipedia, Short Sunderland",
       "url": "https://en.wikipedia.org/wiki/Short_Sunderland"
+    },
+    {
+      "title": "Wikipedia, Bristol Pegasus",
+      "url": "https://en.wikipedia.org/wiki/Bristol_Pegasus"
     }
   ],
   "sensors": [],

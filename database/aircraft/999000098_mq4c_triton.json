@@ -11,7 +11,7 @@
     "original_id": null
   },
   "description": "Large unmanned aircraft for maritime patrol from high altitude. Flown from ashore over a satellite link by the U.S. Navy since 2018.",
-  "notes": "Bespoke identity: no CMO record ID was verified. Size, weights, speed, endurance and ceiling are from Wikipedia; NAVAIR gives above 50,000 ft and more than 24 hours. Damage points, climb rate and radar signature are estimates. Its cameras and its electronic support receiver are not fitted, so it finds ships but does not identify them. 2026-12-26 flight data (GR-049): range is cruise speed times the 30 hours of endurance; the other values are estimates.",
+  "notes": "Bespoke identity: no CMO record ID was verified. Size, weights, speed, endurance and ceiling are from Wikipedia; NAVAIR gives above 50,000 ft and more than 24 hours. Damage points, climb rate and radar signature are estimates. Its cameras and its electronic support receiver are not fitted, so it finds ships but does not identify them. 2026-12-26 flight data (GR-049): range is cruise speed times the 30 hours of endurance; the other values are estimates. 2026-12-30 flight performance (GR-100): Fuel, payload and thrust are those of the RQ-4B, on which it is based; fuel use of the AE3007H from Wikipedia. No source gave the wing area or a load limit: estimates.",
   "characteristics": {
     "crew": 0,
     "length_m": 14.5,
@@ -19,7 +19,8 @@
     "empty_weight_kg": 6781,
     "max_takeoff_weight_kg": 14630,
     "engine_model": "Rolls-Royce AE 3007",
-    "engine_count": 1
+    "engine_count": 1,
+    "fuel_kg": 7847
   },
   "control_link": {
     "satellite": true,
@@ -55,7 +56,24 @@
       "cruise_range_nm": 9300,
       "minimum_speed_kts": 150,
       "runway_m": 2000,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 50.1,
+        "max_load_factor_g": 2.0,
+        "load_kg": 1360,
+        "thrust_each_kn": {
+          "military": 34
+        },
+        "fuel_g_per_kn_s": {
+          "military": 11.0
+        },
+        "ordinary_turn_g": 1.3,
+        "estimated": [
+          "wing_area_m2",
+          "max_load_factor_g",
+          "ordinary_turn_g"
+        ]
+      }
     }
   },
   "sensor_fit": [
@@ -73,6 +91,18 @@
     {
       "title": "Wikipedia, Northrop Grumman MQ-4C Triton",
       "url": "https://en.wikipedia.org/wiki/Northrop_Grumman_MQ-4C_Triton"
+    },
+    {
+      "title": "U.S. Air Force, RQ-4 Global Hawk",
+      "url": "https://www.af.mil/News/Article-Display/Article/104516/rq-4-global-hawk/"
+    },
+    {
+      "title": "Wikipedia, RQ-4 Global Hawk",
+      "url": "https://en.wikipedia.org/wiki/Northrop_Grumman_RQ-4_Global_Hawk"
+    },
+    {
+      "title": "Wikipedia, Thrust-specific fuel consumption",
+      "url": "https://en.wikipedia.org/wiki/Thrust-specific_fuel_consumption"
     }
   ],
   "sensors": [

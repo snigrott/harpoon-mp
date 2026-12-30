@@ -114,6 +114,46 @@ void turning() {
     CHECK(hard[0] > calm[0] + 20.0 && hard[1] < 650.0 && calm[1] > 699.0 && hard[2] > calm[2]);
 }
 
+// GR-100: propellers and rotors.
+void propellers_and_rotors() {
+    namespace f = game_flight;
+    constexpr int ORION = 149, SUNDERLAND = 999000232, WALRUS = 999000230, SEAHAWK = 7542, HELIX = 999000021;
+    Game g(scenario(Json::array({flying(1, ORION, "BLUE", 0, 0, 0, 300, 3000), flying(2, SUNDERLAND, "BLUE", 40, 0, 0, 150, 1000), flying(3, WALRUS, "BLUE", 80, 0, 0, 80, 1000),
+        flying(4, SEAHAWK, "BLUE", 120, 0, 0, 120, 300), flying(5, HELIX, "BLUE", 160, 0, 0, 100, 300), unit(6, PERRY, "RED", 900, 900)})));
+    CHECK(!g.said("lacks flight performance data"));
+    const auto spec = [&](uint32_t id) -> const f::Spec& { return g.at(id).flight.spec; };
+    const auto p = [&](uint32_t id) -> const f::Performance& { return spec(id).performance; };
+    // Drag worked out from the top speed: least for the airliner's shape, more for a flying boat, most for a biplane.
+    CHECK(p(1).parasite > 0.012 && p(1).parasite < 0.03 && p(2).parasite > 0.03 && p(2).parasite < 0.05 && p(3).parasite > p(2).parasite && p(3).parasite < 0.08);
+    // At that speed there is no power left to climb or turn; slower there is.
+    CHECK(std::abs(f::speed_change_kts(p(2), false, 1.0, p(2).usual_kg(), 182.0, 2000.0)) < 0.01 && f::sustained_g(p(2), false, p(2).usual_kg(), 110.0, 1000.0) > 1.5);
+    // A propeller pulls less the faster it flies, a supercharger keeps its power up to a height.
+    CHECK(f::thrust_n(p(3), false, 110.0, 0.0) < 0.75 * f::thrust_n(p(3), false, 75.0, 0.0) && f::thrust_n(p(3), false, 100.0, 1400.0) == f::thrust_n(p(3), false, 100.0, 0.0) &&
+          f::thrust_n(p(3), false, 100.0, 4000.0) < 0.8 * f::thrust_n(p(3), false, 100.0, 0.0));
+    // A helicopter needs the least power at middling speed, more in hover and more when fast.
+    for (const uint32_t id : {4u, 5u}) {
+        const auto needs = [&](double knots) { return f::rotor_power_needed_w(p(id), 1.0, p(id).usual_kg(), knots, 0.0); };
+        CHECK(p(id).least_power_kts > 45.0 && p(id).least_power_kts < 80.0 && needs(0.0) > 1.3 * needs(p(id).least_power_kts) && needs(130.0) > 1.3 * needs(p(id).least_power_kts));
+        CHECK(needs(0.0) < f::rotor_power_available_w(p(id), 0.0)); // It can hover.
+        // Hovering burns more than waiting at a low speed, but not what full power would.
+        const double hover = f::burn_per_hour(spec(id), 0.0, 100.0);
+        CHECK(hover > f::burn_per_hour(spec(id), 60.0, 100.0) && hover < f::full_power_nm_h(spec(id), false, 0.0, 100.0));
+        // Nearly still it does not spin on the spot.
+        CHECK(f::turn_deg_per_sec(p(id), 1.2, 1.0) == 20.0);
+    }
+    // To throw off a missile it turns harder than usual, and that costs speed only while it is fast.
+    const auto turned = [](bool evades) {
+        Game h(scenario(Json::array({flying(1, SEAHAWK, "BLUE", 0, 0, 0, 140, 300), unit(3, PERRY, "RED", 900, 900)})));
+        auto& e = h.at(1);
+        e.ordered_heading_deg = 170.0; e.ordered_speed_kts = 140.0;
+        if (evades) e.evading_missile_until_sec = 1.0e9;
+        for (int i = 0; i < 50; ++i) h.sim.handle_aircraft(e, 0.1);
+        return std::array{e.heading_deg, e.speed_kts};
+    };
+    const auto calm = turned(false), hard = turned(true);
+    CHECK(hard[0] > calm[0] + 30.0 && calm[1] > 139.0 && hard[1] < 135.0 && hard[1] > p(4).least_power_kts - 5.0);
+}
+
 void aeroplane() {
     Game g(scenario(Json::array({flying(1, EAGLE, "BLUE", 0, 0, 90, 450, 6000), unit(2, KEFLAVIK, "BLUE", -100, 0), unit(3, PERRY, "RED", 900, 900)})));
     const auto spec = g.at(1).flight.spec;
@@ -1189,6 +1229,7 @@ int main() {
     standard_at_a_ship();
     flight_rules();
     turning();
+    propellers_and_rotors();
     aeroplane();
     following();
     on_the_ground();
