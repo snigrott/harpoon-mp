@@ -174,7 +174,7 @@ For the doctrine and rules-of-engagement work:
 
 ### Map, units of measure and data
 
-- [ ] G1. Positions on the globe (GR-007). The map is flat, so distances to the Kola bases are up to about 25% too long.
+- [ ] G1. Calculate distances, bearings and movement from latitude and longitude, not on a flat map (GR-007). In the default scenario Andoya to Severomorsk is 35% too long. **For 2.7**, notes in the [plan](PLAN_2.7.md)
 - [ ] G2. Finish the change to SI units (GR-009)
 - [ ] G3. WWII aircraft and air-search radars
 - [ ] G4. Replace estimates marked PROVISIONAL when published figures turn up
