@@ -12,6 +12,10 @@ None of this changes what units can do. It is about the people at the computers.
 - **The host** is the player named in the settings, or else one on the server's computer, or else who has been here longest. Only the host starts the game, chooses the scenario and removes players. Somebody removed can join again: there is no password.
 - Anybody can **pause** a live game, and anybody can let it go on. A game in turns has its own pauses.
 
+## Addresses
+
+The server finds its address in its own network and asks a STUN server on the internet for the public one, because behind a router it cannot see that itself. It listens on all addresses either way. The log and the host's **Players** panel show them. `public_address` sets another, or switches it off. Whether the router forwards the port is not tested.
+
 ## Chat
 
 To the own side, or to everyone. Messages are kept with the game, so who comes back can read them. The other side is not told of messages to a side.

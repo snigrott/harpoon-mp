@@ -66,6 +66,7 @@ public:
 signals: // For the start window. Handle them queued: the window may be deleted then.
     void joined();
     void refused(const QString& why);
+    void joinAnother(); // The player wants to leave for a game on another server.
 
 protected:
     void closeEvent(QCloseEvent* event) override;

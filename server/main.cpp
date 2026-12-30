@@ -19,6 +19,7 @@
 #include "version_info.hpp"
 #include "harpoon_version.hpp"
 #include "enet_library.hpp"
+#include "public_address.hpp"
 #include <cstdio>
 #include <cstring>
 #include <chrono>
@@ -1054,12 +1055,31 @@ int main(int argc, char** argv) {
     const auto tell_all = [&](const std::string& text) {
         for (const Side side : {Side::Neutral, Side::Blue, Side::Red}) { journal.notice(side, text); sim.queue_side_event(side, text); }
     };
+    public_address::Finder finder;
+    nlohmann::json addresses = nlohmann::json::array(); // GR-101: where players can join, for the host.
+    if (bind_address.rfind("127.", 0) != 0) finder.start(network.public_address, network.public_address_server);
+    const auto show_addresses = [&] {
+        const auto port = ":" + std::to_string(listening_port);
+        const auto internet = finder.internet(), local = bind_address == "0.0.0.0" ? finder.local() : bind_address;
+        if (!local.empty() && local != internet) {
+            addresses.push_back({{"address", local + port}, {"from", "this network"}});
+            log_line("PLAYERS JOIN AT " + local + port + " from this network");
+        }
+        if (!internet.empty()) {
+            addresses.push_back({{"address", internet + port}, {"from", "the internet"}});
+            log_line("PLAYERS JOIN AT " + internet + port + " from the internet. " + (local == internet ? "The firewall must let UDP port " : "The router must forward UDP port ") +
+                std::to_string(listening_port) + (local == internet ? " through" : " to " + (local.empty() ? "this computer" : local)));
+        } else if (network.public_address == public_address::AUTO)
+            log_line("[WARN] The address on the internet was not found: no answer from " + network.public_address_server + ". It can be written into public_address in player/network.json. Players can join all the same.");
+    };
     const auto send_players = [&] {
         const ENetPeer* host = host_peer();
         nlohmann::json list = nlohmann::json::array();
         for (const auto& [peer, client] : clients) if (client.joined) list.push_back({{"name", client.name}, {"side", player_side_name(client.side)}, {"ready", client.ready}, {"host", peer == host}});
         for (const auto& [peer, client] : clients) if (client.joined)
-            send_text(peer, PacketType::PlayerList, {{"you", client.name}, {"players", list}, {"host", peer == host}, {"lobby", waiting}, {"paused", paused_by}, {"turns", windows.on()}});
+            send_text(peer, PacketType::PlayerList, {{"you", client.name}, {"players", list}, {"host", peer == host}, {"lobby", waiting}, {"paused", paused_by}, {"turns", windows.on()},
+                // Only whoever invites the others needs them.
+                {"addresses", peer == host || client.local ? addresses : nlohmann::json::array()}});
     };
     const auto name_player = [&](ENetPeer* peer) {
         auto& client = clients.at(peer);
@@ -1098,6 +1118,7 @@ int main(int argc, char** argv) {
 
     while (!input_closed) {
         set_crash_checkpoint(CrashCheckpoint::NetworkEvents);
+        if (finder.arrived()) { show_addresses(); send_players(); }
         ENetEvent event;
         for (size_t processed = 0; processed < MAX_NETWORK_EVENTS_PER_TICK &&
              enet_host_service(server, &event, processed == 0 ? 10 : 0) > 0; ++processed) {
