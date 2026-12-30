@@ -282,6 +282,11 @@ public:
     static bool is_fighter(const Entity& e, bool armed);
     std::vector<doctrine::Opponent> opponents_of(const Entity& e) const;
     bool mind_dogfight(Entity& e);
+    // GR-096.
+    static double turn_g(const Entity& e);
+    bool behind_his_back(const Entity& pilot, const Entity& other) const;
+    bool keeps_eyes_on(const Entity& pilot, const Entity& other) const;
+    void mind_gun(Entity& e);
     static double turn_radius_nm(const Entity& e);
     bool steers_clear(const Entity& e) const;
     void handle_aircraft(Entity& e, double dt_sec);
