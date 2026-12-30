@@ -1,14 +1,14 @@
 # Builds the Windows installer, installs it on a clean Windows computer and starts it.
 # Only by hand (owner's decision, 2026-12-29), when the play testers are to get a new version:
-# Actions > Windows installer > Run workflow on version-2.6, with "publish" ticked. That replaces the
-# installer of the R2.6 release once it has passed. Without "publish" it is only built and tried.
+# Actions > Windows installer > Run workflow on version-2.7, with "publish" ticked. That replaces the
+# installer of the R2.7 release once it has passed. Without "publish" it is only built and tried.
 name: Windows installer
 
 on:
   workflow_dispatch:
     inputs:
       publish:
-        description: "Replace the installer of the R2.6 release"
+        description: "Replace the installer of the R2.7 release"
         type: boolean
         default: false
 
@@ -68,7 +68,7 @@ jobs:
           $app = "$env:LOCALAPPDATA\Programs\Harpoon MP"
           New-Item -ItemType Directory -Force "$app\scenarios\user" | Out-Null
           Copy-Item stage\scenarios\default.json "$app\scenarios\user\mine.json"
-          $setup = Start-Process -Wait -PassThru .\HarpoonMP-2.6-Setup.exe "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
+          $setup = Start-Process -Wait -PassThru .\HarpoonMP-2.7-Setup.exe "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
           if ($setup.ExitCode) { throw "Setup ended with $($setup.ExitCode)" }
           Push-Location $app # Programs take the game from the current folder first.
           & "$app\harpoon_database.exe" check
@@ -98,32 +98,33 @@ jobs:
           Start-Sleep -Seconds 5
           if (-not (Test-Path "$app\player\scenarios\mine.json")) { throw "Uninstalling removed the player's files" }
           if (Test-Path "$app\sim_client.exe") { throw "The game was not uninstalled" }
-          (Get-FileHash HarpoonMP-2.6-Setup.exe).Hash.ToLower() | Tee-Object sha256.txt
+          (Get-FileHash HarpoonMP-2.7-Setup.exe).Hash.ToLower() | Tee-Object sha256.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: HarpoonMP-2.6-Setup
+          name: HarpoonMP-2.7-Setup
           path: |
-            HarpoonMP-2.6-Setup.exe
+            HarpoonMP-2.7-Setup.exe
             sha256.txt
 
   publish:
     name: Publish
     needs: installer
-    if: github.ref == 'refs/heads/version-2.6' && inputs.publish
+    if: github.ref == 'refs/heads/version-2.7' && inputs.publish
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: HarpoonMP-2.6-Setup
+          name: HarpoonMP-2.7-Setup
       - name: Replace the installer, and the last line of the release's text
         run: |
-          sha=$(sha256sum HarpoonMP-2.6-Setup.exe | cut -d ' ' -f 1)
-          gh release view R2.6 --json body --jq .body | tr -d '\r' | sed '/^Built from /,$d' > notes.md
+          sha=$(sha256sum HarpoonMP-2.7-Setup.exe | cut -d ' ' -f 1)
+          gh release view R2.7 > /dev/null 2>&1 || gh release create R2.7 --target version-2.7 --title "Harpoon MP 2.7" --notes ""
+          gh release view R2.7 --json body --jq .body | tr -d '\r' | sed '/^Built from /,$d' > notes.md
           echo "Built from \`$(echo "$GITHUB_SHA" | cut -c 1-7)\` on $(date -u '+%d %B %Y, %H:%M UTC'). SHA-256: \`$sha\`" >> notes.md
-          gh release upload R2.6 HarpoonMP-2.6-Setup.exe --clobber
-          gh release edit R2.6 --notes-file notes.md
+          gh release upload R2.7 HarpoonMP-2.7-Setup.exe --clobber
+          gh release edit R2.7 --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

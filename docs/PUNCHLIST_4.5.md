@@ -1,6 +1,6 @@
 # Harpoon MP — Punch list
 
-**Updated:** December 30, 2026, for `version-2.6`. Next version: [plan for 2.7](PLAN_2.7.md)
+**Updated:** December 30, 2026, for `version-2.7`. What comes first: [plan for 2.7](PLAN_2.7.md)
 **Authority:** Harpoon V rules and the accepted decisions in the [rules index](../rules/README.md)
 
 This is the project's list of open work. It replaces the gate-by-gate list of December 19, 2026, which had fallen far behind the code; that text is in the Git history of this file. What each rule covers, and its smaller limits, is in its rule file. "Done" means built, tested and merged. Many rules still wait for people to try them in play (L1).
@@ -271,6 +271,6 @@ For the doctrine and rules-of-engagement work:
 5. The same scenario, seed and orders give the same game, live or in turns.
 6. Catalogue records describe undamaged equipment. Damage and ammunition belong to the running game.
 7. The Qt desktop client is the only client.
-8. All work targets `version-2.6`.
+8. All work targets `version-2.7`.
 
 **A rule is done when** it cites its source, has tests including limits and bad data, runs in at least one scenario, passes on Linux and Windows, and its rule file names what is missing. An issue is closed only with the owner's word.

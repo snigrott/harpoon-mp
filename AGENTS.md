@@ -4,27 +4,27 @@ Multiplayer naval combat sim: authoritative C++20 server and Qt 6 desktop client
 
 ## Branch policy (non-negotiable)
 
-- All work targets `version-2.6`: start a branch from it and return by pull request (next section). Verify before editing: `git branch --show-current`.
-- Do not commit to `version-2.3`/`version-2.4`/`version-2.5` or `archive/*`; treat them as historical. PRs target `version-2.6`.
-- **Version 2.7 is coming.** What starts there, and how to open it, is in [docs/PLAN_2.7.md](docs/PLAN_2.7.md). Until the owner opens it, work stays on `version-2.6`.
+- All work targets `version-2.7`: start a branch from it and return by pull request (next section). Verify before editing: `git branch --show-current`.
+- Do not commit to `version-2.3`/`version-2.4`/`version-2.5`/`version-2.6` or `archive/*`; treat them as historical. PRs target `version-2.7`.
+- What to do in 2.7, and what the owner has decided about it, is in [docs/PLAN_2.7.md](docs/PLAN_2.7.md). The line was opened on December 30, 2026 from `version-2.6` at `416ac35`.
 - `build_and_run.sh` (`build_and_run.cmd` on Windows) enforces this: it refuses other branches, detached HEAD, local changes, or a branch ahead of origin.
 
 ## How a change gets in
 
-- Put each fix on its own branch and open a pull request into `version-2.6`. Do not push to `version-2.6` directly unless the owner says so.
-- Several people and agents work at once. Give each task its own clone or worktree (`git worktree add ../harpoon-<task> -b <task> origin/version-2.6`), so that nobody changes another's files or build folder.
+- Put each fix on its own branch and open a pull request into `version-2.7`. Do not push to `version-2.7` directly unless the owner says so.
+- Several people and agents work at once. Give each task its own clone or worktree (`git worktree add ../harpoon-<task> -b <task> origin/version-2.7`), so that nobody changes another's files or build folder.
 - Work with the `dev` build. It is hardly optimized, so it compiles several times faster. The game is compiled once, in `sim_core`, for the server and all tests. Build and run only the tests that cover the change:
   ```sh
   cmake --preset dev        # macOS: add -DCMAKE_PREFIX_PATH="$(brew --prefix)"
   cmake --build --preset dev --target test_core && ./build-dev/test_core
   ```
 - Install `ccache` (`brew install ccache`, `apt install ccache`). CMake finds it, and unchanged code is then not compiled again, even after `build/` was deleted.
-- Before asking for a merge, merge `origin/version-2.6` into the branch. If both sides changed `shared/protocol.hpp`, raise `NETWORK_PROTOCOL_VERSION` above both.
+- Before asking for a merge, merge `origin/version-2.7` into the branch. If both sides changed `shared/protocol.hpp`, raise `NETWORK_PROTOCOL_VERSION` above both.
 - GitHub Actions (`.github/workflows/build.yml`) runs every test once, on the `dev` build. **Merge when that quick check passes.**
 - The release build on Linux takes longer. It runs only when needed: for a change to `CMakeLists.txt`, `CMakePresets.json`, `cmake/`, `build.yml`, the launchers, `server/`, the protocol or the code that starts the server and finds the player's folder; for a pull request labelled `full-tests`; every night after a merge; and by hand. **A merge does not wait for it.** Label a change that could behave differently on another system or without optimization, and run it by hand before a release. A nightly failure comes before new work.
 - **Windows is built only when the owner asks** (his decision, 2026-12-29), so that parallel work is not held up. Neither merges nor the nightly run build it; do not start or wait for it otherwise. A Windows problem therefore shows only then: take extra care with paths, `NOMINMAX`-style macros and anything specific to MSVC, and fix what it finds before new work.
-- To give the play testers a new version, when the owner asks: run `windows-installer.yml` by hand on `version-2.6` with `publish` ticked. It builds and tests the installer and replaces the one in the R2.6 release; check that it passed. Never upload it by hand. Until then testers keep the old version, which cannot join a server with another protocol number.
-- `build_and_run` builds only the game; `--tests` (Windows: `-Tests`) adds the tests. It keeps `build/` and starts afresh when the tools change or with `--clean`. Keep `build_and_run.sh`, `build_and_run.ps1` and the guides in step. After a change to the launchers, `CMakeLists.txt` or their packages, run `Launchers` (`old-mac.yml`) by hand for `linux`; for Windows and Mac only when the owner asks.
+- To give the play testers a new version, when the owner asks: run `windows-installer.yml` by hand on `version-2.7` with `publish` ticked. It builds and tests the installer and replaces the one in the R2.7 release; check that it passed. Never upload it by hand. Until then testers keep the old version, which cannot join a server with another protocol number.
+- `build_and_run` builds only the game; `--server-only` (not on Windows) only the server; `--tests` (Windows: `-Tests`) adds the tests. It keeps `build/` and starts afresh when the tools change or with `--clean`. Keep `build_and_run.sh`, `build_and_run.ps1` and the guides in step. After a change to the launchers, `CMakeLists.txt` or their packages, run `Launchers` (`old-mac.yml`) by hand for `linux`; for Windows and Mac only when the owner asks.
 - The Mac check in `build.yml` runs only by hand for now (owner's decision, 2026-12-28), because GitHub often has no Mac free. Do not start or wait for it unless the owner asks. Mac problems show when the owner builds, so take extra care with changes to the build, Qt or anything specific to macOS.
 - Intel Macs are not critical and never hold up a merge. They are part of `Launchers` (`intel-mac`); do not start or wait for that unless the owner asks.
 
@@ -62,7 +62,7 @@ ctest --test-dir build --output-on-failure
 
 - User-facing instructions live in `docs/WINDOWS.md`; keep them in step with `build_and_run.ps1` and CI.
 - Keep platform differences in `server/windows_support.hpp` and `cmake/WindowsSupport.cmake`, not in `shared/`.
-- `build_and_run.ps1` has the options of `build_and_run.sh` except `--vnc-sound`, but does not install missing tools. Keep it ASCII and compatible with Windows PowerShell 5.1.
+- `build_and_run.ps1` has the options of `build_and_run.sh` except `--vnc-sound` and `--server-only`, but does not install missing tools. Keep it ASCII and compatible with Windows PowerShell 5.1.
 - New executables need `harpoon_windows_executable(target)` (UTF-8 paths).
 - Include `shared/enet_library.hpp`, never `<enet/enet.h>`: it removes the macros `near` and `far` of the Windows headers.
 - Close files before renaming or deleting them.

@@ -2,11 +2,11 @@
 
 **Written:** December 30, 2026, on `version-2.6` after #202. **For:** whoever starts work on 2.7, person or agent.
 
-The owner is about to move to release 2.7. The work below **starts there, not on `version-2.6`**. Until he has opened the 2.7 line, `version-2.6` stays the only branch to work on ([AGENTS.md](../AGENTS.md)). Everything else that is open is in the [punch list](PUNCHLIST_4.5.md); tick things off there, and delete this file when all parts are done.
+The owner opened the 2.7 line on December 30, 2026, and all work goes there ([AGENTS.md](../AGENTS.md)). Everything else that is open is in the [punch list](PUNCHLIST_4.5.md); tick things off there, and delete this file when all parts are done.
 
 | Part | State |
 |---|---|
-| 1. Opening the 2.7 line | Waits for the owner's word. On December 30, 2026 he said: only when the sessions now at work are done. Until then everything goes into `version-2.6` |
+| 1. Opening the 2.7 line | Done, but for the first R2.7 installer |
 | 2. Turrets and tail guns (A19) | Not started. Nobody has it yet: write your branch here when you take it |
 | 3. Interface, left from the readability work (#197): U1 to U7 | Not started. U2, U3 and U4 need the owner's decision first |
 | 4. Latitude and longitude for distances and movement (G1) | Not started. Touches much of the game: agree on a moment with whoever else is working |
@@ -19,28 +19,9 @@ The owner is about to move to release 2.7. The work below **starts there, not on
 
 ## 1. Opening the 2.7 line
 
-**First thing after the branch exists: `.github/workflows/build.yml`.** It checks only pushes and pull requests into `version-2.6`. Until that is changed, a pull request into `version-2.7` is **not tested at all**, and nothing says so.
+Done on December 30, 2026, from `version-2.6` at `416ac35`. No pull request was open, and nothing meant for 2.6 was left on another branch.
 
-"2.6" is written into these files:
-
-| File | What |
-|---|---|
-| `.github/workflows/build.yml` | Name, `branches:` twice, `concurrency.group` |
-| `.github/workflows/windows-installer.yml` | Branch that may publish, release `R2.6` (three commands), name of the installer |
-| `CMakeLists.txt` | `project(... VERSION 2.6)`: what client and server show |
-| `packaging/windows/harpoon-mp.iss` | `AppVersion`, `OutputBaseFilename` |
-| `build_and_run.sh`, `build_and_run.ps1` | They refuse every other branch |
-| `AGENTS.md`, `CONTRIBUTING.md`, `docs/DEVELOPMENT_WORKFLOW.md`, rule 8 of the punch list | Branch policy; put 2.6 with the historical branches |
-| `README.md`, `docs/WINDOWS.md`, `docs/BUILDING.md` | Download links to `R2.6`. **Change them only when an R2.7 release exists**, or the links lead nowhere |
-| `docs/BUILDING.md`, `docs/RUNNING.md`, `docs/WINDOWS.md` | Titles and commands |
-
-Find them again with `git grep -nE "version-2\.6|\b2\.6\b|R2\.6"`. In `tests/test_network_state.cpp`, `docs/DATABASE_FORMULAS.md`, `tools/harpoon_estimates.py`, `tools/make_sounds.py` and the rule pages it is something else: leave those.
-
-Decided by the owner on December 30, 2026: all open pull requests are merged into 2.6 before the switch, so that none is left behind.
-
-Also ask him:
-- whether 2.6 needs a last installer for the testers before the switch: the one in the release is of December 29 (`4452139`, protocol 85) and cannot join a server built from today's code. The text of the release page still describes the first 2.6;
-- whether the default branch on GitHub changes (it is `version-2.6` now).
+**Left, when the owner wants the first 2.7 installer for the testers:** run `windows-installer.yml` on `version-2.7` with `publish` ticked. It makes the release R2.7 if there is none. Then write its text, and change the download links to it in `README.md`, `docs/WINDOWS.md` and `docs/BUILDING.md` (`git grep -n "R2\.6"`). Until then they lead to R2.6 on purpose.
 
 ## 2. Turrets and tail guns (A19)
 
