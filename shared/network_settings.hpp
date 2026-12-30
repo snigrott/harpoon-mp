@@ -17,7 +17,7 @@ struct NetworkSettings {
     static constexpr uint16_t USUAL_PORT = 28150; // Only for a client without the game's files.
     uint16_t port = 0;
     bool open_to_others = true, wait_in_lobby = false, observers_see_everything = false;
-    std::string listen_on, host, join_address, player_name;
+    std::string listen_on, public_address, public_address_server, host, join_address, player_name;
     size_t max_players = 0;
     double pictures_per_second = 0.0, takeover_seconds = 0.0;
 
@@ -40,6 +40,8 @@ struct NetworkSettings {
         s.port = static_cast<uint16_t>(number("port", 1, 65535, true));
         s.open_to_others = yes("open_to_others");
         s.listen_on = text("listen_on");
+        s.public_address = text("public_address");
+        s.public_address_server = text("public_address_server");
         s.max_players = static_cast<size_t>(number("max_players", 1, static_cast<double>(MAX_CONNECTIONS), true));
         s.pictures_per_second = number("pictures_per_second", 1, 10);
         s.wait_in_lobby = yes("wait_in_lobby");

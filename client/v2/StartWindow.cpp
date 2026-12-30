@@ -24,6 +24,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QShortcut>
+#include <QSpinBox>
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QTextBrowser>
@@ -202,7 +203,7 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
         box->setCurrentIndex(found >= 0 ? found : box->findData(usual));
     }
     name_->setText(QString::fromStdString(network.player_name));
-    host_->setText(QString::fromStdString(network.join_address));
+    setAddress(QString::fromStdString(network.join_address));
     joinSide_->setCurrentText(settings.value("start/joinSide", "RED").toString());
     restoreGeometry(settings.value("start/geometry").toByteArray());
     readScenarios(settings.value("start/scenario", "tutorial_1_ships.json").toString());
@@ -341,7 +342,7 @@ QWidget* StartWindow::buildJoin() {
     auto* heading = new QLabel("Join a game on another computer", page);
     heading->setObjectName("StartHeading");
     column->addWidget(heading);
-    auto* note = new QLabel("The other player starts the game with \"Players on other computers can join\" and tells you the address of that computer. "
+    auto* note = new QLabel("Enter the IP address or the name of the server, or of the computer of the player who started the game with \"Players on other computers can join\". "
         "Both computers need the same version of the game.", page);
     note->setObjectName("StartNote");
     note->setWordWrap(true);
@@ -352,8 +353,13 @@ QWidget* StartWindow::buildJoin() {
     form->setFormAlignment(Qt::AlignLeft | Qt::AlignTop);
     form->setLabelAlignment(Qt::AlignLeft);
     host_ = new QLineEdit(page);
-    host_->setPlaceholderText("For example 192.168.1.20, or example.org:28150");
+    host_->setPlaceholderText("For example 192.168.1.20, or example.org");
     host_->setMinimumWidth(280);
+    port_ = new QSpinBox(page);
+    port_->setRange(1, 65535);
+    port_->setGroupSeparatorShown(false);
+    port_->setValue(network_settings().port);
+    port_->setToolTip("The UDP port of the server. Leave it as it is unless the other player tells you another.");
     joinSide_ = new QComboBox(page);
     for (const Side side : SIDES) joinSide_->addItem(player_side_name(side));
     joinName_ = new QLineEdit(page);
@@ -365,13 +371,33 @@ QWidget* StartWindow::buildJoin() {
         connect(field, &QLineEdit::textChanged, other, [other = other](const QString& text) { if (other->text() != text) other->setText(text); });
     }
     form->addRow("Your name", joinName_);
-    form->addRow("Address", host_);
+    form->addRow("Server address", host_);
+    form->addRow("Port", port_);
     form->addRow("Side", joinSide_);
     column->addLayout(form);
     column->addStretch(1);
     connect(host_, &QLineEdit::textChanged, this, [this](const QString& text) { join_->setEnabled(!busy_ && !text.trimmed().isEmpty()); });
+    connect(host_, &QLineEdit::editingFinished, this, [this] { setAddress(host_->text()); });
     connect(host_, &QLineEdit::returnPressed, this, [this] { if (join_->isEnabled()) joinGame(); });
     return page;
+}
+
+// "example.org:28151" goes into both fields. What is no address stays as it is, for joinGame to refuse.
+void StartWindow::setAddress(const QString& text) {
+    const auto address = NetworkSettings::split(text.toStdString(), static_cast<uint16_t>(port_->value()));
+    if (address.host.empty()) return host_->setText(text.trimmed());
+    host_->setText(QString::fromStdString(address.host));
+    port_->setValue(address.port);
+}
+
+QString StartWindow::address() const {
+    const QString host = host_->text().trimmed();
+    return host.isEmpty() || host.contains(':') || port_->value() == network_settings().port ? host : host + ":" + QString::number(port_->value());
+}
+
+void StartWindow::openJoin(const QString& address) {
+    if (!address.isEmpty()) setAddress(address);
+    showPage(Join);
 }
 
 void StartWindow::showPage(int page) {
@@ -489,7 +515,8 @@ void StartWindow::startGame() {
 }
 
 void StartWindow::joinGame() {
-    const QString host = host_->text().trimmed();
+    setAddress(host_->text());
+    const QString host = address();
     if (busy_ || host.isEmpty()) return;
     if (NetworkSettings::split(host.toStdString(), 1).host.empty()) return giveUp("This address cannot be right. Write for example 192.168.1.20 or example.org:28150.");
     if (editor_ && editor_->isVisible() && !editor_->close()) return;
@@ -510,7 +537,20 @@ void StartWindow::connectGame(Side side, const QString& host) {
         hide();
         setBusy({});
     }, Qt::QueuedConnection);
+    connect(game_.get(), &MainWindow::joinAnother, this, &StartWindow::leaveGame, Qt::QueuedConnection);
     connect(game_.get(), &MainWindow::refused, this, [this](const QString& why) { if (busy_) giveUp(why); }, Qt::QueuedConnection);
+}
+
+// Back from a game to Join a Game.
+void StartWindow::leaveGame() {
+    if (!game_) return;
+    QApplication::setQuitOnLastWindowClosed(false);
+    if (game_->close()) { // Not if an editor has unsaved work.
+        giveUp({}); // Ends the game and its server, if it was started here.
+        openJoin({});
+        show();
+    }
+    QApplication::setQuitOnLastWindowClosed(true);
 }
 
 void StartWindow::setBusy(const QString& text) {
@@ -546,7 +586,7 @@ void StartWindow::save() const {
     settings.setValue("start/turnDeadline", turnDeadline_->currentData());
     settings.setValue("start/turnMissed", turnMissed_->currentData());
     if (!root_.empty()) NetworkSettings::save(client_root(), {{"player_name", player_name::tidy(name_->text().toStdString())},
-        {"join_address", host_->text().trimmed().toStdString()}, {"open_to_others", others_->isChecked()}, {"wait_in_lobby", others_->isChecked() && lobby_->isChecked()}});
+        {"join_address", address().toStdString()}, {"open_to_others", others_->isChecked()}, {"wait_in_lobby", others_->isChecked() && lobby_->isChecked()}});
     settings.setValue("start/joinSide", joinSide_->currentText());
     settings.setValue("start/page", pages_->currentIndex());
     settings.setValue("start/geometry", saveGeometry());

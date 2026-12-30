@@ -11,6 +11,7 @@
 #include <QApplication>
 #include <QDir>
 #include <QMessageBox>
+#include <QProcess>
 #include <cstdio>
 #include <cstring>
 
@@ -25,7 +26,7 @@ void prepare(QApplication& app) {
 
 // Without a side: choose everything in the start window. Or only the database editor,
 // which harpoon_database opens too, but on Windows with a console.
-int start(int argc, char** argv, bool database) {
+int start(int argc, char** argv, bool database, const char* join = nullptr) { // join: the address, or "".
     QApplication app(argc, argv);
     const auto path = [](const QString& text) { return scenario_files::from_utf8(text.toStdString()); };
     const QDir program(QApplication::applicationDirPath());
@@ -49,6 +50,7 @@ int start(int argc, char** argv, bool database) {
         }
     }
     StartWindow window(root.value_or(std::filesystem::path{}));
+    if (join) window.openJoin(QString::fromLocal8Bit(join));
     window.show();
     return app.exec();
 }
@@ -57,6 +59,8 @@ int start(int argc, char** argv, bool database) {
 int main(int argc, char** argv) {
     if (argc == 1 || (argc == 2 && std::strcmp(argv[1], "--start") == 0)) return start(argc, argv, false);
     if (argc == 2 && std::strcmp(argv[1], "--database") == 0) return start(argc, argv, true);
+    // Join a Game, with the address if one is given.
+    if (argc <= 3 && std::strcmp(argv[1], "--join") == 0) return start(argc, argv, false, argc == 3 ? argv[2] : "");
     // Read application-specific arguments before Qt processes argv.
     Side side = Side::Blue;
     if (!parse_player_side(argv[1], side)) {
@@ -71,6 +75,10 @@ int main(int argc, char** argv) {
     prepare(app);
 
     MainWindow window(side, host);
+    // There is no start window behind this one.
+    QObject::connect(&window, &MainWindow::joinAnother, &window, [&window] {
+        if (window.close()) QProcess::startDetached(QApplication::applicationFilePath(), {"--join"});
+    }, Qt::QueuedConnection);
     window.show();
     return app.exec();
 }

@@ -1,6 +1,7 @@
 #include "chat.hpp"
 #include "network_settings.hpp"
 #include "picture_packing.hpp"
+#include "public_address.hpp"
 #include "unit_command.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -148,7 +149,30 @@ static void commanding() {
     CHECK(UnitCommand::unit_of(order) == 0);
 }
 
+// Answers of a STUN server, RFC 8489.
+static void addresses() {
+    const auto asked = public_address::request();
+    const auto answer = [&](std::vector<uint8_t> attributes) {
+        std::vector<uint8_t> bytes{0x01, 0x01, 0x00, static_cast<uint8_t>(attributes.size())};
+        bytes.insert(bytes.end(), asked.begin() + 4, asked.end());
+        bytes.insert(bytes.end(), attributes.begin(), attributes.end());
+        return bytes;
+    };
+    const auto read = [&](const std::vector<uint8_t>& bytes) { return public_address::read(asked, bytes.data(), bytes.size()).value_or(""); };
+    // 203.0.113.5, hidden with the cookie 21 12 A4 42, behind another attribute that is padded.
+    const std::vector<uint8_t> good{0x80, 0x22, 0, 3, 'a', 'b', 'c', 0, 0x00, 0x20, 0, 8, 0, 1, 0, 0, 203 ^ 0x21, 0 ^ 0x12, 113 ^ 0xA4, 5 ^ 0x42};
+    CHECK(read(answer(good)) == "203.0.113.5");
+    CHECK(read(answer({0x00, 0x01, 0, 8, 0, 1, 0, 0, 203, 0, 113, 5})) == "203.0.113.5");
+    CHECK(read(answer({0x00, 0x20, 0, 20, 0, 2, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16})).empty()); // IPv6
+    auto other = answer(good);
+    other[12] ^= 1; // The answer to somebody else's question.
+    CHECK(read(other).empty() && read({}).empty());
+    for (size_t size = 0; size < answer(good).size(); ++size) { auto cut = answer(good); cut.resize(size); CHECK(read(cut).empty()); }
+    CHECK(read(answer({0x00, 0x20, 0xFF, 0xFF, 0, 1, 0, 0})).empty());
+}
+
 int main() {
+    addresses();
     settings();
     chat_text();
     packing();

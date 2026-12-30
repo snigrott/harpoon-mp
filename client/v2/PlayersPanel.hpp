@@ -24,6 +24,7 @@ public:
     struct Player { QString name, side; bool ready = false, host = false; };
     struct State {
         std::vector<Player> players;
+        QStringList addresses; // Where others can join. Only the host is told.
         QString you, side, paused; // Who has paused the game, if anybody.
         bool host = false, lobby = false, turns = false, connected = false;
         QStringList mates() const; // The others of this side.
@@ -43,7 +44,7 @@ private:
     void send();
     QString chosen() const;
     State state_;
-    QLabel* status_{nullptr};
+    QLabel *status_{nullptr}, *addresses_{nullptr};
     QTreeWidget* list_{nullptr};
     QPushButton *ready_{nullptr}, *start_{nullptr}, *pause_{nullptr}, *scenario_{nullptr}, *remove_{nullptr};
     QPlainTextEdit* history_{nullptr};
