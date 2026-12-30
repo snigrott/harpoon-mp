@@ -1,15 +1,106 @@
-name: Setup on Intel Macs
+name: Launchers
 
-# Runs build_and_run.sh as on a Mac that cannot use Homebrew. Only by hand, from the Actions
-# page: it is slow, GitHub has few Intel Macs, and pull requests must not wait for it.
+# Runs build_and_run itself, as a player does on a new computer: it installs what is missing, builds,
+# finds everything the second time, and the game starts. Only by hand, from the Actions page: it is
+# slow, and pull requests must not wait for it. The file is still called old-mac.yml because GitHub
+# starts a workflow by hand only under a name that the default branch has.
 on:
   workflow_dispatch:
+    inputs:
+      systems:
+        description: Which computers
+        type: choice
+        default: linux
+        options: [linux, macos, windows, intel-mac, all]
 
 permissions:
   contents: read
 
+env:
+  SMOKE: |
+    build/sim_server > server.txt 2>&1 & server=$!
+    sleep 5
+    build/sim_client blue 127.0.0.1 > client.txt 2>&1 & client=$!
+    sleep 10
+    head -n 40 server.txt; cat client.txt
+    kill -0 $server; kill -0 $client
+    kill $client $server
+    grep -q "BLUE .* JOINED" server.txt
+
 jobs:
-  setup:
+  linux:
+    if: inputs.systems == 'linux' || inputs.systems == 'all'
+    name: ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ matrix.image }}
+      options: --user root
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["debian:12", "debian:13", "ubuntu:22.04", "ubuntu:24.04", "linuxmintd/mint21.3-amd64", "linuxmintd/mint22.3-amd64"]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install and build
+        run: sh build_and_run.sh --build-only
+      - name: The second time finds everything
+        run: |
+          HARPOON_NO_INSTALL=1 sh build_and_run.sh --build-only | tee second.txt
+          grep -q "Updating the existing build" second.txt
+      - name: Start the server and client
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: sh -ec "$SMOKE"
+
+  macos:
+    if: inputs.systems == 'macos' || inputs.systems == 'all'
+    name: macOS, Apple silicon
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install and build
+        run: ./build_and_run.sh --build-only
+      - name: The second time finds everything
+        run: |
+          HARPOON_NO_INSTALL=1 ./build_and_run.sh --build-only | tee second.txt
+          grep -q "Updating the existing build" second.txt
+      - name: Start the server and client
+        run: sh -ec "$SMOKE"
+
+  windows:
+    if: inputs.systems == 'windows' || inputs.systems == 'all'
+    name: Windows
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install Qt 6 (MSVC kit), as in docs/WINDOWS.md
+        run: |
+          python -m pip install aqtinstall==3.3.0
+          python -m aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 --outputdir C:\Qt
+      - name: Build
+        shell: cmd
+        run: call build_and_run.cmd -BuildOnly < nul
+      - name: The second time keeps the build
+        shell: cmd
+        run: |
+          call build_and_run.cmd -BuildOnly < nul > second.txt
+          if errorlevel 1 (type second.txt & exit /b 1)
+          type second.txt
+          findstr /c:"Updating the existing build" second.txt
+      - name: Start the server and client without Qt on PATH
+        run: |
+          $server = Start-Process build\sim_server.exe -PassThru -RedirectStandardOutput server.txt
+          Start-Sleep -Seconds 5
+          $client = Start-Process build\sim_client.exe -ArgumentList blue,127.0.0.1 -PassThru
+          Start-Sleep -Seconds 10
+          Get-Content server.txt -TotalCount 40
+          if ($server.HasExited) { throw "sim_server exited with $($server.ExitCode)" }
+          if ($client.HasExited) { throw "sim_client exited with $($client.ExitCode)" }
+          Stop-Process -Force -Id $client.Id, $server.Id
+          if (-not (Select-String -Quiet "BLUE .* JOINED" server.txt)) { throw "The client did not join" }
+
+  intel-mac:
+    if: inputs.systems == 'intel-mac' || inputs.systems == 'all'
     name: Intel Mac, packages for macOS ${{ matrix.packages }}
     runs-on: macos-15-intel
     strategy:
@@ -22,18 +113,10 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install, build and test
-        run: ./build_and_run.sh --build-only
-      - name: Setup again finds everything
+        run: ./build_and_run.sh --build-only --tests
+      - name: The second time finds everything
         run: |
-          sed '/^echo "All required software is installed."/q' build_and_run.sh > check.sh
-          HARPOON_NO_INSTALL=1 sh check.sh
+          HARPOON_NO_INSTALL=1 ./build_and_run.sh --build-only | tee second.txt
+          grep -q "Updating the existing build" second.txt
       - name: Start the server and client
-        run: |
-          build/sim_server > server.txt 2>&1 & server=$!
-          sleep 5
-          build/sim_client blue 127.0.0.1 > client.txt 2>&1 & client=$!
-          sleep 10
-          head -n 40 server.txt; cat client.txt
-          kill -0 $server; kill -0 $client
-          kill $client $server
-          grep -q "BLUE .* JOINED" server.txt
+        run: sh -ec "$SMOKE"

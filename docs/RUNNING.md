@@ -242,8 +242,8 @@ If you play over VNC, which carries no sound, see [Sound over VNC](VNC_SOUND.md)
 On Debian/Linux and macOS, the recommended workflow is `./build_and_run.sh`; on Windows it is `.\build_and_run.cmd`. It:
 1. On macOS and Debian/Ubuntu/Linux Mint, installs any missing software with Homebrew or `apt-get`, showing the command first. [Older Intel Macs](BUILDING.md#older-intel-macs) that cannot use Homebrew get the tools in `~/.harpoon-tools` instead. Then requires a clean Git working tree on `version-2.6`; from an unpacked ZIP it makes a checkout in `~/harpoon-mp` (or `HARPOON_DIR`) and continues there.
 2. Fetches and fast-forward-pulls `version-2.6`; it refuses to run on another branch or a detached HEAD.
-3. Clean-builds server and desktop client.
-4. Runs registered CTest regression tests.
+3. Builds server and desktop client, compiling only what changed since the last time.
+4. With `--tests`, builds and runs the regression tests.
 5. Opens the start window. With `--side`, it starts the desktop clients and the server instead; the server remains in foreground for its dashboard.
 6. Stops everything it started when the game, or the foreground server, ends.
 
@@ -256,7 +256,7 @@ The launcher opens the [start window](#start-window), where you choose scenario 
 | `--side=neutral` | NEUTRAL; watch the computer command both |
 | `--side=all` | One client for each side, no computer opponent |
 
-`./build_and_run.sh --build-only` builds and tests the folder as it is, without updating or launching. `--skip-tests` leaves out building and running the tests, which is much faster. `HARPOON_NO_INSTALL=1` reports missing software instead of installing it. `HARPOON_JOBS=2` compiles two files at a time instead of as many as fit in memory. Without a graphical desktop, Linux starts only the server. On Windows, install Visual Studio and a Qt MSVC kit yourself. The launcher refuses to overwrite local work or silently reconcile divergent branches.
+`./build_and_run.sh --build-only` builds the folder as it is, without updating or launching. `--tests` also builds and runs the tests, which takes much longer. `--clean` compiles everything again. On Windows these are `-BuildOnly`, `-Tests` and `-Clean`. `HARPOON_NO_INSTALL=1` reports missing software instead of installing it. `HARPOON_JOBS=2` compiles two files at a time instead of as many as fit in memory. Without a graphical desktop, Linux starts only the server. On Windows, install Visual Studio and a Qt MSVC kit yourself. The launcher refuses to overwrite local work or silently reconcile divergent branches.
 
 Environment override:
 

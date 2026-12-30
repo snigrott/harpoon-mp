@@ -128,9 +128,9 @@ jobs:
           key: ccache-macos-${{ github.sha }}
           restore-keys: ccache-macos-
       - name: Install Qt 6
-        run: brew install qt ninja ccache
+        run: brew install qtbase ninja ccache
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+        run: cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="$(brew --prefix)" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
       - name: Build server, client, and test targets
         run: cmake --build build --parallel 3
       - name: Run registered tests

@@ -14,24 +14,25 @@ Multiplayer naval combat sim: authoritative C++20 server and Qt 6 desktop client
 - Several people and agents work at once. Give each task its own clone or worktree (`git worktree add ../harpoon-<task> -b <task> origin/version-2.6`), so that nobody changes another's files or build folder.
 - Work with the `dev` build. It is hardly optimized, so it compiles several times faster. The game is compiled once, in `sim_core`, for the server and all tests. Build and run only the tests that cover the change:
   ```sh
-  cmake --preset dev        # macOS: add -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
+  cmake --preset dev        # macOS: add -DCMAKE_PREFIX_PATH="$(brew --prefix)"
   cmake --build --preset dev --target test_core && ./build-dev/test_core
   ```
-- Install `ccache` (`brew install ccache`, `apt install ccache`). CMake finds it, and unchanged code is then not compiled again, even after `build_and_run.sh` has deleted `build/`.
+- Install `ccache` (`brew install ccache`, `apt install ccache`). CMake finds it, and unchanged code is then not compiled again, even after `build/` was deleted.
 - Before asking for a merge, merge `origin/version-2.6` into the branch. If both sides changed `shared/protocol.hpp`, raise `NETWORK_PROTOCOL_VERSION` above both.
 - GitHub Actions (`.github/workflows/build.yml`) runs every test once, on the `dev` build. **Merge when that quick check passes.**
 - The release build on Linux takes longer. It runs only when needed: for a change to `CMakeLists.txt`, `CMakePresets.json`, `cmake/`, `build.yml`, the launchers, `server/`, the protocol or the code that starts the server and finds the player's folder; for a pull request labelled `full-tests`; every night after a merge; and by hand. **A merge does not wait for it.** Label a change that could behave differently on another system or without optimization, and run it by hand before a release. A nightly failure comes before new work.
 - **Windows is built only when the owner asks** (his decision, 2026-12-29), so that parallel work is not held up. Neither merges nor the nightly run build it; do not start or wait for it otherwise. A Windows problem therefore shows only then: take extra care with paths, `NOMINMAX`-style macros and anything specific to MSVC, and fix what it finds before new work.
 - To give the play testers a new version, when the owner asks: run `windows-installer.yml` by hand on `version-2.6` with `publish` ticked. It builds and tests the installer and replaces the one in the R2.6 release; check that it passed. Never upload it by hand. Until then testers keep the old version, which cannot join a server with another protocol number.
+- `build_and_run` builds only the game; `--tests` (Windows: `-Tests`) adds the tests. It keeps `build/` and starts afresh when the tools change or with `--clean`. Keep `build_and_run.sh`, `build_and_run.ps1` and the guides in step. After a change to the launchers, `CMakeLists.txt` or their packages, run `Launchers` (`old-mac.yml`) by hand for `linux`; for Windows and Mac only when the owner asks.
 - The Mac check in `build.yml` runs only by hand for now (owner's decision, 2026-12-28), because GitHub often has no Mac free. Do not start or wait for it unless the owner asks. Mac problems show when the owner builds, so take extra care with changes to the build, Qt or anything specific to macOS.
-- Intel Macs are not critical and never hold up a merge. `Setup on Intel Macs` (`old-mac.yml`) runs only by hand; do not start or wait for it unless the owner asks.
+- Intel Macs are not critical and never hold up a merge. They are part of `Launchers` (`intel-mac`); do not start or wait for that unless the owner asks.
 
 ## Build & test
 
 ```sh
 # Configure (macOS needs the Qt prefix; Debian/Linux does not)
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-# macOS: cmake -S . -B build -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+# macOS: cmake -S . -B build -DCMAKE_PREFIX_PATH="$(brew --prefix)" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 # Windows (PowerShell): add -A x64 -DCMAKE_PREFIX_PATH="C:/Qt/6.8.3/msvc2022_64" to configure,
@@ -41,8 +42,8 @@ ctest --test-dir build --output-on-failure
 - Run one test: `ctest --test-dir build -R core --output-on-failure`, or run the binary directly: `./build/test_core`.
 - Registered CTest names: `network_state`, `units`, `core`, `display_history`, `map_palette`, `geographic_map_layer`, `contact_symbols`, `platform_import`, `staff_picture`, `group_orders`, `theme`, `map_mouse`, `computer`, `scenario_tools`, `air_operations`, `start_game`, `local_server`, `database_catalog`, `database_editor`.
 - Tests are plain executables with their own `main` and `CHECK` macros; a failure aborts (non-zero exit). There is no unit-test framework.
-- CMake fetches ENet and nlohmann/json from GitHub at configure time (network needed). Delete `build/` after toolchain/Qt/dependency changes.
-- CMake embeds the short git commit into the server/client build — reconfigure after pulling to refresh it.
+- CMake fetches ENet, nlohmann/json, miniaudio and libwebp from GitHub at configure time (network needed), as archives: do not use `GIT_REPOSITORY`, which downloads their whole history. Delete `build/` after toolchain/Qt/dependency changes.
+- Every build puts the short git commit in `harpoon_commit.cpp`. Use `HARPOON_GIT_COMMIT` from `harpoon_version.hpp`; never make it a macro again, which compiled the largest files anew after every commit.
 
 ## Run
 
@@ -53,14 +54,14 @@ ctest --test-dir build --output-on-failure
 ```
 
 - Simulation: ENet/UDP 7777.
-- Do not run `./build_and_run.sh` casually from an agent: it deletes `build/`, fast-forward-pulls origin, then launches GUI clients and a foreground server. Use `cmake`/`ctest` directly for verification.
+- Do not run `./build_and_run.sh` casually from an agent: it fast-forward-pulls origin, stops running games, then launches GUI clients and a foreground server. Use `cmake`/`ctest` directly for verification.
 - Server logs go to `logs/`; fatal diagnostics to `logs/harpoon-crash.log`.
 
 ## Windows
 
 - User-facing instructions live in `docs/WINDOWS.md`; keep them in step with `build_and_run.ps1` and CI.
 - Keep platform differences in `server/windows_support.hpp` and `cmake/WindowsSupport.cmake`, not in `shared/`.
-- macOS and Linux come first: until both run out of the box, `build_and_run.ps1` need not follow every `build_and_run.sh` change (automatic dependency setup is not in it yet). Keep it ASCII and compatible with Windows PowerShell 5.1.
+- `build_and_run.ps1` has the options of `build_and_run.sh` except `--vnc-sound`, but does not install missing tools. Keep it ASCII and compatible with Windows PowerShell 5.1.
 - New executables need `harpoon_windows_executable(target)` (UTF-8 paths).
 - Close files before renaming or deleting them.
 

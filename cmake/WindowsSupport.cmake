@@ -11,6 +11,8 @@ if(WIN32)
         # object files exceed the default COFF section limit.
         add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/utf-8> $<$<COMPILE_LANGUAGE:CXX>:/bigobj>)
         add_link_options(/STACK:8388608)
+        # Without this, Visual Studio compiles the files of one program one after the other.
+        add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:/MP>)
     else()
         add_link_options(-Wl,--stack,8388608)
     endif()
