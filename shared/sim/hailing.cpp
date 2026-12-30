@@ -47,6 +47,7 @@ bool Simulation::within_voice(const Entity& from, const Entity& to) const {
 void Simulation::note_shot(Entity& shooter, const Entity& target) {
     shooter.has_fired = true;
     shots.try_emplace({shooter.side, target.side}, sim_time);
+    if (!shooter.submerged()) note_fight(shooter.x_nm, shooter.y_nm); // GR-105. A torpedo from below is seen when it hits.
 }
 
 // A unit knows of the first shot if it was there, or has heard of it by radio since.

@@ -1,0 +1,14 @@
+{
+  "_comment": "How civil aircraft and ships keep out of a fight (GR-105). Read when a game is loaded. To change something, put only that in player/civilians.json: updates leave it alone.",
+  "aircraft": {
+    "_comment": "sees_nm: a missile leaving or something hit, in clear weather. keeps_off_nm: from every place where there has been shooting. looks_ahead_nm: what is farther away may be over before it gets there.",
+    "sees_nm": 40, "keeps_off_nm": 60, "looks_ahead_nm": 300
+  },
+  "ships": {
+    "_comment": "Merchants only report so far; they do not turn away.",
+    "sees_nm": 15
+  },
+  "warned_after_sec": 60,
+  "quiet_after_min": 60,
+  "same_fight_nm": 15
+}

@@ -11,7 +11,7 @@ The owner opened the 2.7 line on December 30, 2026, and all work goes there ([AG
 | 3. Interface, left from the readability work (#197): U1 to U7 | U2 and U3 done; U4 waits for the testers |
 | 4. Latitude and longitude for distances and movement (G1) | Not started. Touches much of the game: agree on a moment with whoever else is working |
 | 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | Not started. After part 10. T5 is dropped for now |
-| 6. Aircraft, air combat and airliners: A20 to A25, V1 to V9 | V3 and V9 are done. A20 after part 2; V2 is decided and can start |
+| 6. Aircraft, air combat and airliners: A20 to A25, V1 to V9 | V2, V3 and V9 are done. A20 after part 2 |
 | 7. The rest of the agreed order: MAD, sonobuoys, infrared, chapters 7 and 9 | Not started |
 | 8. Answering an attack from out of sight: K1 to K3 | Not started |
 | 9. Loose ends: C10, C11, U8, U9, G5, G6, O4 | Not started. Small, each on its own |
@@ -169,10 +169,7 @@ The three distances above are right to 1%, the tests that GR-007 lists pass, an 
 ### Airliners
 
 - **V1. Airliners in the scenarios: allowed, none needed now.** Decided by the owner on December 30, 2026. Our own scenarios may include airliners; do not add any for the time being. The Scenario Editor can add them already. Whoever does it later: each contact costs time and distracts, so try some 6 to 10 flights and compare `test_computer`, which takes nearly 4 minutes already.
-- **V2. Airliners turn away from a fight.** Decided by the owner on December 30, 2026: yes. Now they fly on through it.
-  - *Where:* the decision in `shared/doctrine/`, carried out by `shared/sim/civil_flights.cpp`. Write it for any civilian unit, so that merchants can use it later; aircraft first.
-  - *To settle when building:* what a crew can know of a fight (what it sees, or is told by radio; never the world itself), how far it keeps away, and that it goes back to its airway and on to its airport afterwards.
-  - *Trap:* off its airway it no longer passes for an airliner (`flies_like_an_airliner`), so ships of the computer on weapons free could fire at the very aircraft that is getting out of the way.
+- **V2. Airliners turn away from a fight.** Done: [GR-105](../rules/GR-105-civilians-avoid-fights.md). Merchants could use the same decision; they only report so far.
 - **V3. Asking an aircraft who it is.** Done: [GR-102](../rules/GR-102-asking-who-it-is.md). `SideContact::claim` holds what a contact says, for T4 and V9 as well; `Simulation::knows_of_fight` says whether a unit knows that the shooting has started.
 - **V4. The computer uses the disguise, and sees through it.** An enemy at an airliner's speed on an airway passes for one, but no computer pilot does so on purpose. And a contact taken for an airliner is only not fired at: nobody is sent to look at it for that reason. The counterpart of GR-097 and T1. `flown_by` in `shared/air_use.hpp` answers the question.
 - **V5. Airways of today in old wars.** The chart is that of 2013, as the lanes are those of 2026: decide together with T8. **Add Air Traffic** also puts jets into 1941.

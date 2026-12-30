@@ -117,6 +117,7 @@ bool Simulation::order_route(Side side, const RoutePacket& order, bool by_comput
         tell_damage(*unit, "HELM", "no control link, route not received");
         return false;
     }
+    if (!by_computer) civil_flights.erase(unit->id); // From now on a player leads it: it neither turns away nor leaves the map by itself.
     if (unit->unmanned.waiting) { unit->unmanned.waiting.reset(); unit->unmanned.direct_at_sec = -1.0; }
     if (unit->route.size() * order.append + order.count > MAX_ROUTE_POINTS) {
         log_event("HELM REJECTED: [%s] %s route is full", side_str(side), unit->name);

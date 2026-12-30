@@ -199,7 +199,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
     wind_from_deg.reset(); wind_kts = 0.0;
     sonar_conditions = {};
     sonar_memory.clear();
-    departures.clear(); civil_flights.clear();
+    departures.clear(); civil_flights.clear(); fights.clear(); next_civil_look_sec = 0.0;
     thermal_layer = ThermalLayer::None;
     game_sensor_environment = {};
     satellite_links.clear();
@@ -247,6 +247,9 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         try { hailing = game_hailing::load(project_root, hailing_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/hailing.json: ") + error.what()); }
         if (!hailing_problem.empty()) log_event("[WARN] player/hailing.json not used: %s", hailing_problem.c_str());
+        try { civilians = game_civilians::load(project_root, hailing_problem); }
+        catch (const std::exception& error) { throw std::runtime_error(std::string("config/civilians.json: ") + error.what()); }
+        if (!hailing_problem.empty()) log_event("[WARN] player/civilians.json not used: %s", hailing_problem.c_str());
         calls.clear(); shots.clear(); side_names.clear(); next_signals_sec = 0.0; scenario_year.reset();
         if (const auto time = root.value("time", nlohmann::json::object()); time.is_object() && time.contains("start_time_utc") && time.at("start_time_utc").is_string())
             scenario_year = std::atoi(time.at("start_time_utc").get<std::string>().c_str());

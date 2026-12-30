@@ -141,6 +141,7 @@ void Simulation::apply_hull_damage(Entity& tgt, double damage, const char* sourc
                        game_critical_hits::Source source) {
     if (!tgt.alive) return; // Fired at in the belief that it still is there (GR-079).
     using game_critical_hits::Cause;
+    if (source.cause != Cause::None && source.cause != Cause::Collision && damage > 0.0 && !tgt.submerged()) note_fight(tgt.x_nm, tgt.y_nm); // GR-105: fire and smoke.
     const bool aircraft = tgt.vertical.domain == OperatingDomain::Air && !tgt.is_missile;
     int dmg_dp = 0;
     if (!aircraft && !tgt.land_base && !source.keel_broken) damage = damage_past_armor(tgt, damage, source);
