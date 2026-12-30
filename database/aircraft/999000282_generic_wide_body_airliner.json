@@ -1,0 +1,73 @@
+{
+  "aircraft_id": 999000282,
+  "name": "Generic Wide-Body Airliner",
+  "year": 2000,
+  "era": "Modern",
+  "category": "fixed_wing",
+  "map_symbol": "01120100",
+  "operator_country": "Civilian / Generic",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Large airliner with two engines, for flights between continents.",
+  "notes": "Synthetic civilian aircraft authored for Harpoon-MP (GR-099). Not a real aircraft and not a CMO DB3000 record. Size, fuel, range, ceiling and cruising speed are those of the Boeing 777-300ER. Estimates: weights, damage points, maneuver rating, slowest speed, climb rate as an average over the whole climb, and speeds below high altitude. No radar: weather radars are not modelled.",
+  "characteristics": {
+    "crew": 14,
+    "length_m": 73.9,
+    "wingspan_m": 64.8,
+    "height_m": 18.5,
+    "empty_weight_kg": 168000,
+    "max_takeoff_weight_kg": 351000,
+    "max_payload_kg": 69000,
+    "engine_model": "GE90-115B",
+    "engine_count": 2,
+    "fuel_kg": 145000
+  },
+  "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "max_speed_kts": 510,
+    "max_range_nm": 7500,
+    "climb_rate_mps": 10,
+    "max_altitude_ft": 43100,
+    "damage_points": 36,
+    "agility": 1,
+    "radar_signature": "large",
+    "role": "airliner",
+    "flight": {
+      "engine": "jet",
+      "size": "large",
+      "maneuver_rating": 0.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 250,
+          "full_military": 350
+        },
+        "medium": {
+          "cruise": 420,
+          "full_military": 470
+        },
+        "high": {
+          "cruise": 488,
+          "full_military": 510
+        }
+      },
+      "cruise_range_nm": 7500,
+      "minimum_speed_kts": 140,
+      "runway_m": 2400,
+      "data_quality": "estimated"
+    }
+  },
+  "references": [
+    {
+      "title": "Aerocorner, Boeing 777-300ER",
+      "url": "https://aerocorner.com/aircraft/boeing-777-300er/"
+    }
+  ],
+  "sensors": [],
+  "weapons": []
+}

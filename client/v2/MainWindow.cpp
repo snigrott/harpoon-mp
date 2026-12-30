@@ -873,11 +873,11 @@ void MainWindow::buildInterface() {
         plot_->setReference(on);
         ClientSettings().setValue("map/reference", on);
     });
-    const auto layer = [&](const char* text, const char* tip, const char* key, void (TacticalPlotWidget::*show)(bool)) { // GR-095.
+    const auto layer = [&](const char* text, const char* tip, const char* key, void (TacticalPlotWidget::*show)(bool), bool shown = true) { // GR-095.
         QAction* item = mapMenu->addAction(text);
         item->setCheckable(true);
         item->setToolTip(tip);
-        item->setChecked(settings.value(key, true).toBool());
+        item->setChecked(settings.value(key, shown).toBool());
         (plot_->*show)(item->isChecked());
         connect(item, &QAction::toggled, this, [this, key, show](bool on) {
             (plot_->*show)(on);
@@ -886,6 +886,7 @@ void MainWindow::buildInterface() {
     };
     layer("Shipping Lanes", "Where merchant ships usually sail", "map/sea_lanes", &TacticalPlotWidget::setSeaLanes);
     layer("Military Ranges and Exercise Areas", "Ranges, where civilian ships do not belong, and exercise areas", "map/military_areas", &TacticalPlotWidget::setMilitaryAreas);
+    layer("Airways and Airports", "Airways as on a chart of 2013, and airports with their runways", "map/air_routes", &TacticalPlotWidget::setAirRoutes, false); // GR-099.
     auto* gridMenu = mapMenu->addMenu("Latitude and Longitude Grid");
     auto* gridGroup = new QActionGroup(gridMenu);
     int shownGrid = settings.value("map/grid", graticule::AUTOMATIC).toInt();

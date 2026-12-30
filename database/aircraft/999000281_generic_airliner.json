@@ -1,0 +1,77 @@
+{
+  "aircraft_id": 999000281,
+  "name": "Generic Airliner",
+  "year": 2000,
+  "era": "Modern",
+  "category": "fixed_wing",
+  "map_symbol": "01120100",
+  "operator_country": "Civilian / Generic",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Airliner with two engines and one aisle, for flights of up to about six hours.",
+  "notes": "Synthetic civilian aircraft authored for Harpoon-MP (GR-099). Not a real aircraft and not a CMO DB3000 record. Size, weights, fuel, range, ceiling and cruising speed are those of the Boeing 737-800. Estimates: damage points, maneuver rating, slowest speed, climb rate as an average over the whole climb, and speeds below high altitude. No radar: weather radars are not modelled.",
+  "characteristics": {
+    "crew": 6,
+    "length_m": 39.5,
+    "wingspan_m": 34.3,
+    "height_m": 12.6,
+    "empty_weight_kg": 41413,
+    "max_takeoff_weight_kg": 79015,
+    "max_payload_kg": 21300,
+    "engine_model": "CFM56-7B",
+    "engine_count": 2,
+    "fuel_kg": 20800
+  },
+  "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "max_speed_kts": 473,
+    "max_range_nm": 2935,
+    "climb_rate_mps": 10,
+    "max_altitude_ft": 41000,
+    "damage_points": 18,
+    "agility": 1,
+    "radar_signature": "large",
+    "role": "airliner",
+    "flight": {
+      "engine": "jet",
+      "size": "large",
+      "maneuver_rating": 0.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 250,
+          "full_military": 340
+        },
+        "medium": {
+          "cruise": 400,
+          "full_military": 450
+        },
+        "high": {
+          "cruise": 452,
+          "full_military": 473
+        }
+      },
+      "cruise_range_nm": 2935,
+      "minimum_speed_kts": 130,
+      "runway_m": 1800,
+      "data_quality": "estimated"
+    }
+  },
+  "references": [
+    {
+      "title": "Aerocorner, Boeing 737-800",
+      "url": "https://aerocorner.com/aircraft/b738"
+    },
+    {
+      "title": "Qantas, Boeing 737-800",
+      "url": "https://qantas.com/au/en/qantas-experience/onboard/seat-maps/boeing-737-800.html"
+    }
+  ],
+  "sensors": [],
+  "weapons": []
+}
