@@ -14,13 +14,21 @@
 // up the clock and it falls back to real time when something needs a decision.
 class GameClock {
 public:
-    static constexpr std::array<int, 5> RATES{1, 2, 5, 10, 30};
+    static constexpr std::array<int, 4> RATES{1, 5, 15, 30}; // What the client offers.
+    static constexpr double WORK_SEC = 0.15; // Real time the server may spend on steps before it answers its players again.
     static constexpr double STEP_SEC = 0.25; // The simulation never takes larger steps.
 
     enum class Kind { Live, Fixed, Turns }; // Fixed: nobody can change it. Turns: GR-065.
     explicit GameClock(Kind kind = Kind::Live, int usual = 1) : kind_(kind), usual_(usual) { for (auto& s : seats_) s.wanted = usual; }
 
-    static bool valid(int rate) { return std::find(RATES.begin(), RATES.end(), rate) != RATES.end(); }
+    // Any whole number up to the fastest: saved games and older clients have others than RATES.
+    static bool valid(int rate) { return rate >= 1 && rate <= RATES.back(); }
+    // The next speed offered, or the same at either end.
+    static int next(int rate, int direction) {
+        if (direction > 0) { for (const int each : RATES) if (each > rate) return each; return RATES.back(); }
+        for (auto each = RATES.rbegin(); each != RATES.rend(); ++each) if (*each < rate) return *each;
+        return RATES.front();
+    }
 
     void request(Side side, int rate) { if (valid(rate) && kind_ != Kind::Fixed) seat(side).wanted = rate; }
     int wanted(Side side) const { return seats_[static_cast<size_t>(side)].wanted; }

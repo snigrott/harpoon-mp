@@ -16,7 +16,7 @@ the functions the menus use. Box selection and group orders send the ordinary or
 | Group map with boxes 1x to 128x | The main map, with those boxes |
 | Unit map with boxes 1x to 8x | Unit window; it follows the selection and takes the same clicks and orders |
 | Report window with Display and Full Report | Report window; the buttons open Contact Report and Unit Status |
-| Command bar: Slow, time, + Fast, Attack, Speed, Course, Formation, Ready Air, Land Air, Sensors | Same order |
+| Command bar: Slow, time, + Fast, Attack, Speed, Course, Formation, Ready Air, Land Air, Sensors | Same order, with a button for each speed of time |
 | Blue friends, red enemies | Same, but unknown contacts are brown and neutrals green, because the game keeps *unknown* apart from *hostile* |
 | Small ship and aircraft icons | Silhouettes drawn for this game; MIL-STD-2525 can be chosen instead |
 | MS Sans Serif | Used where the system has it, otherwise the nearest relative; no font is shipped |

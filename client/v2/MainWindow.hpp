@@ -26,6 +26,7 @@
 
 class TacticalPlotWidget;
 class ClassicView;
+class TimeButtons;
 class FormationEditor;
 enum class SymbolFill : uint8_t;
 class QDockWidget;
@@ -337,6 +338,8 @@ private:
     uint32_t pendingTorpedoId_{0};
     QActionGroup* timeRates_{nullptr};
     OrderListWindow* orderList_{nullptr}; // GR-066.
+    QToolBar* timeBar_{nullptr}; // GR-034. Harpoon Classic has the buttons in its command bar.
+    TimeButtons* timeButtons_{nullptr};
     QToolBar* turnBar_{nullptr}; // GR-065. Hidden in a live game.
     QLabel* turnLabel_{nullptr};
     QPushButton* turnReady_{nullptr};

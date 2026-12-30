@@ -14,6 +14,7 @@ class QToolBar;
 class QToolButton;
 class QWidget;
 class TacticalPlotWidget;
+class TimeButtons;
 
 // The windows of Harpoon Classic around the same map and the same orders: a command bar, the
 // Strategic map with its arrows, the Group map, the Unit map and the Report window. It only
@@ -23,7 +24,7 @@ public:
     struct Command { const char* name; const char* tip; std::function<void()> act; std::function<bool(const TrackState*)> allowed; };
 
     ClassicView(QMainWindow* window, TacticalPlotWidget* group);
-    void setCommands(std::function<void(int)> stepTime, const std::vector<Command>& commands,
+    void setCommands(std::function<void(int)> stepTime, std::function<void(int)> requestTime, const std::vector<Command>& commands,
                      std::function<void()> display, std::function<void()> full, std::function<void()> center);
     QWidget* central() const { return central_; } // The Group map under its title bar.
     TacticalPlotWidget* unitMap() const { return unit_; }
@@ -45,7 +46,8 @@ private:
     QWidget *central_, *groupBar_, *strategic_, *pad_;
     QToolBar* bar_;
     QPushButton *slow_{}, *fast_{}, *display_{}, *full_{};
-    QLabel *rate_{}, *clock_{}, *report_{};
+    TimeButtons* time_{};
+    QLabel *clock_{}, *report_{};
     std::vector<Zoom> groupZoom_, unitZoom_;
     std::vector<QDockWidget*> docks_;
     std::vector<std::pair<QPushButton*, std::function<bool(const TrackState*)>>> buttons_;

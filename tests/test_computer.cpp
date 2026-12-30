@@ -588,7 +588,9 @@ int main() {
     {
         GameClock clock;
         CHECK(clock.rate(blue_player) == 1);
-        clock.request(Side::Blue, 10); clock.request(Side::Blue, 7); CHECK(clock.rate(blue_player) == 10); // 7 is not offered.
+        clock.request(Side::Blue, 10); clock.request(Side::Blue, 31); clock.request(Side::Blue, 0); CHECK(clock.rate(blue_player) == 10); // 30 is the limit.
+        CHECK(GameClock::next(1, 1) == 5 && GameClock::next(30, 1) == 30 && GameClock::next(1, -1) == 1);
+        CHECK(GameClock::next(10, 1) == 15 && GameClock::next(10, -1) == 5); // From a speed that is not offered.
         CHECK(clock.rate(both_players) == 1); // Red has not agreed.
         clock.request(Side::Red, 5); CHECK(clock.rate(both_players) == 5);
         CHECK(clock.rate({1, 1, 1}) == 5); // An observer has no say.

@@ -1,5 +1,6 @@
 #include "ClassicView.hpp"
 #include "TacticalPlotWidget.hpp"
+#include "TimeButtons.hpp"
 #include "contact_presentation.hpp"
 #include "game_doctrine.hpp"
 
@@ -136,7 +137,7 @@ QWidget* ClassicView::makeBar(const char* title, TacticalPlotWidget* map, int mo
     return bar;
 }
 
-void ClassicView::setCommands(std::function<void(int)> stepTime, const std::vector<Command>& commands,
+void ClassicView::setCommands(std::function<void(int)> stepTime, std::function<void(int)> requestTime, const std::vector<Command>& commands,
                               std::function<void()> display, std::function<void()> full, std::function<void()> center) {
     const auto button = [this](const QString& text, const QString& tip) {
         auto* made = new QPushButton(text, bar_);
@@ -148,10 +149,8 @@ void ClassicView::setCommands(std::function<void(int)> stepTime, const std::vect
     };
     slow_ = button("Slow", "Let time run slower ([)");
     connect(slow_, &QPushButton::clicked, this, [stepTime] { stepTime(-1); });
-    rate_ = new QLabel("1x", bar_);
-    rate_->setAlignment(Qt::AlignCenter);
-    rate_->setMinimumWidth(48);
-    bar_->addWidget(rate_);
+    time_ = new TimeButtons(std::move(requestTime), bar_);
+    bar_->addWidget(time_);
     fast_ = button("+ Fast", "Let time run faster (])");
     connect(fast_, &QPushButton::clicked, this, [stepTime] { stepTime(1); });
     bar_->addSeparator();
@@ -225,7 +224,7 @@ void ClassicView::refresh() {
 void ClassicView::update(const SnapshotPacket& snapshot, const DisplayHistory& history, const TrackState* own, const TrackState* selected, bool canCommand) {
     if (!shown_) return;
     unit_->setWorldState(snapshot, history);
-    rate_->setText(QString("%1x").arg(snapshot.time_rate));
+    time_->update(snapshot.time_rate, snapshot.time_rate_wanted);
     const auto seconds = static_cast<long long>(snapshot.sim_time_sec);
     clock_->setText(QString("Elapsed %1:%2:%3:%4").arg(seconds / 86400).arg(seconds / 3600 % 24, 2, 10, QChar('0'))
         .arg(seconds / 60 % 60, 2, 10, QChar('0')).arg(seconds % 60, 2, 10, QChar('0')));

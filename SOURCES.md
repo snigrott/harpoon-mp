@@ -633,7 +633,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 413 pages. To update
 | <https://www.secretprojects.co.uk/threads/soviet-russian-radar-system-designations-list.42443/> | tools/data/public_facts.json |
 | <https://services.kystverket.no/wfs.ashx?service=WFS&version=1.1.0&request=GetFeature> | tools/map_import/generate_sea_use.py |
 | <https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Special_Use_Airspace> | tools/map_import/generate_sea_use.py |
-| <https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3086120/manuals/OPMANUAL.PDF> | GR-005 |
+| <https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3086120/manuals/OPMANUAL.PDF> | GR-005, GR-034 |
 | <https://store.usgs.gov/assets/MOD/StoreFiles/NGA/1501ANE1403_geo.pdf> | GR-006 |
 | <https://store.usgs.gov/assets/MOD/StoreFiles/NGA/1501ANE1901_geo.pdf> | GR-006 |
 | <https://subguru.com/DW_missions/DW_Quick_reference.pdf> | GR-034 |

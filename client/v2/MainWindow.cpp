@@ -19,6 +19,7 @@
 #include "../../shared/game_weapon_employment.hpp"
 #include "TacticalPlotWidget.hpp"
 #include "ClassicView.hpp"
+#include "TimeButtons.hpp"
 #include "GroupOrders.hpp"
 #include "Formation.hpp"
 #include "FormationEditor.hpp"
@@ -177,6 +178,17 @@ void MainWindow::buildInterface() {
     plot_ = new TacticalPlotWidget(this);
     classic_ = new ClassicView(this, plot_);
     setCentralWidget(classic_->central());
+    timeBar_ = new QToolBar("Speed of Time", this);
+    timeBar_->setObjectName("TimeBar");
+    timeBar_->setMovable(false);
+    timeBar_->toggleViewAction()->setVisible(false);
+    auto* timeTitle = new QLabel("Speed of time", timeBar_);
+    timeTitle->setContentsMargins(8, 0, 4, 0);
+    timeBar_->addWidget(timeTitle);
+    timeButtons_ = new TimeButtons([this](int rate) { requestTimeRate(rate); }, timeBar_);
+    timeBar_->addWidget(timeButtons_);
+    addToolBar(Qt::TopToolBarArea, timeBar_);
+    timeBar_->setVisible(!theme::current().classic);
     turnBar_ = new QToolBar("Turn", this);
     turnBar_->setObjectName("TurnBar");
     turnBar_->setMovable(false);
@@ -1077,7 +1089,7 @@ void MainWindow::buildInterface() {
 
     const auto always = [](const TrackState*) { return true; };
     const auto moves = [](const TrackState* own) { return own && !own->is_base; };
-    classic_->setCommands([this](int step) { stepTimeRate(step); }, {
+    classic_->setCommands([this](int step) { stepTimeRate(step); }, [this](int rate) { requestTimeRate(rate); }, {
         {"Attack", "Engage the selected contact (F1)", [this] { allocateWeapons(); }, always},
         {"Speed", "Set speed (F2)", [this] { askSpeed(); }, moves},
         {"Course", "Draw a route on the map (F3)", [this] { beginPlotCourse(); }, moves},
@@ -1896,8 +1908,8 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     // Event history is delivered independently as ordered, reliable packets.
     // Snapshot.recent_event is legacy-only and intentionally ignored here.
     // A permanent label, so that it does not overwrite status messages.
-    for (QAction* action : timeRates_->actions())
-        if (action->data().toInt() == snapshot_.time_rate_wanted) action->setChecked(true);
+    for (QAction* action : timeRates_->actions()) action->setChecked(action->data().toInt() == snapshot_.time_rate_wanted);
+    timeButtons_->update(snapshot_.time_rate, snapshot_.time_rate_wanted);
     const QString rate = snapshot_.time_rate_wanted > snapshot_.time_rate
         ? QString("  %1x, waiting for the other side to agree to %2x").arg(snapshot_.time_rate).arg(snapshot_.time_rate_wanted)
         : snapshot_.time_rate > 1 ? QString("  %1x").arg(snapshot_.time_rate) : QString();
@@ -2742,6 +2754,7 @@ void MainWindow::setTheme(const Theme& choice) {
         ClientSettings().setValue(layoutKey(), saveState(LayoutVersion));
         theme::apply(*qApp, choice);
         classic_->setShown(choice.classic);
+        timeBar_->setVisible(!choice.classic);
         stackPanels();
         restoreLayout(ClientSettings().value(layoutKey()).toByteArray());
         plot_->setOverviewVisible(!choice.classic && ClientSettings().value("map/overview", true).toBool());
@@ -2800,6 +2813,7 @@ void MainWindow::showSection(PanelSection* section) {
 void MainWindow::restoreLayout(const QByteArray& state) {
     restoringLayout_ = true;
     restoreState(state, LayoutVersion);
+    timeBar_->setVisible(!classic_->shown()); // Whatever the theme was when it was saved.
     restoringLayout_ = false;
 }
 
@@ -3673,9 +3687,7 @@ void MainWindow::requestTimeRate(int rate) {
 }
 
 void MainWindow::stepTimeRate(int direction) {
-    const auto& rates = GameClock::RATES;
-    const auto now = std::find(rates.begin(), rates.end(), static_cast<int>(snapshot_.time_rate_wanted)) - rates.begin();
-    requestTimeRate(rates[static_cast<size_t>(std::clamp<std::ptrdiff_t>(now + direction, 0, rates.size() - 1))]);
+    requestTimeRate(GameClock::next(snapshot_.time_rate_wanted, direction));
 }
 
 void MainWindow::askCourse() {

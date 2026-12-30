@@ -140,6 +140,7 @@ add_executable(sim_client
     client/v2/ClassicSymbols.hpp
     client/v2/ClassicView.hpp
     client/v2/ClassicView.cpp
+    client/v2/TimeButtons.hpp
     client/v2/GroupOrders.hpp
     client/v2/Formation.hpp
     client/v2/FormationEditor.hpp
