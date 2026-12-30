@@ -140,6 +140,7 @@ void Simulation::apply_side_knowledge(Side side, const game_side_knowledge::Asse
             const Entity* ship = find_by_id(id);
             contact.automatic.known_unarmed = ship && ship->weapon_inventory.empty();
         }
+    look_for_airliners(side, contacts); // GR-097.
     const auto acts = game_auto_classification::assess(contacts, platform_contacts[side], own, own_missiles, sim_time);
     for (const auto& [id, contact] : contacts) {
         if (!contact.classified || contact.contact_type == previous.at(id)) continue;

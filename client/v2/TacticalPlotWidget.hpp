@@ -9,6 +9,7 @@
 #include "GeographicMapLayer.hpp"
 #include "ReferenceMapLayer.hpp"
 #include "SeaUseLayer.hpp"
+#include "AirRouteLayer.hpp"
 #include "ElevationMapLayer.hpp"
 #include "BathymetryMapLayer.hpp"
 #include "contact_presentation.hpp"
@@ -73,6 +74,8 @@ public:
     void setReference(bool on); // Names of places, borders, rivers and lakes.
     void setSeaLanes(bool on); // GR-095.
     void setMilitaryAreas(bool on);
+    void setAirRoutes(bool on); // GR-097.
+    const AirUse* airUse() const { return airRouteMap_.data(); } // Null without a file.
     const SeaUse* seaUse() const { return seaUse_.data(); } // Null without a file.
     QRectF shownNm() const; // The part of the world on the screen, south at the top as Qt counts.
     void setGrid(int minutes) { grid_ = minutes; update(); } // Of arc between the lines, or see Graticule.hpp.
@@ -188,6 +191,8 @@ private:
     ElevationMapLayer elevationMap_{};
     ReferenceMapLayer referenceMap_{};
     SeaUseLayer seaUse_{};
+    AirRouteLayer airRouteMap_{};
+    bool airRoutes_{false};
     bool cadrgLand_{false}, reference_{true}, seaLanes_{true}, militaryAreas_{true};
     void drawLand(QPainter& painter, const QRectF& area, double lat, double lon, const QPointF& center, double pixelsPerNm, bool names);
     BathymetryMapLayer::Lines depthLines() const;

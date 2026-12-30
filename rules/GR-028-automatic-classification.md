@@ -25,7 +25,8 @@ table can judge both.
 
 Points: 2 for 300 kt, 3 for 700 kt or 4 for 1,000 kt; 2 for a collision course held
 for five seconds; 2 for flying below 100 m. Slower tracks above 3,000 m lose 2, so an
-airliner overhead stays a BOGEY. Height counts only when a 3D radar has measured it.
+airliner overhead stays a BOGEY. Height counts only when a 3D radar has measured it. One that keeps to an
+airway like an airliner loses them too ([GR-097](GR-097-airways-and-civil-flights.md)).
 
 A seeker heard without a range, or plotted only from ESM fixes, becomes a VAMPIRE when
 its bearing holds for 15 seconds. A course worked out from ESM fixes is too rough to
@@ -94,5 +95,5 @@ These used to react to missiles nobody had detected.
 - A fast aircraft flying straight at a ship can be called a VAMPIRE.
 - An innocent ship close to where a missile first appears can be marked HOSTILE.
 - An enemy SAM can be called a VAMPIRE for a few seconds after it passes our missile.
-- No IFF, airliner routes or radio challenge.
+- No IFF or radio challenge.
 - Guns and CIWS still react to any missile within 4 nm that is aimed at the ship.
