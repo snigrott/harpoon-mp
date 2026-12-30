@@ -141,6 +141,12 @@ class Land:
                     return False
         return True
 
+    def ahead(self, corners, miles=100.0):
+        """Whether the last course leads to land."""
+        (ax, ay), (bx, by) = corners[-2:]
+        size = math.dist((ax, ay), (bx, by)) or 1.0
+        return not self.clear([(bx, by), (bx + (bx - ax) / size * miles, by + (by - ay) / size * miles)])
+
     def away(self, x, y):
         return min((math.dist((x, y), p) for p in self.points), default=100.0)
 
@@ -248,7 +254,7 @@ def main():
     box = (lon0 + (cx - reach) / lon_nm, lat0 + (cy - reach) / 60.0, lon0 + (cx + reach) / lon_nm, lat0 + (cy + reach) / 60.0)
     print(f"Ships from {start:%Y-%m-%d %H:%M} UTC, {options.hours} h:")
     everything = present(start, box)
-    land = Land(root, lat0, lon0, lon_nm, cy - reach - 30.0, cy + reach + 30.0)
+    land = Land(root, lat0, lon0, lon_nm, cy - reach - 130.0, cy + reach + 130.0)
 
     left_out = collections.Counter()
     near = []
@@ -317,7 +323,7 @@ def main():
     for number, (name, points, speed) in enumerate(chosen):
         record = classes[name]
         (x, y), course, knots, route = voyage(points, record["game_attributes"]["max_speed_kts"]) if speed else (points[0][1:], 90.0, 0.0, [])
-        if route and points[-1][0] < 0.95 * options.hours:
+        if route and (points[-1][0] < 0.95 * options.hours or land.ahead([(x, y)] + [(p["x_nm"], p["y_nm"]) for p in route])):
             route[-1].update(speed_kts=0.0, hold_min=24 * 60)  # Waits for a pilot.
         prefix = "FV" if "Trawler" in name else "MT" if "Tanker" in name else "MV"
         called = next(f"{prefix} {n}" for n in names if not any(f"{p} {n}" in taken for p in ("FV", "MT", "MV")))
