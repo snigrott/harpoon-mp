@@ -364,9 +364,9 @@ int main() {
         for (const auto& point : {points[0], points[1]}) CHECK(game_route::write<Json>(point["x_nm"], point["y_nm"], game_route::read(point)) == point);
         RoutePacket route; route.controlled_id = 2; game_route::insert(route, 0, 60, 60); route.orders[0] = game_route::read(points[0]);
         CHECK(sim.order_route(Side::Blue, route) && game_route::same(game_route::from_track(shown()).orders[0], route.orders[0]));
-        CHECK(game_route::describe(route.orders[0], false) == "weapons against ships free, rounds per ship 3");
+        CHECK(game_route::describe(route.orders[0], false) == "WRA against ships Free, rounds per ship 3");
         RouteOrders all; all.rules_set = game_route::WEAPON_CONTROL; all.rules.set_weapon_control(WeaponControlStatus::Free);
-        CHECK(game_route::describe(all, false) == "weapons free");
+        CHECK(game_route::describe(all, false) == "WRA Free");
         // Refused: a value out of range, both at once, radar in the wrong place, no such rule.
         auto bad = route; bad.orders[0].rules[DoctrineField::RoundsSurface] = 9; CHECK(!sim.order_route(Side::Blue, bad));
         bad = route; bad.orders[0].rules_follow = bad.orders[0].rules_set; CHECK(!sim.order_route(Side::Blue, bad));

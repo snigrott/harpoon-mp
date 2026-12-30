@@ -46,21 +46,22 @@ inline const char* mode_text(EmconModeOrder order) {
         order == EmconModeOrder::Intermittent ? "intermittent" : "follow";
 }
 
-// "weapons tight", or each setting by its name.
+// "WRA Tight", or each setting by its name.
 inline std::string describe_rules(const RouteOrders& o) {
     std::string text;
     const auto add = [&](const std::string& part) { text += (text.empty() ? "" : ", ") + part; };
     const auto lower = [](std::string word) { for (char& c : word) c = c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; return word; };
-    const auto value = [&](size_t i) { return o.rules_follow & (1u << i) ? std::string("as its mission") : lower(game_doctrine::text(static_cast<DoctrineField>(i), o.rules.value[i])); };
+    const auto value = [&](size_t i) { return o.rules_follow & (1u << i) ? std::string("as its mission") : (WEAPON_CONTROL & (1u << i)) ? game_doctrine::text(static_cast<DoctrineField>(i), o.rules.value[i])
+        : lower(game_doctrine::text(static_cast<DoctrineField>(i), o.rules.value[i])); };
     const uint32_t given = o.rules_set | o.rules_follow;
     const size_t air = static_cast<size_t>(DoctrineField::WeaponsAir);
     const bool together = (given & WEAPON_CONTROL) == WEAPON_CONTROL && value(air) == value(air + 1) && value(air) == value(air + 2);
-    if (together) add("weapons " + value(air));
+    if (together) add(std::string(game_doctrine::WRA) + " " + value(air));
     int others = 0;
     for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) {
         const uint32_t bit = 1u << i;
         if (!(given & bit) || (together && (bit & WEAPON_CONTROL))) continue;
-        if (++others <= 3) add((bit & WEAPON_CONTROL ? "weapons " : "") + lower(game_doctrine::fields()[i].label) + " " + value(i));
+        if (++others <= 3) add((bit & WEAPON_CONTROL ? std::string(game_doctrine::WRA) + " " : std::string()) + lower(game_doctrine::fields()[i].label) + " " + value(i));
     }
     if (others > 3) add(std::to_string(others - 3) + " more rules");
     return text;

@@ -64,7 +64,7 @@ int main() {
         CHECK(p.for_scheme(scheme).coastline == chart.coastline);
     }
     CHECK(p.chart_land == builtin.chart_land && p.chart_land_night == builtin.chart_land_night && p.chart_depth_lines == builtin.chart_depth_lines);
-    CHECK(map_scheme_choice(1) && map_scheme_choice(5) && !map_scheme_choice(4) && !map_scheme_choice(-1) && !map_scheme_choice(6));
+    CHECK(map_scheme_choice(0) && map_scheme_choice(4) && map_scheme_choice(6) && !map_scheme_choice(-1) && !map_scheme_choice(7));
     CHECK(p.elevation_color(-1) == root.at("below_sea_level").get<std::string>());
     CHECK(p.elevation_color(std::numeric_limits<double>::quiet_NaN()) == p.no_data);
     CHECK(p.depth_color(-1) == p.no_data);

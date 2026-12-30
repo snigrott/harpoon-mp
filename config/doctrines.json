@@ -22,7 +22,7 @@
       "summary": "For a convoy, or a group that has to be somewhere." },
     { "key": "observe", "name": "Observe an area", "shape": "circle", "look_first": "nearest", "look_on_hold": true, "enemy": "shadow", "keep_nm": 20, "submarine_kts": 6,
       "rules_of_engagement": { "radar": "passive", "withdraw_below": 70 },
-      "summary": "For finding out who is there without starting anything. Use it with weapons on Hold." },
+      "summary": "For finding out who is there without starting anything. Use it with WRA on Hold." },
     { "key": "asw_patrol", "name": "Anti-submarine patrol", "shape": "circle", "radius_nm": 20, "targets": "submarines", "look_first": "nearest", "look_on_hold": true, "patrol_kts": 12, "submarine_kts": 6,
       "rules_of_engagement": { "weapons_subsurface": "free", "sonar": "active" },
       "summary": "Keeps an area clear of submarines. Everybody on it searches with active sonar. Own submarines should stay out of it: anything not known to be friendly is attacked." },

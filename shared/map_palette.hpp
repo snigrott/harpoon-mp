@@ -10,9 +10,11 @@
 #include <utility>
 
 enum class MapStyle { Tactical, Topographic, Bathymetric };
-// The numbers are kept in the client settings. Classic goes with its own theme alone.
-enum class MapColorScheme { DefaultMap, CadrgModern, Night, Cmo, Classic, CadrgClassic };
-inline bool map_scheme_choice(int number) { return number >= 0 && number <= 5 && number != static_cast<int>(MapColorScheme::Classic); }
+// The numbers are kept in the client settings. CmoChart is Cmo with the land of the modern paper chart.
+enum class MapColorScheme { DefaultMap, CadrgModern, Night, Cmo, Classic, CadrgClassic, CmoChart };
+inline bool map_scheme_choice(int number) { return number >= 0 && number <= static_cast<int>(MapColorScheme::CmoChart); }
+// Harpoon Classic remembers a choice of its own, as it does for symbols.
+inline const char* map_scheme_key(bool classicTheme) { return classicTheme ? "map/classic_colors" : "map/colors"; }
 
 // Client presentation only. Values are not terrain data or navigation limits.
 struct MapPalette {
@@ -118,7 +120,8 @@ struct MapPalette {
     const Chart* chart(MapColorScheme scheme) const {
         switch (scheme) {
             case MapColorScheme::Night: return &night;
-            case MapColorScheme::Cmo: return &cmo;
+            case MapColorScheme::Cmo:
+            case MapColorScheme::CmoChart: return &cmo;
             case MapColorScheme::Classic: return &classic;
             default: return nullptr;
         }

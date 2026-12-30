@@ -5,13 +5,13 @@ and the screenshots on the game's Steam page and LaunchBox. Screenshots are not 
 
 ## The theme changes nothing in the game
 
-**Map > Theme > Harpoon Classic** only touches `client/v2/`, `config/map_palette.json` and
+**Game > UI Theme > Harpoon Classic** only touches `client/v2/`, `config/map_palette.json` and
 `shared/map_palette.hpp`, which neither the server nor `sim_core` includes. It sends no packets of its own: its buttons call
 the functions the menus use. Box selection and group orders send the ordinary order once for each unit.
 
 | Harpoon Classic | Here |
 |---|---|
-| Cyan sea, flat grey land; textured land later | Same; **Map Style > Topographic** for relief |
+| Cyan sea, flat grey land; textured land later | Same; **Map Terrain > Topographic** for relief |
 | Strategic map: black land, green box, arrow pad | Strategic window |
 | Group map with boxes 1x to 128x | The main map, with those boxes |
 | Unit map with boxes 1x to 8x | Unit window; it follows the selection and takes the same clicks and orders |

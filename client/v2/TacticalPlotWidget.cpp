@@ -545,6 +545,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
         }
         drawLabels(p);
         const QRect banner(8, 8, width() - 16, 56);
+        p.fillRect(banner, QColor(6, 14, 19, 215)); // Light letters, on any map.
         p.setPen(QColor(255, 222, 140));
         QString status = "Waiting for server truth";
         if (haveDebugTruth_) {
@@ -602,60 +603,60 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     drawRoutes(p);
     drawLabels(p);
 
-    // Adaptive nautical-mile scale: keep it compact at close zoom levels
-    // instead of imposing a zoom ceiling to fit a fixed 60 nm bar.
-    const double scaleLimitPx = std::max(120.0, width() * 0.32);
-    const double maxScaleNm = std::min(std::max(60.0, 150.0 / pixelsPerNm_), scaleLimitPx / pixelsPerNm_);
-    double scaleNm = 1.0;
-    for (const double candidate : {2000.0, 1000.0, 500.0, 200.0, 100.0, 60.0, 50.0, 40.0, 30.0, 20.0, 10.0, 5.0, 2.0, 1.0}) {
-        if (candidate <= maxScaleNm) { scaleNm = candidate; break; }
-    }
-    const double scaleWidth = scaleNm * pixelsPerNm_;
-    const double scaleX = width() - scaleWidth - 24.0;
-    const double scaleY = height() - 20.0;
-    if (scaleX >= 12.0 && scaleY >= 12.0) {
-        p.save();
-
-        // A dark under-stroke preserves contrast over both land and water
-        // without painting a background over the map.
-        const QColor scaleInk = inks().light ? inks().edge : QColor(18, 25, 30, 220);
-        const QColor scaleText = inks().light ? inks().line : QColor(245, 244, 232, 245);
-        p.setPen(QPen(scaleInk, 4.0, Qt::SolidLine, Qt::SquareCap));
-        p.drawLine(QPointF(scaleX, scaleY), QPointF(scaleX + scaleWidth, scaleY));
-        p.setPen(QPen(scaleText, 2.0, Qt::SolidLine, Qt::SquareCap));
-        p.drawLine(QPointF(scaleX, scaleY), QPointF(scaleX + scaleWidth, scaleY));
-
-        for (int tick = 0; tick <= 2; ++tick) {
-            const double nm = scaleNm * tick / 2.0;
-            const double x = scaleX + nm * pixelsPerNm_;
-            p.setPen(QPen(scaleInk, 4.0, Qt::SolidLine, Qt::SquareCap));
-            p.drawLine(QPointF(x, scaleY - 5.0), QPointF(x, scaleY + 5.0));
-            p.setPen(QPen(scaleText, 1.8, Qt::SolidLine, Qt::SquareCap));
-            p.drawLine(QPointF(x, scaleY - 5.0), QPointF(x, scaleY + 5.0));
-
-            const QString label = QString::number(nm, 'f', std::floor(nm) == nm ? 0 : 1) +
-                (tick == 2 ? QStringLiteral(" nm") : QString());
-            if (tick == 1 && scaleWidth < 150.0 && scaleNm >= 100.0) continue; // No room for it.
-            const double half = tick == 2 ? p.fontMetrics().horizontalAdvance(label) - 5.0
-                : p.fontMetrics().horizontalAdvance(label) / 2.0;
-            p.setPen(scaleInk);
-            p.drawText(QPointF(x - half + 1.0, scaleY - 7.0 + 1.0), label);
-            p.setPen(scaleText);
-            p.drawText(QPointF(x - half, scaleY - 7.0), label);
-        }
-        p.restore();
-    }
-
+    drawScale(p);
     drawTools(p);
     drawOverview(p, overviewRect());
 
     if (const QString depth = depthText(); !depth.isEmpty()) {
         const QRect box(12, height() - 26, width() - 24, 18);
-        p.setPen(classic ? inks().edge : QColor(10, 20, 28, 210));
+        p.setPen(inks().light ? inks().edge : QColor(10, 20, 28, 210));
         p.drawText(box.translated(1, 1), Qt::AlignLeft | Qt::AlignVCenter, depth);
-        p.setPen(classic ? inks().line : QColor(225, 233, 238));
+        p.setPen(inks().light ? inks().line : QColor(225, 233, 238));
         p.drawText(box, Qt::AlignLeft | Qt::AlignVCenter, depth);
     }
+}
+
+// One line with nautical miles above it and kilometres below, each in round numbers.
+void TacticalPlotWidget::drawScale(QPainter& p) const {
+    constexpr double KmPerNm = 1.852;
+    const double longest = std::min(std::max({60.0 * pixelsPerNm_, 150.0}), std::max(120.0, width() * 0.32));
+    const auto round_length = [longest](double pixelsPerUnit) {
+        for (const double candidate : {5000.0, 2000.0, 1000.0, 500.0, 200.0, 100.0, 60.0, 50.0, 40.0, 30.0, 20.0, 10.0, 5.0, 2.0, 1.0, 0.5, 0.2, 0.1})
+            if (candidate * pixelsPerUnit <= longest) return candidate;
+        return 0.1;
+    };
+    const double perKm = pixelsPerNm_ / KmPerNm, nm = round_length(pixelsPerNm_), km = round_length(perKm);
+    const double wide = std::max(nm * pixelsPerNm_, km * perKm);
+    const QFontMetricsF metrics(p.font());
+    const double left = width() - wide - 24.0 - metrics.horizontalAdvance(QStringLiteral(" nm"));
+    const double y = height() - 26.0 - metrics.height(); // Clear of the longitudes along the edge.
+    if (left < 12.0 || y < 12.0 + metrics.height()) return;
+    p.save();
+    const QColor edge = inks().light ? inks().edge : QColor(18, 25, 30, 220);
+    const QColor ink = inks().light ? inks().line : QColor(245, 244, 232, 245);
+    struct Unit { double length, pixels, tick, text; const char* name; };
+    const Unit units[]{{nm, pixelsPerNm_, -6.0, -9.0, " nm"}, {km, perKm, 6.0, 7.0 + metrics.ascent(), " km"}};
+    QList<QLineF> lines{QLineF(left, y, left + wide, y)};
+    for (const Unit& unit : units)
+        for (int part = 0; part <= 2; ++part) {
+            const double x = left + unit.length * part / 2.0 * unit.pixels;
+            lines.append(QLineF(x, y, x, y + unit.tick));
+        }
+    p.setPen(QPen(edge, 4.0, Qt::SolidLine, Qt::SquareCap));
+    p.drawLines(lines);
+    p.setPen(QPen(ink, 1.8, Qt::SolidLine, Qt::SquareCap));
+    p.drawLines(lines);
+    for (const Unit& unit : units) {
+        const double pixels = unit.length * unit.pixels;
+        const auto label = [&](int part) { return QString::number(unit.length * part / 2.0) + (part == 2 ? unit.name : ""); };
+        for (int part = 0; part <= 2; ++part) {
+            const QString text = label(part);
+            const double half = metrics.horizontalAdvance(QString::number(unit.length * part / 2.0)) / 2.0; // The figure over its mark.
+            if (part == 1 && pixels / 2.0 < metrics.horizontalAdvance(text) + metrics.horizontalAdvance(label(2)) / 2.0 + 10.0) continue; // No room for it.
+            chart_text::draw(p, QPointF(left + pixels * part / 2.0 - half, y + unit.text), text, ink, edge);
+        }
+    }
+    p.restore();
 }
 
 // GR-082. Thin and pale, so that they are not taken for bearings or courses.
@@ -1778,7 +1779,7 @@ void TacticalPlotWidget::drawToolLine(QPainter& p, const QPointF& fromNm, const 
                                       const QString& label) const {
     const QPointF from = worldToScreen(static_cast<float>(fromNm.x()), static_cast<float>(fromNm.y()));
     const QPointF to = worldToScreen(static_cast<float>(toNm.x()), static_cast<float>(toNm.y()));
-    p.setPen(QPen(QColor(0, 0, 0, 170), 3.5));
+    p.setPen(QPen(inks().edge, 3.5));
     p.drawLine(from, to);
     p.setPen(QPen(inks().line, 1.5, Qt::DashLine));
     p.drawLine(from, to);
@@ -1788,9 +1789,21 @@ void TacticalPlotWidget::drawToolLine(QPainter& p, const QPointF& fromNm, const 
     // Keep the label readable when the pointer is near an edge.
     if (box.right() > width() - 4) box.moveRight(to.x() - 14);
     if (box.top() < 4) box.moveTop(to.y() + 14);
-    p.fillRect(box, QColor(0, 0, 0, 185));
-    p.setPen(inks().line);
-    p.drawText(box, Qt::AlignCenter, label);
+    drawToolText(p, box, label, inks().line);
+}
+
+// In a box of the map's own light or dark, whichever sets the letters off.
+void TacticalPlotWidget::drawToolText(QPainter& p, const QRectF& box, const QString& text, const QColor& ink) const {
+    QColor paper = inks().edge, frame = ink;
+    paper.setAlpha(240);
+    frame.setAlpha(150);
+    p.save();
+    p.setBrush(paper);
+    p.setPen(QPen(frame, 1.0));
+    p.drawRect(box);
+    p.setPen(ink);
+    p.drawText(box, Qt::AlignCenter, text);
+    p.restore();
 }
 
 void TacticalPlotWidget::drawRoute(QPainter& p, const TrackState& unit, const RoutePacket& route) {
@@ -1860,13 +1873,13 @@ void TacticalPlotWidget::drawWeaponPath(QPainter& p) {
     }
     const auto shape = game_weapon_path::measure(path, from->x(), from->y(), target->x(), target->y());
     const std::string problem = game_weapon_path::problem(path, shape, weaponPlot_->points, weaponPlot_->range_nm, weaponPlot_->sharpest_deg);
-    const QColor ink = problem.empty() ? inks().line : theme::current().warning;
+    const QColor ink = problem.empty() ? inks().line : inks().warning;
     QPolygonF line;
     line << worldToScreen(static_cast<float>(from->x()), static_cast<float>(from->y()));
     for (size_t i = 0; i < path.count; ++i) line << worldToScreen(path.x_nm[i], path.y_nm[i]);
     line << worldToScreen(static_cast<float>(target->x()), static_cast<float>(target->y()));
     p.setBrush(Qt::NoBrush);
-    p.setPen(QPen(QColor(0, 0, 0, 170), 3.5));
+    p.setPen(QPen(inks().edge, 3.5));
     p.drawPolyline(line);
     p.setPen(QPen(ink, 1.5, Qt::DashLine));
     p.drawPolyline(line);
@@ -1875,8 +1888,7 @@ void TacticalPlotWidget::drawWeaponPath(QPainter& p) {
     const auto text = [&](const QPointF& at, const QString& words) {
         QRectF box(at + QPointF(12, 10), QSizeF(metrics.horizontalAdvance(words) + 12, metrics.height() + 4));
         if (box.right() > width() - 4) box.moveRight(at.x() - 12);
-        p.fillRect(box, QColor(0, 0, 0, 185));
-        p.drawText(box, Qt::AlignCenter, words);
+        drawToolText(p, box, words, ink);
     };
     for (int i = 0; i < weaponPath_.count; ++i) { p.drawEllipse(line[i + 1], 4.0, 4.0); text(line[i + 1], QString::number(i + 1)); }
     if (!drawing) return;

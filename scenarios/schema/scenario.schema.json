@@ -90,7 +90,7 @@
             "tight",
             "free"
           ],
-          "description": "Weapon control: against aircraft."
+          "description": "Weapons Release Authorization (WRA): against aircraft."
         },
         "weapons_surface": {
           "enum": [
@@ -98,7 +98,7 @@
             "tight",
             "free"
           ],
-          "description": "Weapon control: against ships."
+          "description": "Weapons Release Authorization (WRA): against ships."
         },
         "weapons_subsurface": {
           "enum": [
@@ -106,7 +106,7 @@
             "tight",
             "free"
           ],
-          "description": "Weapon control: against submarines."
+          "description": "Weapons Release Authorization (WRA): against submarines."
         },
         "self_defense": {
           "enum": [

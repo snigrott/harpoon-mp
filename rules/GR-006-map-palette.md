@@ -30,21 +30,23 @@ These references inform the original game's dark cartographic palette; exact GCC
 
 ## Themes and map color schemes
 
-The client has three themes under **Map > Theme**: CMO Style, the default, Night, and
+The client has three themes under **Game > UI Theme**: CMO Style, the default, Night, and
 Harpoon Classic, which replaced the earlier Harpoon Style (2026-12-29). A theme sets the panels, lists, unit colors, range
 rings and map together; see `client/v2/Theme.hpp`. `test_theme` checks that every theme is readable.
 
 Harpoon Classic (2026-12-29) has the colors of the Windows editions, read from published screenshots: cyan sea at every
-depth, grey land, dark units. Its chart (`classic` in `config/map_palette.json`) goes with it alone, because dark units
-vanish on the other charts. Heights show only in the Topographic style. The depth under the pointer is still written on the map.
+depth, grey land, dark units. Its chart is `classic` in `config/map_palette.json`. Since 2026-12-30 every theme can use every
+chart: units, rings and tool labels are dark on a light sea and light on a dark one (`theme::inks`). Heights show only in the Topographic style. The depth under the pointer is still written on the map.
 
 The grid of latitude and longitude (`client/v2/Graticule.hpp`) is the same in every theme: automatic, or 30 degrees to 5 minutes.
 
-**Map > Map Color Scheme** follows the theme, or is one of:
+**Map > Map Colors** follows the theme, or is one of the following. Harpoon Classic remembers a choice of its own.
 
-- **CMO Style** replaces depth, land, coastline and elevation colors. Its values are in the optional `cmo` section of the palette file.
+- **CMO Style** is the map of that theme with filled symbols: its own sea with the land of the modern CADRG chart.
+- **CMO Style, Dark Land** replaces depth, land, coastline and elevation colors. Its values are in the optional `cmo` section of the palette file.
 
 - **Night** is a low-contrast dark chart, so units, rings and labels are the brightest things on the map. It keeps the full depth sequence and also replaces the land, coastline and elevation colors. Its values are in the optional `night` section of the palette file; a file without that section still loads and uses the built-in values.
+- **Harpoon Classic** is the cyan sea and grey land of that theme.
 - **Dark Blue** (formerly listed as Default Map) retains the original dark blue depth palette.
 - **CADRG Modern Chart** and **CADRG Classic Chart** follow the paper charts that CADRG was scanned from; see below.
 
@@ -61,7 +63,7 @@ The owner chose both from screenshots of four options. The values are in `cadrg_
 
 The colors are medians measured from scans at the [Perry-Castañeda Library](https://maps.lib.utexas.edu/maps/onc/) (ONC D-2, H-7, J-12, K-11; TPC D-2A, H-7D, K-11C), all US government charts. Scans differ in paper and fading, so these are typical values, not ink values. An ONC shows no depths; a TPC has thin lines at 100 and 1,000 fathoms. The faint steps of depth are ours. The bounds of the height tints follow [MIL-O-89102](https://everyspec.com/MIL-SPECS/MIL-SPECS-MIL-O/MIL-O-89102_13076/), 3.14.2 (0, 5,000 and 9,000 ft; level ground green at any height), and [MIL-T-89101](https://everyspec.com/MIL-SPECS/MIL-SPECS-MIL-T/MIL-T-89101_26055/), 3.14.2 (0, 500, 1,000, 2,000, 5,000 and 9,000 ft), rounded to the bands of the data. Level ground is judged on a one-mile grid, so its edges are approximate. Charts also show vegetation and ice, for which the game has no data. This is a display in the style of these charts, not a claim of compliance.
 
-**Match Theme** in CMO Style uses the modern land over the theme's own sea when the contact symbols are MIL-STD-2525 Filled. It does not with MIL-STD-2525 Line, which needs a dark background, nor in the Night theme.
+**Match UI Theme** in CMO Style uses the modern land over the theme's own sea when the contact symbols are MIL-STD-2525 Filled. It does not with MIL-STD-2525 Line, which needs a dark background, nor in the Night theme.
 
 ## Bathymetric style
 
@@ -73,7 +75,7 @@ Every scheme gets depth lines at 10, 50, 100, 200, 500 and 1,000 m and then each
 
 ## User configuration
 
-The default style is Tactical. Select **Map > Map Style > Tactical / Topographic / Bathymetric**. The style and colour scheme are client-local and are kept between sessions (since 2.5). Tactical uses muted flat geography; Topographic is intended for land elevation shading; Bathymetric shows depth lines, above. All preserve the same tactical symbols and affiliation colors. 
+The default style is Tactical. Select **Map > Map Terrain > Tactical / Topographic / Bathymetric**. The style and colour scheme are client-local and are kept between sessions (since 2.5). Tactical uses muted flat geography; Topographic is intended for land elevation shading; Bathymetric shows depth lines, above. All preserve the same tactical symbols and affiliation colors. 
 
 Edit [config/map_palette.json](../config/map_palette.json) on each client; loaded at client startup or use Map > Reload Map Palette. Client first looks in the process working directory's config folder, then the build-time source folder if not found. Malformed or missing files retain the last good values (built-ins at startup). Reload errors display a warning. No server restart, network changes, or game behavior changes. Use opaque #RRGGBB strings; palettes should retain adequate contrast for existing plot labels and tracks.
 
