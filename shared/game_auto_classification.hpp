@@ -46,6 +46,7 @@ struct Memory {
     bool missile = false, vampire = false;
     bool like_airliner = false;    // GR-099: flies high along an air route, or up from or down to an airport.
     double airliner_checked_sec = -1.0e9;
+    double on_airway_sec = -1.0;   // GR-105: when it last did. One that turns away from a fight is still an airliner.
     bool shooter_wanted = false;   // Waits until the missile's course is known.
     bool trace_wanted = false;     // No ship was near its first plot: waits until its course is exact.
     double civil_radar_sec = -1.0; // Last heard with a navigation radar,

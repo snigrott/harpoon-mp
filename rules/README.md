@@ -97,6 +97,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-102](GR-102-asking-who-it-is.md) | Asking an aircraft by radio who it is | Implemented for aircraft; live acceptance pending |
 | [GR-103](GR-103-transponders.md) | Transponders: IFF for aircraft, AIS for ships | Implemented; live acceptance pending |
 | [GR-104](GR-104-play-styles.md) | Play styles: how a side fights when nobody says otherwise | Implemented; live acceptance pending |
+| [GR-105](GR-105-civilians-avoid-fights.md) | Civil flights keep out of a fight | Implemented for airliners; live acceptance pending |
 
 The [punch list](../docs/PUNCHLIST_4.5.md) tracks open work. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the punch list.
 

@@ -59,6 +59,8 @@ None of this is proof. **Identify before you fire.** To tell a merchant from an 
 
 Neutral airliners behave in the same way: they follow the airways from city to city, at an airliner's height and speed. An aircraft that does so is not taken for a missile, and ships of the computer do not fire at it on WRA Free unless it is hostile. An enemy can pass for one too, until somebody identifies it. Turn on **Map > Airways and Airports** to judge for yourself.
 
+**They keep out of a fight.** A crew that sees shooting, or is warned by radio, flies round it at 60 nm, lands somewhere else if its airport is too close, and otherwise goes on as planned. Nobody takes off beside a fight. So an airliner that suddenly leaves its airway may tell you that there is shooting beyond your horizon ([GR-105](../../rules/GR-105-civilians-avoid-fights.md)).
+
 **IFF and AIS.** In the contact's report, aircraft show what their transponder says and ships their AIS, or "nothing received". Aircraft answer only while one of your radars is on the air. Ships send by themselves, up to 40 nm. Scenarios before 1955 have none, and before 2002 only aircraft do.
 
 - Neutrals always send, and the truth.

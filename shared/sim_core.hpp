@@ -4,7 +4,9 @@
 #include "torpedo_settings.hpp"
 #include "weapon_settings.hpp"
 #include "entity.hpp"
+#include "doctrine/civilians.hpp"
 #include "doctrine/dogfight.hpp"
+#include "game_civilians.hpp"
 #include "game_sinking.hpp"
 #include "game_track_management.hpp"
 
@@ -356,7 +358,18 @@ public:
     // GR-099, sim/civil_flights.cpp.
     bool awaits_departure(const Entity& e, const nlohmann::json& unit);
     void run_civil_flights();
+    // GR-105. The same file. Places where there has been shooting, as civil crews can see them.
+    struct Fight { double x_nm, y_nm, last_sec; bool fresh = true; double warned_sec = -1.0; std::set<uint32_t> seen_by{}; };
+    std::vector<Fight> fights;
+    game_civilians::Settings civilians;
+    double next_civil_look_sec = 0.0;
+    void note_fight(double x_nm, double y_nm);
+    void watch_fights();
+    bool knows_of(const Fight& fight, const Entity& crew) const;
+    void keep_clear_of_fights(Entity& e);
+    bool land_elsewhere(Entity& e, const std::vector<doctrine::Danger>& dangers);
     bool flies_like_an_airliner(Side side, const SideContact& c) const;
+    bool turned_away(Side side, const SideContact& c) const;
     void look_for_airliners(Side side, std::map<uint32_t, SideContact>& contacts) const;
     static bool fired_anything(const Entity& e);
     DepthBand ground_at(double x_nm, double y_nm) const;
