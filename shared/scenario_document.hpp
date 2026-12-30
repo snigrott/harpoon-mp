@@ -268,7 +268,9 @@ public:
         const auto nav = unit.value("navigation", Json::object());
         return nav.value("heading_deg", nav.value("course_deg", 0.0));
     }
+    // A scenario has courses from 0 to below 360. A bearing of 359.6 that was rounded is 360, which is north.
     static void set_course(Json& unit, double degrees) {
+        degrees = std::fmod(std::fmod(degrees, 360.0) + 360.0, 360.0);
         auto& nav = unit["navigation"];
         if (nav.is_object() && nav.contains("course_deg")) nav["course_deg"] = degrees;
         nav["heading_deg"] = degrees;
