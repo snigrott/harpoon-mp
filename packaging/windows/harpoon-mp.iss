@@ -2,7 +2,7 @@
 [Setup]
 AppId={{6E0B5C3E-6B1B-4C0B-9C55-2B7C4F0E25A1}
 AppName=Harpoon MP
-AppVersion=2.6
+AppVersion=2.7
 ; For one user, without administrator rights: the game writes its logs and the folder player beside itself. Uninstalling leaves that folder.
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\Harpoon MP
@@ -11,7 +11,7 @@ DisableProgramGroupPage=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.18362
-OutputBaseFilename=HarpoonMP-2.6-Setup
+OutputBaseFilename=HarpoonMP-2.7-Setup
 Compression=lzma2
 SolidCompression=yes
 UninstallDisplayIcon={app}\sim_client.exe

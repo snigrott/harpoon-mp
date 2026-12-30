@@ -56,7 +56,7 @@ Found a problem? Please [open an issue](https://github.com/snigrott/harpoon-mp/i
 
 ## For developers
 
-All work goes into `version-2.6`; see the [development workflow](docs/DEVELOPMENT_WORKFLOW.md). C++20, Qt 6 and CMake: an authoritative server and a desktop client.
+All work goes into `version-2.7`; see the [development workflow](docs/DEVELOPMENT_WORKFLOW.md). C++20, Qt 6 and CMake: an authoritative server and a desktop client.
 
 | Folder | What is in it |
 |---|---|

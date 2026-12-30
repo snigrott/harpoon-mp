@@ -1,17 +1,17 @@
-name: Build and test 2.6
+name: Build and test 2.7
 
 on:
   push:
-    branches: [version-2.6]
+    branches: [version-2.7]
   pull_request:
-    branches: [version-2.6]
+    branches: [version-2.7]
     types: [opened, synchronize, reopened, labeled]
   schedule:
     - cron: "17 7 * * *" # Every night: the release builds, if anything was merged since the last.
   workflow_dispatch: # By hand: always everything.
 
 concurrency:
-  group: harpoon-mp-2.6-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: harpoon-mp-2.7-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   # A newer push replaces the run of its pull request, but every merge gets its own result.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -111,7 +111,7 @@ jobs:
       - name: Run registered tests
         run: ctest --test-dir build --output-on-failure
 
-  # Only by hand (Actions > Build and test 2.6 > Run workflow): GitHub often has no Mac free.
+  # Only by hand (Actions > Build and test 2.7 > Run workflow): GitHub often has no Mac free.
   # To run it for every change again, delete the "if" line.
   macos:
     needs: [scope, quick]

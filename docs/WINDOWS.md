@@ -41,7 +41,7 @@ The Qt online installer also works; choose the **MSVC 2022 64-bit** kit. A MinGW
 ## 2. Get the source (once)
 
 ```powershell
-git clone --branch version-2.6 https://github.com/snigrott/harpoon-mp.git
+git clone --branch version-2.7 https://github.com/snigrott/harpoon-mp.git
 cd harpoon-mp
 ```
 
@@ -53,7 +53,7 @@ cd harpoon-mp
 
 Double-clicking `build_and_run.cmd` does the same. The launcher:
 
-1. updates `version-2.6` from GitHub;
+1. updates `version-2.7` from GitHub;
 2. closes any running copy of the game;
 3. builds the server and desktop client in `build\`;
 4. opens the [start window](RUNNING.md#start-window), where you choose scenario and side.
@@ -161,7 +161,7 @@ A build you made yourself reads scenarios, maps and data from the `harpoon-mp` f
 
 ## 8. Make the installer
 
-GitHub does this when asked: open the [Windows installer workflow](https://github.com/snigrott/harpoon-mp/actions/workflows/windows-installer.yml), choose **Run workflow** on `version-2.6` and tick **Replace the installer of the R2.6 release**. It builds the installer, installs it on a clean Windows computer, starts a game, and only then replaces the file in the [R2.6 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.6). The last line there says which commit it was built from. The rest of that text is yours to edit. The steps below make an installer yourself.
+GitHub does this when asked: open the [Windows installer workflow](https://github.com/snigrott/harpoon-mp/actions/workflows/windows-installer.yml), choose **Run workflow** on `version-2.7` and tick **Replace the installer of the R2.7 release**. It builds the installer, installs it on a clean Windows computer, starts a game, and only then replaces the file in the [R2.6 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.6). The last line there says which commit it was built from. The rest of that text is yours to edit. The steps below make an installer yourself.
 
 The installer is built on macOS or Linux; a Windows PC is not needed. Commit your changes first: the game data comes from the last commit.
 
@@ -191,4 +191,4 @@ The installer is built on macOS or Linux; a Windows PC is not needed. Commit you
    wine "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DStage=$(winepath -w ~/hw/out/stage)" "/O$(winepath -w ~/hw/out)" "$(winepath -w packaging/windows/harpoon-mp.iss)"
    ```
 
-4. Install `HarpoonMP-2.6-Setup.exe`, on Windows if you can, and start a game before you give it to others.
+4. Install `HarpoonMP-2.7-Setup.exe`, on Windows if you can, and start a game before you give it to others.

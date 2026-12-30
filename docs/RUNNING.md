@@ -1,4 +1,4 @@
-# Running Harpoon MP 2.6
+# Running Harpoon MP 2.7
 
 This guide covers the simulation server and the Qt desktop client. Run commands from the repository root after following [BUILDING.md](BUILDING.md). Windows users can start with the [Windows 11 guide](WINDOWS.md); the `./build/...` commands below also work in PowerShell.
 
@@ -83,8 +83,8 @@ Controls, the map, ships, aircraft, weapons, the computer and scenarios are in t
 ## Integrated local session
 
 On Debian/Linux and macOS, the recommended workflow is `./build_and_run.sh`; on Windows it is `.\build_and_run.cmd`. It:
-1. On macOS and Debian/Ubuntu/Linux Mint, installs any missing software with Homebrew or `apt-get`, showing the command first. [Older Intel Macs](BUILDING.md#older-intel-macs) that cannot use Homebrew get the tools in `~/.harpoon-tools` instead. Then requires a clean Git working tree on `version-2.6`; from an unpacked ZIP it makes a checkout in `~/harpoon-mp` (or `HARPOON_DIR`) and continues there.
-2. Fetches and fast-forward-pulls `version-2.6`; it refuses to run on another branch or a detached HEAD.
+1. On macOS and Debian/Ubuntu/Linux Mint, installs any missing software with Homebrew or `apt-get`, showing the command first. [Older Intel Macs](BUILDING.md#older-intel-macs) that cannot use Homebrew get the tools in `~/.harpoon-tools` instead. Then requires a clean Git working tree on `version-2.7`; from an unpacked ZIP it makes a checkout in `~/harpoon-mp` (or `HARPOON_DIR`) and continues there.
+2. Fetches and fast-forward-pulls `version-2.7`; it refuses to run on another branch or a detached HEAD.
 3. Builds server and desktop client, compiling only what changed since the last time.
 4. With `--tests`, builds and runs the regression tests.
 5. Opens the start window. With `--side`, it starts the desktop clients and the server instead; the server remains in foreground for its dashboard.
@@ -134,7 +134,7 @@ Environment override:
 
 Server and client read the file when they start. On the server's command line `--port=`, `--bind=` and `--lobby` count more. With a mistake in `player/network.json` the whole file is left out, and the server's log and the start window say what is wrong.
 
-**A server on the internet:** forward the UDP port on the router or firewall to the server's computer and allow it in that computer's firewall (`sudo ufw allow 28150/udp`). A web server such as Apache cannot pass this traffic on. Then for example `./build/sim_server --computer=on --lobby --scenario scenarios/default.json`; players join with the server's public name or address. Every version must be the same.
+**A server on the internet:** forward the UDP port on the router or firewall to the server's computer and allow it in that computer's firewall (`sudo ufw allow 28150/udp`). A web server such as Apache cannot pass this traffic on. Then for example `./build/sim_server --computer=on --lobby --scenario scenarios/default.json`; players join with the server's public name or address. Every version must be the same. `./build_and_run.sh --server-only` gets the latest version and builds just the server, without stopping the one that runs; restart it afterwards. The server needs about 150 MB of memory and one processor. Building needs 2 GB, or 4 GB for two files at a time.
 
 ## Security limitations
 
