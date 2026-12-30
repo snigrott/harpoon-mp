@@ -227,6 +227,10 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         try { flight_physics = game_flight::load_physics(project_root, flight_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/flight.json: ") + error.what()); }
         if (!flight_problem.empty()) log_event("[WARN] player/flight.json not used: %s", flight_problem.c_str());
+        std::string dogfight_problem;
+        try { dogfights = game_dogfight::load(project_root, dogfight_problem); }
+        catch (const std::exception& error) { throw std::runtime_error(std::string("config/dogfight.json: ") + error.what()); }
+        if (!dogfight_problem.empty()) log_event("[WARN] player/dogfight.json not used: %s", dogfight_problem.c_str());
         if (root.contains("sides") && root.at("sides").is_array())
             for (const auto& entry : root.at("sides")) {
                 if (!entry.is_object() || !(entry.contains("doctrine") || entry.contains("rules_of_engagement") ||

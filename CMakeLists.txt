@@ -64,6 +64,7 @@ add_library(sim_core STATIC
     shared/sim/orders.cpp
     shared/sim/movement.cpp
     shared/sim/flight.cpp
+    shared/sim/dogfight.cpp
     shared/sim/unmanned.cpp
     shared/sim/detection.cpp
     shared/sensors/radar.cpp
@@ -73,6 +74,7 @@ add_library(sim_core STATIC
     shared/doctrine/commander.cpp
     shared/doctrine/captain.cpp
     shared/doctrine/air.cpp
+    shared/doctrine/dogfight.cpp
     shared/doctrine/survive.cpp
     shared/doctrine/fight.cpp
     shared/doctrine/identify.cpp
@@ -335,6 +337,11 @@ if(BUILD_TESTING)
     target_link_libraries(test_air_combat PRIVATE sim_core)
     target_compile_definitions(test_air_combat PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME air_combat COMMAND test_air_combat)
+
+    add_executable(test_dogfight tests/test_dogfight.cpp)
+    target_link_libraries(test_dogfight PRIVATE sim_core)
+    target_compile_definitions(test_dogfight PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME dogfight COMMAND test_dogfight)
 
     add_executable(test_fire_reports tests/test_fire_reports.cpp)
     target_link_libraries(test_fire_reports PRIVATE sim_core)

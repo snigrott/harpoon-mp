@@ -76,6 +76,12 @@ inline double sustained_g(const Performance& p, bool afterburner, double mass_kg
     const double left = (thrust_n(p, afterburner, speed_kts, altitude_m) - straight) / each;
     return std::clamp(std::sqrt(std::max(left, 0.0)), 1.02, hardest_g(p, mass_kg, speed_kts, altitude_m));
 }
+// About where the sustained turn is best: the wing gives this share of the g limit.
+inline constexpr double LONG_TURN_SHARE = 0.5;
+inline double long_turn_kts(const Performance& p, double mass_kg, double altitude_m) {
+    const double usual_kg = p.empty_kg + p.load_kg + p.fuel_kg / 2.0;
+    return p.stall_kts * std::sqrt(LONG_TURN_SHARE * p.most_g / air_density_ratio(altitude_m) * mass_kg / usual_kg);
+}
 // Knots each second; negative slows it down.
 inline double speed_change_kts(const Performance& p, bool afterburner, double g, double mass_kg, double speed_kts, double altitude_m) {
     return (thrust_n(p, afterburner, speed_kts, altitude_m) - drag_n(p, g, mass_kg, speed_kts, altitude_m)) / mass_kg / units::knots_to_mps(1.0);
