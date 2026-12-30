@@ -3,6 +3,7 @@
 // GR-077. Reads a contact picture: WebP with libwebp, everything else with Qt.
 #include <QFile>
 #include <QImage>
+#include <QPainter>
 #include <webp/decode.h>
 
 inline QImage read_picture(const QString& path) {
@@ -17,4 +18,20 @@ inline QImage read_picture(const QString& path) {
     if (image.isNull() || !WebPDecodeRGBAInto(bytes, static_cast<size_t>(data.size()), image.bits(),
             static_cast<size_t>(image.sizeInBytes()), static_cast<int>(image.bytesPerLine()))) return {};
     return image;
+}
+
+// Every contact picture is shown in the same frame, so that the report below it does
+// not jump. The whole picture is kept: enlarged or reduced to fit, with bars where its
+// shape differs. The scale is that of the screen, for sharp pictures on a Mac.
+inline constexpr QSize PICTURE_FRAME{320, 180};
+inline QImage framed_picture(const QImage& picture, qreal scale = 1.0) {
+    if (picture.isNull()) return {};
+    QImage frame(PICTURE_FRAME * scale, QImage::Format_RGB32);
+    frame.fill(QColor(24, 26, 28));
+    const QImage fitted = picture.scaled(frame.size(), Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    QPainter painter(&frame);
+    painter.drawImage((frame.width() - fitted.width()) / 2, (frame.height() - fitted.height()) / 2, fitted);
+    painter.end();
+    frame.setDevicePixelRatio(scale);
+    return frame;
 }

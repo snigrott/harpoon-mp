@@ -188,6 +188,7 @@ struct CountermeasureInventoryItem {
 struct Entity {
     uint32_t id = 0;
     int platform_source_id = 0;
+    int weapon_source_id = 0; // GR-077: a weapon in flight: its database record, for its picture.
     Side side = Side::Neutral;
     bool is_missile = false;
     bool is_submarine = false; // Internal search-domain eligibility; never copied to contact knowledge.

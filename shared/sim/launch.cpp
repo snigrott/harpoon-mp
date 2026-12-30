@@ -333,6 +333,7 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
     shot.radar_signature = weapon.radar_signature;
     shot.contact_type = "unknown_missile";
     std::snprintf(shot.name, sizeof(shot.name), "%s", weapon.name.c_str());
+    shot.weapon_source_id = weapon.catalogue_id;
     shot.x_nm = ship.x_nm; shot.y_nm = ship.y_nm;
     shot.speed_kts = setting.kts;
     // A fractional warhead value still counts as a hit.
@@ -589,6 +590,7 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
     missile.missile_seeker = seeker;
     missile.radar_signature = weapon.radar_signature;
     std::snprintf(missile.name, sizeof(missile.name), "%s", weapon.name.c_str());
+    missile.weapon_source_id = weapon.catalogue_id;
     missile.x_nm = ship.x_nm;
     missile.y_nm = ship.y_nm;
     missile.speed_kts = weapon.speed_kts;

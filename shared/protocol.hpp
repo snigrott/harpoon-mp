@@ -655,7 +655,7 @@ struct TrackState {
     char voyage_from[24]{}, voyage_to[24]{}; // GR-091. The same.
     char symbol[13]{};      // GR-005: MIL-STD-2525 code as far as it is known; empty for the frame alone.
     char class_name[32]{};  // NATO name of the class or type. Own units, and contacts once identified.
-    uint32_t catalog_id = 0; // GR-077: database record, for its picture. Sent like class_name.
+    uint32_t catalog_id = 0; // GR-077: database record, for its picture. Sent like class_name; for a weapon (is_missile) only the side's own.
 };
 
 // Reliable message stream independent from the lossy, high-frequency world
