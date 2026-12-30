@@ -826,12 +826,14 @@ void process(Side viewer_side, const char* side_label,
         // new positional observation or the stale timeout.
         const bool holds_position = is_positional(contact.kind);
         const bool new_position = esm_count == 2 || best_measurement;
+        // GR-094: an aircraft turns away from where the radar left it. Whoever sees it knows better.
+        const bool seen_flying = prepared.visual && prepared.visual->airborne && best_measurement && best_measurement->kind == ContactKind::VisualSighting;
         const bool preserve_better_fix =
             existed && !radar_detected && holds_position &&
             sim_time - prior_solution_update_sec <= contact_drop_sec &&
             (!new_position ||
              (old_kind == ContactKind::ActiveRadar &&
-              (between_scans || sim_time - prior_solution_update_sec <= 60.0)));
+              (between_scans || (!seen_flying && sim_time - prior_solution_update_sec <= 60.0))));
         std::erase_if(contact.polar_sensor_tracks,
             [&](const SensorPolarTrack& track) {
                 return track.last_update_sec >= 0.0 &&

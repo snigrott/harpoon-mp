@@ -216,6 +216,8 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
             t.platform_identified = friendly || (persisted_contact && persisted_contact->platform_identified) ? 1 : 0;
             if (t.platform_identified) {
                 std::snprintf(t.nationality, sizeof(t.nationality), "%s", e.nationality);
+                std::snprintf(t.voyage_from, sizeof(t.voyage_from), "%s", e.voyage_from);
+                std::snprintf(t.voyage_to, sizeof(t.voyage_to), "%s", e.voyage_to);
                 std::snprintf(t.class_name, sizeof(t.class_name), "%s", e.class_name);
                 t.catalog_id = static_cast<uint32_t>(e.platform_source_id);
             }

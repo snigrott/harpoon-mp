@@ -76,7 +76,34 @@
         "added_range_nm": 337
       },
       "runway_m": 1200,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 56.5,
+        "max_load_factor_g": 9,
+        "load_kg": 1300,
+        "thrust_each_kn": {
+          "military": 64.9,
+          "afterburner": 105.7
+        },
+        "fuel_g_per_kn_s": {
+          "military": 21.5,
+          "afterburner": 54.9
+        },
+        "estimated": [
+          "load_kg",
+          "fuel_g_per_kn_s"
+        ]
+      }
+    },
+    "gun": {
+      "name": "M61A1",
+      "rounds": 940,
+      "rounds_per_minute": 6000,
+      "muzzle_velocity_mps": 1050,
+      "shell_g": 100,
+      "estimated": [
+        "shell_g"
+      ]
     }
   },
   "sensor_fit": [

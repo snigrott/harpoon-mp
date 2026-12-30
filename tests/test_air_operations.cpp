@@ -80,6 +80,40 @@ void flight_rules() {
     CHECK(f::turn_towards(350.0, 10.0, 5.0) == 355.0 && f::turn_towards(8.0, 10.0, 5.0) == 10.0 && f::turn_towards(3.0, 300.0, 5.0) == 358.0);
 }
 
+// GR-093.
+void turning() {
+    namespace f = game_flight;
+    constexpr int TOMCAT = 10;
+    Game g(scenario(Json::array({flying(1, TOMCAT, "BLUE", 0, 0, 0, 480, 6000), flying(2, EAGLE, "BLUE", 5, 0, 0, 700, 6000), unit(3, PERRY, "RED", 900, 900)})));
+    const auto& p = g.at(1).flight.spec.performance;
+    CHECK(p.fitted());
+    // Published for the F-14A at 10,000 ft and 53,873 lb: 3.9 g at Mach 0.5, 4.9 at 0.6 and 5.2 at 0.7.
+    for (auto [m, published] : {std::pair{0.5, 3.9}, std::pair{0.6, 4.9}, std::pair{0.7, 5.2}}) {
+        const double knots = 400.0 * m / f::mach(400.0, 3048.0);
+        CHECK(std::abs(f::sustained_g(p, true, 24437.0, knots, 3048.0) - published) < 0.6);
+    }
+    CHECK(f::sustained_g(p, true, 24437.0, 400.0, 11000.0) < f::sustained_g(p, true, 24437.0, 400.0, 3000.0)); // Thin air.
+    CHECK(f::hardest_g(p, 24437.0, 200.0, 3000.0) < 4.0 && f::hardest_g(p, 24437.0, 500.0, 3000.0) == 6.5);
+    CHECK(f::sustained_g(p, true, 28000.0, 400.0, 6000.0) < f::sustained_g(p, true, 22000.0, 400.0, 6000.0)); // Heavy.
+    // An ordinary turn costs no speed.
+    auto& eagle = g.at(2);
+    eagle.ordered_heading_deg = 180.0; eagle.ordered_speed_kts = 700.0;
+    g.run(10.0);
+    CHECK(g.at(2).heading_deg > 20.0 && g.at(2).heading_deg < 180.0 && std::abs(g.at(2).speed_kts - 700.0) < 1.0);
+    // One to throw off a missile is harder, slows it down and takes full power.
+    const auto turned = [](bool evades) {
+        Game h(scenario(Json::array({flying(1, EAGLE, "BLUE", 0, 0, 0, 700, 6000), unit(3, PERRY, "RED", 900, 900)})));
+        auto& e = h.at(1);
+        e.ordered_heading_deg = 170.0; e.ordered_speed_kts = 700.0;
+        if (evades) e.evading_missile_until_sec = 1.0e9;
+        const double fuel = e.flight.fuel_nm;
+        for (int i = 0; i < 80; ++i) h.sim.handle_aircraft(e, 0.1);
+        return std::array{e.heading_deg, e.speed_kts, fuel - e.flight.fuel_nm};
+    };
+    const auto calm = turned(false), hard = turned(true);
+    CHECK(hard[0] > calm[0] + 20.0 && hard[1] < 650.0 && calm[1] > 699.0 && hard[2] > calm[2]);
+}
+
 void aeroplane() {
     Game g(scenario(Json::array({flying(1, EAGLE, "BLUE", 0, 0, 90, 450, 6000), unit(2, KEFLAVIK, "BLUE", -100, 0), unit(3, PERRY, "RED", 900, 900)})));
     const auto spec = g.at(1).flight.spec;
@@ -1154,6 +1188,7 @@ int main() {
     air_patrol();
     standard_at_a_ship();
     flight_rules();
+    turning();
     aeroplane();
     following();
     on_the_ground();

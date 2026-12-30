@@ -38,6 +38,7 @@ struct MunitionProfile {
     std::vector<std::string> director_roles; // Non-empty: director support needed until intercept.
     bool own_radar = false;    // Ends its flight on a radar of its own.
     std::optional<double> air_rating; // GR-090: an air-to-air missile that hits by its rating.
+    double off_nose_deg = 180.0;      // GR-096: how far to the side of its nose an aircraft can fire it.
     int radar_generation = 0;  // Of the fighter's radar when it was fired.
     double hit_probability = 0.0;
     // GR-018: catalogue reach in height and depth; zero means not listed.

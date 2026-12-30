@@ -48,6 +48,15 @@ void Simulation::read_air_operations(Entity& e, const nlohmann::json& record, co
         e.missile_countermeasures = game_air_combat::read_countermeasures(attrs); // GR-090.
         const auto& body = record.value("characteristics", nlohmann::json::object());
         if (const double fuel = body.value("fuel_kg", 0.0); fuel > 0.0) e.flight.spec.kg_per_nm = fuel / e.flight.spec.range_nm;
+        if (const auto& flight = attrs.at("flight"); flight.contains("performance")) {
+            try { e.flight.spec.performance = game_flight::read_performance(flight.at("performance"), body, e.flight.spec.minimum_kts, flight_physics); }
+            catch (const std::exception& error) { throw std::runtime_error(std::string(e.name) + ": " + error.what()); }
+        } else log_event("DATA: %s has no wing, thrust and fuel data in its record: it turns by its maneuver rating", e.name);
+        e.dogfight.length_m = body.value("length_m", 0.0); e.dogfight.span_m = body.value("wingspan_m", 0.0); e.dogfight.height_m = body.value("height_m", 0.0);
+        if (attrs.contains("gun")) {
+            e.dogfight.gun = game_air_gun::read_gun(attrs.at("gun"));
+            e.dogfight.rounds = e.dogfight.gun.rounds;
+        }
         if ((e.flight.spec.takes_fuel || e.flight.spec.gives_fuel) && e.flight.spec.kg_per_nm <= 0.0)
             throw std::runtime_error(std::string(e.name) + ": refuelling in the air needs characteristics.fuel_kg");
         if (const uint8_t can = e.flight.spec.gives_fuel) e.flight.gear = can & game_flight::BOOM ? game_flight::BOOM : game_flight::DROGUE;
@@ -87,6 +96,7 @@ void Simulation::restock(Entity& e) {
     if (fresh == as_loaded.end()) return;
     const Entity& full = fresh->second;
     e.weapon_inventory = full.weapon_inventory;
+    e.dogfight.rounds = full.dogfight.rounds;
     e.countermeasure_inventory = full.countermeasure_inventory;
     e.chaff_count = full.chaff_count;
     e.magazine_expenditures.clear();
@@ -219,6 +229,14 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         try { air_combat = game_air_combat::load(project_root, air_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/air_combat.json: ") + error.what()); }
         if (!air_problem.empty()) log_event("[WARN] player/air_combat.json not used: %s", air_problem.c_str());
+        std::string flight_problem;
+        try { flight_physics = game_flight::load_physics(project_root, flight_problem); }
+        catch (const std::exception& error) { throw std::runtime_error(std::string("config/flight.json: ") + error.what()); }
+        if (!flight_problem.empty()) log_event("[WARN] player/flight.json not used: %s", flight_problem.c_str());
+        std::string dogfight_problem;
+        try { dogfights = game_dogfight::load(project_root, dogfight_problem); }
+        catch (const std::exception& error) { throw std::runtime_error(std::string("config/dogfight.json: ") + error.what()); }
+        if (!dogfight_problem.empty()) log_event("[WARN] player/dogfight.json not used: %s", dogfight_problem.c_str());
         if (root.contains("sides") && root.at("sides").is_array())
             for (const auto& entry : root.at("sides")) {
                 if (!entry.is_object() || !(entry.contains("doctrine") || entry.contains("rules_of_engagement") ||
@@ -448,6 +466,12 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
             if (nationality.empty() && ent.side == Side::Neutral && !nationalities.empty())
                 nationality = nationalities[static_cast<size_t>(game_random() % nationalities.size())];
             std::snprintf(ent.nationality, sizeof(ent.nationality), "%s", nationality.c_str());
+            if (unit.contains("voyage"))
+                for (const auto& [key, field] : {std::pair{"from", ent.voyage_from}, std::pair{"to", ent.voyage_to}}) {
+                    const std::string place = unit.at("voyage").value(key, std::string{});
+                    if (place.size() >= sizeof(ent.voyage_from)) throw std::runtime_error("voyage: the name is too long: " + place);
+                    std::snprintf(field, sizeof(ent.voyage_from), "%s", place.c_str());
+                }
             ent.land_base = ent.contact_type == "land" && facilities.contains(ship_id);
             const bool based = unit.contains("based_on");
             if (based && ent.contact_type != "air") throw std::runtime_error("only an aircraft can be based_on another unit: " + name);
@@ -1161,6 +1185,8 @@ void Simulation::load_employment_data(WeaponInventoryItem& item, const nlohmann:
         item.payload.air_rating = rating->get<double>();
         if (!std::isfinite(*item.payload.air_rating) || std::abs(*item.payload.air_rating) > 10.0) throw std::runtime_error("invalid weapon field: air_to_air_rating");
     }
+    item.payload.off_nose_deg = number(ga, "off_nose_deg", 180.0); // GR-096.
+    if (item.payload.off_nose_deg <= 0.0 || item.payload.off_nose_deg > 180.0) throw std::runtime_error("invalid weapon field: off_nose_deg");
     item.payload.submarine_damage_dp = number(ga, "submarine_damage_dp", 0.0);
     item.wire_guided = listed("post_launch_support", "wire_guidance");
     item.payload.straight = torpedo && listed("terminal_seeker", "none");

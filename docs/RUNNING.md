@@ -55,6 +55,8 @@ Everything you make or choose is in the folder `player` in the game's folder:
 | `torpedoes.json` | your changes to when wires break and what torpedoes hear ([GR-087](../rules/GR-087-torpedo-wires-and-searches.md)) |
 | `weapons.json` | your changes to what heavy seas, friendly ships and land do to weapons ([GR-088](../rules/GR-088-what-keeps-weapons-from-firing.md)) |
 | `air_combat.json` | your changes to how well air-to-air missiles hit ([GR-090](../rules/GR-090-air-to-air-missiles.md)) |
+| `dogfight.json` | your changes to when pilots fight at close range and when they leave ([GR-094](../rules/GR-094-pilots-at-close-range.md)) |
+| `flight.json` | your changes to how aircraft turn and burn fuel ([GR-093](../rules/GR-093-turning-and-energy.md)) |
 | `settings.ini` | colors, window layout, your name and other choices |
 | `games/` | saved games |
 | `mail.ini` | addresses for turn summaries, if you use them |
@@ -147,6 +149,8 @@ A staff message appears over the map when a weapon is inbound to one of your uni
 
 **Map > Place Names and Borders** shows towns, names of seas, borders, rivers, lakes and built-up areas in every theme. It is on at first. They are for orientation only: a lake is still land to a ship. Borders follow who holds the ground; disputed ones are dotted.
 
+**Map > Shipping Lanes** and **Map > Military Ranges and Exercise Areas** show where merchants usually sail and where they usually do not. Lanes are violet, ranges are hatched magenta, and exercise areas, which ships do pass through, only have a dotted edge. Both are on at first. The bar at the bottom of the map names the area under the pointer. A merchant far from any lane, or a "fishing boat" in the middle of one, deserves a closer look ([GR-095](../rules/GR-095-sea-lanes-and-ranges.md)).
+
 **Map > Latitude and Longitude Grid** draws the lines in every theme: Automatic, which gets finer as you zoom in, or a fixed step from 30 degrees to 5 minutes. Small marks divide the space between the lines, as on a chart. A fixed grid gets coarser while its lines would be too close together to read.
 
 **Map > Contact Symbols** has two forms of the same military standard symbols: **MIL-STD-2525 Filled** (the default) and **MIL-STD-2525 Line**, unfilled like the original Harpoon. **Classic Silhouettes** are small dark ships and aircraft, and belong to Harpoon Classic. A contact starts as a question mark and its symbol becomes more exact as you learn more: a ship, then for example a cruiser (CG). Each ship and aircraft has its own in the database, under `map_symbol`. See [GR-005](../rules/GR-005-contact-presentation.md).
@@ -180,7 +184,7 @@ Aircraft climb over high ground by themselves and then return to the height you 
 
 **Tutorials:** three short modern battles in the South China Sea are at the top of the list. Play them as BLUE; each briefing says what to do. USS Milius (Arleigh Burke) and Kunming (Type 052D) start in the same places every time. `tutorial_1_ships.json` has only those two, `tutorial_2_submarines.json` adds a submarine on each side, and `tutorial_3_helicopters.json` a helicopter on each deck. The Chinese submarine uses the Kilo record of Project 877 for a Project 636M, and Kunming's helicopter the Ka-27's for a Ka-28. Both crews are as alert as in any other scenario, so you can lose.
 
-**Busy waters:** `scenarios/norwegian_sea_shipping.json` is the fight west of Norway among 15 merchant ships on routes that real ships sailed on 28 December 2026. Identify before you fire. `tools/ais/shipping_traffic.py` adds such traffic to any scenario in Norwegian waters ([GR-091](../rules/GR-091-shipping-traffic.md)).
+**Busy waters:** `scenarios/norwegian_sea_shipping.json` is the fight west of Norway among 20 merchant ships that sail as real ships did on 28 December 2026, with their turns, speeds and stops. The default scenario has 36 of them. Identify before you fire. Once a merchant is identified, the Contact Report names its voyage, such as Rotterdam to Orkanger, so you can judge whether its course makes sense. `tools/ais/shipping_traffic.py` adds such traffic to any scenario in Norwegian waters ([GR-091](../rules/GR-091-shipping-traffic.md)).
 
 **Air patrols:** in Air Operations (F6), select two or more aircraft and choose **Patrol…** to have them take turns at a place around a ship or base. Each leaves in time to relieve the one that is there, and the patrol moves with the ship ([GR-092](../rules/GR-092-air-patrols.md)).
 
@@ -314,7 +318,7 @@ To begin with, play the three tutorials at the top of the list, then **Norwegian
 **Game > Scenario Editor** (Ctrl+E) starts with an empty map. **Open** or the loader's **Edit** takes an existing scenario as a start.
 
 1. **Scenario** page: title, description, place on Earth, weather and time.
-2. Choose a side in the list on the left and **drag units from it onto the map**. The box above the list finds a name, type, country or era. Drop an aircraft on a ship or base of its side to put it aboard, ready to launch; the bar at the bottom says so before you let go. To place several of a kind, double-click it, then click the map with **Shift** held. **Add Unit** does the same from a window. Drag a unit to move it, right-click it for a route, a copy or its own rules of engagement.
+2. Choose a side in the list on the left and **drag units from it onto the map**. The box above the list finds a name, type, country or era. Drop an aircraft on a ship or base of its side to put it aboard, ready to launch; the bar at the bottom says so before you let go. To place several of a kind, double-click it, then click the map with **Shift** held. **Add Unit** does the same from a window. Drag a unit to move it, right-click it for a route, a copy or its own rules of engagement. **Add Shipping…** fills the part of the map you see with merchants on the shipping lanes and fishing boats beside them. Right-click a ship near a lane and choose **Sail the Shipping Lane** to send it, and a convoy that follows it, along the lane.
 3. **Sides** page: briefing, missions, rules of engagement and how each side regards the others. Put units on a mission on the **Units** page. Do this for BLUE and RED.
 4. **Formation…** (F4) gives other units of that side places around the selected one, in the same window as in the game. **Start in their places** also moves them there, on the guide's course and at its speed. Give only the guide a route. If you move the guide later, open the window again and choose **Apply**. If you delete the guide or change its side, the editor names the units left without one and offers to update the formation.
 5. The list below the map says what is wrong or probably not meant.

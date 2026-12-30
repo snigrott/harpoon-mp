@@ -64,6 +64,7 @@ add_library(sim_core STATIC
     shared/sim/orders.cpp
     shared/sim/movement.cpp
     shared/sim/flight.cpp
+    shared/sim/dogfight.cpp
     shared/sim/unmanned.cpp
     shared/sim/detection.cpp
     shared/sensors/radar.cpp
@@ -73,6 +74,7 @@ add_library(sim_core STATIC
     shared/doctrine/commander.cpp
     shared/doctrine/captain.cpp
     shared/doctrine/air.cpp
+    shared/doctrine/dogfight.cpp
     shared/doctrine/survive.cpp
     shared/doctrine/fight.cpp
     shared/doctrine/identify.cpp
@@ -145,6 +147,8 @@ add_executable(sim_client
     client/v2/TacticalPlotWidget.cpp
     client/v2/GeographicMapLayer.hpp
     client/v2/GeographicMapLayer.cpp
+    client/v2/SeaUseLayer.hpp
+    client/v2/SeaUseLayer.cpp
     client/v2/ReferenceMapLayer.hpp
     client/v2/ReferenceMapLayer.cpp
     client/v2/CellField.hpp
@@ -235,6 +239,7 @@ if(BUILD_TESTING)
         client/v2/TacticalPlotWidget.cpp
         client/v2/GeographicMapLayer.cpp
         client/v2/ReferenceMapLayer.cpp
+        client/v2/SeaUseLayer.cpp
         client/v2/ElevationMapLayer.cpp
         client/v2/BathymetryMapLayer.cpp
     )
@@ -254,6 +259,7 @@ if(BUILD_TESTING)
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
         add_test(NAME turn_mail COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_turn_mail.py)
+        add_test(NAME aircraft_data_gaps COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tools/aircraft_data_gaps.py --check)
         add_test(NAME estimates COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tools/harpoon_estimates.py check)
     endif()
 
@@ -331,6 +337,11 @@ if(BUILD_TESTING)
     target_link_libraries(test_air_combat PRIVATE sim_core)
     target_compile_definitions(test_air_combat PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME air_combat COMMAND test_air_combat)
+
+    add_executable(test_dogfight tests/test_dogfight.cpp)
+    target_link_libraries(test_dogfight PRIVATE sim_core)
+    target_compile_definitions(test_dogfight PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME dogfight COMMAND test_dogfight)
 
     add_executable(test_fire_reports tests/test_fire_reports.cpp)
     target_link_libraries(test_fire_reports PRIVATE sim_core)

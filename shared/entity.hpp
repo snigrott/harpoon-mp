@@ -30,6 +30,7 @@
 #include "game_low_flight.hpp"
 #include "game_air_operations.hpp"
 #include "game_air_combat.hpp"
+#include "game_dogfight.hpp"
 #include "order_log.hpp"
 #include "player_log.hpp"
 #include "protocol.hpp"
@@ -225,6 +226,7 @@ struct Entity {
     double sam_cooldown_sec = 0.0;   // Platform launch interval, not missile state.
     char name[32]{};
     char nationality[24]{}; // From the scenario; random for neutrals (GR-031).
+    char voyage_from[24]{}, voyage_to[24]{}; // Where a merchant comes from and goes to (GR-091).
     char class_name[32]{};  // From the platform record: NATO names for foreign types.
     std::string map_symbol; // GR-005, from the platform record.
 
@@ -314,6 +316,7 @@ struct Entity {
     game_ship_handling::Hull hull() const {
         return {game_visual::size_class(displacement_t), merchant_hull, controllable_pitch, base_max_speed_kts, waterjet};
     }
+    game_dogfight::State dogfight; // GR-094, GR-096.
     double evading_missile_until_sec = -1.0; // GR-048, aircraft only.
     double guided_on_until_sec = -1.0, guided_on_deg = 0.0;
     double wake_until_sec = -1.0, wake_bearing_deg = 0.0, wake_track_deg = 0.0, wake_range_nm = 0.0; // GR-074: torpedo tracks in sight.

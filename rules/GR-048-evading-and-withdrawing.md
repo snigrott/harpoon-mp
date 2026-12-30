@@ -24,7 +24,7 @@ still withdraws when it is badly damaged.
 |---|---|---|
 | Ship | Torpedoes: turns away at full speed | Unless it is told to fight on ([GR-075](GR-075-captains-in-surface-battles.md)): when hit, when a missile comes at it, or below its limit |
 | Submarine | Torpedoes: the same, and changes depth | When hit or below its limit; at 10 kt at most, to stay quiet |
-| Aircraft | Missiles: turns across their path at full speed | After a missile, away from whoever fired |
+| Aircraft | Missiles: turns across their path at full speed | After a missile, away from whoever fired, without afterburner. At close range see [GR-094](GR-094-pilots-at-close-range.md) |
 | Drone | The same, once its side sees the missile; gains nothing by it | As aircraft |
 
 A hit always destroys an aircraft here, so *Withdraw below* never applies to one.
@@ -66,7 +66,7 @@ no updates over the wire and no decoys. *Before* is the version without this rul
 
 ## Limitations
 
-- Aircraft lose no height or speed by evading, and always turn 90°.
+- Aircraft lose no height by evading, and always turn 90°. What the turn costs in speed and fuel is in [GR-093](GR-093-turning-and-energy.md).
 
 Code: `shared/doctrine/` (`survive`), `shared/sim/torpedoes.cpp` (`has_evaded`), `shared/sim/missiles.cpp` (`update_sam`),
 `shared/game_weapon_employment.hpp`. Tests: `tests/test_core.cpp`, `tests/test_computer.cpp`.

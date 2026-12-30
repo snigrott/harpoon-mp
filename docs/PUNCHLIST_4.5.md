@@ -9,7 +9,7 @@ This is the project's list of open work. It replaces the gate-by-gate list of De
 
 1. [x] **Chapter 6** (combat systems and fire control): compared and built (GR-082 to GR-084)
 2. [ ] **Chapter 7** (weapons): compared and mostly built (GR-087, GR-088). Left: W17 and W18, after sonobuoys and MAD
-3. [ ] **Dogfights and the rest of chapter 9** (A1–A5). Compared; missiles built (GR-090), modern and Chinese fighters added (A14); next A1, A2 and A9.
+3. [ ] **Dogfights and the rest of chapter 9** (A1–A5). Compared; missiles built (GR-090), modern and Chinese fighters added (A14); turning (GR-093) and pilots' decisions (GR-094) built, guns and dogfight missiles (GR-096) too; left: A2, A9, A11, A12.
 4. [ ] **Magnetic detection (MAD)** (S1)
 5. [ ] **Sonobuoys** (S2)
 6. [ ] **Infrared sensors** (S3)
@@ -46,13 +46,16 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. The ot
 
 ### Aircraft and air combat
 
-- [ ] A1. Dogfights: guns, defensive maneuvers, escape, fuel used (4.1, 9.4). From the real positions, turn rates and speeds of the aircraft, not from the circle and the position throw of the rulebook.
+- [x] A16. Aircraft turn, slow down and burn fuel by their own wing, thrust, weight and g limit (GR-093). First step to A1.
+- [ ] A17. Find the missing turn and fuel data of 15 aircraft ([list](AIRCRAFT_DATA_GAPS.md))
+- [x] A18. Pilots attack, break and leave at close range (GR-094). Second step to A1.
+- [x] A1. Dogfights: guns, and missiles that need the nose (4.1, 9.4; GR-093 to GR-096). From the real positions, turn rates and speeds of the aircraft, not from the circle and the position throw of the rulebook.
 - [ ] A2. Aircraft maneuver and damage ratings (9.1, 9.2)
 - [x] A3. Air-to-air missiles hit by their rating against the target's maneuver rating, with radar, speed, size and countermeasures (GR-090)
 - [x] A14. Modern fighters: J-11B, J-15, F/A-18E and Su-35S, with PL-8, PL-12, AIM-9X, AIM-120C, R-73 and R-77-1, and the base Lingshui (GR-090)
 - [ ] A15. A Chinese carrier with a ski-jump for the J-15 (GR-057), and its anti-ship load
-- [ ] A9. Heat seekers that need the tail of the target, for older aircraft; missiles that are at their best in a dogfight (7.4.2, 9.5). Done: not through solid cloud (GR-090).
-- [ ] A10. Surprise: attackers from behind that nobody has seen get a first shot (9.4.7)
+- [ ] A9. Heat seekers that need the tail of the target, for older aircraft; missiles that are at their best in a dogfight (7.4.2, 9.5). Done: not through solid cloud (GR-090); near the nose (GR-096).
+- [x] A10. Surprise: nobody sees straight behind him, and who does not know does not evade (9.4.7; GR-096)
 - [ ] A13. Missiles of ships against aircraft and missiles by the same table (8.1.1). Changes every air defense battle, so on its own.
 - [ ] A11. Guided bombs and missiles from aircraft hit by seeker generation, target size and countermeasures (9.6.8)
 - [ ] A12. Aircraft drop torpedoes at no more than half their full speed (9.7.1). Today only the height counts.

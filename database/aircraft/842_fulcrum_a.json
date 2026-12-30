@@ -75,7 +75,31 @@
         "added_range_nm": 362
       },
       "runway_m": 1000,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 38,
+        "max_load_factor_g": 9,
+        "load_kg": 800,
+        "thrust_each_kn": {
+          "military": 49.42,
+          "afterburner": 81.58
+        },
+        "fuel_g_per_kn_s": {
+          "military": 21.8,
+          "afterburner": 52.4
+        },
+        "estimated": [
+          "load_kg"
+        ]
+      }
+    },
+    "gun": {
+      "name": "GSh-30-1",
+      "rounds": 150,
+      "rounds_per_minute": 1500,
+      "muzzle_velocity_mps": 870,
+      "shell_g": 390,
+      "estimated": []
     }
   },
   "sensor_fit": [

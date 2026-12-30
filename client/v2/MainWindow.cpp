@@ -83,6 +83,11 @@
 #include <cstring>
 
 namespace {
+// "Rotterdam to Orkanger" (GR-091); empty when neither is known.
+QString voyage_of(const TrackState& track) {
+    const QString from = QString::fromUtf8(track.voyage_from), to = QString::fromUtf8(track.voyage_to);
+    return from.isEmpty() && to.isEmpty() ? QString() : from.isEmpty() ? "to " + to : to.isEmpty() ? "from " + from : from + " to " + to;
+}
 constexpr std::pair<const char*, double> SPEED_PRESETS[]{ // Negative: all it can do.
     {"Stop", 0.0}, {"Creep (5 kt)", 5.0}, {"Cruise (15 kt)", 15.0}, {"Flank (maximum)", -1.0}};
 constexpr DoctrineField WEAPON_CONTROLS[]{DoctrineField::WeaponsAir, DoctrineField::WeaponsSurface, DoctrineField::WeaponsSubsurface};
@@ -870,6 +875,19 @@ void MainWindow::buildInterface() {
         plot_->setReference(on);
         ClientSettings().setValue("map/reference", on);
     });
+    const auto layer = [&](const char* text, const char* tip, const char* key, void (TacticalPlotWidget::*show)(bool)) { // GR-095.
+        QAction* item = mapMenu->addAction(text);
+        item->setCheckable(true);
+        item->setToolTip(tip);
+        item->setChecked(settings.value(key, true).toBool());
+        (plot_->*show)(item->isChecked());
+        connect(item, &QAction::toggled, this, [this, key, show](bool on) {
+            (plot_->*show)(on);
+            ClientSettings().setValue(key, on);
+        });
+    };
+    layer("Shipping Lanes", "Where merchant ships usually sail", "map/sea_lanes", &TacticalPlotWidget::setSeaLanes);
+    layer("Military Ranges and Exercise Areas", "Ranges, where civilian ships do not belong, and exercise areas", "map/military_areas", &TacticalPlotWidget::setMilitaryAreas);
     auto* gridMenu = mapMenu->addMenu("Latitude and Longitude Grid");
     auto* gridGroup = new QActionGroup(gridMenu);
     int shownGrid = settings.value("map/grid", graticule::AUTOMATIC).toInt();
@@ -1961,7 +1979,8 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     unitType_->setText(QString("%1, %2 side").arg(own->is_base ? "Air base" : own->is_submarine ? "Submarine" : own->is_aircraft ? "Aircraft" : "Surface ship",
         side_ == Side::Blue ? "Blue" : side_ == Side::Red ? "Red" : "Neutral") +
         (own->class_name[0] ? ", " + QString::fromUtf8(own->class_name) : QString{}) +
-        (own->nationality[0] ? ", " + QString::fromUtf8(own->nationality) : QString{}));
+        (own->nationality[0] ? ", " + QString::fromUtf8(own->nationality) : QString{}) +
+        (voyage_of(*own).isEmpty() ? QString{} : ", " + voyage_of(*own)));
     // The order follows an arrow while the ship is still answering it.
     QString course = QString("%1°").arg(own->heading_deg, 3, 'f', 0, QChar('0'));
     if (std::abs(std::remainder(own->ordered_heading_deg - own->heading_deg, 360.0f)) >= 0.5f)
@@ -2979,6 +2998,7 @@ void MainWindow::refreshInspector() {
                        .arg(track->platform_identified ? "POSITIVE" : "NOT ESTABLISHED");
         if (track->class_name[0]) details += "<br>Class: " + QString::fromUtf8(track->class_name).toHtmlEscaped();
         if (track->nationality[0]) details += "<br>Nationality: " + QString::fromUtf8(track->nationality).toHtmlEscaped();
+        if (const QString voyage = voyage_of(*track); !voyage.isEmpty()) details += "<br>Voyage: " + voyage.toHtmlEscaped();
     }
 
     inspectorText_->setText(details);

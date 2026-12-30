@@ -48,7 +48,8 @@
     "radar_signature": "very_small",
     "reload_sec": 5,
     "sea_skimmer_capable": false,
-    "target_altitude_max_m": 21000
+    "target_altitude_max_m": 21000,
+    "off_nose_deg": 30
   },
-  "notes": "Built from the Israeli Python-3. Mach 3.5, an 11 kg warhead and a ceiling of 21 km from Wikipedia (PL-8). Published ranges are 15 and 20 km, here the middle. Hits by its rating (GR-090). Damage from the warheads of the other air-to-air missiles here. Minimum range and launch interval are estimates. Rating and seeker generation are ESTIMATED: seen from all sides and with a seeker that tells flares apart, like the AIM-9M."
+  "notes": "Built from the Israeli Python-3. Mach 3.5, an 11 kg warhead and a ceiling of 21 km from Wikipedia (PL-8). Published ranges are 15 and 20 km, here the middle. Hits by its rating (GR-090). Damage from the warheads of the other air-to-air missiles here. Minimum range and launch interval are estimates. Rating and seeker generation are ESTIMATED: seen from all sides and with a seeker that tells flares apart, like the AIM-9M. Angle off the nose at launch (GR-096): ESTIMATED."
 }

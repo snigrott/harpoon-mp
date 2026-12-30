@@ -2,6 +2,7 @@
 #include "doctrine/commander.hpp"
 #include "computer_players.hpp"
 #include "scenario_document.hpp"
+#include "scenario_shipping.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -730,6 +731,21 @@ int main() {
         CHECK(ScenarioDocument::on_deck(*d.unit(plane)) && (*d.unit(plane))["based_on"] == frigate && (*d.unit(plane))["aircraft_status"] == "ready");
         CHECK(!d.check(root, catalog).front().error);
     }
+    { // The merchants of the default scenario keep clear of the coast of the game's own map for eight hours.
+        std::ifstream input(root / "scenarios" / "default.json");
+        auto file = nlohmann::json::parse(input);
+        auto& units = file["units"];
+        for (size_t i = units.size(); i-- > 0;) if (units[i]["side"] != "NEUTRAL" || units[i]["unit_id"] < 300) units.erase(i);
+        CHECK(units.size() == 36);
+        auto coastline = std::make_shared<Coastline>();
+        std::string problem;
+        CHECK(coastline->load(root / "maps" / "regional" / "ne_10m_land.geojson", problem));
+        Simulation sim;
+        CHECK(sim.load_scenario_json(file, root));
+        sim.coastline = coastline;
+        while (sim.sim_time < 8 * 3600.0) sim.tick(0.5);
+        for (const auto& ship : sim.entities) CHECK(ship.alive && ship.aground_until_sec < 0.0);
+    }
     { // Real shipping (GR-091): neutral, moving as recorded, and without anything to know the real ship by.
         std::ifstream input(root / "scenarios" / "norwegian_sea_shipping.json");
         const auto file = nlohmann::json::parse(input);
@@ -738,9 +754,11 @@ int main() {
             if (u["side"] != "NEUTRAL") continue;
             ++merchants;
             sailing += u.contains("route");
+            const auto from = u["voyage"]["from"].get<std::string>(), to = u["voyage"]["to"].get<std::string>();
+            CHECK(!from.empty() && !to.empty() && from != to); // A reason to be there.
             CHECK(catalog.at(u["ship_id"].get<int>()).country.starts_with("Civilian") && !u.contains("mmsi") && !u.contains("imo"));
         }
-        CHECK(merchants == 15 && sailing == 10);
+        CHECK(merchants == 20 && sailing == 11);
         CHECK(file["scenario"]["description"].get<std::string>().find("NLOD") != std::string::npos);
     }
     CHECK(catalog.at(1769).domain == PlatformDomain::Surface && catalog.at(685).domain == PlatformDomain::Subsurface && catalog.at(7542).domain == PlatformDomain::Air);
@@ -829,6 +847,73 @@ int main() {
             CHECK(a.id == b.id && a.side == b.side && std::hypot(a.x_nm - b.x_nm, a.y_nm - b.y_nm) < 0.02 && a.speed_kts == b.speed_kts &&
                   a.vertical.domain == b.vertical.domain && a.doctrine_own == b.doctrine_own &&
                   std::equal(std::begin(a.doctrine.value), std::end(a.doctrine.value), std::begin(b.doctrine.value)));
+        }
+    }
+    // GR-095: lanes, military areas, and merchants that keep to the one and out of the other.
+    {
+        SeaUse use;
+        std::string problem;
+        CHECK(use.load(root / "maps" / "regional" / "sea_use.json", problem));
+        CHECK(use.lanes.size() > 150 && use.areas.size() > 400 && use.traffic.size() > 200 && use.ports.size() > 900);
+        // Andfjord is a Norwegian range, W-122 off North Carolina only an exercise area, the middle of the Atlantic neither.
+        CHECK(use.area_at({16.8, 69.4}, true) && use.area_at({-75.0, 33.5}) && !use.area_at({-75.0, 33.5})->strong && !use.area_at({-75.0, 33.5}, true) && !use.area_at({-40.0, 45.0}));
+        CHECK(use.nearest({4.1, 61.5}).nm < 3.0 && use.lanes[use.nearest({4.1, 61.5}).lane].kind == SeaUse::LaneKind::Recommended);
+        CHECK(std::abs(SeaUse::miles({179.5, 0.0}, {-179.5, 0.0}) - 60.0) < 0.1 && std::abs(SeaUse::bearing({179.5, 0.0}, {-179.5, 0.0}) - 90.0) < 0.1);
+        auto coastline = std::make_shared<Coastline>();
+        CHECK(coastline->load(root / "maps" / "regional" / "ne_10m_land.geojson", problem));
+        SeaDepths depths;
+        CHECK(depths.load(root / SeaDepths::MAP_FILE, problem));
+        const scenario_shipping::Sea sea{use, *coastline, &depths};
+        for (const auto& [lat, lon] : {std::pair{61.3, 3.5}, std::pair{12.5, 47.0}, std::pair{33.0, -76.5}, std::pair{25.5, 56.5}}) {
+            auto d = ScenarioDocument::blank(catalog_of_game);
+            d.section("map")["center_lat"] = lat; d.section("map")["center_lon"] = lon;
+            scenario_shipping::Order order{-180.0, -150.0, 180.0, 150.0, 14, 5, 7};
+            const auto added = scenario_shipping::add(d, catalog, sea, order);
+            CHECK(added.merchants >= 12 && added.fishing >= 4 && d.units().size() == static_cast<size_t>(added.merchants + added.fishing));
+            const scenario_shipping::Chart chart(d);
+            int voyages = 0;
+            for (const auto& u : d.units()) {
+                const auto at = d.place(u);
+                const auto p = chart.point(at.x, at.y);
+                const bool boat = catalog.at(u["ship_id"].get<int>()).name == "Generic Fishing Trawler";
+                CHECK(std::abs(at.x) <= 180.0 && std::abs(at.y) <= 150.0 && !use.area_at(p, true) && !coastline->is_land(p.lat, p.lon));
+                const double off = use.nearest(p).nm;
+                CHECK(boat ? off >= scenario_shipping::FISHING_LANE_NM : off < 8.0);
+                CHECK(u["route"].size() <= MAX_ROUTE_POINTS && boat == u.contains("route_repeat"));
+                voyages += u.contains("voyage") && u["voyage"].contains("to");
+            }
+            CHECK(voyages > added.fishing + added.merchants / 2);
+            // The same again with the same number; other ships with another.
+            auto again = ScenarioDocument::blank(catalog_of_game), other = again;
+            for (auto* e : {&again, &other}) { e->section("map")["center_lat"] = lat; e->section("map")["center_lon"] = lon; }
+            scenario_shipping::add(again, catalog, sea, order);
+            order.seed = 8;
+            scenario_shipping::add(other, catalog, sea, order);
+            CHECK(again.root() == d.root() && other.root() != d.root());
+            Simulation sim;
+            CHECK(sim.load_scenario_json(nlohmann::json::parse(d.root().dump()), root));
+            sim.coastline = coastline;
+            for (int second = 0; second < 6 * 3600; ++second) sim.tick(1.0);
+            for (const auto& e : sim.entities) {
+                CHECK(e.alive && e.aground_until_sec < 0.0);
+                const auto p = chart.point(e.x_nm, e.y_nm);
+                if (std::string(e.name).starts_with("M")) CHECK(use.nearest(p).nm < 12.0);
+            }
+        }
+        // Where there is no lane there are no merchants, only boats.
+        auto far = ScenarioDocument::blank(catalog_of_game);
+        far.section("map")["center_lat"] = 57.0; far.section("map")["center_lon"] = -14.0;
+        const auto none = scenario_shipping::add(far, catalog, sea, {-60.0, -60.0, 60.0, 60.0, 5, 2, 1});
+        CHECK(none.merchants == 0 && none.fishing == 2);
+        // A convoy joins the lane through the Gulf of Aden and follows it, either way.
+        const SeaUse::Point ship{47.0, 12.6};
+        const auto lane = use.nearest(ship);
+        for (const bool forward : {true, false}) {
+            const auto way = scenario_shipping::along(sea, ship, lane, forward, 3);
+            CHECK(way.size() >= 3 && way.size() <= MAX_ROUTE_POINTS + 1 && way.front().lon == ship.lon);
+            double nm = 0.0;
+            for (size_t i = 1; i < way.size(); ++i) { nm += SeaUse::miles(way[i - 1], way[i]); CHECK(scenario_shipping::clear(*coastline, way[i - 1], way[i]) && use.nearest(way[i]).nm < 5.0); }
+            CHECK(nm > 200.0);
         }
     }
     // Rules of engagement of an older file move to their new name when changed.

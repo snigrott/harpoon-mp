@@ -73,7 +73,31 @@
       "takes_fuel": "drogue",
       "minimum_speed_kts": 130,
       "runway_m": 1200,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 67.84,
+        "max_load_factor_g": 8,
+        "load_kg": 1300,
+        "thrust_each_kn": {
+          "military": 75.22,
+          "afterburner": 122.6
+        },
+        "fuel_g_per_kn_s": {
+          "military": 21.2,
+          "afterburner": 55.5
+        },
+        "estimated": [
+          "load_kg"
+        ]
+      }
+    },
+    "gun": {
+      "name": "GSh-30-1",
+      "rounds": 150,
+      "rounds_per_minute": 1500,
+      "muzzle_velocity_mps": 870,
+      "shell_g": 390,
+      "estimated": []
     }
   },
   "sensor_fit": [

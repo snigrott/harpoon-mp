@@ -3,6 +3,7 @@
 #include "torpedo_settings.hpp"
 #include "weapon_settings.hpp"
 #include "entity.hpp"
+#include "doctrine/dogfight.hpp"
 #include "game_sinking.hpp"
 #include "game_track_management.hpp"
 
@@ -199,7 +200,7 @@ public:
     // ---- Setup: sim/setup.cpp ----
     Simulation();
     static game_air_operations::Load load_of(const Entity& e);
-    static void read_air_operations(Entity& e, const nlohmann::json& record, const nlohmann::json& attrs, const nlohmann::json& unit, bool starts_aboard);
+    void read_air_operations(Entity& e, const nlohmann::json& record, const nlohmann::json& attrs, const nlohmann::json& unit, bool starts_aboard);
     void settle_aircraft();
     void restock(Entity& e);
     void chart_bases();
@@ -277,6 +278,16 @@ public:
     // ---- Flight: sim/flight.cpp ----
     static double altitude_of(const Entity& e);
     static double flight_turn_rate(const Entity& e);
+    static double ordinary_turn_g(const Entity& e);
+    double turn_hard(Entity& e, double course_deg, double dt_sec);
+    static bool is_fighter(const Entity& e, bool armed);
+    std::vector<doctrine::Opponent> opponents_of(const Entity& e) const;
+    bool mind_dogfight(Entity& e);
+    // GR-096.
+    static double turn_g(const Entity& e);
+    bool behind_his_back(const Entity& pilot, const Entity& other) const;
+    bool keeps_eyes_on(const Entity& pilot, const Entity& other) const;
+    void mind_gun(Entity& e);
     static double turn_radius_nm(const Entity& e);
     bool steers_clear(const Entity& e) const;
     void handle_aircraft(Entity& e, double dt_sec);
@@ -358,6 +369,8 @@ public:
     torpedo_settings::Settings torpedo_rules; // GR-087.
     weapon_settings::Settings weapon_rules; // GR-088.
     game_air_combat::Settings air_combat; // GR-090.
+    game_flight::Physics flight_physics;  // GR-093.
+    game_dogfight::Settings dogfights;    // GR-094.
     struct NetReport { double first_sec = -1.0, seen_sec = -1.0; game_comms::Link link = game_comms::Link::Voice; };
     struct Heard { game_comms::Link link = game_comms::Link::None; double seen_sec = -1.0e9; };
     std::map<Side, std::map<std::string, std::map<uint32_t, NetReport>>> nets; // By family of data links, "" for voice; then by target.

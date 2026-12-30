@@ -76,7 +76,31 @@
         "added_range_nm": 161
       },
       "runway_m": 1500,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 61.6,
+        "max_load_factor_g": 5,
+        "load_kg": 2400,
+        "thrust_each_kn": {
+          "military": 93,
+          "afterburner": 152
+        },
+        "fuel_g_per_kn_s": {
+          "military": 20.3,
+          "afterburner": 52.8
+        },
+        "estimated": [
+          "load_kg"
+        ]
+      }
+    },
+    "gun": {
+      "name": "GSh-6-23",
+      "rounds": 260,
+      "rounds_per_minute": 8000,
+      "muzzle_velocity_mps": 715,
+      "shell_g": 175,
+      "estimated": []
     }
   },
   "sensor_fit": [

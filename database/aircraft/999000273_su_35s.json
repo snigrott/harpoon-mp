@@ -19,6 +19,7 @@
     "length_m": 21.9,
     "wingspan_m": 15.3,
     "height_m": 5.9,
+    "empty_weight_kg": 19000,
     "max_takeoff_weight_kg": 34500,
     "max_payload_kg": 8000,
     "engine_model": "AL-41F1S",
@@ -72,7 +73,31 @@
       "takes_fuel": "drogue",
       "minimum_speed_kts": 130,
       "runway_m": 1200,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 62,
+        "max_load_factor_g": 9,
+        "load_kg": 1700,
+        "thrust_each_kn": {
+          "military": 86.3,
+          "afterburner": 137.3
+        },
+        "fuel_g_per_kn_s": {
+          "military": 22.4,
+          "afterburner": 51.5
+        },
+        "estimated": [
+          "load_kg"
+        ]
+      }
+    },
+    "gun": {
+      "name": "GSh-30-1",
+      "rounds": 150,
+      "rounds_per_minute": 1500,
+      "muzzle_velocity_mps": 870,
+      "shell_g": 390,
+      "estimated": []
     }
   },
   "sensor_fit": [

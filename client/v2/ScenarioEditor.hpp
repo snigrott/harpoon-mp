@@ -16,6 +16,7 @@ class QFormLayout;
 class QLabel;
 class QLineEdit;
 class QListWidget;
+class QMenu;
 class QPlainTextEdit;
 class QPushButton;
 class QSpinBox;
@@ -23,6 +24,8 @@ class QTabWidget;
 class QTableWidget;
 class FormationEditor;
 class RulesPanel;
+class Coastline;
+class SeaDepths;
 class ScenarioDocument;
 class StrategyPanel;
 class TacticalPlotWidget;
@@ -74,6 +77,9 @@ private:
     void dropUnit(int platform, const QPointF& at);
     uint32_t hostAt(int platform, const QPointF& at) const; // The ship or base that would take the aircraft, or 0.
     void removeUnit();
+    void addShipping(); // GR-095.
+    void addLaneItems(QMenu& menu);
+    bool readSea(); // The coastline and depths, when first needed.
     void editUnitRules();
     void drawRoute();
     void storeRoute(const RoutePacket& route);
@@ -99,6 +105,11 @@ private:
 
     std::unique_ptr<ScenarioDocument> document_;
     std::unique_ptr<struct EditorCatalog> catalog_;
+    std::unique_ptr<Coastline> coast_;
+    std::unique_ptr<SeaDepths> depths_;
+    int merchants_{12}, boats_{4}; // As last asked for.
+    uint32_t shippingSeed_{0};
+    bool lanes_{true}, ranges_{true};
     QString file_; // As listed; empty until saved.
     bool dirty_{false}, canPlay_{false}, valid_{false}, filling_{false};
     uint32_t selected_{0};
@@ -122,6 +133,7 @@ private:
     QComboBox* unitSide_{nullptr};
     QComboBox* platform_{nullptr};
     QLineEdit* nationality_{nullptr};
+    QLineEdit *from_{nullptr}, *to_{nullptr}; // GR-091.
     QDoubleSpinBox *course_{nullptr}, *speed_{nullptr}, *elevation_{nullptr};
     QLabel *elevationName_{nullptr}, *place_{nullptr}, *routeText_{nullptr};
     QComboBox *radar_{nullptr}, *sonar_{nullptr}, *engines_{nullptr}, *loadout_{nullptr};

@@ -17,6 +17,7 @@ void Simulation::sight_conditions(const Entity& observer, const Entity& target, 
     namespace sight = game_visual;
     const bool from_air = observer.vertical.domain == OperatingDomain::Air;
     const bool to_air = target.vertical.domain == OperatingDomain::Air;
+    if (to_air && behind_his_back(observer, target)) { result.visual_path = false; return; } // GR-096.
     const bool at_periscope_depth = target.vertical.domain == OperatingDomain::Periscope;
     result.target_firing = target.visual_flash_until_sec >= sim_time;
     result.night = sighting.is_night(sim_time, map_center_lat, map_center_lon);
