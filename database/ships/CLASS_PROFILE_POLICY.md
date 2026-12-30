@@ -63,7 +63,7 @@ Bespoke IDs are globally unique within this repository across ships, sensors, we
 
 ## Current representative platform IDs
 
-The following IDs are the selected representative profiles for the current ship catalogue. IDs are exact DB3000 record identifiers where listed as CMO; the two civilian entries are Harpoon-MP fixtures.
+The following IDs are the selected representative profiles for the current ship catalogue. IDs are exact DB3000 record identifiers where listed as CMO; the civilian entries are Harpoon-MP records.
 
 | Profile | Internal ID | Source identity |
 |---|---:|---|
@@ -76,6 +76,7 @@ The following IDs are the selected representative profiles for the current ship 
 | Victor III / Project 671RTMK | 130 | CMO DB3000 |
 | Generic large oil tanker (test fixture) | 999000000 | Harpoon-MP |
 | Generic large container ship (test fixture) | 999000001 | Harpoon-MP |
+| Generic product tanker, coastal cargo ship, bulk carrier, offshore supply ship, fishing trawler and ferry (GR-091) | 999000275–999000280 | Harpoon-MP |
 
 ## Names
 

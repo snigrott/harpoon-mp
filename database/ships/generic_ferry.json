@@ -1,0 +1,50 @@
+{
+  "ship_id": 999000280,
+  "name": "Generic Ferry",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "notes": "Synthetic civilian ship authored for Harpoon-MP (GR-091): Coastal passenger and car ferry, with typical dimensions and speed, all estimates. Not a real ship and not a CMO DB3000 record. GR-026: damage points 0.85 x 6800^0.667 x 0.5: the published formula for a merchant ship, with standard displacement taken as 0.85 of full load.",
+  "contact_type": "surface",
+  "class_name": "Ferry",
+  "hull_number": null,
+  "ship_type": "Ferry",
+  "map_symbol": "30140105",
+  "operator_country": "Civilian / Generic",
+  "characteristics": {
+    "length_m": 130,
+    "beam_m": 20,
+    "draft_m": 5,
+    "displacement_full_t": 8000,
+    "crew": 60
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000019,
+      "quantity": 2,
+      "label": "Generic Merchant X-Band Navigation Radar"
+    }
+  ],
+  "weapons": [],
+  "mounts": [],
+  "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "game_horizon_category": "ferry",
+    "max_speed_kts": 18,
+    "damage_points": 153,
+    "acoustic_model": {
+      "passive_noise_class": "noisy",
+      "propulsion_type": "diesel",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "Representative merchant estimate. Diesel is the standard plant for this ship type; not a measured signature."
+    },
+    "cargo": "general"
+  },
+  "aircraft": []
+}

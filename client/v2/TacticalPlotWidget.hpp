@@ -67,6 +67,8 @@ public:
     void setCadrgLand(bool on); // Paper-chart land tints instead of the scheme's own.
     void setSymbolFill(SymbolFill fill);
     SymbolFill symbolFill() const { return symbolFill_; }
+    QPointF screenToWorld(const QPointF& screen) const;
+    uint64_t hitTest(const QPointF& point) const; // The unit there, or 0.
     void setReference(bool on); // Names of places, borders, rivers and lakes.
     void setGrid(int minutes) { grid_ = minutes; update(); } // Of arc between the lines, or see Graticule.hpp.
     void setLinkLines(link_presentation::Lines lines) { linkLines_ = lines; update(); }
@@ -136,8 +138,6 @@ protected:
 
 private:
     QPointF worldToScreen(float xNm, float yNm) const;
-    QPointF screenToWorld(const QPointF& screen) const;
-    uint64_t hitTest(const QPointF& point) const;
     std::optional<QPointF> trackPosition(uint64_t id) const;
     std::optional<QPointF> trackPosition(const TrackState& track) const;
     QColor trackColor(const TrackState& track) const;

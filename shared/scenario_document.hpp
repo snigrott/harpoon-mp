@@ -303,7 +303,7 @@ public:
     uint32_t add(const scenario_files::Platform& platform, const std::string& side_id, double x, double y) {
         const uint32_t id = next_id();
         const bool civil = side_id == "NEUTRAL";
-        Json unit{{"unit_id", id}, {"ship_id", platform.id}, {"name", short_name(platform.name, id)}, {"side", side_id},
+        Json unit{{"unit_id", id}, {"ship_id", platform.id}, {"name", short_name(platform.name.starts_with("Generic ") ? platform.name.substr(8) : platform.name, id)}, {"side", side_id},
             {"position", {{"x_nm", 0.0}, {"y_nm", 0.0}}},
             {"navigation", {{"heading_deg", 0.0}, {"speed_kts", std::min(platform.domain == PlatformDomain::Air ? 90.0 : platform.domain == PlatformDomain::Subsurface ? 6.0 : 14.0, platform.max_speed_kts)}}}};
         if (civil) unit["emcon"] = Json::object({{"radar", "active"}}); // Merchants do; everybody else follows orders.
@@ -311,6 +311,19 @@ public:
         set_place(unit, x, y);
         set_elevation(unit, platform.domain, platform.domain == PlatformDomain::Air ? 300.0 : platform.domain == PlatformDomain::Subsurface ? -60.0 : 0.0);
         units().push_back(std::move(unit));
+        return id;
+    }
+    // Whether an aircraft of this kind can be put aboard: GR-050.
+    bool takes(uint32_t host, const scenario_files::Platform& aircraft, const std::string& side_id, const std::map<int, scenario_files::Platform>& catalog) const {
+        const auto& all = root_["units"];
+        const auto ship = std::find_if(all.begin(), all.end(), [host](const Json& u) { return u.value("unit_id", 0u) == host; });
+        if (ship == all.end() || !aircraft.can_be_based || ship->value("side", std::string("NEUTRAL")) != side_id) return false;
+        const auto kind = catalog.find(ship->value("ship_id", 0));
+        return kind != catalog.end() && kind->second.takes_aircraft;
+    }
+    uint32_t add_aboard(const scenario_files::Platform& aircraft, const std::string& side_id, uint32_t host) {
+        const uint32_t id = add(aircraft, side_id, 0.0, 0.0);
+        put_on_deck(*unit(id), host, "ready");
         return id;
     }
     uint32_t copy(uint32_t from, double x, double y) {
@@ -407,7 +420,7 @@ public:
     // about what is allowed but probably not meant.
     std::vector<Check> check(const std::filesystem::path& project_root, const std::map<int, scenario_files::Platform>& catalog) const {
         std::vector<Check> found;
-        if (root_["units"].empty()) return {{true, "There are no units yet. Use Add Unit, then click the map.", 0}};
+        if (root_["units"].empty()) return {{true, "There are no units yet. Drag one from the list on the left onto the map.", 0}};
         Simulation trial;
         if (!trial.load_scenario_json(nlohmann::json::parse(root_.dump(-1, ' ', false, Json::error_handler_t::replace)), project_root))
             found.push_back({true, trial.load_error, 0});

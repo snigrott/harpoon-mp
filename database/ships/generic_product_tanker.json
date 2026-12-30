@@ -1,0 +1,50 @@
+{
+  "ship_id": 999000275,
+  "name": "Generic Product Tanker",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "notes": "Synthetic civilian ship authored for Harpoon-MP (GR-091): Handysize coastal product tanker, with typical dimensions and speed, all estimates. Not a real ship and not a CMO DB3000 record. GR-026: damage points 0.85 x 18700^0.667 x 0.5: the published formula for a merchant ship, with standard displacement taken as 0.85 of full load.",
+  "contact_type": "surface",
+  "class_name": "Product Tanker",
+  "hull_number": null,
+  "ship_type": "Product Tanker",
+  "map_symbol": "30140109",
+  "operator_country": "Civilian / Generic",
+  "characteristics": {
+    "length_m": 144,
+    "beam_m": 23,
+    "draft_m": 9,
+    "displacement_full_t": 22000,
+    "crew": 22
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000019,
+      "quantity": 2,
+      "label": "Generic Merchant X-Band Navigation Radar"
+    }
+  ],
+  "weapons": [],
+  "mounts": [],
+  "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "game_horizon_category": "product_tanker",
+    "max_speed_kts": 14,
+    "damage_points": 300,
+    "acoustic_model": {
+      "passive_noise_class": "noisy",
+      "propulsion_type": "diesel",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "Representative merchant estimate. Diesel is the standard plant for this ship type; not a measured signature."
+    },
+    "cargo": "crude_oil"
+  },
+  "aircraft": []
+}
