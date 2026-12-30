@@ -105,6 +105,84 @@ def platform(kind, length):
     return "Generic Offshore Supply Ship" if 50 <= length <= 170 else None
 
 
+class Voyages:
+    """Where each ship came from and where it went next: its last stop in the five days before, its first one in the
+    day and a half after. A ship that leaves the data gets a port that lies in its direction."""
+    BACK, AHEAD, EVERY = 120, 36, 2  # Hours.
+
+    def __init__(self, ships, start, places):
+        self.start, self.places = start, places
+        self.seen = {ship: {} for ship in ships}  # Hours from the start: (latitude, longitude, knots).
+        now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+        for hour in range(-self.BACK, self.AHEAD + 1, self.EVERY) if ships else ():
+            a = start + datetime.timedelta(hours=hour)
+            if a > now - datetime.timedelta(minutes=30):
+                break
+            rows = fetch("positions/for-mmsis-time", {"mmsiIds": ships, "start": a.strftime("%Y%m%d%H%M"),
+                                                       "end": (a + datetime.timedelta(minutes=8)).strftime("%Y%m%d%H%M"), "minSpeed": 0})
+            here = collections.defaultdict(list)
+            for row in rows:
+                here[row[0]].append((datetime.datetime.fromisoformat(row[1]), row[3], row[2]))
+            for ship, points in here.items():
+                (t0, lat0, lon0), (t1, lat1, lon1) = min(points), max(points)
+                hours = (t1 - t0).total_seconds() / 3600.0
+                self.seen[ship][hour] = (lat0, lon0, self.apart(lat0, lon0, lat1, lon1) / hours if hours > 0.03 else None)
+            time.sleep(0.3)
+
+    @staticmethod
+    def apart(lat0, lon0, lat1, lon1):
+        return math.hypot((lat1 - lat0) * 60.0, (lon1 - lon0) * 60.0 * math.cos(math.radians(lat0)))
+
+    def name(self, lat, lon, offshore):
+        """The nearest place, and whether it is an oil field."""
+        best = min(((self.apart(lat, lon, *at) * (1.0 if (kind == "fields") == offshore else 2.0), name, kind)
+                    for kind in ("ports", "fields") for name, at in self.places[kind].items()))
+        return (best[1] + (" field" if best[2] == "fields" else "")) if best[0] < 25.0 else None
+
+    def abroad(self, lat, lon, course):
+        """A likely port beyond the data, in the direction the ship was going (or, for its origin, came from)."""
+        if lat > 69.0 and 0.0 < course < 180.0:
+            return "Murmansk"
+        if lat > 66.0 and (course > 270.0 or course < 60.0):
+            return "Longyearbyen"
+        if 200.0 < course < 340.0:
+            return "Reykjavik" if lat > 62.0 else "Aberdeen" if course > 240.0 else "Immingham"
+        if 60.0 < course <= 160.0:
+            return "Gothenburg"
+        return "Rotterdam" if course > 90.0 else "Trondheim"
+
+    def of(self, ship, trawler):
+        track = sorted(self.seen[ship].items())
+        still = lambda e: e[1][2] is not None and e[1][2] < 0.7
+        before, after = [e for e in track if e[0] <= 0], [e for e in track if e[0] >= 0]
+        def place(entries):
+            for entry in entries:
+                if still(entry):
+                    lat, lon, _ = entry[1]
+                    at = self.name(lat, lon, lon < 4.4 + max(0.0, lat - 62.0) * 1.1)
+                    if at:
+                        return at
+            if len(entries) < 2:
+                return None
+            (lat0, lon0, _), (lat1, lon1, _) = entries[max(0, len(entries) - 4)][1], entries[-1][1]
+            if self.apart(lat0, lon0, lat1, lon1) < 5.0:
+                return self.name(lat1, lon1, False)
+            return self.abroad(lat1, lon1, math.degrees(math.atan2((lon1 - lon0) * math.cos(math.radians(lat0)), lat1 - lat0)) % 360.0)
+        here = place(before[-1:])
+        moved = [e for e in reversed(before) if not still(e)]
+        if here:  # It lies still now: it has come from somewhere, and that is what matters.
+            earlier = [e for e in reversed(before) if moved and e[0] < moved[0][0]]
+            return place(earlier) or "Bergen", here
+        origin = place(list(reversed(before))) or "Bergen"
+        goal = place([e for e in after if e[0] > 0])
+        if trawler and (not goal or goal == origin):
+            goal = "Fishing grounds"
+        if not goal or goal == origin:  # Out and back: the far end of the trip.
+            far = max(after or track, key=lambda e: self.apart(before[-1][1][0], before[-1][1][1], e[1][0], e[1][1]))[1]
+            goal = next((n for n in (self.name(far[0], far[1], False), self.name(far[0], far[1], True)) if n and n != origin), "Coastal ports")
+        return origin, goal
+
+
 class Land:
     """The game's own coastline near the map, in its nautical miles. It lacks many narrow channels that ships use."""
 
@@ -232,6 +310,7 @@ def main():
     parser.add_argument("--start", help="UTC, for example 2026-12-28T12:00")
     parser.add_argument("--hours", type=int, default=3)
     parser.add_argument("--around", type=float, nargs=2, default=(0.0, 0.0), metavar=("X", "Y"), help="nautical miles east and north of the middle of the map")
+    parser.add_argument("--clear", type=float, nargs=3, metavar=("X", "Y", "R"), help="no ships that start within R nm of this point")
     parser.add_argument("--radius", type=float, default=80, help="nautical miles")
     parser.add_argument("--count", type=int, default=12, help="how many ships to keep")
     parser.add_argument("--apart", type=float, default=4, help="least distance between two ships at the start, nautical miles")
@@ -263,6 +342,8 @@ def main():
             left_out["no ships: aircraft, buoys, beacons"] += 1
         elif math.dist(((lon - lon0) * lon_nm, (lat - lat0) * 60.0), (cx, cy)) > options.radius:
             left_out[f"over {options.radius:g} nm away"] += 1
+        elif options.clear and math.dist(((lon - lon0) * lon_nm, (lat - lat0) * 60.0), options.clear[:2]) < options.clear[2]:
+            left_out["where the scenario wants none"] += 1
         else:
             near.append(ship)
     known = particulars(sorted(near), start) if near else {}
@@ -277,7 +358,7 @@ def main():
             left_out["gone from the data too soon"] += 1
         elif farthest < 2.0 * span:
             if land.away(*points[0][1:]) > OFFSHORE_NM:
-                candidates.append((classed[ship], points, 0.0))
+                candidates.append((classed[ship], points, 0.0, ship))
             else:
                 left_out["in port or at anchor by the coast"] += 1
         else:
@@ -286,7 +367,7 @@ def main():
                 sailed = [p for p in points if p[0] <= points[0][0] + part * span]
                 start_at, _, knots, route = voyage(sailed, fastest)
                 if knots and land.clear([start_at] + [(p["x_nm"], p["y_nm"]) for p in route]):
-                    candidates.append((classed[ship], sailed, farthest / span))
+                    candidates.append((classed[ship], sailed, farthest / span, ship))
                     break
             else:
                 left_out["in channels that the game's map does not have"] += 1
@@ -320,7 +401,8 @@ def main():
     unit_id = max((u["unit_id"] for u in scenario["units"]), default=0) + 1
     taken = {u.get("name") for u in scenario["units"]}
     names = (first + second for second in ("", " II", " III", " IV") for first in NAMES)
-    for number, (name, points, speed) in enumerate(chosen):
+    voyages = Voyages([ship for _, _, _, ship in chosen], start, json.loads((Path(__file__).parent / "places.json").read_text(encoding="utf-8")))
+    for number, (name, points, speed, ship) in enumerate(chosen):
         record = classes[name]
         (x, y), course, knots, route = voyage(points, record["game_attributes"]["max_speed_kts"]) if speed else (points[0][1:], 90.0, 0.0, [])
         if route and (points[-1][0] < 0.95 * options.hours or land.ahead([(x, y)] + [(p["x_nm"], p["y_nm"]) for p in route])):
@@ -331,7 +413,7 @@ def main():
             "unit_id": unit_id + number, "ship_id": record["ship_id"], "name": called, "side": "NEUTRAL",
             "position": {"x_nm": round(x, 2), "y_nm": round(y, 2)},
             "navigation": {"course_deg": course, "heading_deg": course, "speed_kts": knots},
-            "emcon": {"radar": "active"},
+            "emcon": {"radar": "active"}, "voyage": dict(zip(("from", "to"), voyages.of(ship, "Trawler" in name))),
             **({"route": route} if route else {})})
     notes = scenario["scenario"]
     if CREDIT not in notes.get("description", ""):
