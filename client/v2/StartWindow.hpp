@@ -15,6 +15,7 @@ class QComboBox;
 class QLabel;
 class QLineEdit;
 class QPushButton;
+class QSpinBox;
 class QStackedWidget;
 class QTextBrowser;
 class ScenarioEditor;
@@ -29,6 +30,7 @@ class StartWindow final : public QWidget {
 public:
     // root: the game's files, empty when they were not found.
     explicit StartWindow(std::filesystem::path root, QWidget* parent = nullptr);
+    void openJoin(const QString& address); // Shows Join a Game, with this address unless it is empty.
     ~StartWindow() override;
 
 protected:
@@ -45,6 +47,9 @@ private:
     void openEditor(const QString& file);
     void startGame();
     void joinGame();
+    void setAddress(const QString& text);
+    QString address() const; // With the port if it is not the usual one.
+    void leaveGame();
     void connectGame(Side side, const QString& host);
     void setBusy(const QString& text); // Empty: not busy.
     void giveUp(const QString& why);
@@ -79,6 +84,7 @@ private:
     QComboBox *turnLength_{nullptr}, *turnDeadline_{nullptr}, *turnMissed_{nullptr};
     QPushButton *start_{nullptr}, *edit_{nullptr}, *join_{nullptr}, *cancel_{nullptr};
     QLineEdit* host_{nullptr};
+    QSpinBox* port_{nullptr};
     QComboBox* joinSide_{nullptr};
     QLabel* status_{nullptr};
 };

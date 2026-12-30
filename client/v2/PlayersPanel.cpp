@@ -34,6 +34,11 @@ PlayersPanel::State PlayersPanel::read(const nlohmann::json& list, const QString
     state.turns = yes(list, "turns");
     if (list.contains("players") && list["players"].is_array())
         for (const auto& player : list["players"]) state.players.push_back({word(player, "name"), word(player, "side"), yes(player, "ready"), yes(player, "host")});
+    if (list.contains("addresses") && list["addresses"].is_array())
+        for (const auto& at : list["addresses"]) { // Not word(): a name may not have the colon of a port.
+            const auto part = [&](const char* key) { return at.is_object() && at.contains(key) && at[key].is_string() ? QString::fromStdString(chat::tidy(at[key].get<std::string>())) : QString(); };
+            state.addresses << part("address") + "  from " + part("from");
+        }
     return state;
 }
 
@@ -43,6 +48,12 @@ PlayersPanel::PlayersPanel(QWidget* parent) : QWidget(parent) {
     status_->setWordWrap(true);
     status_->setTextFormat(Qt::PlainText);
     column->addWidget(status_);
+    addresses_ = new QLabel(this);
+    addresses_->setWordWrap(true);
+    addresses_->setTextFormat(Qt::PlainText);
+    addresses_->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+    addresses_->setToolTip("Give one of these to the other players. From the internet, the router must forward this UDP port to the server.");
+    column->addWidget(addresses_);
     list_ = new QTreeWidget(this);
     list_->setHeaderLabels({"Player", "Side", ""});
     list_->setRootIsDecorated(false);
@@ -119,6 +130,8 @@ void PlayersPanel::show(const State& state) {
     status_->setText(!state.connected ? "Not connected"
         : state.lobby ? state.host ? "Time stands still until you start the game." : "Time stands still until the host starts the game."
         : !state.paused.isEmpty() ? state.paused + " has paused the game." : "The game is running.");
+    addresses_->setText("Others join at:\n" + state.addresses.join("\n"));
+    addresses_->setVisible(!state.addresses.isEmpty());
     ready_->setVisible(state.lobby && !state.host);
     start_->setVisible(state.lobby && state.host);
     pause_->setVisible(state.connected && !state.lobby && (!state.turns || !state.paused.isEmpty()));

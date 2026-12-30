@@ -647,6 +647,10 @@ void MainWindow::buildInterface() {
         else statusBar()->showMessage(snapshot_.turn == TurnPhase::Live ? "This game is not played in turns" : "Time is running", 3000);
     });
     gameMenu->addSeparator();
+    command(gameMenu, "Join Another Game…", {}, [this] {
+        if (QMessageBox::question(this, "Join Another Game", "Leave this game and choose another server?\n\nIf you started this game yourself, it ends for everybody.") == QMessageBox::Yes)
+            emit joinAnother();
+    });
     command(gameMenu, "Load Scenario…", {QKeySequence("Ctrl+O")}, [this] { openLoader(); });
     advanced(command(gameMenu, "Scenario Editor…", {QKeySequence("Ctrl+E")}, [this] {
         openEditor(QString());

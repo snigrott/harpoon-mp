@@ -23,7 +23,7 @@ Both open the same window. `build_and_run` and **Play Harpoon MP** on Windows op
   - **Players on other computers can join** opens UDP port 28150. It is on at first; without it, only this computer can connect.
   - **Wait in the lobby until I start the game** keeps time standing still while the players join. You start the game above the map or in the **Players** panel ([GR-101](../rules/GR-101-network-play.md)).
   - **Allow God Mode** is a test view that shows everything. Leave it off for a real game.
-- **Join a Game**: enter the address of the computer where the game runs, and your side.
+- **Join a Game**: enter the IP address or name of the server, its port, and your side. The port is right already unless the server uses another. During a game, **Game > Join Another Game** leads here; so does starting the client with `--join`, or `--join example.org:28150`.
 - **Scenario Editor**: make or change scenarios. Its **Play** starts them.
 - **Database Editor**: look up or change ships, aircraft, weapons and sensors; see [DATABASE_EDITOR.md](DATABASE_EDITOR.md).
 
@@ -124,6 +124,8 @@ Environment override:
 | `port` | 28150 | UDP port of the server, and the one Join a Game uses. An address can name another: `example.org:28151` |
 | `open_to_others` | true | false: only this computer can connect |
 | `listen_on` | 0.0.0.0 | One IPv4 address of the server, or all |
+| `public_address` | auto | Address on the internet that the server shows. `auto`: it asks `public_address_server`; or write a name such as `game.example.org`; empty: none |
+| `public_address_server` | stun.l.google.com:19302 | The STUN server that is asked. It learns the address the question comes from, and nothing else |
 | `max_players` | 16 | Up to 32 |
 | `pictures_per_second` | 10 | 1 to 10; fewer for a slow line |
 | `wait_in_lobby` | false | Time stands still until the host starts the game |
@@ -134,7 +136,7 @@ Environment override:
 
 Server and client read the file when they start. On the server's command line `--port=`, `--bind=` and `--lobby` count more. With a mistake in `player/network.json` the whole file is left out, and the server's log and the start window say what is wrong.
 
-**A server on the internet:** forward the UDP port on the router or firewall to the server's computer and allow it in that computer's firewall (`sudo ufw allow 28150/udp`). A web server such as Apache cannot pass this traffic on. Then for example `./build/sim_server --computer=on --lobby --scenario scenarios/default.json`; players join with the server's public name or address. Every version must be the same.
+**A server on the internet:** forward the UDP port on the router or firewall to the server's computer and allow it in that computer's firewall (`sudo ufw allow 28150/udp`). A web server such as Apache cannot pass this traffic on. Then for example `./build/sim_server --computer=on --lobby --scenario scenarios/default.json`; players join with the server's public name or address. The server writes both addresses into its log (`PLAYERS JOIN AT …`), and the host sees them in the **Players** panel. A computer in the server's own network should use the first one: many routers do not lead a public address back inside. `0.0.0.0` in the log is not an address to join; it means that the server listens on all of them. Every version must be the same.
 
 ## Security limitations
 
