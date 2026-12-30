@@ -37,6 +37,6 @@ Most records that come with the game have Harpoon-MP numbers (999000000 and up),
 
 Check CMO's weapon pictures before using them: some numbers belong to another weapon in a different database version (`Weapon_2210` shows a 20 mm gun, our 2210 is the Mk 46 torpedo).
 
-`player/` is not in Git, so pictures taken from another game are not published with this one. Never copy one from there to `database/images/` without knowing its license.
+`player/` is not in Git, so pictures taken from another game are not published with this one. Copy one from there to `database/images/` only if it may be passed on.
 
 Network protocol 71: a track carries the database number of an identified contact. Rebuild server and clients together.
