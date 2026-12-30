@@ -64,6 +64,7 @@ public:
             return false;
         }
     }
+    static constexpr const char* MAP_FILE = "maps/regional/sea_use.json";
     bool loaded() const { return !lanes.empty(); }
 
     std::vector<Lane> lanes;

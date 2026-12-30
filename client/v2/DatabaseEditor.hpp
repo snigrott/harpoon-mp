@@ -1,12 +1,14 @@
 #pragma once
 
 #include "database_catalog.hpp"
+#include "MediaCues.hpp"
 #include <QMainWindow>
 #include <QSet>
 #include <QStyledItemDelegate>
 #include <functional>
 #include <memory>
 
+class ContactPicture;
 class QAction;
 class QCheckBox;
 class QComboBox;
@@ -37,6 +39,7 @@ public:
 
 signals:
     void saved();
+    void picturesChanged();
 
 protected:
     void closeEvent(QCloseEvent* event) override;
@@ -50,6 +53,9 @@ private:
     void fillTable(database::Record* wanted = nullptr);
     void fillForm();
     void fillUsers();
+    QWidget* buildPicture();
+    void fillPicture();
+    void linkPicture(const QString& path); // Empty: none of its own.
     void refresh(bool structure); // Later, when no cell is being edited any more.
     void showHelp(const database::Field* field, const QString& problem = {});
     void refuse(const QString& why);
@@ -89,6 +95,13 @@ private:
     QComboBox *era_{nullptr}, *country_{nullptr}, *show_{nullptr};
     QCheckBox* allFields_{nullptr};
     QLabel *heading_{nullptr}, *file_{nullptr}, *help_{nullptr}, *state_{nullptr}, *shown_{nullptr};
+    QWidget* picturePage_{nullptr};
+    ContactPicture* picture_{nullptr};
+    QLineEdit* picturePath_{nullptr};
+    QLabel* pictureNote_{nullptr};
+    QPushButton *pictureChoose_{nullptr}, *pictureDefault_{nullptr};
+    std::filesystem::path images_; // GR-077: the pictures and which record has which.
+    media::PictureLibrary library_;
     QListWidget *problems_{nullptr}, *users_{nullptr};
     QTabWidget* tabs_{nullptr};
     QPushButton *add_{nullptr}, *remove_{nullptr}, *goTo_{nullptr}, *back_{nullptr};

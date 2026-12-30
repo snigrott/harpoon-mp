@@ -8,6 +8,8 @@
 #include "game_sinking.hpp"
 #include "game_track_management.hpp"
 
+class SeaUse;
+
 enum class TickPhase : uint8_t {
     Clock, Orders, PlatformMovement, PlannedActions, DetectionAndContacts,
     ReactionActions, WeaponResolution
@@ -31,6 +33,7 @@ public:
     std::shared_ptr<const SeaDepths> sea_depths; // GR-046. Set by the server, as the coastline.
     std::shared_ptr<const Coastline> coastline; // Set by the server; empty when there is no map.
     std::shared_ptr<const AirUse> air_routes; // GR-099. The same.
+    std::shared_ptr<const SeaUse> sea_use; // GR-097. Set by the server, as the coastline. For skippers and commanders only.
     double map_center_lat = 0.0;
     game_visual::Conditions sighting; // GR-021 light, visibility and clouds.
     double map_center_lon = 0.0;

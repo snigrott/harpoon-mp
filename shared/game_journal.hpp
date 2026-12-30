@@ -14,7 +14,7 @@
 // same game back. One JSON value to a line; each line is written out at once.
 class GameJournal {
 public:
-    static constexpr int FORMAT = 1;
+    static constexpr int FORMAT = 2; // 2: civilian ships follow the lanes (GR-097).
     static constexpr double CHECK_SEC = 60.0; // Game time between checks of the whole state.
 
     struct Start {

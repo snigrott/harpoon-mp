@@ -1,7 +1,7 @@
 #include "../../shared/game_missile_reach.hpp" // Before Qt, whose macros clash with it.
 #include "ClientSettings.hpp"
 #include "MainWindow.hpp"
-#include "PictureFile.hpp"
+#include "ContactPicture.hpp"
 #include "RouteEditor.hpp"
 #include "AirOperationsWindow.hpp"
 #include "OrderListWindow.hpp"
@@ -506,10 +506,8 @@ void MainWindow::buildInterface() {
     inspectorText_->setWordWrap(true);
     inspectorText_->setTextInteractionFlags(Qt::TextSelectableByMouse);
     contactLayout->addWidget(inspectorText_);
-    contactPicture_ = new QLabel(contactPanel);
-    contactPicture_->setAlignment(Qt::AlignCenter);
-    contactPicture_->hide();
-    contactLayout->insertWidget(0, contactPicture_);
+    contactPicture_ = new ContactPicture(contactPanel);
+    contactLayout->insertWidget(0, contactPicture_, 0, Qt::AlignHCenter);
     contactDescription_ = new QLabel(contactPanel);
     contactDescription_->setWordWrap(true);
     contactDescription_->setTextFormat(Qt::PlainText); // A player's file, shown as it is.
@@ -1523,6 +1521,11 @@ void MainWindow::openDatabase() {
         if (!database_) {
             database_ = new DatabaseEditor(ScenarioEditor::dataRoot(), this);
             connect(database_, &DatabaseEditor::saved, this, [this] { if (editor_) editor_->readPlatforms(); });
+            connect(database_, &DatabaseEditor::picturesChanged, this, [this] {
+                pictures_.load(player_folder::of(client_root()) / "images");
+                shownPicture_ = "?"; // Whatever is shown, look again.
+                refreshInspector();
+            });
         }
         database_->bringUp();
     } catch (const std::exception& problem) { QMessageBox::warning(this, "Database Editor", QString::fromUtf8(problem.what())); }
@@ -2773,20 +2776,13 @@ void MainWindow::inspectContact(uint64_t id) {
 void MainWindow::showContactMedia(const TrackState* track) {
     const auto entry = track
         ? pictures_.find(track->catalog_id, track->platform_domain, track->class_name, track->is_missile) : std::nullopt;
-    const QString key = entry ? QString::fromStdString(media::utf8(entry->picture) + "|" + media::utf8(entry->description)) : QString{};
+    const QString picture = entry ? QString::fromStdString(media::utf8(entry->picture)) : QString{};
+    const QString key = !track ? QString{} : picture + "|" + (entry ? QString::fromStdString(media::utf8(entry->description)) : QString{});
     if (key == shownPicture_) return;
     shownPicture_ = key;
-    contactPicture_->clear(); contactPicture_->hide();
+    if (track) contactPicture_->showPicture(picture); else contactPicture_->showNothing();
     contactDescription_->clear(); contactDescription_->hide();
     if (!entry) return;
-    if (!entry->picture.empty()) {
-        const QPixmap picture = QPixmap::fromImage(framed_picture(
-            read_picture(QString::fromStdString(media::utf8(entry->picture))), devicePixelRatioF()));
-        if (!picture.isNull()) {
-            contactPicture_->setPixmap(picture);
-            contactPicture_->show();
-        }
-    }
     if (!entry->description.empty()) {
         QFile file(QString::fromStdString(media::utf8(entry->description)));
         if (file.open(QIODevice::ReadOnly)) {
