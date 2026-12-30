@@ -1,5 +1,7 @@
 # Map data
 
+Which version we have, its terms and how to fetch it again: [SOURCES.md](../SOURCES.md#data-files-and-how-to-update-them). This page describes the files.
+
 ## Natural Earth coastline
 
 The client and the server both use Natural Earth 1:10m land polygons, version 5.1.1,

@@ -135,6 +135,7 @@ add_executable(sim_client
     client/v2/PanelSection.hpp
     client/v2/MainWindow.hpp
     client/v2/PlayView.hpp
+    client/v2/LaneMenu.hpp
     client/v2/MainWindow.cpp
     client/v2/ClassicSymbols.hpp
     client/v2/ClassicView.hpp
@@ -265,6 +266,7 @@ if(BUILD_TESTING)
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
         add_test(NAME turn_mail COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_turn_mail.py)
+        add_test(NAME sources COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tools/sources.py --check)
         add_test(NAME aircraft_data_gaps COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tools/aircraft_data_gaps.py --check)
         add_test(NAME estimates COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tools/harpoon_estimates.py check)
     endif()

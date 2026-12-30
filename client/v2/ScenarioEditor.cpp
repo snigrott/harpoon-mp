@@ -6,6 +6,7 @@
 
 #include "ScenarioEditor.hpp"
 #include "FormationEditor.hpp"
+#include "LaneMenu.hpp"
 #include "DoctrineEditor.hpp"
 
 #include "OrderPanels.hpp"
@@ -1476,24 +1477,12 @@ void ScenarioEditor::addLaneItems(QMenu& menu) {
     if (!entry || ScenarioDocument::on_deck(*entry)) return;
     const auto at = document_->place(*entry);
     const SeaUse::Point ship = scenario_shipping::Chart(*document_).point(at.x, at.y);
-    const auto lane = use->nearest(ship);
-    if (lane.nm > 100.0) return;
-    auto* sub = menu.addMenu("Sail the Shipping Lane");
-    for (const bool forward : {true, false}) {
-        const auto& line = use->lanes[lane.lane].line;
-        const double course = SeaUse::bearing(line[lane.leg], line[lane.leg + 1]) + (forward ? 0.0 : 180.0);
-        static constexpr const char* Ways[] = {"North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest"};
-        const std::string port = scenario_shipping::leads_to(*use, lane, forward, 1);
-        const QString text = QString(Ways[static_cast<int>(std::lround(course / 45.0)) % 8]) + (port.empty() ? QString() : ", Toward " + QString::fromStdString(port));
-        connect(sub->addAction(text), &QAction::triggered, this, [this, ship, lane, forward] {
-            if (!readSea()) return;
-            const auto way = scenario_shipping::along({*plot_->seaUse(), *coast_, nullptr}, ship, lane, forward, 1);
-            if (way.empty()) { statusBar()->showMessage("There is land between the ship and the lane. Move it closer.", 8000); return; }
-            document_->pause();
-            edit("", [&] { if (auto* unit = document_->unit(selected_)) scenario_shipping::set_way(*unit, scenario_shipping::Chart(*document_), way); });
-            refreshUnit();
-        });
-    }
+    lane_menu::add(menu, use, ship, [this] { return readSea() ? coast_.get() : nullptr; }, [this](const lane_menu::Way& way) {
+        if (way.empty()) { statusBar()->showMessage("There is land between the ship and the lane. Move it closer.", 8000); return; }
+        document_->pause();
+        edit("", [&] { if (auto* unit = document_->unit(selected_)) scenario_shipping::set_way(*unit, scenario_shipping::Chart(*document_), way); });
+        refreshUnit();
+    });
 }
 
 void ScenarioEditor::showMapMenu(uint64_t id, const QPoint& at) {
