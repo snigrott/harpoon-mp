@@ -191,9 +191,12 @@ void who_speaks() {
     CHECK(!sim.speaker_for(Side::Blue, SHIP, c));
     send(sim, RED); sim.tick(1.0);
     CHECK(told(sim, Side::Blue, "nobody can call") == 1 && sim.calls.empty());
-    // Ships cannot be asked yet, and other sides' handles mean nothing.
-    SideContact ship; ship.contact_type = "surface";
-    CHECK(!sim.may_be_asked(ship));
+    // Everybody with somebody aboard can be asked, and other sides' handles mean nothing.
+    SideContact other;
+    for (const auto& [type, may] : {std::pair{"surface", true}, {"submarine", true}, {"air", true}, {"unknown", true}, {"torpedo", false}, {"land", false}}) {
+        other.contact_type = type;
+        CHECK(sim.may_be_asked(other) == may);
+    }
     CommandPacket wrong{}; wrong.controlled_id = BLUE; wrong.ask_identity = 1; wrong.target_contact_handle = 12345;
     sim.queue_command(Side::Blue, wrong); sim.tick(1.0);
     CHECK(sim.calls.empty());
@@ -207,11 +210,69 @@ void who_speaks() {
     CHECK(!own.load_scenario_json(file, root));
 }
 
+// Ships by voice (T4): a merchant, a warship by its orders, one that hides, and a submarine only on the surface.
+Json at_sea(const char* red_says, bool hides, double depth_m = -1.0, const char* year = "1980-06-01T12:00:00Z") {
+    const auto hull = [](uint32_t id, int record, const char* side, double x, double y) { auto s = unit(id, record, side, x, y, 0); s.erase("altitude_m"); s["navigation"]["speed_kts"] = 5; return s; };
+    auto merchant = hull(FLIGHT, 999000000, "NEUTRAL", 6, 3);
+    merchant["name"] = "SS Natasha"; merchant["voyage"] = {{"from", "Rotterdam"}, {"to", "Orkanger"}};
+    auto file = scenario(red_says, 60.0, year);
+    auto red = hull(RED, depth_m < 0.0 ? FFG7 : 130, "RED", 0, 8);
+    if (depth_m >= 0.0) { red["operating_domain"] = depth_m > 0.0 ? "PERISCOPE" : "SURFACE"; red["depth_m"] = depth_m; }
+    file["units"] = Json::array({hull(BLUE, FFG7, "BLUE", 0, 0), red, merchant});
+    file["sides"][1]["rules_of_engagement"]["hide_among_merchants"] = hides;
+    file["sides"][1]["rules_of_engagement"]["weapons_surface"] = "hold";
+    file["sides"][0]["rules_of_engagement"]["weapons_surface"] = "hold";
+    return file;
+}
+void ships() {
+    const auto says = [](const Json& file, bool shooting = false) {
+        Simulation sim;
+        load(sim, file);
+        sim.hailing.answers_in_a_fight = 0.0;
+        run(sim, 60);
+        if (!contact_for(sim, Side::Blue, RED)) { std::puts("no contact"); return std::string("no contact"); }
+        if (shooting) { sim.note_shot(at(sim, BLUE), at(sim, RED)); at(sim, RED).return_fire_sec = sim.sim_time; }
+        send(sim, RED); run(sim, 40);
+        CHECK(!contact_for(sim, Side::Blue, RED)->platform_identified || contact_for(sim, Side::Blue, RED)->affiliation != ContactAffiliation::Neutral);
+        std::printf("  a ship says: %s\n", claim(sim, RED).words.c_str());
+        return claim(sim, RED).words;
+    };
+    CHECK(says(at_sea("tell_the_truth", false)).starts_with("Warship of Redland, callsign "));
+    CHECK(says(at_sea("tell_the_truth", false), true).empty() && says(at_sea("stay_silent", false)).empty());
+    CHECK(says(at_sea("tell_the_truth", true)).empty()); // It would give itself away.
+    const auto lie = says(at_sea("lie", true));
+    CHECK(lie.starts_with("MV ") && lie.ends_with(", Rotterdam to Orkanger") && says(at_sea("lie", true), true).empty());
+    CHECK(says(at_sea("tell_the_truth", false, 0.0)).starts_with("Submarine of Redland"));
+    // Below it hears nothing, or keeps quiet with its mast up; it looks the same.
+    CHECK(doctrine::answers({false, false, Answer::Truth, 0.0, true}, 1.0) == Answer::Silence);
+
+    Simulation sim;
+    load(sim, at_sea("tell_the_truth", false));
+    run(sim, 60);
+    send(sim, FLIGHT); run(sim, 40);
+    CHECK(claim(sim, FLIGHT).words == "SS Natasha, Rotterdam to Orkanger" && claim(sim, FLIGHT).civil);
+    CHECK(told(sim, Side::Red, "heard somebody ask a ship who it is. The answer: \"SS Natasha") == 1);
+    const auto picture = sim.build_snapshot(Side::Blue);
+    for (size_t i = 0; i < picture.track_count; ++i) if (picture.tracks[i].claim[0]) CHECK(!picture.tracks[i].claim_military);
+}
+void computer_asks_ships() {
+    for (const char* year : {"1980-06-01T12:00:00Z", "2020-06-01T12:00:00Z"}) {
+        Simulation sim;
+        load(sim, at_sea("tell_the_truth", false, -1.0, year));
+        ComputerPlayers computer(true);
+        const std::array<int, 3> players{0, 1, 0}; // BLUE has a player.
+        for (int i = 0; i < 120; ++i) { computer.update(sim, players); sim.tick(1.0); }
+        const int asked = told(sim, Side::Red, " asks ");
+        std::printf("RED in %.4s: asked %d ships\n", year, asked);
+        CHECK(year[0] == '1' ? asked >= 1 && asked <= 2 : asked == 0); // Today AIS has said it already.
+    }
+}
+
 void computer_asks() {
     for (const bool asks : {true, false}) {
         Simulation sim;
         auto file = scenario("tell_the_truth");
-        file["sides"][1]["rules_of_engagement"]["ask_aircraft"] = asks;
+        file["sides"][1]["rules_of_engagement"][asks ? "ask_contacts" : "ask_aircraft"] = asks; // The older name too.
         file["units"][1]["navigation"]["heading_deg"] = 180; // Its radar looks ahead.
         load(sim, file);
         ComputerPlayers computer(true);
@@ -293,6 +354,8 @@ int main() {
     silence_and_lies();
     who_speaks();
     computer_asks();
+    ships();
+    computer_asks_ships();
     aircraft_answer_radar();
     ships_send();
     std::puts("hailing: ok");

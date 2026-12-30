@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 92;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 93;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 enum class GroupOrder : uint8_t { None = 0, Join = 1, Leave = 2, Split = 3 };
@@ -144,7 +144,7 @@ inline EmconDisplayMode summarize_ship_emcon(const SensorState* sensors, size_t 
 enum class DoctrineField : uint8_t {
     WeaponsAir, WeaponsSurface, WeaponsSubsurface, SelfDefense, AutoChaff, AutoPointDefense, RadarWhenAttacked,
     ReturnFire, Evade, ChaffReserve, AutoGuns, UncertainTargets, MissileReserve, RoundsMissile, RoundsAir, RoundsSurface,
-    RoundsSubsurface, RangeAir, RangeSurface, RangeSubsurface, Radar, Sonar, Radio, RadioInterval, UrgentReports, WithdrawBelow, Aggressiveness, AnswerCalls, AskAircraft, Transponder, HideAmongMerchants, Count
+    RoundsSubsurface, RangeAir, RangeSurface, RangeSubsurface, Radar, Sonar, Radio, RadioInterval, UrgentReports, WithdrawBelow, Aggressiveness, AnswerCalls, AskContacts, Transponder, HideAmongMerchants, Count
 };
 inline constexpr size_t DOCTRINE_FIELDS = static_cast<size_t>(DoctrineField::Count);
 constexpr uint32_t doctrine_bit(DoctrineField field) { return 1u << static_cast<unsigned>(field); }
@@ -707,6 +707,7 @@ struct TrackState {
     char voyage_from[24]{}, voyage_to[24]{}; // GR-091. The same.
     char claim[96]{};         // GR-102: who it says it is, for contacts. Nobody has checked it.
     float claim_age_sec = 0.0f;
+    uint8_t claim_military = 0; // It says that it is one.
     char callsign[24]{};      // Own units.
     // GR-103. Contacts: what the transponder said, and nothing if none has been received. Own units: what they send now.
     char signal[96]{};

@@ -94,7 +94,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-099](GR-099-airways-and-civil-flights.md) | Airways, airports and civil flights | Implemented; live acceptance pending |
 | [GR-100](GR-100-propellers-and-rotors.md) | How propeller aircraft and helicopters turn and burn fuel | Implemented; live acceptance pending |
 | [GR-101](GR-101-network-play.md) | Playing over a network: lobby, chat, who commands which unit | Implemented |
-| [GR-102](GR-102-asking-who-it-is.md) | Asking an aircraft by radio who it is | Implemented for aircraft; live acceptance pending |
+| [GR-102](GR-102-asking-who-it-is.md) | Asking an aircraft or a ship by radio who it is | Implemented; live acceptance pending |
 | [GR-103](GR-103-transponders.md) | Transponders: IFF for aircraft, AIS for ships | Implemented; live acceptance pending |
 | [GR-104](GR-104-play-styles.md) | Play styles: how a side fights when nobody says otherwise | Implemented; live acceptance pending |
 | [GR-105](GR-105-civilians-avoid-fights.md) | Civil flights keep out of a fight | Implemented for airliners; live acceptance pending |

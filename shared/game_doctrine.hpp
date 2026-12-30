@@ -65,7 +65,7 @@ inline const std::array<FieldInfo, DOCTRINE_FIELDS>& fields() {
         {"withdraw_below", "Withdraw below", "Withdrawal", 0, 100, 5, {}, "% of hull points"},
         {"aggressiveness", "Aggressiveness", "Surface battle", 0, 2, 1, {"Cautious", "Normal", "Press the attack"}}, // GR-075.
         {"answer_calls", "When asked who they are", "Radio calls", 0, 2, 1, {"Tell the truth", "Stay silent", "Lie"}}, // GR-102. In the order of game_hailing::Answer.
-        {"ask_aircraft", "Computer asks unknown aircraft", "Radio calls", 0, 1, 1, off_on},
+        {"ask_contacts", "Computer asks unknown contacts", "Radio calls", 0, 1, 1, off_on},
         {"transponder", "Transponder (IFF, AIS)", "Radio calls", 0, 2, 1, {"On", "Off in a fight", "Off"}}, // GR-103. In the order of doctrine::Transponder.
         {"hide_among_merchants", "Computer hides ships among merchants", "Movement", 0, 1, 1, off_on}, // GR-097.
     }};
@@ -182,7 +182,8 @@ template<class Json>
 uint32_t read(const Json& object, Doctrine& doctrine) {
     if (!object.is_object()) throw std::runtime_error("rules of engagement must be an object");
     uint32_t given = 0;
-    for (const auto& [key, value] : object.items()) {
+    for (const auto& [name, value] : object.items()) {
+        const std::string key = name == "ask_aircraft" ? "ask_contacts" : name; // Its name while only aircraft could be asked.
         const auto found = std::find_if(fields().begin(), fields().end(), [&](const FieldInfo& f) { return key == f.key; });
         if (found == fields().end()) throw std::runtime_error("unknown rules of engagement setting '" + key + "'");
         const auto field = static_cast<DoctrineField>(found - fields().begin());

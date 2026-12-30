@@ -8,7 +8,7 @@
     "range_air": 85, "range_surface": 85, "range_subsurface": 85,
     "radar": "passive", "sonar": "passive", "radio": "intermittent", "radio_interval": 3, "urgent_reports": true,
     "withdraw_below": 40, "aggressiveness": "cautious",
-    "answer_calls": "tell_the_truth", "ask_aircraft": true, "transponder": "off_in_a_fight", "hide_among_merchants": false
+    "answer_calls": "tell_the_truth", "ask_contacts": true, "transponder": "off_in_a_fight", "hide_among_merchants": false
   },
   "play_styles": [
     { "key": "normal", "name": "Normal", "summary": "Fights known enemies, looks around with radar, and tells the truth about itself.",
@@ -20,7 +20,7 @@
       "rules_of_engagement": {
         "aggressiveness": "cautious", "withdraw_below": 50, "range_air": 70, "range_surface": 60,
         "radar": "passive", "sonar": "passive", "radio": "intermittent", "radio_interval": 10,
-        "answer_calls": "lie", "ask_aircraft": false, "hide_among_merchants": true
+        "answer_calls": "lie", "ask_contacts": false, "hide_among_merchants": true
       } },
     { "key": "bold", "name": "Bold", "summary": "Radar on, straight at the enemy, fires early and much, and gives up late.",
       "rules_of_engagement": {

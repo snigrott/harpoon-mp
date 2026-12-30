@@ -26,7 +26,7 @@ have one, whether a player or the computer commands them. So nobody has to set u
 | Chaff kept back | 1 | 1 | 1 | 0 | 2 |
 | Missile defense | Tight | Tight | Tight | Free | Free |
 | When asked who they are (GR-102) | Truth | Truth | Lie | Truth | Stay silent |
-| Computer asks unknown aircraft (GR-102) | On | On | Off | On | On |
+| Computer asks unknown contacts (GR-102) | On | On | Off | On | On |
 | Transponder (GR-103) | Off in a fight | Off in a fight | Off in a fight, with the lie | Off in a fight | Off |
 | Computer hides ships among merchants (GR-097) | Off | Off | On | Off | Off |
 

@@ -11,13 +11,16 @@ struct Asked {
     bool knows_of_fight = false; // Somebody has fired between its side and the one that asks, and it has heard of it.
     game_hailing::Answer orders = game_hailing::Answer::Truth; // Its rules of engagement.
     double roll = 0.0;           // From 0 to 1.
+    bool below = false;          // A submarine that is not on the surface: a word would betray it.
+    bool hides = false;          // GR-097: a ship whose orders are to pass for a merchant.
 };
 
 // Before the first shot as ordered. Afterwards nobody lies, and hardly anybody says anything.
 inline game_hailing::Answer answers(const Asked& unit, double answers_in_a_fight) {
     using game_hailing::Answer;
+    if (unit.below) return Answer::Silence;
     if (unit.civilian) return Answer::Truth;
-    if (!unit.knows_of_fight) return unit.orders;
+    if (!unit.knows_of_fight) return unit.hides && unit.orders == Answer::Truth ? Answer::Silence : unit.orders;
     return unit.orders != Answer::Silence && unit.roll < answers_in_a_fight ? Answer::Truth : Answer::Silence;
 }
 

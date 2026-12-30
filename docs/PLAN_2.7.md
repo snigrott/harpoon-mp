@@ -10,7 +10,7 @@ The owner opened the 2.7 line on December 30, 2026, and all work goes there ([AG
 | 2. Turrets and tail guns (A19) | Not started. Nobody has it yet: write your branch here when you take it |
 | 3. Interface, left from the readability work (#197): U1 to U7 | U2 and U3 done; U4 waits for the testers |
 | 4. Latitude and longitude for distances and movement (G1) | Not started. Touches much of the game: agree on a moment with whoever else is working |
-| 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | Not started. After part 10. T5 is dropped for now |
+| 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | T2 and T4 are done, T1 is next. T5 is dropped for now |
 | 6. Aircraft, air combat and airliners: A20 to A25, V1 to V9 | V2, V3 and V9 are done. A20 after part 2 |
 | 7. The rest of the agreed order: MAD, sonobuoys, infrared, chapters 7 and 9 | Not started |
 | 8. Answering an attack from out of sight: K1 to K3 | Not started |
@@ -146,7 +146,7 @@ The three distances above are right to 1%, the tests that GR-007 lists pass, an 
   - *Done when:* `tests/test_lanes.cpp` shows a hidden ship looked at earlier than without it and ordinary merchants not looked at more often, and `test_computer` still passes. More visits to merchants slow RED down in the default scenario, as #187 showed.
 - **T2. A switch for hiding in the Scenario Editor.** Done with C12: it is the rule `hide_among_merchants`, for a side, a mission or a unit.
 - **T3. "Random hunt" in the start window.** `--random-hunt` exists only on the command line of `sim_server`.
-- **T4. Hailing ships and submarines.** The second step of V3, in the same module: read [GR-102](../rules/GR-102-asking-who-it-is.md) first. Only `may_be_asked` and `run_calls` in `shared/sim/hailing.cpp`, and the words, know that it is for aircraft. A merchant answers with its name and voyage; a warship by its doctrine, and it may lie as V3 says. Needs a false voyage for ships that hide. A submerged submarine cannot be called: it hears no radio (owner, December 30, 2026).
+- **T4. Hailing ships and submarines.** Done: [GR-102](../rules/GR-102-asking-who-it-is.md).
 - **T5. Pirate hunt.** Dropped for now by the owner on December 30, 2026. The idea: a mother ship that poses as a fishing boat until it closes on a merchant, in the Gulf of Aden.
 - **T6. Player's own ships hide by an order**, as the computer's do. Today **Course and Speed > Sail the Shipping Lane** gives the route, but not the speed or the silent radar, and does not end when a fight begins.
 - **T7. Gaps in the chart.** No ranges for the United Kingdom (not free to use), China, Japan and most of Russia; no lanes in the Danish straits; the lanes in the Persian Gulf and the Black Sea are our estimates. NGA's closed areas are a snapshot of December 29, 2026 and mostly short-lived: load them again with `tools/map_import/generate_sea_use.py` when NGA's site works, or leave them out.
