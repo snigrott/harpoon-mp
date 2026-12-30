@@ -22,7 +22,7 @@ Both are on at first. The bar at the bottom of the map names the area under the 
 | Magenta, dotted edge | **Exercise area**: the navy or air force practises there, but ships pass through |
 
 They are for orientation and for making scenarios. The game itself does not ask them: a ship may sail anywhere, no range fires at
-anybody, and the computer does not use them yet. The world shown is that of today, whatever the date of the scenario.
+anybody. Civilian ships that nobody commands follow the lanes, and a ship may hide in one ([GR-097](GR-097-hiding-among-merchants.md)). The world shown is that of today, whatever the date of the scenario.
 
 ## In the Scenario Editor
 
@@ -49,8 +49,11 @@ A pirate hunt, for example: open the Gulf of Aden, add shipping, then put the pi
 - **Our own estimates**, dotted: from the Norwegian routes to the North Sea, the Skagerrak and Murmansk; the Persian Gulf; the Black Sea.
 - **Ranges:** Norway (Forsvarsbygg), 16 countries of Europe (EMODnet) and the United States (NOAA, 33 CFR 334).
 - **Exercise areas:** the FAA's Warning Areas that reach down to the sea, and the squares into which France divides its waters.
+- **Areas closed by a warning:** the lists of navigational warnings that NGA had in force on 29 December 2026 (HYDROLANT, HYDROPAC, HYDROARC, NAVAREA IV and XII):
+  gunnery, missiles, rockets and other hazardous operations. They add 41 areas off India, Pakistan, Bangladesh, Saudi Arabia, Morocco, Greece, Venezuela, Russia, California
+  and in the open Pacific. Those larger than a small sea count as exercise areas. They are a **snapshot**: most last days or weeks, and the name gives the number of the warning.
 - **Ports:** Natural Earth.
 
-**Missing:** military areas of everybody else. Those of the United Kingdom are not free to use; for Russia, China and most of Asia no open source was
-found. An empty sea there does not mean there is no range. Lanes are missing in the Danish straits and wherever only local traffic sails.
+**Missing:** military areas of everybody else. Those of the United Kingdom are not free to use; for China, Japan and most of Russia no open source was
+found, and NGA had no warning in force there. An empty sea there does not mean there is no range. Lanes are missing in the Danish straits and wherever only local traffic sails.
 **Not for navigation.**

@@ -1,3 +1,4 @@
+#include "scenario_hunt.hpp"
 #include "sim_core.hpp"
 #include "computer_players.hpp"
 #include "decision_windows.hpp"
@@ -551,7 +552,23 @@ static std::filesystem::path default_data_root(const char* own_path) {
     return std::filesystem::exists(folder / "scenarios" / "default.json") ? folder : folder.parent_path();
 }
 
-static constexpr const char* USAGE = "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--turns=GAME_MINUTES [--deadline=MINUTES] [--missed-deadline=standing-orders|wait|computer]] [--time-rate=1|2|5|10|30] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json]\n"
+// GR-097. Written among the player's own scenarios, to be played again or changed in the editor.
+static std::filesystem::path make_random_hunt(const std::filesystem::path& root, scenario_hunt::Task task, std::optional<uint64_t> seed) {
+    SeaUse use;
+    Coastline coast;
+    SeaDepths depths;
+    std::string problem;
+    if (!use.load(root / SeaUse::MAP_FILE, problem) || !coast.load(root / "maps" / "regional" / "ne_10m_land.geojson", problem)) throw std::runtime_error(problem);
+    const bool deep = depths.load(root / SeaDepths::MAP_FILE, problem);
+    const uint32_t number = seed ? static_cast<uint32_t>(*seed) : std::random_device{}();
+    auto made = scenario_hunt::make(scenario_files::platforms(root), game_strategy::Catalog::load(root), {use, coast, deep ? &depths : nullptr}, {task, number});
+    const auto file = player_folder::scenarios(root) / "random_hunt.json";
+    std::filesystem::create_directories(file.parent_path());
+    made.save(file);
+    return file;
+}
+
+static constexpr const char* USAGE = "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--turns=GAME_MINUTES [--deadline=MINUTES] [--missed-deadline=standing-orders|wait|computer]] [--time-rate=1|2|5|10|30] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json | --random-hunt[=any|convoy|ferry|patrol]]\n"
     "   or: %s --resume=GAME_FILE [other options, but no scenario or seed]\n"
     "   or: %s --start-window (choose the scenario and side in a window)\n";
 
@@ -565,6 +582,7 @@ int main(int argc, char** argv) {
     DecisionWindows::Options turns; // GR-065.
     bool turn_options = false;
     int fixed_rate = 0;
+    std::optional<scenario_hunt::Task> hunt; // GR-097.
     const auto minutes = [](const std::string& text, double least, double most, double& value) {
         char* end = nullptr;
         const double number = std::strtod(text.c_str(), &end);
@@ -619,6 +637,13 @@ int main(int argc, char** argv) {
                 return 2;
             }
         }
+        else if (arg == "--random-hunt") hunt.emplace();
+        else if (arg.rfind("--random-hunt=", 0) == 0) {
+            if (!scenario_hunt::parse(arg.substr(14), hunt.emplace())) {
+                std::fprintf(stderr, "--random-hunt is any, convoy, ferry or patrol.\n");
+                return 2;
+            }
+        }
         else if (arg.rfind("--resume=", 0) == 0 && arg.size() > 9) resume_arg = arg.substr(9);
         else if (arg == "--stop-with-input") stop_with_input = true;
         else if (arg == "--start-window") {
@@ -660,6 +685,19 @@ int main(int argc, char** argv) {
     if (turn_options && !turns.on()) {
         std::fprintf(stderr, "--deadline and --missed-deadline need --turns.\n");
         return 2;
+    }
+
+    if (hunt) {
+        if (!scenario_arg.empty() || !resume_arg.empty()) {
+            std::fprintf(stderr, "--random-hunt makes its own scenario.\n");
+            return 2;
+        }
+        if (data_root_arg.empty()) data_root_arg = default_data_root(argv[0]);
+        try { scenario_arg = make_random_hunt(data_root_arg, *hunt, seed); }
+        catch (const std::exception& error) {
+            std::fprintf(stderr, "No scenario could be made: %s\n", error.what());
+            return 2;
+        }
     }
 
     GameJournal::Start start; // GR-063.
@@ -810,6 +848,11 @@ int main(int argc, char** argv) {
             log_line("Land heights ready: NOAA ETOPO 2022, " + std::to_string(heights->band_count()) + " height bands");
             sim.use_land_heights(std::move(heights));
         } else log_line("[WARN] Land heights unavailable: " + problem);
+        auto use = std::make_shared<SeaUse>(); // GR-097.
+        if (use->load(root / SeaUse::MAP_FILE, problem)) {
+            log_line("Shipping lanes ready: " + std::to_string(use->lanes.size()) + " lanes, " + std::to_string(use->areas.size()) + " military areas");
+            sim.sea_use = std::move(use);
+        } else log_line("[WARN] Shipping lanes unavailable: " + problem);
         report_ashore();
     }
     const auto report_own_records = [&sim] {
@@ -909,6 +952,7 @@ int main(int argc, char** argv) {
         if (seed) next->use_seed(*seed);
         if (!next->load_scenario(path->string().c_str(), project_root)) return next->load_error;
         next->coastline = sim.coastline; // The maps outlive the scenario.
+        next->sea_use = sim.sea_use;
         next->use_sea_depths(sim.sea_depths);
         next->use_land_heights(sim.land_heights);
         sim = std::move(*next);
