@@ -100,6 +100,7 @@ private:
     QLineEdit* picturePath_{nullptr};
     QLabel* pictureNote_{nullptr};
     QPushButton *pictureChoose_{nullptr}, *pictureDefault_{nullptr};
+    std::filesystem::path gameImages_; // Come with the game, never changed here.
     std::filesystem::path images_; // GR-077: the pictures and which record has which.
     media::PictureLibrary library_;
     QListWidget *problems_{nullptr}, *users_{nullptr};

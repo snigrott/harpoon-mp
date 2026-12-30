@@ -517,7 +517,7 @@ void MainWindow::buildInterface() {
     contactDescription_->setTextInteractionFlags(Qt::TextSelectableByMouse);
     contactDescription_->hide();
     contactLayout->addWidget(contactDescription_);
-    pictures_.load(player_folder::of(client_root()) / "images");
+    pictures_.load(player_folder::of(client_root()) / "images", client_root() / "database" / "images");
     sounds_ = std::make_unique<BattleSounds>(this);
     contactEngage_ = new QPushButton("Engage Contact…", contactPanel);
     contactEngage_->setToolTip("Choose a weapon and quantity (F1, or double-click the contact)");
@@ -1539,7 +1539,7 @@ void MainWindow::openDatabase() {
             database_ = new DatabaseEditor(ScenarioEditor::dataRoot(), this);
             connect(database_, &DatabaseEditor::saved, this, [this] { if (editor_) editor_->readPlatforms(); });
             connect(database_, &DatabaseEditor::picturesChanged, this, [this] {
-                pictures_.load(player_folder::of(client_root()) / "images");
+                pictures_.load(player_folder::of(client_root()) / "images", client_root() / "database" / "images");
                 shownPicture_ = "?"; // Whatever is shown, look again.
                 refreshInspector();
             });
