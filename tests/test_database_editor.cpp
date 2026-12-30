@@ -4,6 +4,9 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QImage>
+#include <QPushButton>
+#include <QTabWidget>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QSettings>
@@ -64,6 +67,41 @@ int main(int argc, char** argv) {
     window.findChild<QLineEdit*>("search")->clear();
     era->setCurrentIndex(0);
     CHECK(table->model()->rowCount() == every);
+
+    // GR-077: a picture of one's own, given back, and what cannot be one. The record is not changed.
+    {
+        groups->setCurrentItem(groups->topLevelItem(0));
+        auto* tabs = window.findChild<QTabWidget*>();
+        CHECK(tabs->tabText(1) == "Picture" && tabs->isTabVisible(1));
+        tabs->setCurrentIndex(1);
+        auto* path = window.findChild<QLineEdit*>("picturePath");
+        CHECK(path->isEnabled() && path->text().isEmpty());
+        QImage mine(64, 36, QImage::Format_RGB32);
+        mine.fill(Qt::red);
+        const auto file = root / "my, own.png"; // A comma is no trouble.
+        CHECK(mine.save(QString::fromStdString(file.string())));
+        int told = 0;
+        QObject::connect(&window, &DatabaseEditor::picturesChanged, [&] { ++told; });
+        const auto give = [&](const QString& text) {
+            path->setText(text);
+            path->setModified(true);
+            emit path->editingFinished();
+        };
+        give(QString::fromStdString((root / "missing.png").string()));
+        CHECK(!told && path->text().isEmpty());
+        give(QString::fromStdString((root / "database/ships/bad.json").string()));
+        CHECK(!told && path->text().isEmpty());
+        give(QString::fromStdString(file.string()));
+        CHECK(told == 1 && path->text().endsWith("my, own.png") && !window.isWindowModified());
+        window.findChild<QPushButton*>("pictureDefault")->click();
+        CHECK(told == 2 && path->text().isEmpty());
+        const auto sensors = groups->findItems("Sensors", Qt::MatchExactly);
+        CHECK(sensors.size() == 1);
+        groups->setCurrentItem(sensors.front());
+        CHECK(!tabs->isTabVisible(1));
+        groups->setCurrentItem(groups->topLevelItem(0));
+        tabs->setCurrentIndex(0);
+    }
 
     // Type a new speed into the form, wrong and right.
     groups->setCurrentItem(groups->topLevelItem(0));

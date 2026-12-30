@@ -461,6 +461,9 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                 : ship.value("name", std::string{});
             std::snprintf(ent.class_name, sizeof(ent.class_name), "%s", type_name.substr(0, type_name.find(" [")).c_str());
             ent.computer_commanded = unit.value("computer", false);
+            ent.hides_in_traffic = unit.value("hides_in_traffic", false);
+            if (ship.value("operator_country", std::string{}).starts_with("Civilian") && ent.contact_type == "surface")
+                ent.livelihood = normalized_ship_type.find("fishing") != std::string::npos ? Livelihood::Fishing : Livelihood::Merchant;
             std::string nationality = unit.value("nationality", std::string{});
             if (nationality.size() >= sizeof(ent.nationality)) throw std::runtime_error("nationality is too long: " + nationality);
             if (nationality.empty() && ent.side == Side::Neutral && !nationalities.empty())

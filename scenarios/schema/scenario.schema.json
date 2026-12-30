@@ -649,6 +649,7 @@
             }
           },
           "computer": { "type": "boolean", "description": "The computer commands this unit even when a player commands its side, until the player takes it back (GR-045)." },
+          "hides_in_traffic": { "type": "boolean", "description": "The computer may take this ship through a shipping lane, among the merchants, on its way or on patrol (GR-097). Omitted: false." },
           "mission": { "type": "string", "description": "Name of one of its side's missions (GR-044). Omitted: the side's own doctrine." },
           "route": {
             "type": "array",

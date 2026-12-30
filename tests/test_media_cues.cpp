@@ -66,6 +66,27 @@ int main() {
     CHECK(!library.find(9, PlatformDomain::Surface, ""));
     CHECK(ship123->description.parent_path().filename() == "cmo");
     CHECK(library.find(123, PlatformDomain::Air, "", true)->picture.filename() == "Weapon_123.jpg"); // Not the aircraft with that number.
+    {   // Paths: inside the folder, outside it, and gone. Other lines and other kinds stay.
+        const auto place = fs::temp_directory_path() / "harpoon_picture_links";
+        fs::remove_all(place);
+        fs::create_directories(place / "images/sub");
+        std::ofstream(place / "images/sub/a.png") << "x";
+        std::ofstream(place / "else, where.png") << "x";
+        std::ofstream(place / "images/index.csv") << "Kongo,a.png\r\n999000001,a.png\r\nWeapon_5,a.png\r\n";
+        using Library = media::PictureLibrary;
+        const auto images = place / "images";
+        const auto of = [&](uint32_t id, bool weapon) { Library now; now.load(images); const auto e = now.find(id, PlatformDomain::Surface, "", weapon); return e ? e->picture.filename().string() : std::string{}; };
+        CHECK(of(5, true) == "a.png" && of(5, false).empty() && of(999000001, false) == "a.png");
+        CHECK(Library::link(images, "Ship", 5, place / "else, where.png").empty() && of(5, false) == "else, where.png" && of(5, true) == "a.png");
+        CHECK(Library::link(images, "Ship", 999000001, place / "else, where.png").empty() && of(999000001, false) == "else, where.png");
+        CHECK(Library::link(images, "Ship", 5, images / "sub/a.png").empty() && of(5, false) == "a.png");
+        std::ifstream file(images / "index.csv");
+        const std::string text((std::istreambuf_iterator<char>(file)), {});
+        CHECK(text.find("Ship_5,sub/a.png\n") != std::string::npos && text.find("Kongo,a.png") != std::string::npos && text.find("\n999000001,") == std::string::npos);
+        file.close();
+        CHECK(Library::linked(images, "Ship", 5) && Library::link(images, "Ship", 5, {}).empty() && !Library::linked(images, "Ship", 5) && of(5, false).empty() && of(5, true) == "a.png");
+        fs::remove_all(place);
+    }
     CHECK(!library.find(10, PlatformDomain::Air, "", true));
     CHECK(library.find(8, PlatformDomain::Air, "", true)->picture.filename() == "odd name.jpg" && !library.find(8, PlatformDomain::Air, ""));
     CHECK(!library.find(0, PlatformDomain::Surface, "Kongo")); // Not identified: nothing.

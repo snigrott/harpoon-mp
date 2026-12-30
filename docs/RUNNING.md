@@ -186,6 +186,8 @@ Aircraft climb over high ground by themselves and then return to the height you 
 
 **Busy waters:** `scenarios/norwegian_sea_shipping.json` is the fight west of Norway among 20 merchant ships that sail as real ships did on 28 December 2026, with their turns, speeds and stops. The default scenario has 36 of them. Identify before you fire. Once a merchant is identified, the Contact Report names its voyage, such as Rotterdam to Orkanger, so you can judge whether its course makes sense. `tools/ais/shipping_traffic.py` adds such traffic to any scenario in Norwegian waters ([GR-091](../rules/GR-091-shipping-traffic.md)).
 
+**A hunt by chance:** `./build/sim_server --random-hunt` makes a new scenario each time and plays it as the server: somewhere near a shipping lane a RED ship escorts a convoy, runs a ferry or patrols, and may hide among the merchants until the shooting starts. `--random-hunt=convoy`, `=ferry` or `=patrol` chooses the task and `--seed=NUMBER` repeats one. It is also kept as `player/scenarios/random_hunt.json`, under My scenarios ([GR-097](../rules/GR-097-hiding-among-merchants.md)).
+
 **Air patrols:** in Air Operations (F6), select two or more aircraft and choose **Patrol…** to have them take turns at a place around a ship or base. Each leaves in time to relieve the one that is there, and the patrol moves with the ship ([GR-092](../rules/GR-092-air-patrols.md)).
 
 **Carriers:** launch aircraft with F6 as from a base. A carrier turns into the wind for them by herself and then goes back to the course you ordered ([GR-057](../rules/GR-057-carriers.md)).
