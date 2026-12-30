@@ -7,7 +7,7 @@ This guide covers the simulation server and the Qt desktop client. Run commands 
 - `build/sim_server` — authoritative simulation server.
 - `build/sim_client` — Qt desktop client.
 - On Windows these are `build\sim_server.exe` and `build\sim_client.exe`.
-- Simulation server: ENet/UDP **7777**.
+- Simulation server: ENet/UDP **28150** ([Network settings](#network-settings)).
 
 ## Start window
 
@@ -20,7 +20,8 @@ Both open the same window. `build_and_run` and **Play Harpoon MP** on Windows op
 
 - **New Game**: pick a scenario, read its place, date and weather, choose a side and read that side's briefing. **Start Game** runs the server on this computer in the background and takes you to the map. Double-clicking a scenario does the same.
   - **The computer commands RED while it has no player** is the computer opponent (for BLUE, or both sides if you watch as NEUTRAL). It takes over after 20 seconds and hands over when somebody joins.
-  - **Players on other computers can join** opens UDP port 7777. It is on at first; without it, only this computer can connect.
+  - **Players on other computers can join** opens UDP port 28150. It is on at first; without it, only this computer can connect.
+  - **Wait in the lobby until I start the game** keeps time standing still while the players join. You start the game above the map or in the **Players** panel ([GR-101](../rules/GR-101-network-play.md)).
   - **Allow God Mode** is a test view that shows everything. Leave it off for a real game.
 - **Join a Game**: enter the address of the computer where the game runs, and your side.
 - **Scenario Editor**: make or change scenarios. Its **Play** starts them.
@@ -56,8 +57,9 @@ Everything you make or choose is in the folder `player` in the game's folder:
 | `weapons.json` | your changes to what heavy seas, friendly ships and land do to weapons ([GR-088](../rules/GR-088-what-keeps-weapons-from-firing.md)) |
 | `air_combat.json` | your changes to how well air-to-air missiles hit ([GR-090](../rules/GR-090-air-to-air-missiles.md)) |
 | `dogfight.json` | your changes to when pilots fight at close range and when they leave ([GR-094](../rules/GR-094-pilots-at-close-range.md)) |
+| `network.json` | your network settings: port, lobby, name ([Network settings](#network-settings)) |
 | `flight.json` | your changes to how aircraft turn and burn fuel ([GR-093](../rules/GR-093-turning-and-energy.md), [GR-100](../rules/GR-100-propellers-and-rotors.md)) |
-| `settings.ini` | colors, window layout, your name and other choices |
+| `settings.ini` | colors, window layout and other choices |
 | `games/` | saved games |
 | `mail.ini` | addresses for turn summaries, if you use them |
 
@@ -72,7 +74,7 @@ Start desktop clients in separate terminals:
 - `./build/sim_client red 127.0.0.1`
 - `./build/sim_client neutral 127.0.0.1`
 
-With a side but no address, the client connects to this computer. For remote clients, replace the host with the server's reachable hostname/IP and permit UDP 7777 through the server firewall. Server and desktop clients must be built from the same version. The protocol version is `NETWORK_PROTOCOL_VERSION` in `shared/protocol.hpp`.
+With a side but no address, the client connects to this computer. For remote clients, replace the host with the server's reachable hostname/IP and permit UDP 28150 through the server firewall. Server and desktop clients must be built from the same version. The protocol version is `NETWORK_PROTOCOL_VERSION` in `shared/protocol.hpp`.
 
 ### Desktop client controls
 
@@ -108,6 +110,8 @@ Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. With Simple Controls,
 | ] / [ | Faster / slower time |
 | Ctrl+D, Ctrl+R | Missions, rules of engagement |
 | Ctrl+I | Briefing |
+| Ctrl+T | Players and chat |
+| Pause, Ctrl+P | Pause the game for everybody, or go on |
 | Ctrl+O, Ctrl+E | Load a scenario, scenario editor |
 | Ctrl+Shift+D | Database editor |
 | F9 or Ctrl+9 | Sensors and EMCON, in Unit Status |
@@ -264,9 +268,38 @@ Environment override:
 |---|---|---|
 | `SIM_SERVER_BIND` | `0.0.0.0` | Simulation listen address with `--side`; `127.0.0.1` for this computer only. The start window has its own choice |
 
+## Network settings
+
+`config/network.json` has all of them with an explanation. **Do not change it: put what you want different in `player/network.json`**, which updates leave alone. The start window writes your name, the last address and its two check marks there too. For example, for a server:
+
+```json
+{
+  "port": 28150,
+  "wait_in_lobby": true,
+  "host": "Dale"
+}
+```
+
+| Setting | Default | What |
+|---|---|---|
+| `port` | 28150 | UDP port of the server, and the one Join a Game uses. An address can name another: `example.org:28151` |
+| `open_to_others` | true | false: only this computer can connect |
+| `listen_on` | 0.0.0.0 | One IPv4 address of the server, or all |
+| `max_players` | 16 | Up to 32 |
+| `pictures_per_second` | 10 | 1 to 10; fewer for a slow line |
+| `wait_in_lobby` | false | Time stands still until the host starts the game |
+| `host` | | Name of the player who starts, chooses the scenario and removes players. Empty: a player on the server's computer, or who has been there longest |
+| `takeover_seconds` | 20 | Time to answer when a teammate asks for a unit |
+| `observers_see_everything` | false | NEUTRAL players may switch on God Mode |
+| `join_address`, `player_name` | | For the client |
+
+Server and client read the file when they start. On the server's command line `--port=`, `--bind=` and `--lobby` count more. With a mistake in `player/network.json` the whole file is left out, and the server's log and the start window say what is wrong.
+
+**A server on the internet:** forward the UDP port on the router or firewall to the server's computer and allow it in that computer's firewall (`sudo ufw allow 28150/udp`). A web server such as Apache cannot pass this traffic on. Then for example `./build/sim_server --computer=on --lobby --scenario scenarios/default.json`; players join with the server's public name or address. Every version must be the same.
+
 ## Security limitations
 
-Simulation side selection is not authentication: anyone who can reach UDP 7777 can join any side, so restrict that port to people you trust. ENet traffic is not encrypted.
+Simulation side selection is not authentication: anyone who can reach the UDP port can join any side, so restrict that port to people you trust. ENet traffic is not encrypted.
 
 God Mode (`--debug-view`) is a diagnostic truth view, offered only to clients on the server computer. `--debug-view-remote` offers it to every client and must not be used for competitive/public play.
 
@@ -281,7 +314,7 @@ Use executable-specific process names:
 
 ## Server command line
 
-`./build/sim_server [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--turns=GAME_MINUTES [--deadline=MINUTES] [--missed-deadline=POLICY]] [--time-rate=RATE] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json]` or `./build/sim_server --resume=GAME_FILE`
+`./build/sim_server [--color=auto|always|never] [--data-root=PATH] [--port=NUMBER] [--bind=IPv4] [--lobby] [--debug-view | --debug-view-remote] [--computer=on|off] [--turns=GAME_MINUTES [--deadline=MINUTES] [--missed-deadline=POLICY]] [--time-rate=RATE] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json]` or `./build/sim_server --resume=GAME_FILE`
 
 `./build/sim_server --start-window` opens the [start window](#start-window) instead.
 
@@ -360,9 +393,9 @@ With no scenario argument, the server loads `scenarios/default.json`. Use `--dat
 
 ## Remote multiplayer
 
-On the server computer, run `./build/sim_server scenarios/default.json`. On desktop clients run `./build/sim_client blue SERVER_IP` and `./build/sim_client red SERVER_IP`. Permit UDP 7777 to the server.
+On the server computer, run `./build/sim_server scenarios/default.json`. On desktop clients run `./build/sim_client blue SERVER_IP` and `./build/sim_client red SERVER_IP`. Permit UDP 28150 to the server.
 
-On a Windows host, allow the server through Windows Defender Firewall when prompted, for private networks only. If no prompt appears, run this once in an administrator PowerShell: `New-NetFirewallRule -DisplayName "Harpoon MP server" -Direction Inbound -Protocol UDP -LocalPort 7777 -Profile Private -Action Allow`. Local play needs no rule.
+On a Windows host, allow the server through Windows Defender Firewall when prompted, for private networks only. If no prompt appears, run this once in an administrator PowerShell: `New-NetFirewallRule -DisplayName "Harpoon MP server" -Direction Inbound -Protocol UDP -LocalPort 28150 -Profile Private -Action Allow`. Local play needs no rule.
 
 Server logs are written under `logs/`; fatal-signal diagnostics use `logs/harpoon-crash.log`. The foreground server renders its ANSI dashboard in a sufficiently large interactive terminal. Press Ctrl-C to stop the server. Its contact list shows one line per contact ([GR-016](../rules/GR-016-visual-detection-and-identification.md)); periodic traces, per-scan observations and full lineage go to the log file only.
 

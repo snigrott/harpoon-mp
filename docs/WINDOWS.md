@@ -122,10 +122,10 @@ On the server PC, find its address with `ipconfig` (the IPv4 address, for exampl
 
 Windows, macOS and Linux players can join the same game if everyone uses the same version.
 
-The server PC must accept UDP port 7777. Allow it for **private networks** when Windows asks. If Windows does not ask, run this once in PowerShell **as administrator**:
+The server PC must accept UDP port 28150. Allow it for **private networks** when Windows asks. If Windows does not ask, run this once in PowerShell **as administrator**:
 
 ```powershell
-New-NetFirewallRule -DisplayName "Harpoon MP server" -Direction Inbound -Protocol UDP -LocalPort 7777 -Profile Private -Action Allow
+New-NetFirewallRule -DisplayName "Harpoon MP server" -Direction Inbound -Protocol UDP -LocalPort 28150 -Profile Private -Action Allow
 ```
 
 Anyone who can reach that port can join either side, and traffic is not encrypted. Play only on a network or VPN you trust. Read [Security limitations](RUNNING.md#security-limitations) before opening the port to other computers.
@@ -150,7 +150,7 @@ $env:SIM_SERVER_BIND = "127.0.0.1"
 | CMake cannot download ENet, nlohmann/json, miniaudio or libwebp | Check access to github.com, delete `build\` and try again. |
 | Linking fails because `sim_server.exe` or `sim_client.exe` cannot be opened | The game is still running. Close it with the `Stop-Process` command above. |
 | `sim_client.exe` reports a missing Qt DLL or platform plugin | Rebuild, or run `C:\Qt\6.8.3\msvc2022_64\bin\windeployqt.exe build\sim_client.exe`. |
-| "Failed to create ENet server on UDP port 7777" | Another server is running. Close it first. |
+| "Failed to create ENet server on UDP port 28150" | Another server is running. Close it first. |
 | A client stays on "Connecting" | Check that the server is running, then the address and the firewall rule in step 6. |
 | A client reports a version mismatch | Update and rebuild both computers. |
 | Errors after changing Visual Studio or Qt | `.\build_and_run.cmd -Clean`, or delete `build\` and build again. |

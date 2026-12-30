@@ -167,6 +167,8 @@ add_executable(sim_client
     client/v2/StaffPicture.hpp
     client/v2/StaffMessagePanel.hpp
     client/v2/StaffMessagePanel.cpp
+    client/v2/PlayersPanel.hpp
+    client/v2/PlayersPanel.cpp
     client/v2/TacticalPlotWidget.hpp
     client/v2/TacticalPlotWidget.cpp
     client/v2/GeographicMapLayer.hpp
@@ -328,6 +330,11 @@ if(BUILD_TESTING)
     target_link_libraries(test_weapon_guidance PRIVATE sim_core)
     target_compile_definitions(test_weapon_guidance PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME weapon_guidance COMMAND test_weapon_guidance)
+
+    add_executable(test_network_play tests/test_network_play.cpp)
+    target_link_libraries(test_network_play PRIVATE sim_core enet)
+    target_compile_definitions(test_network_play PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME network_play COMMAND test_network_play)
 
     add_executable(test_game_journal tests/test_game_journal.cpp)
     target_link_libraries(test_game_journal PRIVATE sim_core)

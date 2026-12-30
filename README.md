@@ -50,7 +50,7 @@ Run it again to update and play. The [build guide](docs/BUILDING.md) has the det
 
 ### With others
 
-Everybody needs the same version. One player ticks **Players on other computers can join**; the others choose **Join a Game** and enter that computer's address. The game uses UDP port 7777. Choosing a side needs no password and traffic is not encrypted, so open the port only to people you trust. [More about network play](docs/RUNNING.md#security-limitations).
+Everybody needs the same version. One player ticks **Players on other computers can join**; the others choose **Join a Game** and enter that computer's address. The game uses UDP port 28150; [another can be set](docs/RUNNING.md#network-settings). Choosing a side needs no password and traffic is not encrypted, so open the port only to people you trust. [More about network play](docs/RUNNING.md#security-limitations).
 
 Found a problem? Please [open an issue](https://github.com/snigrott/harpoon-mp/issues).
 
