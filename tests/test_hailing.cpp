@@ -1,6 +1,7 @@
-// GR-102: asking an aircraft by radio who it is.
+// GR-102: asking an aircraft by radio who it is. GR-103: transponders that say so by themselves.
 #include "computer_players.hpp"
 #include "doctrine/hailing.hpp"
+#include "doctrine/identification.hpp"
 #include "air_use.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -11,7 +12,7 @@ namespace {
 using Json = nlohmann::json;
 using game_hailing::Answer;
 constexpr const char* root = HARPOON_SOURCE_DIR;
-constexpr int EAGLE = 4674, FLANKER = 2156, AIRLINER = 999000281, FFG7 = 1769;
+constexpr int EAGLE = 4674, FLANKER = 2156, AIRLINER = 999000281, FFG7 = 1769, FREIGHTER = 999000276;
 constexpr uint32_t BLUE = 1, RED = 2, FLIGHT = 3, SHIP = 4;
 
 void rules() {
@@ -43,12 +44,27 @@ void rules() {
     CHECK(refused);
 }
 
+void who_sends() {
+    using doctrine::Transponder;
+    for (const Answer says : {Answer::Truth, Answer::Silence, Answer::Lie})
+        for (const bool fight : {false, true}) {
+            CHECK(doctrine::sends({true, fight, true, Transponder::Off, says}) == Answer::Truth); // Neutrals always.
+            CHECK(doctrine::sends({false, fight, false, Transponder::Off, says}) == Answer::Silence);
+        }
+    CHECK(doctrine::sends({false, false, false, Transponder::OffInFight, Answer::Truth}) == Answer::Truth);
+    CHECK(doctrine::sends({false, true, false, Transponder::OffInFight, Answer::Truth}) == Answer::Silence);
+    CHECK(doctrine::sends({false, true, false, Transponder::On, Answer::Truth}) == Answer::Truth);
+    CHECK(doctrine::sends({false, false, false, Transponder::On, Answer::Lie}) == Answer::Lie && doctrine::sends({false, true, false, Transponder::On, Answer::Lie}) == Answer::Silence);
+    CHECK(doctrine::sends({false, false, true, Transponder::On, Answer::Truth}) == Answer::Silence && doctrine::sends({false, false, true, Transponder::On, Answer::Lie}) == Answer::Lie); // Hides.
+}
+
 Json unit(uint32_t id, int record, const char* side, double x, double y, double heading) {
     return {{"unit_id", id}, {"ship_id", record}, {"name", std::string(side) + " " + std::to_string(id)}, {"side", side}, {"position", {{"x_nm", x}, {"y_nm", y}}},
         {"navigation", {{"heading_deg", heading}, {"speed_kts", 420}}}, {"altitude_m", 9000}};
 }
 // BLUE, a RED fighter on a parallel course, and an airliner; and a ship of BLUE's.
-Json scenario(const char* red_says, double red_miles = 60.0) {
+// From before there were transponders, unless it is about them.
+Json scenario(const char* red_says, double red_miles = 60.0, const char* year = "1950-06-01T12:00:00Z") {
     auto flight = unit(FLIGHT, AIRLINER, "NEUTRAL", 0, 50, 0);
     flight["name"] = "Flight 283"; flight["voyage"] = {{"from", "Oslo"}, {"to", "London"}};
     auto ship = unit(SHIP, FFG7, "BLUE", 5, -5, 0);
@@ -56,7 +72,7 @@ Json scenario(const char* red_says, double red_miles = 60.0) {
     const auto side = [](const char* id, const char* name, const char* other, const char* says) {
         return Json{{"id", id}, {"name", name}, {"relations", {{other, "hostile"}}},
             {"rules_of_engagement", {{"weapons_air", "hold"}, {"radar", "active"}, {"radio", "active"}, {"answer_calls", says}}}}; };
-    return {{"schema_version", "1.1"}, {"map", {{"center_lat", 58.0}, {"center_lon", 3.0}}}, {"environment", {{"sea_state", 1}}},
+    return {{"schema_version", "1.1"}, {"time", {{"start_time_utc", year}}}, {"map", {{"center_lat", 58.0}, {"center_lon", 3.0}}}, {"environment", {{"sea_state", 1}}},
         {"units", Json::array({unit(BLUE, EAGLE, "BLUE", 0, 0, 0), unit(RED, FLANKER, "RED", 10, red_miles, 0), flight, ship})},
         {"sides", Json::array({side("BLUE", "Blueland", "RED", "tell_the_truth"), side("RED", "Redland", "BLUE", red_says)})}};
 }
@@ -206,13 +222,78 @@ void computer_asks() {
         if (asks) CHECK(told(sim, Side::Blue, "is asked by radio who it is, and answers") == 1 && told(sim, Side::Red, " asks ") <= 3); // Each once.
     }
 }
+const game_hailing::Claim& signal(const Simulation& sim, uint32_t target, Side side = Side::Blue) { const auto* c = contact_for(sim, side, target); CHECK(c); return c->signal; }
+constexpr const char* NOW = "2020-06-01T12:00:00Z";
+
+void aircraft_answer_radar() {
+    Simulation sim;
+    load(sim, scenario("tell_the_truth", 60.0, NOW));
+    run(sim, 30);
+    CHECK(signal(sim, FLIGHT).words.ends_with(", Oslo to London") && signal(sim, FLIGHT).civil && claim(sim, FLIGHT).words.empty());
+    CHECK(signal(sim, RED).words.starts_with("Military aircraft of Redland") && !signal(sim, RED).civil);
+    CHECK(!contact_for(sim, Side::Blue, FLIGHT)->platform_identified && contact_for(sim, Side::Blue, RED)->affiliation == ContactAffiliation::Unknown);
+    const auto picture = sim.build_snapshot(Side::Blue);
+    int seen = 0;
+    for (size_t i = 0; i < picture.track_count; ++i) { const auto& t = picture.tracks[i]; seen += t.signal[0] && t.has_transponder; if (t.id != BLUE && t.id != SHIP) CHECK(t.signal_military == (t.id == contact_for(sim, Side::Blue, RED)->public_handle)); }
+    CHECK(seen == 4); // Its own two as well: what they send.
+    // Without a radar on the air nobody asks, and it gets old.
+    CHECK(sim.receives_signal(at(sim, FLIGHT), at(sim, BLUE)));
+    for (auto& radar : at(sim, BLUE).radars) radar_sensor::order_emcon(at(sim, BLUE), radar, EmconMode::Passive);
+    run(sim, 3);
+    CHECK(!at(sim, BLUE).has_current_radar_emission() && !sim.receives_signal(at(sim, FLIGHT), at(sim, BLUE)));
+    // In a fight the military switch it off, the airliner does not.
+    sim.note_shot(at(sim, RED), at(sim, BLUE)); run(sim, 5);
+    CHECK(sim.transponder_sends(at(sim, RED)) == Answer::Silence && sim.transponder_sends(at(sim, FLIGHT)) == Answer::Truth);
+    CHECK(sim.transponder_sends(at(sim, SHIP)) == Answer::Truth); // Nobody of BLUE's has noticed yet.
+    const double last = signal(sim, RED).sec;
+    run(sim, 30);
+    CHECK(signal(sim, RED).sec == last && signal(sim, FLIGHT).sec > last);
+
+    Simulation old;
+    load(old, scenario("tell_the_truth"));
+    run(old, 30);
+    CHECK(signal(old, FLIGHT).words.empty() && !old.has_transponder(at(old, FLIGHT)));
+    Simulation cold; // Aircraft have it, ships not yet.
+    load(cold, scenario("tell_the_truth", 60.0, "1985-06-01T12:00:00Z"));
+    CHECK(cold.has_transponder(at(cold, FLIGHT)) && !cold.has_transponder(at(cold, SHIP)));
+}
+
+void ships_send() {
+    for (const bool hides : {false, true})
+        for (const char* says : {"tell_the_truth", "lie"}) {
+            auto file = scenario(says, 60.0, NOW);
+            file["units"] = Json::array();
+            const auto ship = [&](uint32_t id, int record, const char* side, const char* name, double x, double y) {
+                auto u = unit(id, record, side, x, y, 90); u.erase("altitude_m"); u["navigation"]["speed_kts"] = 12; u["name"] = name; file["units"].push_back(u); };
+            ship(SHIP, FFG7, "BLUE", "Perry", 0, 0);
+            ship(RED, FFG7, "RED", "Grom", 5, 8);
+            ship(FLIGHT, FREIGHTER, "NEUTRAL", "MV Frida", -5, 8);
+            ship(9, FREIGHTER, "NEUTRAL", "MV Faraway", 0, 70);
+            file["units"][1]["hides_in_traffic"] = hides;
+            file["units"][2]["voyage"] = {{"from", "Bergen"}, {"to", "Hull"}};
+            Simulation sim;
+            load(sim, file);
+            run(sim, 60);
+            CHECK(signal(sim, FLIGHT).words == "MV Frida, Bergen to Hull" && signal(sim, FLIGHT).civil);
+            const auto& red = signal(sim, RED);
+            std::printf("Grom %s, %s: %s\n", hides ? "hides" : "does not hide", says, red.words.empty() ? "nothing" : red.words.c_str());
+            if (std::string(says) == "lie") CHECK(red.civil && red.words.starts_with("MV ") && red.words.ends_with(", Bergen to Hull") && !red.words.starts_with("MV Frida"));
+            else CHECK(hides ? red.words.empty() : red.words.starts_with("Warship of Redland") && !red.civil);
+            CHECK(!sim.receives_signal(at(sim, 9), at(sim, SHIP))); // Beyond the horizon.
+            at(sim, FLIGHT).damage.power_out = true;
+            CHECK(!sim.has_transponder(at(sim, FLIGHT)));
+        }
+}
 } // namespace
 
 int main() {
     rules();
+    who_sends();
     calls();
     silence_and_lies();
     who_speaks();
     computer_asks();
+    aircraft_answer_radar();
+    ships_send();
     std::puts("hailing: ok");
 }

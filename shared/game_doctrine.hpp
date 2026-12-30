@@ -63,6 +63,7 @@ inline const std::array<FieldInfo, DOCTRINE_FIELDS>& fields() {
         {"aggressiveness", "Aggressiveness", "Surface battle", 0, 2, 1, {"Cautious", "Normal", "Press the attack"}}, // GR-075.
         {"answer_calls", "When asked who they are", "Radio calls", 0, 2, 1, {"Tell the truth", "Stay silent", "Lie"}}, // GR-102. In the order of game_hailing::Answer.
         {"ask_aircraft", "Computer asks unknown aircraft", "Radio calls", 0, 1, 1, off_on},
+        {"transponder", "Transponder (IFF, AIS)", "Radio calls", 0, 2, 1, {"On", "Off in a fight", "Off"}}, // GR-103. In the order of doctrine::Transponder.
     }};
     return table;
 }

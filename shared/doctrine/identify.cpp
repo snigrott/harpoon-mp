@@ -26,7 +26,7 @@ void ComputerCommander::note(const TrackState& c) {
             return unit->esm_range_nm > 0.0f && !unit->is_submarine && distance(*unit, c) <= SILENT_NM; })) e.silent_sec += THINK_SEC;
     const bool company = std::any_of(contacts_.begin(), contacts_.end(), [&](const TrackState* other) { return in_company(c, *other); });
     e.formation_sec = company ? e.formation_sec + THINK_SEC : 0.0;
-    if (!radar.empty() && !civil_radar(radar)) e.suspicion = 1;
+    if ((!radar.empty() && !civil_radar(radar)) || (c.signal[0] && c.signal_military)) e.suspicion = 1; // GR-103.
     else if (e.civil_since >= 0.0) e.suspicion = -1;
     else if (c.platform_domain == PlatformDomain::Subsurface || e.silent_sec >= SILENT_SEC || e.formation_sec >= FORMATION_SEC) e.suspicion = 1;
 }
@@ -37,7 +37,7 @@ void ComputerCommander::ask_who(const TrackState& unit) {
     const TrackState* who = nearest(unit, [&](const TrackState& c) {
         const auto asked = asked_.find(c.id);
         return plotted(c) && doctrine::current(c) && c.platform_domain == PlatformDomain::Air && c.affiliation == ContactAffiliation::Unknown && !c.platform_identified &&
-            !c.claim[0] && c.motion_known && c.speed_kts <= ASK_KTS && c.aging == static_cast<uint8_t>(contact_aging::Kind::Aircraft) &&
+            !c.claim[0] && !c.signal[0] && c.motion_known && c.speed_kts <= ASK_KTS && c.aging == static_cast<uint8_t>(contact_aging::Kind::Aircraft) &&
             distance(unit, c) <= ASK_NM && (asked == asked_.end() || now_ - asked->second >= ASK_AGAIN_SEC); });
     if (!who) return;
     asked_[who->id] = now_;

@@ -40,6 +40,7 @@ What does not fit a merchant:
 | You see | Why it is odd |
 |---|---|
 | A ship in a lane without any radar | Merchants always have theirs on |
+| A ship without **AIS**, or whose AIS does not fit what it does | Merchants always send their name and voyage. A warship may send a false one |
 | Two or three ships with the same course and speed, close together | Merchants sail alone; this looks like an escort |
 | A "fishing boat" in the middle of a lane, or faster than 10 knots | It would be run over; nobody trawls that fast |
 | A ship that waits in open water, far from port or oil field | It has no business there |
@@ -58,6 +59,12 @@ None of this is proof. **Identify before you fire.** To tell a merchant from an 
 
 Neutral airliners behave in the same way: they follow the airways from city to city, at an airliner's height and speed. An aircraft that does so is not taken for a missile, and ships of the computer do not fire at it on WRA Free unless it is hostile. An enemy can pass for one too, until somebody identifies it. Turn on **Map > Airways and Airports** to judge for yourself.
 
+**IFF and AIS.** In the contact's report, aircraft show what their transponder says and ships their AIS, or "nothing received". Aircraft answer only while one of your radars is on the air. Ships send by themselves, up to 40 nm. Scenarios before 1955 have none, and before 2002 only aircraft do.
+
+- Neutrals always send, and the truth.
+- BLUE and RED send until they know of shooting, unless their rules of engagement say otherwise. Then they switch it off. **Yours do too:** Unit Status shows what a unit is sending now. To keep quiet from the start, choose **Doctrine/ROE > Rules of Engagement > Transponder > Off**.
+- Like an answer by radio, **it proves nothing**: it can be a lie, and silence may only mean that it is too far away.
+
 **Ask who it is.** Right-click the contact and choose **Ask Who It Is**. The nearest unit calls it by radio, and within half a minute you get an answer or none:
 
 > BOGEY-002 says: "Kittiwake 283, Oslo to London" (not confirmed)
@@ -68,4 +75,4 @@ Others hear your call. The computer asks your aircraft too. What yours answer is
 
 ## Exactly how it works
 
-[GR-091](../../rules/GR-091-shipping-traffic.md) real traffic and voyages · [GR-095](../../rules/GR-095-sea-lanes-and-ranges.md) lanes and ranges · [GR-097](../../rules/GR-097-hiding-among-merchants.md) hiding · [GR-099](../../rules/GR-099-airways-and-civil-flights.md) airliners · [GR-102](../../rules/GR-102-asking-who-it-is.md) asking who it is · [GR-021](../../rules/GR-021-visual-detection.md) identifying by eye. Scenario authors: `"hides_in_traffic": true` allows a ship to hide ([reference](../SCENARIO_JSON_REFERENCE.md)).
+[GR-091](../../rules/GR-091-shipping-traffic.md) real traffic and voyages · [GR-095](../../rules/GR-095-sea-lanes-and-ranges.md) lanes and ranges · [GR-097](../../rules/GR-097-hiding-among-merchants.md) hiding · [GR-099](../../rules/GR-099-airways-and-civil-flights.md) airliners · [GR-102](../../rules/GR-102-asking-who-it-is.md) asking who it is · [GR-103](../../rules/GR-103-transponders.md) IFF and AIS · [GR-021](../../rules/GR-021-visual-detection.md) identifying by eye. Scenario authors: `"hides_in_traffic": true` allows a ship to hide ([reference](../SCENARIO_JSON_REFERENCE.md)).

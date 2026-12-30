@@ -2188,7 +2188,9 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
         side_ == Side::Blue ? "Blue" : side_ == Side::Red ? "Red" : "Neutral") +
         (own->class_name[0] ? ", " + QString::fromUtf8(own->class_name) : QString{}) +
         (own->nationality[0] ? ", " + QString::fromUtf8(own->nationality) : QString{}) +
-        (voyage_of(*own).isEmpty() ? QString{} : ", " + voyage_of(*own)));
+        (voyage_of(*own).isEmpty() ? QString{} : ", " + voyage_of(*own)) +
+        // GR-103: what it tells everybody.
+        (own->has_transponder ? QString("\n%1: %2").arg(own->is_aircraft ? "IFF" : "AIS", own->signal[0] ? "sends \"" + QString::fromUtf8(own->signal) + "\"" : QString("off")) : QString{}));
     // The order follows an arrow while the ship is still answering it.
     QString course = QString("%1°").arg(own->heading_deg, 3, 'f', 0, QChar('0'));
     if (std::abs(std::remainder(own->ordered_heading_deg - own->heading_deg, 360.0f)) >= 0.5f)
@@ -3173,6 +3175,12 @@ void MainWindow::refreshInspector() {
     if (track->claim[0]) {
         const int minutes = static_cast<int>(track->claim_age_sec / 60.0f);
         details += QString("<b>Says it is: \"%1\"</b> <i>(not confirmed, %2)</i><br>").arg(QString::fromUtf8(track->claim).toHtmlEscaped(), minutes ? QString("%1 min ago").arg(minutes) : QString("just now"));
+    }
+    if (!friendly && !historical && track->has_transponder) { // GR-103.
+        const QString kind = track->platform_domain == PlatformDomain::Air ? "IFF" : track->platform_domain == PlatformDomain::Surface ? "AIS" : "Transponder";
+        const int minutes = static_cast<int>(track->signal_age_sec / 60.0f);
+        details += !track->signal[0] ? QString("%1: nothing received<br>").arg(kind)
+            : QString("<b>%1: \"%2\"</b> <i>(not confirmed%3)</i><br>").arg(kind, QString::fromUtf8(track->signal).toHtmlEscaped(), minutes ? QString(", %1 min ago").arg(minutes) : QString{});
     }
     details += QString("Affiliation: %1<br>Status: %2<br>Solution: %3<br>")
                    .arg(affiliation)

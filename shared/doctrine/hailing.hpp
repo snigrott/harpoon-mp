@@ -24,7 +24,7 @@ inline game_hailing::Answer answers(const Asked& unit, double answers_in_a_fight
 // Is it likely that this is the civil aircraft it says it is? Only by what has been seen of it.
 inline constexpr double AIRLINER_KTS = 560.0, AIRLINER_LOW_M = 3000.0;
 inline bool sounds_true(const SideContact& c, bool height_known) {
-    return c.claim.civil && c.motion_known && c.estimated_speed_kts >= game_auto_classification::FLYING_KTS && c.estimated_speed_kts <= AIRLINER_KTS &&
+    return (c.claim.civil || c.signal.civil) && c.motion_known && c.estimated_speed_kts >= game_auto_classification::FLYING_KTS && c.estimated_speed_kts <= AIRLINER_KTS &&
         (!height_known || c.height_m >= AIRLINER_LOW_M);
 }
 

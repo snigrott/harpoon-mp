@@ -40,7 +40,7 @@ a `callsign`.
 - **It asks too:** once per aircraft in 15 minutes, up to 80 nm away, if nobody knows it and it flies slower than 700 kt. Whoever keeps radio silence asks nobody. Rule of engagement **Computer asks unknown aircraft** (`ask_aircraft`, on by default). A player's own units never ask by themselves.
 - **It believes a likely story:** ships of the computer on WRA Free do not fire at an unknown aircraft that says it is civil, flies at 560 kt or less and, if its height is known, above 3,000 m. That ends when the ship knows of shooting between the two sides. It adds to [GR-099](GR-099-airways-and-civil-flights.md), which spares those that fly like an airliner.
 - A player's own ships do as they are told.
-- It answers a player by the same rules. Nothing makes it lie yet but a scenario: that comes with the play styles (C12).
+- It answers a player by the same rules. Nothing makes it lie yet but a scenario, such as a hunt by chance: the rest comes with the play styles (C12).
 
 ## Where it is
 
@@ -55,7 +55,7 @@ a `callsign`.
 ## Limitations
 
 - **Aircraft only.** Ships and submarines come next (T4). The code is the same; `may_be_asked` and `run_calls` hold them back.
-- No equipment that answers by itself (IFF): V9.
+- Equipment that answers by itself is [GR-103](GR-103-transponders.md).
 - Nobody takes a bearing on whoever calls (E4), and nobody can tell a voice from another.
 - The times, ranges and chances are our own estimates.
 - A drone has nobody aboard and does not answer.

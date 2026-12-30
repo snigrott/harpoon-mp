@@ -54,6 +54,6 @@ An enemy can hide this way: at the speed of an airliner and on a random course a
 
 - No published departure and arrival procedures (SID, STAR): no free source for the world was found. The way between airway and runway is our own.
 - Airways are not one-way here, and closed airspace of today, as over Ukraine, is not closed.
-- No transponder or IFF; by radio they can be asked ([GR-102](GR-102-asking-who-it-is.md)). Airliners do not turn away from fighting.
+- Transponders are in [GR-103](GR-103-transponders.md), asking by radio in [GR-102](GR-102-asking-who-it-is.md). Airliners do not turn away from fighting.
 - An airport is a place on the map, not a unit: it cannot be seen or attacked.
 - **Not for navigation.**

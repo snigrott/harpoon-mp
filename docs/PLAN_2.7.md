@@ -11,7 +11,7 @@ The owner opened the 2.7 line on December 30, 2026, and all work goes there ([AG
 | 3. Interface, left from the readability work (#197): U1 to U7 | Not started. U2 and U3 are decided; U4 waits for the testers |
 | 4. Latitude and longitude for distances and movement (G1) | Not started. Touches much of the game: agree on a moment with whoever else is working |
 | 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | Not started. After part 10. T5 is dropped for now |
-| 6. Aircraft, air combat and airliners: A20 to A25, V1 to V9 | V3 is done. A20 after part 2; V2 and V9 are decided and can start |
+| 6. Aircraft, air combat and airliners: A20 to A25, V1 to V9 | V3 and V9 are done. A20 after part 2; V2 is decided and can start |
 | 7. The rest of the agreed order: MAD, sonobuoys, infrared, chapters 7 and 9 | Not started |
 | 8. Answering an attack from out of sight: K1 to K3 | Not started |
 | 9. Loose ends: C10, C11, U8, U9, G5, G6, O4 | Not started. Small, each on its own |
@@ -179,13 +179,7 @@ The three distances above are right to 1%, the tests that GR-007 lists pass, an 
 - **V6. One-way airways and closed airspace.** Neither is in the data; flights cross Ukraine, for example.
 - **V7. Airports as units,** so that they can be seen and attacked. Needs X1 and X2 first.
 - **V8. Newer airways.** No free ones were found after 2013. The owner accepted the GPL of the file on December 30, 2026; if that changes, the game runs without it, but then without airports too, because `AirUse::load` reads both files.
-- **V9. IFF: equipment that answers by itself.** Decided by the owner on December 30, 2026: wanted.
-  - *Civilian and neutral units:* it is on from the start and answers always.
-  - *Military units:* as their doctrine says, and depending on whether there is fighting.
-  - *Both:* only what can be detected answers. The signal has to reach the one who asks, by the rules of detection; nothing is known just because it is so.
-  - *Ships:* their counterpart is AIS. We take the decision to include it; ask the owner if that turns out to be a lot of work.
-  - *Where:* proposed as a module of its own in `shared/sensors/`, since it has a range, a horizon and a switch like the others; whether a unit has it on belongs to the doctrine. It shares the claim that an answer leaves on a contact with V3.
-  - *Traps:* no answer proves nothing: it may be switched off, broken or out of reach. A warship that hides among merchants (GR-097) or poses as an airliner (V4) would be given away by its silence, so settle all of them together. AIS came into use only after 2000, and civil transponders after the Second World War: go by the year of the scenario (T8, V5).
+- **V9. IFF and AIS.** Done: [GR-103](../rules/GR-103-transponders.md).
 
 ### Figures that are only estimates
 

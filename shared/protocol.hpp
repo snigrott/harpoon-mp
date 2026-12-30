@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 90;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 91;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 enum class GroupOrder : uint8_t { None = 0, Join = 1, Leave = 2, Split = 3 };
@@ -144,14 +144,14 @@ inline EmconDisplayMode summarize_ship_emcon(const SensorState* sensors, size_t 
 enum class DoctrineField : uint8_t {
     WeaponsAir, WeaponsSurface, WeaponsSubsurface, SelfDefense, AutoChaff, AutoPointDefense, RadarWhenAttacked,
     ReturnFire, Evade, ChaffReserve, AutoGuns, UncertainTargets, MissileReserve, RoundsMissile, RoundsAir, RoundsSurface,
-    RoundsSubsurface, RangeAir, RangeSurface, RangeSubsurface, Radar, Sonar, Radio, RadioInterval, UrgentReports, WithdrawBelow, Aggressiveness, AnswerCalls, AskAircraft, Count
+    RoundsSubsurface, RangeAir, RangeSurface, RangeSubsurface, Radar, Sonar, Radio, RadioInterval, UrgentReports, WithdrawBelow, Aggressiveness, AnswerCalls, AskAircraft, Transponder, Count
 };
 inline constexpr size_t DOCTRINE_FIELDS = static_cast<size_t>(DoctrineField::Count);
 constexpr uint32_t doctrine_bit(DoctrineField field) { return 1u << static_cast<unsigned>(field); }
 
 struct Doctrine {
     // Weapons start on Hold so that opening fire stays deliberate.
-    uint8_t value[DOCTRINE_FIELDS]{0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 85, 85, 85, 1, 1, 2, 3, 1, 40, 0, 0, 1};
+    uint8_t value[DOCTRINE_FIELDS]{0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 85, 85, 85, 1, 1, 2, 3, 1, 40, 0, 0, 1, 1};
     bool operator==(const Doctrine&) const = default;
     uint8_t& operator[](DoctrineField field) { return value[static_cast<size_t>(field)]; }
     uint8_t operator[](DoctrineField field) const { return value[static_cast<size_t>(field)]; }
@@ -707,6 +707,11 @@ struct TrackState {
     char claim[96]{};         // GR-102: who it says it is, for contacts. Nobody has checked it.
     float claim_age_sec = 0.0f;
     char callsign[24]{};      // Own units.
+    // GR-103. Contacts: what the transponder said, and nothing if none has been received. Own units: what they send now.
+    char signal[96]{};
+    float signal_age_sec = 0.0f;
+    uint8_t signal_military = 0;
+    uint8_t has_transponder = 0; // Own units. For contacts: one like it would have one, in this year.
     char symbol[13]{};      // GR-005: MIL-STD-2525 code as far as it is known; empty for the frame alone.
     char class_name[32]{};  // NATO name of the class or type. Own units, and contacts once identified.
     uint32_t catalog_id = 0; // GR-077: database record, for its picture. Sent like class_name; for a weapon (is_missile) only the side's own.
@@ -952,7 +957,7 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
         track.nationality[sizeof(track.nationality) - 1] = '\0';
         track.voyage_from[sizeof(track.voyage_from) - 1] = track.voyage_to[sizeof(track.voyage_to) - 1] = '\0';
         track.class_name[sizeof(track.class_name) - 1] = '\0';
-        track.claim[sizeof(track.claim) - 1] = track.callsign[sizeof(track.callsign) - 1] = '\0';
+        track.claim[sizeof(track.claim) - 1] = track.callsign[sizeof(track.callsign) - 1] = track.signal[sizeof(track.signal) - 1] = '\0';
         track.weapon_name[sizeof(track.weapon_name) - 1] = '\0';
         track.alt_weapon_name[sizeof(track.alt_weapon_name) - 1] = '\0';
         for (auto& sensor : track.sensors) sensor.name[sizeof(sensor.name) - 1] = '\0';

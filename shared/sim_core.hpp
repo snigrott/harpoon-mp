@@ -342,6 +342,15 @@ public:
     void note_shot(Entity& shooter, const Entity& target);
     bool knows_of_fight(const Entity& e, Side with) const;
     void invent_identity(Entity& e) const;
+    std::string true_identity(const Entity& e) const;
+    std::string identity_of(Entity& e, bool false_one) const;
+    // GR-103, sensors/transponder.cpp.
+    std::optional<int> scenario_year;
+    double next_signals_sec = 0.0;
+    bool has_transponder(const Entity& e) const;
+    game_hailing::Answer transponder_sends(const Entity& e) const;
+    bool receives_signal(const Entity& from, const Entity& by) const;
+    void receive_signals();
     void run_calls();
     // GR-099, sim/civil_flights.cpp.
     bool awaits_departure(const Entity& e, const nlohmann::json& unit);

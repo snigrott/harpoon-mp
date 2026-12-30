@@ -63,6 +63,14 @@ bool Simulation::knows_of_fight(const Entity& e, Side with) const {
 
 // The identity it borrows: a flight between two cities that might pass here. It keeps to it.
 void Simulation::invent_identity(Entity& e) const {
+    if (!e.flight.fitted()) { // The name of a merchant, and the voyage of one that is about.
+        const uint32_t pick = game_hailing::mix(std::string(e.name) + std::to_string(seed()));
+        std::vector<const Entity*> merchants;
+        for (const Entity& other : entities) if (other.side == Side::Neutral && other.civilian && !other.flight.fitted() && other.voyage_to[0] && other.livelihood == Livelihood::Merchant) merchants.push_back(&other);
+        const Entity* like = merchants.empty() ? nullptr : merchants[pick / 97 % merchants.size()];
+        e.false_name = game_hailing::civil_words(hailing.ships[pick % hailing.ships.size()], like ? like->voyage_from : "", like ? like->voyage_to : "");
+        return;
+    }
     const std::string who = game_hailing::callsign(hailing.civil, "false " + std::to_string(100 + game_hailing::mix(std::string(e.name) + std::to_string(seed())) % 8900));
     std::string from, to;
     if (air_routes) {
@@ -84,6 +92,19 @@ void Simulation::invent_identity(Entity& e) const {
     e.false_name = game_hailing::civil_words(who, from, to);
 }
 
+// Who it is, or who it pretends to be. By voice and by transponder it says the same.
+std::string Simulation::identity_of(Entity& e, bool false_one) const {
+    if (!false_one) return true_identity(e);
+    if (e.false_name.empty()) invent_identity(e);
+    return e.false_name;
+}
+
+std::string Simulation::true_identity(const Entity& e) const {
+    if (e.civilian) return game_hailing::civil_words(e.callsign, e.voyage_from, e.voyage_to);
+    const auto name = side_names.find(e.side);
+    return game_hailing::military_words(e.callsign, e.nationality[0] ? e.nationality : name == side_names.end() ? std::string{} : name->second, !e.flight.fitted());
+}
+
 void Simulation::run_calls() {
     for (Call& call : calls) {
         const bool last = sim_time >= call.asked_sec + hailing.gives_up_sec;
@@ -97,15 +118,11 @@ void Simulation::run_calls() {
             const bool reached = speaker && target && speaker->alive && target->alive && !target->is_missile && !target->unmanned.fitted &&
                 target->vertical.domain == OperatingDomain::Air && within_voice(*speaker, *target);
             if (reached) {
-                const doctrine::Asked asked{target->civilian, knows_of_fight(*target, call.side),
+                const doctrine::Asked asked{target->civilian || target->side == Side::Neutral, knows_of_fight(*target, call.side),
                     static_cast<game_hailing::Answer>(target->doctrine[DoctrineField::AnswerCalls]), weapon_roll(*speaker, target->id, 0x661)};
                 const auto answer = doctrine::answers(asked, hailing.answers_in_a_fight);
                 const bool lies = answer == game_hailing::Answer::Lie;
-                if (lies && target->false_name.empty()) invent_identity(*target);
-                if (lies) words = target->false_name;
-                else if (answer == game_hailing::Answer::Truth)
-                    words = target->civilian ? game_hailing::civil_words(target->callsign, target->voyage_from, target->voyage_to)
-                                             : game_hailing::military_words(target->callsign, target->nationality[0] ? target->nationality : side_names[target->side]);
+                if (answer != game_hailing::Answer::Silence) words = identity_of(*target, lies);
                 log_event("CALL: %s asks #%u %s who it is: %s", speaker->name, target->id, target->name, words.empty() ? "silence" : words.c_str());
                 if (!words.empty())
                     if (auto& known = contacts_of(call.side); known.contains(target->id)) known.at(target->id).claim = {words, sim_time, lies || target->civilian};

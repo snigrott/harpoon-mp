@@ -1,6 +1,7 @@
 #pragma once
 // GR-097: makes a scenario by chance. A RED ship with a convoy, on a ferry run or on patrol near a shipping
 // lane, which may hide among the merchants there, and a BLUE frigate that has to find it.
+#include "game_hailing.hpp"
 #include "scenario_shipping.hpp"
 #include <numbers>
 
@@ -113,12 +114,14 @@ inline ScenarioDocument make(const std::map<int, scenario_files::Platform>& cata
             told = "A RED warship patrols here and may attack. Find it before it finds you.";
             d.side("RED")["briefing"] = "Patrol the shipping lane. Attack BLUE warships that you have identified.";
         }
+        // GR-103: a ship that hides sends a merchant's name, or the only one without would be it.
+        if (hides) d.set_rule(d.side("RED"), DoctrineField::AnswerCalls, static_cast<uint8_t>(game_hailing::Answer::Lie));
         const uint32_t frigate = put(platform("FFG 7 Oliver Hazard Perry"), "USS Carter Hall", "BLUE", hunter, 14.0);
         ScenarioDocument::set_course(*d.unit(frigate), std::round(SeaUse::bearing(chart.point(hunter.x, hunter.y), {chart.lon, chart.lat})));
         d.add_aboard(platform("SH-60B Seahawk"), "BLUE", frigate);
         for (auto& unit : d.units()) if (ScenarioDocument::on_deck(unit)) unit["name"] = "Hall Seahawk";
-        d.side("BLUE")["briefing"] = told + " It may sail in the shipping lane like everybody else, but it is not one of them: look for a ship without a radar, for ships that keep company, "
-            "and for one whose course does not fit its voyage. Most ships here are neutral. Identify before you fire. F6 launches the Seahawk.";
+        d.side("BLUE")["briefing"] = told + " It may sail in the shipping lane like everybody else, but it is not one of them: look for a ship without a radar or an AIS signal, for ships that keep company, "
+            "and for one whose course does not fit its voyage. AIS can lie. Most ships here are neutral. Identify before you fire. F6 launches the Seahawk.";
         const auto added = scenario_shipping::add(d, catalog, sea, {-130.0, -110.0, 130.0, 110.0, 14, 5, static_cast<uint32_t>(dice())});
         if (added.merchants < 8) continue;
         auto& about = d.section("scenario");
