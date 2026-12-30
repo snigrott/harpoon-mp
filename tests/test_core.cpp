@@ -8404,6 +8404,19 @@ int main() {
         }
     }
 
+    // GR-077: a side is told the database record of its own weapon in flight, for its picture, and of no other side's.
+    {
+        Simulation sim;
+        Entity missile{};
+        missile.id = 900; missile.side = Side::Blue; missile.is_missile = true; missile.contact_type = "unknown_missile";
+        missile.weapon_source_id = 1912; missile.speed_kts = 500; missile.fuel_remaining_nm = missile.missile_initial_fuel_nm = 50;
+        sim.entities.push_back(missile);
+        const auto view = sim.build_snapshot(Side::Blue);
+        check(view.track_count == 1 && view.tracks[0].is_missile && view.tracks[0].catalog_id == 1912);
+        const auto other = sim.build_snapshot(Side::Red);
+        for (size_t t = 0; t < other.track_count; ++t) check(!other.tracks[t].catalog_id);
+    }
+
     // GR-031: neutrals get a random nationality, seen by others only once identified.
     {
         const auto scenario = std::filesystem::path(HARPOON_SOURCE_DIR) / "scenarios" / "default.json";

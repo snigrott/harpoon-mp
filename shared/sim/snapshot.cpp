@@ -217,7 +217,8 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 std::snprintf(t.voyage_from, sizeof(t.voyage_from), "%s", e.voyage_from);
                 std::snprintf(t.voyage_to, sizeof(t.voyage_to), "%s", e.voyage_to);
                 std::snprintf(t.class_name, sizeof(t.class_name), "%s", e.class_name);
-                t.catalog_id = static_cast<uint32_t>(e.platform_source_id);
+                // Another side's weapon has no record here: that would tell more than its class name does.
+                t.catalog_id = static_cast<uint32_t>(!e.is_missile ? e.platform_source_id : friendly ? e.weapon_source_id : 0);
             }
             t.motion_known = friendly ? 1 :
                 (persisted_contact && persisted_contact->motion_known ? 1 : 0);

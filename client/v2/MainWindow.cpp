@@ -2759,8 +2759,8 @@ void MainWindow::inspectContact(uint64_t id) {
 
 // GR-077. A picture only once the server says what the contact is.
 void MainWindow::showContactMedia(const TrackState* track) {
-    const auto entry = track && !track->is_missile
-        ? pictures_.find(track->catalog_id, track->platform_domain, track->class_name) : std::nullopt;
+    const auto entry = track
+        ? pictures_.find(track->catalog_id, track->platform_domain, track->class_name, track->is_missile) : std::nullopt;
     const QString key = entry ? QString::fromStdString(media::utf8(entry->picture) + "|" + media::utf8(entry->description)) : QString{};
     if (key == shownPicture_) return;
     shownPicture_ = key;
@@ -2768,9 +2768,10 @@ void MainWindow::showContactMedia(const TrackState* track) {
     contactDescription_->clear(); contactDescription_->hide();
     if (!entry) return;
     if (!entry->picture.empty()) {
-        const QPixmap picture = QPixmap::fromImage(read_picture(QString::fromStdString(media::utf8(entry->picture))));
+        const QPixmap picture = QPixmap::fromImage(framed_picture(
+            read_picture(QString::fromStdString(media::utf8(entry->picture))), devicePixelRatioF()));
         if (!picture.isNull()) {
-            contactPicture_->setPixmap(picture.scaled(300, 200, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+            contactPicture_->setPixmap(picture);
             contactPicture_->show();
         }
     }
