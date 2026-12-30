@@ -1042,6 +1042,8 @@ void MainWindow::buildInterface() {
             ? QString("\nServer: version %1, build %2").arg(QString::fromStdString(serverVersion_.number),
                                                            QString::fromStdString(serverVersion_.build))
             : QString("\nServer: not known");
+        text += "\n\nFree for any noncommercial purpose, under the PolyForm Noncommercial License 1.0.0. "
+                "The data of others keeps its own terms: see LICENSE.md and SOURCES.md.";
         QMessageBox::about(this, "About Harpoon MP", text);
     });
     shipLabel_ = new QLabel(this); // The ship under command, whichever panel is in front.

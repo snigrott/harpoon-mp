@@ -74,6 +74,10 @@ All work goes into `version-2.6`; see the [development workflow](docs/DEVELOPMEN
 
 New combat behavior should come from data and work for every platform, not for one ship. What a side has detected, classified, identified and can aim at are separate things and must stay so.
 
+## License
+
+Harpoon MP is free to play, change and share for any noncommercial purpose, under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). It may not be sold. Some data files belong to others and keep [their own terms](SOURCES.md#licenses). Want to help? See [Contributing](CONTRIBUTING.md).
+
 ## Sources and credits
 
 Game rules and data draw on the Admiralty Trilogy Group's *Harpoon V* and other public references. See [Sources and credits](SOURCES.md) for links, terms and the figures used.
