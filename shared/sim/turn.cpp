@@ -313,6 +313,7 @@ void Simulation::tick(double dt_sec) {
     }
 
     keep_formations();
+    run_air_patrols();
     // Move all existing platforms before taking observations at sim_time.
     for (auto& e : entities) {
         if (!e.alive || e.is_missile) continue;

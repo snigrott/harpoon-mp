@@ -188,6 +188,7 @@ struct CountermeasureInventoryItem {
 struct Entity {
     uint32_t id = 0;
     int platform_source_id = 0;
+    int weapon_source_id = 0; // GR-077: a weapon in flight: its database record, for its picture.
     Side side = Side::Neutral;
     bool is_missile = false;
     bool is_submarine = false; // Internal search-domain eligibility; never copied to contact knowledge.
@@ -251,6 +252,12 @@ struct Entity {
     double station_deg = 0.0;
     struct LeftStation { uint32_t guide = 0; double nm = 0.0, deg = 0.0; Station station = Station::AnySide; };
     std::optional<LeftStation> left_station; // While the computer has it do something more pressing.
+    struct AirPatrol { // GR-092: aircraft with the same place take turns there.
+        uint32_t guide = 0; double nm = 0.0, deg = 0.0; Station station = Station::Relative; int count = 1;
+        bool same_place(const AirPatrol& o) const { return guide == o.guide && nm == o.nm && deg == o.deg && station == o.station; }
+        PatrolState shown() const { return {guide, static_cast<float>(nm), static_cast<float>(deg), station, static_cast<uint8_t>(count)}; }
+    };
+    std::optional<AirPatrol> patrol;
     double formation_limit_kts = -1.0;       // Of a guide: what its escorts can keep up with. Negative without any.
     uint32_t formation_slowest = 0, formation_told = 0;
     double runs_until_sec = -1.0;            // Saving itself: it waits for nobody.

@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 86;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 87;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -379,7 +379,9 @@ enum class HelmMode : uint8_t { Preserve = 0, Standard = 1, Hard = 2, Evasive = 
 enum class TorpedoSpeed : uint8_t { Automatic = 0, Slow = 1, Fast = 2, Medium = 3 };
 
 // GR-050: orders about an aircraft. Return may name another base; the rest are for aircraft aboard.
-enum class AirOrder : uint8_t { None = 0, Prepare = 1, Launch = 2, StandDown = 3, Return = 4, Refuel = 5 };
+// GR-092: Patrol takes turns with others at the place around follow[0] that follow_nm, station and station_deg
+// name, or with follow_count 0 ends that. For aircraft aboard and in the air.
+enum class AirOrder : uint8_t { None = 0, Prepare = 1, Launch = 2, StandDown = 3, Return = 4, Refuel = 5, Patrol = 6 };
 
 // GR-089. Where a unit that follows others keeps itself: on whatever side it is, or in a place
 // on a bearing from them, measured from their course (Relative) or from north (True).
@@ -438,9 +440,19 @@ struct CommandPacket {
     uint8_t evading_missile = 0; // The computer's own: this aircraft is throwing off a missile (GR-048), or this ship runs for its life (GR-089).
     AirOrder air_order = AirOrder::None; // GR-050. Such an order does nothing else.
     uint32_t base_id = 0;                // Return and Refuel: where to; zero for the nearest.
+    uint8_t patrol_count = 0;            // Patrol: aircraft kept up at a time.
     uint8_t accept_risk = 0;             // Launch: in a sea that is too high for it.
     uint8_t by_computer = 0; // Steering it by hand takes a unit back; the computer's own orders do not.
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
+};
+
+inline constexpr uint8_t MAX_PATROL_COUNT = 4;
+// GR-092: where an aircraft takes its turn on patrol. No guide: nowhere.
+struct PatrolState {
+    uint32_t guide = 0;
+    float nm = 0.0f, deg = 0.0f;
+    Station station = Station::Relative;
+    uint8_t count = 0;
 };
 
 enum class PlatformDomain : uint8_t { Unknown = 0, Surface = 1, Air = 2, Subsurface = 3, Land = 4 };
@@ -559,6 +571,7 @@ struct TrackState {
     float endurance_min = 0.0f;    // At the present speed and height.
     float home_nm = -1.0f;         // To the base it would return to; negative without one.
     uint32_t home_id = 0;
+    PatrolState patrol; // GR-092.
     uint32_t returning_to = 0;
     uint32_t refuel_from = 0;      // GR-055: the ship or tanker it takes fuel from, or is on its way to.
     float refuel_min = -1.0f;      // Minutes until it is full; negative while not connected.
@@ -655,7 +668,7 @@ struct TrackState {
     char voyage_from[24]{}, voyage_to[24]{}; // GR-091. The same.
     char symbol[13]{};      // GR-005: MIL-STD-2525 code as far as it is known; empty for the frame alone.
     char class_name[32]{};  // NATO name of the class or type. Own units, and contacts once identified.
-    uint32_t catalog_id = 0; // GR-077: database record, for its picture. Sent like class_name.
+    uint32_t catalog_id = 0; // GR-077: database record, for its picture. Sent like class_name; for a weapon (is_missile) only the side's own.
 };
 
 // Reliable message stream independent from the lossy, high-frequency world
@@ -694,6 +707,7 @@ struct AircraftAboard {
     float minutes = 0.0f;     // Until ready; while ready, until it stands down.
     // GR-086. Reach of its missiles against ships and against aircraft, zero without any, and how far out it can work.
     float strike_nm = 0.0f, intercept_nm = 0.0f, radius_nm = 0.0f;
+    PatrolState patrol; // GR-092.
     double minutes_to_launch() const { return status >= 4 ? 0.0 : minutes; } // game_air_operations::Status::Ready.
 };
 

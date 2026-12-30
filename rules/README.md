@@ -84,6 +84,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-089](GR-089-formations.md) | Stations around a guide, and the Formation Editor | Implemented; live acceptance pending |
 | [GR-090](GR-090-air-to-air-missiles.md) | Air-to-air missiles: hit chances, warning and defense | Implemented; live acceptance pending |
 | [GR-091](GR-091-shipping-traffic.md) | Real shipping traffic from AIS data | Implemented; live acceptance pending |
+| [GR-092](GR-092-air-patrols.md) | Air patrols by turns | Implemented; live acceptance pending |
 | [GR-093](GR-093-turning-and-energy.md) | How aircraft turn, and what it costs in speed and fuel | Implemented; live acceptance pending |
 | [GR-094](GR-094-pilots-at-close-range.md) | What pilots do at close range: attack, break, leave | Implemented; live acceptance pending |
 | [GR-095](GR-095-sea-lanes-and-ranges.md) | Shipping lanes and military ranges on the map and in the Scenario Editor | Implemented; live acceptance pending |
