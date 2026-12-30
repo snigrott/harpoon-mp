@@ -9,6 +9,7 @@ The owner is about to move to release 2.7. The work below **starts there, not on
 | 1. Opening the 2.7 line | Waits for the owner's word |
 | 2. Turrets and tail guns (A19) | Not started. Nobody has it yet: write your branch here when you take it |
 | 3. Interface, left from the readability work (#197): U1 to U6 | Not started. U2, U3 and U4 need the owner's decision first |
+| 4. Answering an attack from out of sight: K1 to K3 | Not started |
 
 ## 1. Opening the 2.7 line
 
@@ -97,6 +98,17 @@ Rule page GR-096 (or a new one) says how it works, records and schema have the d
 - **U6. Old words.** A few pages still say "weapons Tight" or "Weapons free" instead of WRA: `git grep -nE "[Ww]eapons (Hold|Tight|[Ff]ree)" docs rules`. The state of torn-off menus is not remembered between sessions; decide whether it should be.
 
 Games are open to other computers by default since #197. That makes **P1, passwords for sides**, in the punch list more urgent.
+
+## 4. Answering an attack from out of sight
+
+Since #207 the computer looks for whoever fired at it and fires back ([GR-030](../rules/GR-030-computer-opponent.md), [GR-075](../rules/GR-075-captains-in-surface-battles.md)). Known limits:
+
+- **K1. A ship whose missiles do not reach.** Petrov's SS-N-14 reaches 22 nm at the usual 85%, the Harpoon she is fired at with much farther. She has to
+  close for half an hour under fire. Decide whether she should do that alone, stay with Slava, or screen her.
+- **K2. No aircraft in the air.** Then only ships search. `launch_aircraft` in `shared/doctrine/air.cpp` sends aircraft up only against an
+  enemy that is on the plot. It should also launch one to search after an attack.
+- **K3. Waypoints.** Harpoons sent round by waypoints lead the search the wrong way. That is fair, but a searcher that finds nothing could
+  widen its search instead of flying the same line again.
 
 ## Worth knowing from the last weeks
 

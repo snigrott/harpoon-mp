@@ -104,46 +104,103 @@ bool ComputerCommander::cross_bearing(const TrackState& unit, double speed, std:
 void ComputerCommander::note_attack(const TrackState& unit, Unit& memory) {
     if (!unit.is_aircraft && !unit.is_submarine)
         if (const TrackState* missile = incoming_missile(unit)) {
-            if (!trail_ || now_ - trail_->alarm > ALERT_SEC) {
-                const double from = missile->solution == ContactSolution::BearingOnly ? missile->bearing_deg : bearing(unit, *missile);
-                trail_ = Trail{missile->id, 0, unit.x_nm, unit.y_nm, from, now_, now_};
+            auto trail = std::find_if(trails_.begin(), trails_.end(), [&](const Trail& t) { return std::hypot(t.x - unit.x_nm, t.y - unit.y_nm) <= SAME_FIGHT_NM; });
+            // A new attack by somebody still unknown gives a fresh direction.
+            if (trail != trails_.end() && !trail->enemy && now_ - trail->alarm > ALERT_SEC) { trails_.erase(trail); trail = trails_.end(); }
+            if (trail == trails_.end()) {
+                Trail fresh;
+                fresh.missile = missile->id; fresh.x = unit.x_nm; fresh.y = unit.y_nm;
+                fresh.bearing_deg = missile->solution == ContactSolution::BearingOnly ? missile->bearing_deg : bearing(unit, *missile);
+                trail = trails_.insert(trails_.end(), fresh);
             }
-            trail_->alarm = now_;
+            trail->alarm = now_;
         }
-    if (trail_ && std::any_of(contacts_.begin(), contacts_.end(), [&](const TrackState* c) { return c->id == trail_->missile; })) memory.told_of = trail_->missile;
+    for (const Trail& trail : trails_)
+        if (std::any_of(contacts_.begin(), contacts_.end(), [&](const TrackState* c) { return c->id == trail.missile; })) memory.told_of = trail.missile;
+}
+
+// The attack this unit answers, if its orders let it look for anybody.
+ComputerCommander::Trail* ComputerCommander::trail_of(const TrackState& unit, const Unit& memory) {
+    if (!memory.told_of || !may_look_ || style().enemy == EnemyAction::Ignore) return nullptr;
+    const auto trail = std::find_if(trails_.begin(), trails_.end(), [&](const Trail& t) { return t.missile == memory.told_of; });
+    if (trail == trails_.end()) return nullptr;
+    // Not outside the area where it has been sent.
+    return game_strategy::bounded(task_) && !game_strategy::concerns(task_, unit.x_nm, unit.y_nm) ? nullptr : &*trail;
+}
+
+// The enemy ship that is on the plot now. Notes where it is.
+const TrackState* ComputerCommander::enemy_on(Trail& trail, const TrackState& unit) {
+    const TrackState* enemy = nearest(unit, [&](const TrackState& c) {
+        return quarry(c) && c.platform_domain != PlatformDomain::Subsurface && doctrine::current(c); });
+    if (enemy) { trail.enemy = enemy->id; trail.seen_x = enemy->x_nm; trail.seen_y = enemy->y_nm; }
+    return enemy;
+}
+
+// Whoever is where the missiles came from and does not sound like a merchant.
+const TrackState* ComputerCommander::suspect_on(const Trail& trail, const TrackState& unit) const {
+    return nearest(unit, [&](const TrackState& c) {
+        return unknown_vessel(c) && c.platform_domain != PlatformDomain::Subsurface && concerns(c) && evidence(c).civil_since < 0.0 &&
+            (!unit.is_aircraft || evidence(c).looked_sec < LOOK_SEC) &&
+            (trail.enemy ? std::hypot(c.x_nm - trail.seen_x, c.y_nm - trail.seen_y) <= 2.0 * TRAIL_AROUND_NM
+                         : std::abs(turn(trail.bearing_deg, bearing(trail.x, trail.y, c.x_nm, c.y_nm))) <= TRAIL_DEG); });
 }
 
 // One aircraft that has heard of the attack searches back along the missile's path. Once an enemy ship is on
-// the plot it keeps it there, so that the others can fire. A missile with waypoints leads it astray, as it would anybody.
+// the plot it keeps it there, so that the others can fire, and looks for it again when it is lost. A missile
+// with waypoints leads it astray, as it would anybody.
 bool ComputerCommander::find_attacker(const TrackState& unit, Unit& memory) {
-    if (!trail_ || memory.told_of != trail_->missile || !may_look_ || style().enemy == EnemyAction::Ignore) return false;
-    if (now_ - trail_->since > TRAIL_SEC) { trail_.reset(); return false; }
-    if (trail_->scout != unit.id && std::any_of(own_.begin(), own_.end(), [&](const TrackState* t) { return t->id == trail_->scout; })) return false;
-    if (const TrackState* enemy = nearest(unit, [&](const TrackState& c) {
-            return quarry(c) && c.platform_domain != PlatformDomain::Subsurface && doctrine::current(c); })) {
-        trail_->scout = unit.id;
+    Trail* trail = trail_of(unit, memory);
+    if (!trail || (trail->scout != unit.id && std::any_of(own_.begin(), own_.end(), [&](const TrackState* t) { return t->id == trail->scout; }))) return false;
+    trail->scout = unit.id;
+    const double height = std::max(memory.cruise_elevation, LOOK_ALTITUDE_M);
+    if (const TrackState* enemy = enemy_on(*trail, unit)) {
         const double speed = std::max(memory.home_speed, 60.0);
         because(unit, doctrine::Stage::Fight, "keeps an eye on", enemy);
-        go(unit, course_to_range(unit, *enemy, SCOUT_STANDOFF_NM, speed), speed, std::max(memory.cruise_elevation, LOOK_ALTITUDE_M));
+        go(unit, course_to_range(unit, *enemy, SCOUT_STANDOFF_NM, speed), speed, height);
         return true;
     }
-    const double radians = trail_->bearing_deg * 3.14159265358979323846 / 180.0, east = std::sin(radians), north = std::cos(radians);
-    const double along = (unit.x_nm - trail_->x) * east + (unit.y_nm - trail_->y) * north;
-    const double next = std::max(along, 0.0) + 10.0, x = trail_->x + east * next, y = trail_->y + north * next;
-    if (along > TRAIL_NM) { trail_.reset(); return false; }
-    if (game_strategy::bounded(task_) && !game_strategy::concerns(task_, x, y)) return false; // Not where it has been sent.
-    trail_->scout = unit.id;
-    const double speed = unit.military_kts > 0.0f ? unit.military_kts : maximum_speed(), height = std::max(memory.cruise_elevation, LOOK_ALTITUDE_M);
-    // Whoever is on that line and does not sound like a merchant.
-    if (const TrackState* suspect = nearest(unit, [&](const TrackState& c) {
-            return unknown_vessel(c) && c.platform_domain != PlatformDomain::Subsurface && concerns(c) && evidence(c).civil_since < 0.0 && evidence(c).looked_sec < LOOK_SEC &&
-                std::abs(turn(trail_->bearing_deg, bearing(trail_->x, trail_->y, c.x_nm, c.y_nm))) <= TRAIL_DEG; })) {
+    const double speed = unit.military_kts > 0.0f ? unit.military_kts : maximum_speed();
+    if (const TrackState* suspect = suspect_on(*trail, unit)) {
         investigated_.push_back(suspect->id);
         because(unit, doctrine::Stage::Identify, "may have fired at us, takes a look at", suspect);
         go(unit, course_to_look(unit, memory, *suspect, 2.0, speed), speed, height);
-    } else {
-        because(unit, doctrine::Stage::Identify, "searches where the missiles came from");
-        go(unit, bearing(unit.x_nm, unit.y_nm, x, y), speed, height);
+        return true;
     }
+    double x = 0.0, y = 0.0;
+    if (trail->enemy) { // Around the place where it was.
+        because(unit, doctrine::Stage::Identify, "searches where the enemy was last seen");
+        const auto corner = [&] {
+            const double radians = memory.search_bearing * 3.14159265358979323846 / 180.0;
+            x = trail->seen_x + std::sin(radians) * TRAIL_AROUND_NM; y = trail->seen_y + std::cos(radians) * TRAIL_AROUND_NM;
+        };
+        corner();
+        if (std::hypot(x - unit.x_nm, y - unit.y_nm) < 3.0) { memory.search_bearing = wrap(memory.search_bearing + 60.0); corner(); }
+    } else { // Out along the line and back.
+        because(unit, doctrine::Stage::Identify, "searches where the missiles came from");
+        const double radians = trail->bearing_deg * 3.14159265358979323846 / 180.0, east = std::sin(radians), north = std::cos(radians);
+        const double along = (unit.x_nm - trail->x) * east + (unit.y_nm - trail->y) * north;
+        if (along >= TRAIL_NM) trail->back = true;
+        else if (along <= 5.0) trail->back = false;
+        const double next = trail->back ? along - 10.0 : std::max(along, 0.0) + 10.0;
+        x = trail->x + east * next; y = trail->y + north * next;
+    }
+    go(unit, bearing(unit.x_nm, unit.y_nm, x, y), speed, height);
+    return true;
+}
+
+// GR-075: a ship whose captain stands and fights goes after whoever fired at it. A cautious one leaves that to others.
+bool ComputerCommander::pursue_attacker(const TrackState& unit, Unit& memory) {
+    if (aggressiveness(unit) == game_surface_tactics::Aggressiveness::Cautious || allowed(unit) == WeaponControlStatus::Hold) return false;
+    Trail* trail = trail_of(unit, memory);
+    if (!trail || enemy_on(*trail, unit)) return false; // With an enemy on the plot it fights as usual.
+    double x = trail->seen_x, y = trail->seen_y;
+    if (!trail->enemy) {
+        const double radians = trail->bearing_deg * 3.14159265358979323846 / 180.0, east = std::sin(radians), north = std::cos(radians);
+        const double along = (unit.x_nm - trail->x) * east + (unit.y_nm - trail->y) * north;
+        if (along >= TRAIL_NM) return false;
+        x = trail->x + east * (std::max(along, 0.0) + 10.0); y = trail->y + north * (std::max(along, 0.0) + 10.0);
+    } else if (std::hypot(x - unit.x_nm, y - unit.y_nm) < TRAIL_AROUND_NM) return false; // Nobody there any more.
+    because(unit, doctrine::Stage::Fight, trail->enemy ? "goes where the enemy was last seen" : "goes after whoever fired at it");
+    go(unit, bearing(unit.x_nm, unit.y_nm, x, y), game_surface_tactics::FIGHTING_KTS);
     return true;
 }

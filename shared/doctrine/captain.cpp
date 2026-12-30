@@ -164,7 +164,9 @@ void engage(OwnShip& own) {
         // Weapon release requires a side-owned positional solution.
         if (own.quality(target) < FireControlQuality::Positional) { nearest_enemy(1, "no position to fire at"); continue; }
         if (!current(contact, own.now())) { nearest_enemy(1, "contact lost"); continue; }
-        const auto permission = game_doctrine::may_engage(rules, contact, return_fire);
+        // GR-030: a pause between salvos also holds while the ship is under attack. It is no rule that return fire could lift.
+        const bool pause = ship.fire_held && game_doctrine::target_kind(contact) == game_doctrine::TargetKind::Surface;
+        const auto permission = game_doctrine::may_engage(rules, contact, return_fire && !pause);
         if (!permission.allowed) { nearest_enemy(2, ship.fire_held ? "fire held by the commander" : permission.reason); continue; }
         // GR-099: weapons free is no reason to fire at somebody who by all signs carries passengers.
         if (!hostile && permission.kind == game_doctrine::TargetKind::Air && own.taken_for_airliner(target)) {

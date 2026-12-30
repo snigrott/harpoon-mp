@@ -55,11 +55,14 @@ commands the side, who can change them at any time.
   switches nothing by itself. Until 2026-12-26 it turned radars on when an enemy was near. *Radar on when
   attacked* ([GR-029](GR-029-doctrine.md)) works for its units as for a player's.
 - **Fire** pauses after four rounds, until their result is known. This is not a change of the
-  rules: the unit goes on showing and following those of its mission and side.
+  rules: the unit goes on showing and following those of its mission and side. It also holds while the unit is under attack; until
+  December 30, 2026, *Return fire* ended it, and a ship fired all its missiles within a minute.
 - **Who fired?** When missiles come and no enemy ship is on the plot, one aircraft already in the air that has heard of the attack searches back
-  along the direction from which the first missile was noticed: 20° to each side, up to 70 nm out, for 45 minutes. It looks at
+  along the direction from which the first missile was noticed: 20° to each side, up to 70 nm out, and back again. It looks at
   whoever is there and does not sound like a merchant. Once an enemy ship is on the plot it stays 30 nm from it, so that the
-  others can fire. A missile sent round by waypoints leads it astray. Without an aircraft in the air nobody goes.
+  others can fire; when it is lost, the aircraft searches around the place where it was. **It goes on** until that ship is seen to sink or
+  the orders change. Fuel and missiles aimed at it come first. Ships go there as well, unless their captain is cautious ([GR-075](GR-075-captains-in-surface-battles.md)).
+  A missile sent round by waypoints leads them astray.
 - **Distances** to fight from stay within the range that the rules allow (`range_surface`, `range_subsurface`).
 - **Clear shot:** no missile or torpedo is fired while a friendly, neutral or unknown
   ship could be near the target when it arrives. If another enemy is clear, that one

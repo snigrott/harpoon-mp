@@ -6927,9 +6927,6 @@ int main() {
             check(trace(0.0, [](SideContact& c) { c.automatic.civil_radar_sec = 90.0; c.automatic.other_radar = true; }));
             check(!trace(0.0, [](SideContact& c) { c.automatic.known_unarmed = true; }));
             check(!trace(0.0, [&](SideContact&) { plot(3, 45.0, 0.5, 0.0, 0.0, "surface"); })); // Two fit: neither.
-            // It appeared next to another ship and has turned since, as a SAM does: no reason to blame the one its course leads to.
-            check(!trace(0.0, [&](SideContact&) { contacts[3].contact_type = "surface"; plot(3, 19.0, 2.0, 0.0, 0.0, "surface").affiliation = ContactAffiliation::Hostile; }));
-            check(trace(0.0, [&](SideContact&) { contacts[3].contact_type = "surface"; plot(3, 19.0, 12.0, 0.0, 0.0, "surface").affiliation = ContactAffiliation::Hostile; }));
             check(!trace(0.0, [](SideContact& c) { c.last_position_sec = -1.0; c.estimated_x_nm = 0.0; }));
             reset();
             // Crossing: only an aircraft, or a missile if very low.

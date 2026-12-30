@@ -110,7 +110,9 @@ double ComputerCommander::unmask(const TrackState& unit, const Unit& memory, con
             : unit.doctrine[submerged ? DoctrineField::RangeSubsurface : DoctrineField::RangeSurface] / 100.0;
         if (!(w.weapon_type == 4 || w.weapon_type == 2 || (w.weapon_type == 1 && w.weapon_id <= 1)) ||
             w.ammo == 0 || range > w.reach_nm * part || !(w.arc & game_firing_arcs::ALL)) continue;
-        const double needed = game_firing_arcs::turn_to_bear(w.arc, relative);
+        // Well inside the arc: on its edge the next small change of the bearing would mask it again.
+        const double left = game_firing_arcs::turn_to_bear(w.arc, relative - ARC_MARGIN_DEG), right = game_firing_arcs::turn_to_bear(w.arc, relative + ARC_MARGIN_DEG);
+        const double needed = left * right < 0.0 ? game_firing_arcs::turn_to_bear(w.arc, relative) : std::abs(left) > std::abs(right) ? left : right;
         if (std::abs(needed) < std::abs(best)) best = needed;
     }
     return best == 360.0 ? course : wrap(course + best);
