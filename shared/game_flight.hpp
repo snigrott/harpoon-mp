@@ -68,7 +68,7 @@ struct Spec {
     bool refuel_from_ships = false; // GR-055: takes fuel through a hose while it hovers beside one.
     uint8_t takes_fuel = 0, gives_fuel = 0; // GR-056: Gear bits, in the air.
     double kg_per_nm = 0.0;  // Fuel burned for each cruise mile.
-    Performance performance; // GR-092. Without it, turning goes by the maneuver rating and fuel by factors.
+    Performance performance; // GR-093. Without it, turning goes by the maneuver rating and fuel by factors.
     bool fitted() const { return engine != Engine::None; }
     bool vertical() const { return runway_m <= 0.0; }
     bool rotary() const { return engine == Engine::Turboshaft; }
@@ -139,7 +139,7 @@ inline const char* throttle_name(Throttle t) {
     return static_cast<size_t>(t) < 7 ? NAMES[static_cast<size_t>(t)] : "";
 }
 
-// GR-092: cruise miles burned each hour with the throttle fully open.
+// GR-093: cruise miles burned each hour with the throttle fully open.
 inline double full_power_nm_h(const Spec& s, bool afterburner, double speed_kts, double altitude_m) {
     return full_power_kg_h(s.performance, afterburner, speed_kts, altitude_m) / s.kg_per_nm;
 }
@@ -153,7 +153,7 @@ inline double burn_per_hour(const Spec& s, double speed_kts, double altitude_m) 
     const auto between = [](double v, double v0, double v1, double y0, double y1) {
         return v1 <= v0 ? y1 : y0 + (y1 - y0) * std::clamp((v - v0) / (v1 - v0), 0.0, 1.0);
     };
-    if (s.performance.fitted() && speed_kts > b.cruise) { // GR-092: from cruise up to what the engines burn at full power.
+    if (s.performance.fitted() && speed_kts > b.cruise) { // GR-093: from cruise up to what the engines burn at full power.
         const double cruising = b.cruise * (altitude_m <= LOW_M ? JET_LOW_FACTOR : 1.0);
         const double full = std::max(cruising, full_power_nm_h(s, false, b.military, altitude_m));
         if (speed_kts <= b.military || b.afterburner <= 0.0) return between(speed_kts, b.cruise, b.military, cruising, full);
@@ -172,7 +172,7 @@ inline double turn_rate_deg_per_sec(double load_factor, double speed_kts) {
     const double v = units::knots_to_mps(std::max(speed_kts, 1.0));
     return std::min(MAX_TURN_DEG_PER_SEC, GRAVITY * std::sqrt(std::max(0.0, load_factor * load_factor - 1.0)) / v * 180.0 / 3.14159265358979323846);
 }
-// With its own load factor, not held to the rulebook's rate (GR-092).
+// With its own load factor, not held to the rulebook's rate (GR-093).
 inline double free_turn_deg_per_sec(double g, double speed_kts) {
     return GRAVITY * std::sqrt(std::max(0.0, g * g - 1.0)) / units::knots_to_mps(std::max(speed_kts, 1.0)) * 180.0 / 3.14159265358979323846;
 }
@@ -204,7 +204,7 @@ struct State {
     double refuel_hookup_sec = 0.0, refuel_fill_sec = 0.0;  // The time to connect, then to fill up.
     uint8_t gear = 0;             // GR-056: what a tanker has fitted for this flight.
     bool fitted() const { return spec.fitted(); }
-    double mass_kg() const { return spec.performance.empty_kg + spec.performance.load_kg + fuel_nm * spec.kg_per_nm; } // GR-092.
+    double mass_kg() const { return spec.performance.empty_kg + spec.performance.load_kg + fuel_nm * spec.kg_per_nm; } // GR-093.
     double capacity_nm() const { return spec.range_nm + tanks * spec.tank_nm; }
     double reserve_nm() const { return RESERVE * spec.range_nm; }
     double hours_left(double speed_kts, double altitude_m) const {

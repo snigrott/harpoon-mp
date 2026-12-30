@@ -1,10 +1,10 @@
 # Aircraft: missing turn and fuel data
 
-Written by `tools/aircraft_data_gaps.py --write`; do not edit by hand. What the values do is in [GR-092](../rules/GR-092-turning-and-energy.md).
+Written by `tools/aircraft_data_gaps.py --write`; do not edit by hand. What the values do is in [GR-093](../rules/GR-093-turning-and-energy.md).
 
 ## Missing
 
-These turn by their maneuver rating and burn fuel by the rulebook's factors, as before GR-092. The game log names them when a scenario loads (`DATA:`).
+These turn by their maneuver rating and burn fuel by the rulebook's factors, as before GR-093. The game log names them when a scenario loads (`DATA:`).
 
 | Aircraft | Engine | Not in the record |
 |---|---|---|

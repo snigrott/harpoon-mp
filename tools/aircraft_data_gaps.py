@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GR-092: which aircraft records lack data for turning and fuel, and which values are estimates.
+"""GR-093: which aircraft records lack data for turning and fuel, and which values are estimates.
 Prints the tables of docs/AIRCRAFT_DATA_GAPS.md; with --write it writes them there, with --check it
 fails if that file is out of date."""
 import json
@@ -31,9 +31,9 @@ def report():
         missing.append((record["name"], flight.get("engine", "no flight data"), ", ".join(lacks)))
     lines = ["# Aircraft: missing turn and fuel data", "",
              "Written by `tools/aircraft_data_gaps.py --write`; do not edit by hand. What the values do is in "
-             "[GR-092](../rules/GR-092-turning-and-energy.md).", "",
+             "[GR-093](../rules/GR-093-turning-and-energy.md).", "",
              "## Missing", "",
-             "These turn by their maneuver rating and burn fuel by the rulebook's factors, as before GR-092. The game log names them when a scenario loads (`DATA:`).", "",
+             "These turn by their maneuver rating and burn fuel by the rulebook's factors, as before GR-093. The game log names them when a scenario loads (`DATA:`).", "",
              "| Aircraft | Engine | Not in the record |", "|---|---|---|"]
     lines += [f"| {a} | {b} | {c} |" for a, b, c in sorted(missing)]
     lines += ["", "## Complete, but partly estimated", "", "| Aircraft | No published figure was found for |", "|---|---|"]

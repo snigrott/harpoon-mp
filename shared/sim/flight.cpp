@@ -2,12 +2,12 @@
 // Part of class Simulation (sim_core.hpp).
 #include "sim_core.hpp"
 
-// GR-092. Less than this is only a correction; and the share of its g limit down to which a hard turn is worth the speed.
+// GR-093. Less than this is only a correction; and the share of its g limit down to which a hard turn is worth the speed.
 namespace { constexpr double HARD_TURN_DEG = 5.0, WORTH_BLEEDING = 0.5; }
 
 double Simulation::altitude_of(const Entity& e) { return e.vertical.altitude_m.value_or(0.0); }
 
-// GR-092: an ordinary turn costs no speed. It is made with the throttle setting that the speed needs.
+// GR-093: an ordinary turn costs no speed. It is made with the throttle setting that the speed needs.
 double Simulation::ordinary_turn_g(const Entity& e) {
     const auto& p = e.flight.spec.performance;
     const double altitude = altitude_of(e);
@@ -28,7 +28,7 @@ double Simulation::turn_radius_nm(const Entity& e) { return game_flight::turn_ra
 // Throwing off a missile (GR-048). A drone needs its link for that.
 bool Simulation::steers_clear(const Entity& e) const { return e.throws_off_missile(sim_time) && (!e.unmanned.fitted || e.unmanned.link); }
 
-// GR-092: as hard as the wing and the airframe allow, on full power. It bleeds speed, down to about
+// GR-093: as hard as the wing and the airframe allow, on full power. It bleeds speed, down to about
 // where the sustained turn is best; then only as hard as the engines can keep up. Returns its fuel use.
 double Simulation::turn_hard(Entity& e, double dt_sec) {
     namespace flying = game_flight;

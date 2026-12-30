@@ -354,7 +354,7 @@ public:
     torpedo_settings::Settings torpedo_rules; // GR-087.
     weapon_settings::Settings weapon_rules; // GR-088.
     game_air_combat::Settings air_combat; // GR-090.
-    game_flight::Physics flight_physics;  // GR-092.
+    game_flight::Physics flight_physics;  // GR-093.
     struct NetReport { double first_sec = -1.0, seen_sec = -1.0; game_comms::Link link = game_comms::Link::Voice; };
     struct Heard { game_comms::Link link = game_comms::Link::None; double seen_sec = -1.0e9; };
     std::map<Side, std::map<std::string, std::map<uint32_t, NetReport>>> nets; // By family of data links, "" for voice; then by target.

@@ -66,7 +66,7 @@ no updates over the wire and no decoys. *Before* is the version without this rul
 
 ## Limitations
 
-- Aircraft lose no height by evading, and always turn 90°. What the turn costs in speed and fuel is in [GR-092](GR-092-turning-and-energy.md).
+- Aircraft lose no height by evading, and always turn 90°. What the turn costs in speed and fuel is in [GR-093](GR-093-turning-and-energy.md).
 
 Code: `shared/doctrine/` (`survive`), `shared/sim/torpedoes.cpp` (`has_evaded`), `shared/sim/missiles.cpp` (`update_sam`),
 `shared/game_weapon_employment.hpp`. Tests: `tests/test_core.cpp`, `tests/test_computer.cpp`.

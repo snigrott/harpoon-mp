@@ -80,7 +80,7 @@ void flight_rules() {
     CHECK(f::turn_towards(350.0, 10.0, 5.0) == 355.0 && f::turn_towards(8.0, 10.0, 5.0) == 10.0 && f::turn_towards(3.0, 300.0, 5.0) == 358.0);
 }
 
-// GR-092.
+// GR-093.
 void turning() {
     namespace f = game_flight;
     constexpr int TOMCAT = 10;

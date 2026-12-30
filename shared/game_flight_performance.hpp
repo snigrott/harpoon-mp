@@ -9,7 +9,7 @@
 #include <stdexcept>
 #include <string>
 
-// GR-092: how hard an aircraft can turn, what that costs it, and what its engines burn, from the
+// GR-093: how hard an aircraft can turn, what that costs it, and what its engines burn, from the
 // wing, thrust, weight and fuel use in its record. What all aircraft share is in config/flight.json.
 namespace game_flight {
 

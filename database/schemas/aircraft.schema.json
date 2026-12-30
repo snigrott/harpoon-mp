@@ -368,7 +368,7 @@
             "performance": {
               "type": "object",
               "additionalProperties": false,
-              "description": "GR-092: what turning and fuel use at full power are worked out from. Needs characteristics wingspan_m, empty_weight_kg, fuel_kg and engine_count. Leave it out while a figure is missing: the aircraft then turns by its maneuver_rating and is flagged.",
+              "description": "GR-093: what turning and fuel use at full power are worked out from. Needs characteristics wingspan_m, empty_weight_kg, fuel_kg and engine_count. Leave it out while a figure is missing: the aircraft then turns by its maneuver_rating and is flagged.",
               "required": ["wing_area_m2", "max_load_factor_g", "load_kg", "thrust_each_kn", "fuel_g_per_kn_s", "estimated"],
               "properties": {
                 "wing_area_m2": {"type": "number", "exclusiveMinimum": 0, "description": "Reference area."},
