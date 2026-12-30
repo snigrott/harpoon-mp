@@ -22,6 +22,7 @@
 #include "GroupOrders.hpp"
 #include "Formation.hpp"
 #include "FormationEditor.hpp"
+#include "LaneMenu.hpp"
 #include "Graticule.hpp"
 #include "game_route.hpp"
 #include "database_maintenance.hpp"
@@ -1359,7 +1360,7 @@ void MainWindow::resetGame() {
     staffPanel_->clear();
     orderList_->clear();
     selectedId_ = controlledId_ = 0;
-    group_.clear(); joined_.clear();
+    group_.clear(); groupSaved_ = false;
     if (formation_) formation_->close();
     plot_->setGroup({});
     plot_->clearEffects();
@@ -1908,11 +1909,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     refreshTurn();
     refreshUnitList();
     refreshInspector();
-    if (!group_.empty()) { // Those that are gone take no more orders.
-        auto left = group_;
-        std::erase_if(left, [this](uint64_t id) { const TrackState* t = findTrack(id); return !t || t->abandoned; });
-        if (left.size() != group_.size() || std::find(left.begin(), left.end(), controlledId_) == left.end()) setGroup(std::move(left), false);
-    }
+    refreshGroup();
     if (formation_ && formation_->isVisible()) formation_->update(snapshot_, canCommand());
     classic_->update(snapshot_, history_, controlled, selectedId_ ? findTrack(selectedId_) : nullptr, canCommand());
 }
@@ -2505,6 +2502,7 @@ void MainWindow::setGroup(std::vector<uint64_t> units, bool tell) {
     if (units.size() < 2 || std::find(units.begin(), units.end(), controlledId_) == units.end()) units.clear();
     const bool ended = units.empty() && !group_.empty();
     group_ = std::move(units);
+    groupSaved_ = false;
     plot_->setGroup(group_);
     classic_->unitMap()->setGroup(group_);
     if (tell && !group_.empty()) statusBar()->showMessage(QString("%1 units selected: course, speed, routes, EMCON and rules of engagement go to all of them. F7 keeps them together, Esc lets go").arg(group_.size()), 6000);
@@ -2513,12 +2511,42 @@ void MainWindow::setGroup(std::vector<uint64_t> units, bool tell) {
 
 void MainWindow::groupFor(uint64_t id) {
     if (std::find(group_.begin(), group_.end(), id) != group_.end()) return;
-    for (const auto& kept : joined_)
-        if (std::find(kept.begin(), kept.end(), id) != kept.end()) {
-            controlledId_ == id ? setGroup(kept) : QTimer::singleShot(0, this, [this, kept] { setGroup(kept); }); // Once it has command.
-            return;
-        }
+    const TrackState* unit = findTrack(id);
+    if (const auto units = group_orders::saved(snapshot_, unit ? unit->group : 0); !units.empty()) {
+        const auto take = [this, units] { setGroup(units); groupSaved_ = !group_.empty(); };
+        controlledId_ == id ? take() : QTimer::singleShot(0, this, take); // Once it has command.
+        return;
+    }
     setGroup({}, false);
+}
+
+uint8_t MainWindow::savedGroup() const {
+    const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
+    return own && !group_orders::saved(snapshot_, own->group).empty() ? own->group : 0;
+}
+
+// Another player of the side may have changed the group, or a unit of it has landed or is lost.
+void MainWindow::refreshGroup() {
+    if (group_.empty()) return;
+    const uint8_t number = savedGroup();
+    auto units = group_orders::saved(snapshot_, number);
+    if (groupSaved_) {
+        if (units != group_) { const bool kept = !units.empty(); setGroup(std::move(units), false); groupSaved_ = kept; }
+        return;
+    }
+    auto left = group_;
+    std::erase_if(left, [this](uint64_t id) { const TrackState* t = findTrack(id); return !t || t->abandoned; });
+    if (left.size() != group_.size() || std::find(left.begin(), left.end(), controlledId_) == left.end()) setGroup(std::move(left), false);
+    // Selected and then joined: from now on it is the saved one.
+    if (!units.empty() && units.size() == group_.size() && std::is_permutation(units.begin(), units.end(), group_.begin())) { setGroup(std::move(units), false); groupSaved_ = true; }
+}
+
+void MainWindow::orderGroup(uint64_t unit, GroupOrder order, uint64_t with) {
+    CommandPacket command{};
+    command.controlled_id = static_cast<uint32_t>(unit);
+    command.group_order = order;
+    command.group_with = static_cast<uint32_t>(with);
+    sendPacket(&command, sizeof(command), "Group order not sent");
 }
 
 std::vector<const TrackState*> MainWindow::groupUnits() const {
@@ -2534,9 +2562,10 @@ void MainWindow::joinGroup() {
         statusBar()->showMessage("Select several units first: hold Shift and drag a box around them, or Shift-click each", 5000);
         return;
     }
-    for (auto& kept : joined_) std::erase_if(kept, [this](uint64_t id) { return std::find(group_.begin(), group_.end(), id) != group_.end(); });
-    std::erase_if(joined_, [](const auto& kept) { return kept.size() < 2; });
-    joined_.push_back(group_);
+    if (!canCommand()) return;
+    groupSaved_ = false; // Until the server has them all together.
+    orderGroup(controlledId_, GroupOrder::Join, controlledId_);
+    for (const uint64_t id : group_) if (id != controlledId_) orderGroup(id, GroupOrder::Join, controlledId_);
     statusBar()->showMessage(QString("%1 units joined: click one of them to command them all, F8 splits them").arg(group_.size()), 5000);
 }
 
@@ -2554,19 +2583,42 @@ void MainWindow::showFormation() {
 }
 
 void MainWindow::splitGroup() {
-    const size_t before = joined_.size();
-    std::erase_if(joined_, [this](const auto& kept) { return std::find(kept.begin(), kept.end(), controlledId_) != kept.end(); });
-    const bool had = joined_.size() != before || !group_.empty();
+    if (!canCommand()) return;
+    const uint8_t number = savedGroup();
+    if (number) orderGroup(controlledId_, GroupOrder::Split);
+    const bool had = number || !group_.empty();
     setGroup({}, false);
-    statusBar()->showMessage(had ? "Group split" : "This unit is in no group", 3000);
+    statusBar()->showMessage(number ? QString("Group %1 split").arg(number) : had ? "Orders go to one unit again" : "This unit is in no group", 3000);
 }
 
 void MainWindow::addGroupItems(QMenu* menu) {
-    const bool kept = std::any_of(joined_.begin(), joined_.end(), [this](const auto& units) { return std::find(units.begin(), units.end(), controlledId_) != units.end(); });
-    connect(menu->addAction("Join Group"), &QAction::triggered, this, [this] { joinGroup(); });
+    const uint8_t number = savedGroup();
+    QAction* join = menu->addAction("Join Group");
+    join->setEnabled(canCommand());
+    connect(join, &QAction::triggered, this, [this] { joinGroup(); });
+    QAction* leave = menu->addAction("Leave Group");
+    leave->setEnabled(canCommand() && number);
+    connect(leave, &QAction::triggered, this, [this] {
+        orderGroup(controlledId_, GroupOrder::Leave);
+        setGroup({}, false);
+        statusBar()->showMessage("The unit has left its group", 3000);
+    });
     QAction* split = menu->addAction("Split Group");
-    split->setEnabled(kept || !group_.empty());
+    split->setEnabled(canCommand() && (number || !group_.empty()));
     connect(split, &QAction::triggered, this, [this] { splitGroup(); });
+    if (const auto numbers = group_orders::saved_numbers(snapshot_); !numbers.empty()) {
+        menu->addSeparator();
+        for (const uint8_t n : numbers) {
+            const auto units = group_orders::saved(snapshot_, n);
+            const TrackState* first = findTrack(units.front());
+            const uint64_t taken = n == number ? controlledId_ : units.front();
+            QAction* take = menu->addAction(QString("Group %1: %2 and %3 more").arg(n).arg(QString::fromUtf8(first->label).replace("&", "&&")).arg(units.size() - 1));
+            take->setCheckable(true);
+            take->setChecked(n == number && groupSaved_);
+            connect(take, &QAction::triggered, this, [this, taken] { setGroup({}, false); selectContact(taken); });
+        }
+        menu->addSeparator();
+    }
     connect(menu->addAction("Formation Editor…"), &QAction::triggered, this, [this] { showFormation(); });
     menu->addSeparator();
     connect(menu->addAction("Select Units with a Box"), &QAction::triggered, this, [this] { plot_->setTool(MapTool::SelectBox); plot_->setFocus(); });
@@ -3119,6 +3171,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         QAction* clear = movement->addAction("Clear Route");
         clear->setEnabled(track->route_count > 0);
         connect(clear, &QAction::triggered, this, [this] { clearRoute(); });
+        addLaneItems(movement, *track);
         if (!simple_) route_editor::addRepeatItem(*movement, *track, [this](const RoutePacket& route) { sendRoute(route); });
         QMenu* followed = menu.addMenu("Follow");
         addFollowItems(followed, *track);
@@ -3183,7 +3236,8 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         if (simple_ && !track->computer_commanded) computer->setVisible(false);
         if (track->is_base) { movement->setEnabled(false); followed->setEnabled(false); computer->setEnabled(false); }
         const auto units = groupUnits();
-        addGroupItems(menu.addMenu(units.empty() ? QString("Group") : QString("Group (%1 units)").arg(units.size())));
+        const QString title = savedGroup() ? QString("Group %1").arg(savedGroup()) : QString("Group");
+        addGroupItems(menu.addMenu(units.empty() ? title : title + QString(" (%1 units)").arg(units.size())));
         menu.addSeparator();
         connect(menu.addAction("Unit Status"), &QAction::triggered, this, [this] { showPanel(commandDock_); });
     } else if (!own) {
@@ -3459,6 +3513,32 @@ void MainWindow::addWaypoint(double xNm, double yNm) {
     if (!sendPacket(&route, sizeof(route), "Waypoint not sent")) return;
     sendGroupRoute(route);
     statusBar()->showMessage(QString("%1: waypoint added").arg(QString::fromUtf8(own->label)), 3000);
+}
+
+// GR-095. The others of a group sail beside it, or keep their stations.
+void MainWindow::addLaneItems(QMenu* menu, const TrackState& unit) {
+    if (unit.is_base || (unit.platform_domain != PlatformDomain::Surface && unit.platform_domain != PlatformDomain::Subsurface)) return;
+    const scenario_shipping::Chart chart(snapshot_.map_center_lat, snapshot_.map_center_lon);
+    lane_menu::add(*menu, plot_->seaUse(), chart.point(unit.x_nm, unit.y_nm), [this]() -> const Coastline* {
+        if (coast_) return coast_.get();
+        QGuiApplication::setOverrideCursor(Qt::WaitCursor);
+        auto coast = std::make_unique<Coastline>();
+        std::string problem;
+        const bool read = coast->load(ScenarioEditor::dataRoot() / "maps" / "regional" / "ne_10m_land.geojson", problem);
+        QGuiApplication::restoreOverrideCursor();
+        if (read) coast_ = std::move(coast);
+        else statusBar()->showMessage("The coastline cannot be read: " + QString::fromStdString(problem), 8000);
+        return coast_.get();
+    }, [this, chart, id = unit.id](const lane_menu::Way& way) {
+        if (way.empty()) { statusBar()->showMessage("There is land between the ship and the lane", 6000); return; }
+        RoutePacket route{};
+        route.controlled_id = static_cast<uint32_t>(id);
+        for (size_t i = 1; i < way.size() && route.count < MAX_ROUTE_POINTS; ++i) {
+            const auto at = chart.place(way[i]);
+            route.x_nm[route.count] = static_cast<float>(at.x); route.y_nm[route.count++] = static_cast<float>(at.y);
+        }
+        sendRoute(route);
+    });
 }
 
 void MainWindow::sendGroupRoute(const RoutePacket& route) {
@@ -3980,6 +4060,7 @@ void MainWindow::postAlert(const staff::Alert& alert) {
 void MainWindow::refreshUnitList() {
     const auto order = debugView_ ? std::vector<uint64_t>{} : staff::unit_order(snapshot_);
     const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
+    const auto groups = group_orders::saved_numbers(snapshot_);
     const QSignalBlocker blocker(unitTable_);
     if (unitTable_->rowCount() != static_cast<int>(order.size())) unitTable_->setRowCount(static_cast<int>(order.size()));
     int selectedRow = -1;
@@ -3995,7 +4076,7 @@ void MainWindow::refreshUnitList() {
             bearing = QString::number(line.bearing_deg, 'f', 0) + "°";
             range = QString::number(line.range_nm, 'f', 1);
         }
-        const QString cells[] = {QString::fromStdString(map_contact_short_name(*track)), bearing, range,
+        const QString cells[] = {QString::fromStdString(map_contact_short_name(*track)) + (track->group && std::count(groups.begin(), groups.end(), track->group) ? QString(" · G%1").arg(track->group) : QString()), bearing, range,
                                  track->motion_known ? QString::number(track->speed_kts, 'f', 0) : QString("—")};
         QColor color = friendly || track->affiliation == ContactAffiliation::Friendly ? theme::current().listFriendly
             : track->affiliation == ContactAffiliation::Hostile || staff::is_missile_contact(*track) ? theme::current().listHostile
