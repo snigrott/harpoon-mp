@@ -291,7 +291,8 @@ int main() {
         send(Side::Blue, red, GroupOrder::Join, blue[0]); send(Side::Blue, base, GroupOrder::Join, blue[0]); send(Side::Red, blue[4], GroupOrder::Join, blue[4]);
         send(Side::Blue, blue[4], GroupOrder::Join, red); send(Side::Blue, blue[4], GroupOrder::Join, 999999);
         CHECK(!group(red) && !group(base) && !group(blue[4]));
-        CHECK(std::none_of(sim.build_snapshot(Side::Red).tracks.begin(), sim.build_snapshot(Side::Red).tracks.end(), [](const TrackState& t) { return t.group != 0; })); // Not for the enemy.
+        const auto enemy = sim.build_snapshot(Side::Red);
+        CHECK(std::none_of(enemy.tracks.begin(), enemy.tracks.end(), [](const TrackState& t) { return t.group != 0; })); // Not for the enemy.
         const auto seen = sim.build_snapshot(Side::Blue);
         CHECK(std::count_if(seen.tracks.begin(), seen.tracks.end(), [](const TrackState& t) { return t.group == 1; }) == 2);
         send(Side::Blue, blue[3], GroupOrder::Join, blue[0]); CHECK(group(blue[3]) == 1 && group(blue[2]) == 0); // The one left behind is no group.
