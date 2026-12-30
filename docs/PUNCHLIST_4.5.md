@@ -171,6 +171,21 @@ For the doctrine and rules-of-engagement work:
 - [ ] U4. Ask testers whether the name WRA confuses those who know Command: Modern Operations
 - [ ] U5. Themes in a JSON file that players can change, not in code
 - [ ] U6. Old words for WRA in a few pages; decide whether torn-off menus are remembered
+- [ ] U7. Open the player's handbook (`docs/gameplay/`) from the Help menu
+
+### Merchant traffic and hiding
+
+**For 2.7**, notes in the [plan](PLAN_2.7.md):
+
+- [ ] T1. The computer suspects ships that are off the lanes or do not fit their voyage, so that RED can catch a player's ship that hides (GR-097)
+- [ ] T2. Switch for hiding in the Scenario Editor
+- [ ] T3. "Random hunt" in the start window
+- [ ] T4. Decide: hailing a contact; warships silent or lying
+- [ ] T5. Decide: pirate hunt, with a mother ship that poses as a fishing boat
+- [ ] T6. An order for a player's own ship to hide in a lane
+- [ ] T7. Missing ranges and lanes; renew the closed areas from NGA (GR-095)
+- [ ] T8. Lanes that fit the year of the scenario
+- [ ] T9. Recorded traffic for waters outside Norway (GR-091)
 
 ### Map, units of measure and data
 
