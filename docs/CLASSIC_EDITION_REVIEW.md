@@ -27,7 +27,7 @@ the functions the menus use. Box selection and group orders send the ordinary or
 | # | Wanted | Today | Change | Size |
 |---|---|---|---|---|
 | L1 | Formation editor: keep a place on a bearing from the guide | Follow kept a distance, on whatever side the unit is | **Built** as [GR-089](../rules/GR-089-formations.md), on its own branch: bearing in `CommandPacket`, `TrackState` and `Entity`; steer for that point; new protocol number | Small |
-| L2 | Groups the server knows: saved, seen by other players of the side, used by the computer | Group numbers, join, leave and split orders | **Built** ([GR-097](../rules/GR-097-groups.md)); the computer does not use them | Medium |
+| L2 | Groups the server knows: saved, seen by other players of the side, used by the computer | Group numbers, join, leave and split orders | **Built** ([GR-098](../rules/GR-098-groups.md)); the computer does not use them | Medium |
 | L3 | The group goes at the speed of its slowest ship, also after damage | The client limits the order once | **Built** for units with a station ([GR-089](../rules/GR-089-formations.md)), with another guide when it is lost | Small |
 | L4 | Screens by role: main body, air defense, anti-submarine, picket | **Form a Screen** in the Formation Editor | **Built** for players ([GR-089](../rules/GR-089-formations.md)); the computer does not use it yet, punch list C5 | Medium, after L1 |
 | L5 | Air patrol over a sector of the formation | Aircraft follow, or fly a repeated route | **Built** at a point, not a sector: several aircraft take turns ([GR-092](../rules/GR-092-air-patrols.md)) | Medium, after L1 |

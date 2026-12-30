@@ -11,7 +11,7 @@ namespace group_orders {
 
 using Units = std::vector<const TrackState*>;
 
-// GR-097: the units of a saved group that can take orders now. Fewer than two are no group.
+// GR-098: the units of a saved group that can take orders now. Fewer than two are no group.
 inline std::vector<uint64_t> saved(const SnapshotPacket& snapshot, uint8_t number) {
     std::vector<uint64_t> found;
     for (size_t i = 0; number && i < snapshot.track_count; ++i) {

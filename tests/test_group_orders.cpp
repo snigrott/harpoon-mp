@@ -83,7 +83,7 @@ int main() {
     order = formation::order(escort, 0, {}, true);
     CHECK(order.set_follow && order.follow_count == 0);
     CHECK(!formation::keeps_station(escort, 1)); escort.station = Station::True; CHECK(formation::keeps_station(escort, 1));
-    { // GR-097: groups that the server keeps.
+    { // GR-098: groups that the server keeps.
         auto view = std::make_unique<SnapshotPacket>();
         view->track_count = 5;
         for (size_t i = 0; i < 5; ++i) { view->tracks[i] = TrackState{}; view->tracks[i].id = 1 + i; view->tracks[i].solution = ContactSolution::Exact; view->tracks[i].group = i < 3 ? 2 : i == 3 ? 5 : 0; }

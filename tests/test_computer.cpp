@@ -262,7 +262,7 @@ int main() {
         CHECK(at(2).station == Station::True && at(2).station_deg == 0.0 && at(2).follow_nm == 4.0);
         CHECK(station(3.0f, 0.0f, Station::AnySide) && at(2).station == Station::AnySide && at(2).following.size() == 1); // Plain following.
     }
-    // GR-097: groups.
+    // GR-098: groups.
     {
         Simulation sim;
         const std::filesystem::path root = HARPOON_SOURCE_DIR;

@@ -105,7 +105,7 @@ private:
     void selectContact(uint64_t id, bool takeCommand = true);
     void stackPanels();
     void connectMap(TacticalPlotWidget* map); // Clicks and orders on the main map or the Unit map.
-    // Several own units that take orders together: selected here, or a group the server keeps (GR-097).
+    // Several own units that take orders together: selected here, or a group the server keeps (GR-098).
     void setGroup(std::vector<uint64_t> units, bool tell = true);
     void groupFor(uint64_t id); // Taking command of a unit takes those joined to it.
     void joinGroup();

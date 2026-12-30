@@ -466,7 +466,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
             if (nationality.empty() && ent.side == Side::Neutral && !nationalities.empty())
                 nationality = nationalities[static_cast<size_t>(game_random() % nationalities.size())];
             std::snprintf(ent.nationality, sizeof(ent.nationality), "%s", nationality.c_str());
-            const int group = unit.value("group", 0); // GR-097.
+            const int group = unit.value("group", 0); // GR-098.
             if (group < 0 || group > MAX_GROUPS) throw std::runtime_error("group must be 1 to 99: " + name);
             ent.group = static_cast<uint8_t>(group);
             if (unit.contains("voyage"))

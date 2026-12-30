@@ -1,4 +1,4 @@
-# GR-097 — Groups
+# GR-098 — Groups
 
 **Date:** 2026-12-30  
 **Status:** Implemented; live acceptance pending  

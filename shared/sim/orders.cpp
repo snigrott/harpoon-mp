@@ -326,7 +326,7 @@ void Simulation::order_aircraft(Side side, const CommandPacket& cmd) {
         tell_damage(plane->unit, "FLIGHT", std::string(launch ? "launches" : "ready") + " in about " + std::to_string(std::max(1L, std::lround(left))) + " min");
 }
 
-// GR-097. The staff's own list: no unit has to hear of it, so no link is needed.
+// GR-098. The staff's own list: no unit has to hear of it, so no link is needed.
 void Simulation::order_group(Side side, const CommandPacket& cmd) {
     const auto all = [&](const auto& what) {
         for (Entity& e : entities) if (e.alive && e.side == side) what(e);

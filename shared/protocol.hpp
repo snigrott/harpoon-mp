@@ -71,7 +71,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
 
 constexpr uint16_t NETWORK_PROTOCOL_VERSION = 88;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
-// GR-097. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
+// GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 enum class GroupOrder : uint8_t { None = 0, Join = 1, Leave = 2, Split = 3 };
 inline constexpr uint8_t MAX_GROUPS = 99;
 
@@ -443,7 +443,7 @@ struct CommandPacket {
     uint8_t evading_missile = 0; // The computer's own: this aircraft is throwing off a missile (GR-048), or this ship runs for its life (GR-089).
     AirOrder air_order = AirOrder::None; // GR-050. Such an order does nothing else.
     uint32_t base_id = 0;                // Return and Refuel: where to; zero for the nearest.
-    GroupOrder group_order = GroupOrder::None; // GR-097.
+    GroupOrder group_order = GroupOrder::None; // GR-098.
     uint32_t group_with = 0;
     uint8_t patrol_count = 0;            // Patrol: aircraft kept up at a time.
     uint8_t accept_risk = 0;             // Launch: in a sea that is too high for it.
@@ -668,7 +668,7 @@ struct TrackState {
     Doctrine doctrine;          // In effect now. Own units only.
     uint32_t doctrine_own = 0;  // Settings made for this unit; the rest follow its mission, then its side.
     uint8_t mission = 0;        // Own units only.
-    uint8_t group = 0;          // GR-097. Own units only; zero without one.
+    uint8_t group = 0;          // GR-098. Own units only; zero without one.
     char label[32];
     char nationality[24]{}; // Own units, and contacts once identified. Empty when not given.
     char voyage_from[24]{}, voyage_to[24]{}; // GR-091. The same.
