@@ -35,7 +35,7 @@ mkdir "$stage/platforms" "$stage/styles" "$stage/imageformats"
 cp "$qt/plugins/imageformats/qjpeg.dll" "$stage/imageformats" # GR-077: contact pictures.
 cp "$qt/plugins/platforms/qwindows.dll" "$stage/platforms"
 cp "$qt"/plugins/styles/*.dll "$stage/styles"
-(cd "$root" && git archive HEAD assets maps database scenarios config rules docs README.md SOURCES.md) | tar -x -C "$stage"
+(cd "$root" && git archive HEAD assets maps database scenarios config rules docs README.md LICENSE.md CONTRIBUTING.md SOURCES.md) | tar -x -C "$stage"
 cp "$here/THIRD-PARTY.txt" "$stage"
 cp "$out/build/_deps/enet-src/LICENSE" "$stage/ENet-LICENSE.txt"
 cp "$out/build/_deps/nlohmann_json-src/LICENSE.MIT" "$stage/nlohmann-json-LICENSE.txt"

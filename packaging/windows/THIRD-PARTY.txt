@@ -1,3 +1,5 @@
+Harpoon MP itself is under the PolyForm Noncommercial License 1.0.0, see LICENSE.md.
+
 Harpoon MP uses these libraries:
 
 Qt 6.8.3, (C) The Qt Company Ltd. and contributors, under the GNU LGPL version 3.
