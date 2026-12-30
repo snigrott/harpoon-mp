@@ -187,8 +187,7 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
     const ClientSettings settings;
     wantedSide_ = readSide(settings.value("start/side", "BLUE").toString());
     computer_->setChecked(settings.value("start/computer", true).toBool());
-    // Open to others at first. The older key "start/others" says only what used to be the default.
-    others_->setChecked(settings.value("start/open_to_others", true).toBool());
+    others_->setChecked(settings.value("start/others", true).toBool()); // What the player had last time counts more.
     debug_->setChecked(settings.value("start/debug", false).toBool());
     turns_->setChecked(settings.value("start/turns", false).toBool());
     for (const auto& [box, key, usual] : {std::tuple{turnLength_, "start/turnLength", 30}, {turnDeadline_, "start/turnDeadline", 5}, {turnMissed_, "start/turnMissed", 0}}) {
@@ -528,7 +527,7 @@ void StartWindow::save() const {
     if (!list_->chosen().isEmpty()) settings.setValue("start/scenario", list_->chosen());
     settings.setValue("start/side", player_side_name(wantedSide_));
     settings.setValue("start/computer", computer_->isChecked());
-    settings.setValue("start/open_to_others", others_->isChecked());
+    settings.setValue("start/others", others_->isChecked());
     settings.setValue("start/debug", debug_->isChecked());
     settings.setValue("start/turns", turns_->isChecked());
     settings.setValue("start/turnLength", turnLength_->currentData());
