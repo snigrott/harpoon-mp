@@ -16,7 +16,11 @@ Sounds are played by [miniaudio](https://miniaud.io/), compiled into the client,
 
 ## Pictures
 
-The Contact Report shows a picture and a description once a contact is identified, never before. A side's own weapon in flight has one too; another side's never does. Every picture is enlarged or reduced to the same frame (320 × 180) and shown whole, with bars where its shape differs. Put them in `player/images/` (folders inside it are read too):
+The Contact Report shows a picture and a description once a contact is identified, never before. A side's own weapon in flight has one too; another side's never does. Every picture is enlarged or reduced to the same frame (320 × 180) and shown whole in its own shape. Black bars in the file itself are left out, and where the shape differs the frame is filled with the picture's own edges, mirrored and blurred. The files are not changed.
+
+The frame is always there. It says *No Image Available* for a contact without a picture, also when that is because it is not identified yet. A click on a picture opens the file.
+
+Put the pictures in `player/images/` (folders inside it are read too):
 
 Pictures may be `.webp`, `.jpg` or `.png`. A folder named `CWDB` is skipped: its numbers belong to another database.
 
