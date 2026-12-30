@@ -14,9 +14,22 @@ An empty sea makes every contact an enemy. `tools/ais/shipping_traffic.py` puts 
 4. Each becomes the nearest class of our database and sails as the real ship did, on up to 16 points, each with its real speed: turns, changes of speed and stops of 10 minutes or more. A point is kept where the ship would otherwise be over 0.3 nm from where it really was at that moment. The class's top speed is the limit.
 5. The routes are checked against the coastline of the game's own map, which lacks many narrow channels. A ship that enters one sails the open part and then waits off the coast; one that has no open part is left out. A ship also waits at the end of its route if its last course leads to land.
 
+6. Each gets a **voyage**, such as *Rotterdam to Orkanger*. The tool follows the real ship five days back to its last stop and a day and a half ahead to its next one, and names them from `tools/ais/places.json`, a table of ports and oil fields. Where the ship left the data, it is a likely port in its direction. So some voyages are real and some are likely; the scenario does not say which.
+
 **Names, call signs and numbers of the real ships are never written.** They get invented names, and dimensions of the class, because nobody's real ship should be sunk in a game.
 
 The result is stored in the scenario. Every player sees the same ships, and nobody needs the internet to play.
+
+## Hiding among merchants
+
+Warships hide in merchant traffic to slip away or to come home. So it must be worth asking whether a contact behaves like a merchant:
+
+- Merchants go from somewhere to somewhere, steadily, by the direct way, with their navigation radar on. Supply ships and tankers lie at the oil fields; a tanker without a cargo may loiter *for orders*.
+- A contact that shadows somebody, changes course when it is seen, waits in open water where there is no field, or sails without a radar has no such reason.
+
+The voyage of a ship appears in the Contact Report with positive identification, like its nationality ([GR-031](GR-031-neutral-nationality.md)). From then on its course can be held against it. An unidentified contact shows only what it does. The computer already reads radars and company in the same way ([GR-030](GR-030-computer-opponent.md)); it does not yet hide among merchants itself, nor compare voyages.
+
+In a scenario: `"voyage": {"from": "Rotterdam", "to": "Orkanger"}`, at most 23 letters each, for any unit. The Scenario Editor has a field for it.
 
 ## Classes
 
@@ -45,9 +58,13 @@ AIS does not say whether a cargo ship carries containers or bulk, so the length 
 
 ```sh
 T="python3 tools/ais/shipping_traffic.py --start 2026-12-28T12:00 --hours 6"
-$T --scenario default.json --out a.json --radius 100 --count 28
+$T --scenario default.json --out a.json --radius 100 --count 28 --clear -34 -33 6
 $T --scenario a.json --out b.json --around 210 230 --radius 95 --count 10
 $T --scenario b.json --out c.json --around 374 488 --radius 90 --count 14
 ```
+
+In both scenarios the likely voyages were then checked by hand against the courses, SS Natasha and SS Ezra got voyages that fit theirs, and one supply ship that lay just behind RED was left out: it kept RED's only helicopter busy for the whole fight. RED now finds the frigates after about 50 minutes, against 30 on an empty sea.
+
+Network protocol 86: the voyage travels with the picture. Rebuild server and clients together; games saved before cannot be loaded.
 
 Contains data under the [Norwegian licence for Open Government data (NLOD)](https://data.norge.no/nlod/en) distributed by the Norwegian Coastal Administration. Changed: most ships left out, routes simplified, names replaced.

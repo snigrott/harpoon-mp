@@ -140,18 +140,36 @@ class Voyages:
         return (best[1] + (" field" if best[2] == "fields" else "")) if best[0] < 25.0 else None
 
     def abroad(self, lat, lon, course):
-        """A likely port beyond the data, in the direction the ship was going (or, for its origin, came from)."""
-        if lat > 69.0 and 0.0 < course < 180.0:
-            return "Murmansk"
-        if lat > 66.0 and (course > 270.0 or course < 60.0):
-            return "Longyearbyen"
-        if 200.0 < course < 340.0:
-            return "Reykjavik" if lat > 62.0 else "Aberdeen" if course > 240.0 else "Immingham"
-        if 60.0 < course <= 160.0:
+        """A likely port beyond the data, in the direction the ship was going, or for its origin came from."""
+        if lat < 59.5 and 45.0 < course < 130.0:
             return "Gothenburg"
-        return "Rotterdam" if course > 90.0 else "Trondheim"
+        if 255.0 < course < 310.0:
+            return "Reykjavik" if lat > 62.0 else "Aberdeen"
+        if 100.0 < course <= 255.0:
+            return "Rotterdam"
+        return "Murmansk" if lat > 69.0 else "Tromso" if lat > 63.0 else "Trondheim"
 
-    def of(self, ship, trawler):
+    @staticmethod
+    def base(lat, name):
+        """Where a ship that works at the oil fields belongs."""
+        if "Tanker" in name:
+            return "Mongstad" if lat < 63.5 else "Kristiansund"
+        return "Agotnes" if lat < 60.9 else "Floro" if lat < 62.3 else "Kristiansund" if lat < 65.2 else "Sandnessjoen"
+
+    def of(self, ship, name):
+        origin, goal = self.stops(ship, "Trawler" in name)
+        lat = self.seen[ship][min(self.seen[ship], key=abs)][0] if self.seen[ship] else 61.0
+        idle = [e[2] for hour, e in self.seen[ship].items() if 0 <= hour <= 12 and e[2] is not None]
+        if "Tanker" in name and "field" not in goal and idle and 0.7 < sum(idle) / len(idle) < 7.5 and goal not in self.places["ports"]:
+            goal = "For orders"
+        if goal == origin or goal == "Coastal ports":
+            if "field" in origin:
+                origin, goal = (self.base(lat, name), origin) if goal == origin else (origin, self.base(lat, name))
+            else:
+                goal = "Coastal trade"
+        return origin, goal
+
+    def stops(self, ship, trawler):
         track = sorted(self.seen[ship].items())
         still = lambda e: e[1][2] is not None and e[1][2] < 0.7
         before, after = [e for e in track if e[0] <= 0], [e for e in track if e[0] >= 0]
@@ -175,7 +193,7 @@ class Voyages:
             return place(earlier) or "Bergen", here
         origin = place(list(reversed(before))) or "Bergen"
         goal = place([e for e in after if e[0] > 0])
-        if trawler and (not goal or goal == origin):
+        if trawler and (not goal or goal == origin or goal not in self.places["ports"]):
             goal = "Fishing grounds"
         if not goal or goal == origin:  # Out and back: the far end of the trip.
             far = max(after or track, key=lambda e: self.apart(before[-1][1][0], before[-1][1][1], e[1][0], e[1][1]))[1]
@@ -413,7 +431,7 @@ def main():
             "unit_id": unit_id + number, "ship_id": record["ship_id"], "name": called, "side": "NEUTRAL",
             "position": {"x_nm": round(x, 2), "y_nm": round(y, 2)},
             "navigation": {"course_deg": course, "heading_deg": course, "speed_kts": knots},
-            "emcon": {"radar": "active"}, "voyage": dict(zip(("from", "to"), voyages.of(ship, "Trawler" in name))),
+            "emcon": {"radar": "active"}, "voyage": dict(zip(("from", "to"), voyages.of(ship, name))),
             **({"route": route} if route else {})})
     notes = scenario["scenario"]
     if CREDIT not in notes.get("description", ""):

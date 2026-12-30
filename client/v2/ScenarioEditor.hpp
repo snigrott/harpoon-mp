@@ -109,6 +109,7 @@ private:
     QComboBox* unitSide_{nullptr};
     QComboBox* platform_{nullptr};
     QLineEdit* nationality_{nullptr};
+    QLineEdit *from_{nullptr}, *to_{nullptr}; // GR-091.
     QDoubleSpinBox *course_{nullptr}, *speed_{nullptr}, *elevation_{nullptr};
     QLabel *elevationName_{nullptr}, *place_{nullptr}, *routeText_{nullptr};
     QComboBox *radar_{nullptr}, *sonar_{nullptr}, *engines_{nullptr}, *loadout_{nullptr};

@@ -753,6 +753,8 @@ int main() {
             if (u["side"] != "NEUTRAL") continue;
             ++merchants;
             sailing += u.contains("route");
+            const auto from = u["voyage"]["from"].get<std::string>(), to = u["voyage"]["to"].get<std::string>();
+            CHECK(!from.empty() && !to.empty() && from != to); // A reason to be there.
             CHECK(catalog.at(u["ship_id"].get<int>()).country.starts_with("Civilian") && !u.contains("mmsi") && !u.contains("imo"));
         }
         CHECK(merchants == 20 && sailing == 11);

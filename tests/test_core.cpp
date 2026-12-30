@@ -8424,8 +8424,8 @@ int main() {
                     const auto& track = view.tracks[t];
                     if (track.solution == ContactSolution::Exact) continue;
                     check((track.class_name[0] != 0) == (track.platform_identified != 0));
-                    if (!track.platform_identified) { check(!track.nationality[0]); hidden = true; }
-                    else if (track.affiliation == ContactAffiliation::Neutral) shown |= track.nationality[0] != 0;
+                    if (!track.platform_identified) { check(!track.nationality[0] && !track.voyage_from[0] && !track.voyage_to[0]); hidden = true; }
+                    else if (track.affiliation == ContactAffiliation::Neutral) shown |= track.nationality[0] && track.voyage_from[0] && track.voyage_to[0];
                 }
             }
             check(hidden && shown);

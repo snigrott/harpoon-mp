@@ -342,6 +342,17 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
     nationality_ = new QLineEdit(unitForm_);
     nationality_->setMaxLength(23);
     nationality_->setPlaceholderText("Neutral ships get a random one");
+    from_ = new QLineEdit(unitForm_);
+    to_ = new QLineEdit(unitForm_);
+    for (auto* place : {from_, to_}) {
+        place->setMaxLength(23);
+        place->setToolTip("A merchant's voyage. Others learn it once they have identified the ship");
+    }
+    from_->setPlaceholderText("From");
+    to_->setPlaceholderText("To");
+    auto* voyageRow = new QHBoxLayout;
+    voyageRow->addWidget(from_);
+    voyageRow->addWidget(to_);
     course_ = spin(unitForm_, 0.0, 359.9, 1, " °");
     course_->setWrapping(true);
     speed_ = spin(unitForm_, 0.0, 200.0, 0, " kt");
@@ -386,6 +397,7 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
     form->addRow("Side", unitSide_);
     form->addRow("Class", platform_);
     form->addRow("Nationality", nationality_);
+    form->addRow("Voyage", voyageRow);
     form->addRow("Position", place_);
     form->addRow("Course", course_);
     form->addRow("Speed", speed_);
@@ -408,6 +420,13 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
         edit(what + std::to_string(selected_), [&] { if (auto* unit = document_->unit(selected_)) action(*unit); });
     };
     connect(name_, &QLineEdit::textEdited, this, [this, change](const QString& text) { change("name", [&](Json& u) { u["name"] = text.toStdString(); }); });
+    for (const auto& [field, key] : {std::pair{from_, "from"}, std::pair{to_, "to"}})
+        connect(field, &QLineEdit::textEdited, this, [change, key](const QString& text) {
+            change(key, [&](Json& u) {
+                if (text.isEmpty()) { if (u.contains("voyage")) { u["voyage"].erase(key); if (u["voyage"].empty()) u.erase("voyage"); } }
+                else u["voyage"][key] = text.toStdString();
+            });
+        });
     connect(nationality_, &QLineEdit::textEdited, this, [this, change](const QString& text) {
         change("nation", [&](Json& u) { if (text.isEmpty()) u.erase("nationality"); else u["nationality"] = text.toStdString(); });
     });
@@ -817,6 +836,9 @@ void ScenarioEditor::refreshUnit() {
         const auto platform = catalog_->platforms.find((*unit)["ship_id"].get<int>());
         fill(name_, text_of(*unit, "name"));
         fill(nationality_, text_of(*unit, "nationality"));
+        const Json voyage = unit->value("voyage", Json::object());
+        fill(from_, text_of(voyage, "from"));
+        fill(to_, text_of(voyage, "to"));
         choose(unitSide_, text_of(*unit, "side"));
         platform_->setCurrentIndex(platform_->findData((*unit)["ship_id"].get<int>()));
         course_->setValue(ScenarioDocument::course(*unit));

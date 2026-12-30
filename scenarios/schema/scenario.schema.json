@@ -678,6 +678,15 @@
             "maxLength": 23,
             "description": "Shown once the unit is identified. Neutral units without one get a random nationality (GR-031)."
           },
+          "voyage": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "from": { "type": "string", "maxLength": 23 },
+              "to": { "type": "string", "maxLength": 23 }
+            },
+            "description": "Where a merchant comes from and goes to. Shown once the unit is identified (GR-091)."
+          },
           "side": {
             "enum": [
               "BLUE",

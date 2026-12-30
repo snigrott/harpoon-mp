@@ -227,6 +227,10 @@
       },
       "emcon": {
         "radar": "active"
+      },
+      "voyage": {
+        "from": "Gjoa field",
+        "to": "Mongstad"
       }
     },
     {
@@ -245,6 +249,10 @@
       },
       "emcon": {
         "radar": "active"
+      },
+      "voyage": {
+        "from": "Aberdeen",
+        "to": "Mongstad"
       },
       "route": [
         {
@@ -290,6 +298,10 @@
       },
       "emcon": {
         "radar": "active"
+      },
+      "voyage": {
+        "from": "Snorre field",
+        "to": "Floro"
       }
     },
     {
@@ -308,6 +320,10 @@
       },
       "emcon": {
         "radar": "active"
+      },
+      "voyage": {
+        "from": "Troll field",
+        "to": "Brage field"
       }
     },
     {
@@ -326,6 +342,10 @@
       },
       "emcon": {
         "radar": "active"
+      },
+      "voyage": {
+        "from": "Rotterdam",
+        "to": "Orkanger"
       },
       "route": [
         {
@@ -370,6 +390,10 @@
       "emcon": {
         "radar": "active"
       },
+      "voyage": {
+        "from": "Gothenburg",
+        "to": "Nyhamna"
+      },
       "route": [
         {
           "x_nm": 38.37,
@@ -408,6 +432,10 @@
       },
       "emcon": {
         "radar": "active"
+      },
+      "voyage": {
+        "from": "Floro",
+        "to": "Gjoa field"
       }
     },
     {
@@ -426,6 +454,10 @@
       },
       "emcon": {
         "radar": "active"
+      },
+      "voyage": {
+        "from": "Narvik",
+        "to": "Rotterdam"
       },
       "route": [
         {
@@ -459,6 +491,10 @@
       },
       "emcon": {
         "radar": "active"
+      },
+      "voyage": {
+        "from": "Agotnes",
+        "to": "Martin Linge field"
       }
     },
     {
@@ -477,6 +513,10 @@
       },
       "emcon": {
         "radar": "active"
+      },
+      "voyage": {
+        "from": "Egersund",
+        "to": "Fishing grounds"
       },
       "route": [
         {
@@ -519,6 +559,10 @@
       },
       "emcon": {
         "radar": "active"
+      },
+      "voyage": {
+        "from": "Gullfaks field",
+        "to": "Statfjord field"
       }
     },
     {
@@ -537,6 +581,10 @@
       },
       "emcon": {
         "radar": "active"
+      },
+      "voyage": {
+        "from": "Magnus field",
+        "to": "Mongstad"
       }
     },
     {
@@ -555,6 +603,10 @@
       },
       "emcon": {
         "radar": "active"
+      },
+      "voyage": {
+        "from": "Alesund",
+        "to": "Floro"
       },
       "route": [
         {
@@ -596,16 +648,20 @@
       },
       "emcon": {
         "radar": "active"
+      },
+      "voyage": {
+        "from": "Troll field",
+        "to": "Mongstad"
       }
     },
     {
       "unit_id": 25,
-      "ship_id": 999000278,
-      "name": "MV Oddny",
+      "ship_id": 999000000,
+      "name": "MT Oddny",
       "side": "NEUTRAL",
       "position": {
-        "x_nm": -34.35,
-        "y_nm": -33.24
+        "x_nm": 12.18,
+        "y_nm": -57.73
       },
       "navigation": {
         "course_deg": 90.0,
@@ -614,6 +670,10 @@
       },
       "emcon": {
         "radar": "active"
+      },
+      "voyage": {
+        "from": "Brage field",
+        "to": "Sture"
       }
     },
     {
@@ -632,6 +692,10 @@
       },
       "emcon": {
         "radar": "active"
+      },
+      "voyage": {
+        "from": "Stavanger",
+        "to": "Mongstad"
       },
       "route": [
         {
@@ -669,6 +733,10 @@
       "emcon": {
         "radar": "active"
       },
+      "voyage": {
+        "from": "Gothenburg",
+        "to": "Ninian field"
+      },
       "route": [
         {
           "x_nm": -43.56,
@@ -702,6 +770,10 @@
       },
       "emcon": {
         "radar": "active"
+      },
+      "voyage": {
+        "from": "Rotterdam",
+        "to": "For orders"
       },
       "route": [
         {
@@ -753,6 +825,10 @@
       "emcon": {
         "radar": "active"
       },
+      "voyage": {
+        "from": "Murmansk",
+        "to": "Rotterdam"
+      },
       "route": [
         {
           "x_nm": 33.48,
@@ -794,6 +870,10 @@
       },
       "emcon": {
         "radar": "active"
+      },
+      "voyage": {
+        "from": "Rotterdam",
+        "to": "For orders"
       },
       "route": [
         {
