@@ -11,7 +11,7 @@
     "original_id": null
   },
   "description": "U.S. Air Force tanker with a flying boom, in service in this version since 1984.",
-  "notes": "Bespoke identity: no CMO record ID was verified. Size, weights, fuel, speeds, ferry range, ceiling and climb rate are from Wikipedia. Fuel for each mile is all of it over the ferry range. A drogue on the boom serves aircraft with probes; the boom itself cannot be used then. Estimates: maneuver rating, runway need, damage points, minimum speed, and speeds below high altitude. No radar or cargo is modelled.",
+  "notes": "Bespoke identity: no CMO record ID was verified. Size, weights, fuel, speeds, ferry range, ceiling and climb rate are from Wikipedia. Fuel for each mile is all of it over the ferry range. A drogue on the boom serves aircraft with probes; the boom itself cannot be used then. Estimates: maneuver rating, runway need, damage points, minimum speed, and speeds below high altitude. No radar or cargo is modelled. 2026-12-30 flight performance (GR-100): Wing and thrust from Wikipedia; fuel use is the middle of its range for the CFM56 family, 9.1 to 10.2. Estimates: load limit, load, usual turn.",
   "characteristics": {
     "crew": 3,
     "length_m": 41.5,
@@ -63,7 +63,25 @@
       ],
       "minimum_speed_kts": 150,
       "runway_m": 2100,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 226.0,
+        "max_load_factor_g": 2.0,
+        "load_kg": 3000,
+        "thrust_each_kn": {
+          "military": 96.2
+        },
+        "fuel_g_per_kn_s": {
+          "military": 9.6
+        },
+        "ordinary_turn_g": 1.3,
+        "estimated": [
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kn_s",
+          "ordinary_turn_g"
+        ]
+      }
     }
   },
   "sensor_fit": [],
@@ -75,6 +93,10 @@
     {
       "title": "Wikipedia, Aerial refueling",
       "url": "https://en.wikipedia.org/wiki/Aerial_refueling"
+    },
+    {
+      "title": "Wikipedia, Thrust-specific fuel consumption",
+      "url": "https://en.wikipedia.org/wiki/Thrust-specific_fuel_consumption"
     }
   ],
   "sensors": [],

@@ -12,11 +12,11 @@ double Simulation::ordinary_turn_g(const Entity& e) {
     const double altitude = altitude_of(e);
     const bool afterburner = e.speed_kts > e.flight.spec.bands[game_flight::band_index(altitude)].military + 0.5;
     const double hills = e.low.where == game_low_flight::Where::Hills ? 1.0 + 0.6 * game_low_flight::HILLS_MANEUVER : p.most_g;
-    return std::min({p.physics.ordinary_g, hills, game_flight::sustained_g(p, afterburner, e.flight.mass_kg(), e.speed_kts, altitude)});
+    return std::min({p.ordinary_g, hills, game_flight::sustained_g(p, afterburner, e.flight.mass_kg(), e.speed_kts, altitude)});
 }
 
 double Simulation::flight_turn_rate(const Entity& e) {
-    if (e.flight.spec.performance.fitted()) return game_flight::free_turn_deg_per_sec(ordinary_turn_g(e), e.speed_kts);
+    if (e.flight.spec.performance.fitted()) return game_flight::turn_deg_per_sec(e.flight.spec.performance, ordinary_turn_g(e), e.speed_kts);
     auto spec = e.flight.spec;
     if (e.low.where == game_low_flight::Where::Hills && !spec.rotary()) spec.maneuver = std::min(spec.maneuver, game_low_flight::HILLS_MANEUVER);
     return game_flight::turn_rate_deg_per_sec(game_flight::load_factor(spec), e.speed_kts);
@@ -34,9 +34,9 @@ double Simulation::turn_hard(Entity& e, double course_deg, double dt_sec) {
     const auto& p = e.flight.spec.performance;
     const double altitude = altitude_of(e), mass = e.flight.mass_kg();
     const double hardest = flying::hardest_g(p, mass, e.speed_kts, altitude);
-    const double g = hardest >= p.most_g * flying::LONG_TURN_SHARE ? hardest : flying::sustained_g(p, true, mass, e.speed_kts, altitude);
+    const double g = flying::has_speed_to_lose(p, mass, e.speed_kts, altitude) ? hardest : flying::sustained_g(p, true, mass, e.speed_kts, altitude);
     const double burned = flying::full_power_nm_h(e.flight.spec, true, e.speed_kts, altitude);
-    e.heading_deg = flying::turn_towards(e.heading_deg, course_deg, flying::free_turn_deg_per_sec(g, e.speed_kts) * dt_sec);
+    e.heading_deg = flying::turn_towards(e.heading_deg, course_deg, flying::turn_deg_per_sec(p, g, e.speed_kts) * dt_sec);
     const double change = std::min(flying::speed_change_kts(p, true, g, mass, e.speed_kts, altitude), flying::acceleration_kts(e.flight.spec));
     e.speed_kts = std::clamp(e.speed_kts + change * dt_sec, std::min(minimum_kts(e), e.speed_kts), std::max(e.speed_kts, speed_limit_kts(e)));
     return burned;

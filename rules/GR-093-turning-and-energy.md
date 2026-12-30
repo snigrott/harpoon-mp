@@ -4,7 +4,7 @@
 **Status:** Implemented; live acceptance pending  
 **Source:** Physics of flight, with the data of each aircraft. Replaces Harpoon V 4.4 (180° in 30 seconds) and the throttle factors of 4.7 for aircraft that have the data.
 
-This is the first step to dogfights. Each jet turns, slows down and burns fuel by its own wing, thrust, weight and g limit.
+This is the first step to dogfights. Propeller aircraft and helicopters follow in [GR-100](GR-100-propellers-and-rotors.md). Each jet turns, slows down and burns fuel by its own wing, thrust, weight and g limit.
 
 ## In play
 
@@ -56,9 +56,9 @@ Minutes from full internal tanks at 15,000 ft, flat out; before, by the rulebook
 
 ## Data
 
-In `game_attributes.flight.performance` of the aircraft record: wing area, g limit, weight of the usual load, thrust and fuel use of one engine, and `estimated`, the list of those for which no published figure was found. Wingspan, empty weight, fuel weight and the number of engines come from `characteristics`.
+In `game_attributes.flight.performance` of the aircraft record: wing area, g limit, weight of the usual load, thrust and fuel use of one engine, and `estimated`, the list of those for which no published figure was found. `ordinary_turn_g` is for aircraft that are usually flown gently, such as airliners and tankers at 1.3 g. Wingspan, empty weight, fuel weight and the number of engines come from `characteristics`.
 
-**Missing data is flagged, not made up.** [AIRCRAFT_DATA_GAPS.md](../docs/AIRCRAFT_DATA_GAPS.md) lists every aircraft without the data and every estimate. Those without turn by their maneuver rating as before, and the game log names them when a scenario loads.
+**Missing data is flagged, not made up.** [AIRCRAFT_DATA_GAPS.md](../docs/AIRCRAFT_DATA_GAPS.md) lists every estimate, and every aircraft without the data: none at present. Those without turn by their maneuver rating as before, and the game log names them when a scenario loads.
 
 What all aircraft share (drag, how thrust falls with height, the 4 g of an ordinary turn) is in `config/flight.json`; `player/flight.json` changes it.
 

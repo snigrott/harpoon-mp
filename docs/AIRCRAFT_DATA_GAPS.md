@@ -1,6 +1,6 @@
 # Aircraft: missing turn and fuel data
 
-Written by `tools/aircraft_data_gaps.py --write`; do not edit by hand. What the values do is in [GR-093](../rules/GR-093-turning-and-energy.md).
+Written by `tools/aircraft_data_gaps.py --write`; do not edit by hand. What the values do is in [GR-093](../rules/GR-093-turning-and-energy.md) and [GR-100](../rules/GR-100-propellers-and-rotors.md).
 
 ## Missing
 
@@ -8,30 +8,14 @@ These turn by their maneuver rating and burn fuel by the rulebook's factors, as 
 
 | Aircraft | Engine | Not in the record |
 |---|---|---|
-| Ar 196 | propeller | fuel weight, wing area, g limit, thrust or power, fuel use of the engine |
-| Forger A | jet | fuel weight, g limit, fuel use of the engine |
-| Generic Airliner | jet | wing area, g limit, thrust or power, fuel use of the engine |
-| Generic Regional Airliner | propeller | wing area, g limit, thrust or power, fuel use of the engine |
-| Generic Wide-Body Airliner | jet | wing area, g limit, thrust or power, fuel use of the engine |
-| Helix A | turboshaft | fuel weight, g limit |
-| Hormone A | turboshaft | fuel weight, g limit |
-| Hudson I | propeller | fuel weight, wing area, g limit, thrust or power, fuel use of the engine |
-| KC-135R Stratotanker | jet | wing area, g limit, thrust or power, fuel use of the engine |
-| MQ-4C Triton | jet | fuel weight, wing area, g limit, thrust or power, fuel use of the engine |
-| MQ-8B Fire Scout | turboshaft | fuel weight, g limit |
-| May | propeller | fuel weight, wing area, g limit, thrust or power, fuel use of the engine |
-| P-3C Orion Update III | propeller | g limit, fuel use of the engine |
-| SH-2F Seasprite [USN LAMPS I] | turboshaft | fuel weight, g limit |
-| SH-3H Sea King | turboshaft | fuel weight, g limit |
-| SH-60B Seahawk [LAMPS III] | turboshaft | fuel weight, g limit |
-| Sunderland I | propeller | fuel weight, wing area, g limit, thrust or power, fuel use of the engine |
-| Walrus I | propeller | fuel weight, wing area, g limit, thrust or power, fuel use of the engine |
+| None | | |
 
 ## Complete, but partly estimated
 
 | Aircraft | No published figure was found for |
 |---|---|
 | A-6E Intruder | weight of the load, fuel use of the engine, stall speed |
+| Ar 196 | fuel weight, g limit, weight of the load, fuel use of the engine, height of the top speed, height to which the engine keeps its power |
 | Backfire C | g limit, weight of the load |
 | F-14A Tomcat | weight of the load, fuel use of the engine |
 | F-15C Eagle | weight of the load, fuel use of the engine |
@@ -40,5 +24,22 @@ These turn by their maneuver rating and burn fuel by the rulebook's factors, as 
 | Flanker E | weight of the load |
 | Flanker L | wing area, weight of the load, thrust without afterburner, fuel use of the engine |
 | Flanker X2 | weight of the load |
+| Forger A | g limit, weight of the load, fuel use of the engine, stall speed |
 | Foxhound | weight of the load |
 | Fulcrum A | weight of the load |
+| Generic Airliner | weight of the load, fuel use of the engine, usual turn |
+| Generic Regional Airliner | fuel weight, weight of the load, fuel use of the engine, height of the top speed, usual turn, stall speed |
+| Generic Wide-Body Airliner | wing area, weight of the load, fuel use of the engine, usual turn |
+| Helix A | g limit, weight of the load, usual turn |
+| Hormone A | g limit, weight of the load, fuel use of the engine, usual turn |
+| Hudson I | fuel weight, g limit, weight of the load, fuel use of the engine, height to which the engine keeps its power |
+| KC-135R Stratotanker | g limit, weight of the load, fuel use of the engine, usual turn |
+| MQ-4C Triton | wing area, g limit, usual turn |
+| MQ-8B Fire Scout | fuel weight, g limit, weight of the load, fuel use of the engine, usual turn |
+| May | fuel weight, g limit, weight of the load, fuel use of the engine, height of the top speed, usual turn |
+| P-3C Orion Update III | g limit, weight of the load, height of the top speed, usual turn |
+| SH-2F Seasprite [USN LAMPS I] | g limit, weight of the load, usual turn |
+| SH-3H Sea King | rotor, fuel weight, g limit, weight of the load, usual turn |
+| SH-60B Seahawk [LAMPS III] | g limit, weight of the load, usual turn |
+| Sunderland I | g limit, weight of the load, height to which the engine keeps its power, usual turn |
+| Walrus I | fuel weight, g limit, weight of the load, height to which the engine keeps its power |

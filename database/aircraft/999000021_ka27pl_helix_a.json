@@ -12,7 +12,7 @@
     "original_id": null
   },
   "description": "Shipborne anti-submarine warfare helicopter; primary Soviet/Russian naval ASW helicopter from the early 1980s.",
-  "notes": "Bespoke Harpoon-MP catalogue identity. The old public CMO viewer exposed a 1982 Ka-27PL profile, but an exact current DB3000 aircraft ID was not verifiable; the internal ID therefore uses the reserved 999 namespace. 2026-12-25 data review: runtime radar/ESM fitted from sensor_fit. MAD stays descriptive: the engine has no MAD model. 2026-12-25 rules audit: 7 m/s climb rate (GR-018). 2026-12-25 rules audit: 1 x AT-3 [UMGT-1 Orlan] fitted (the listed payloads have no records; NavWeaps gives AT-3 as a helicopter torpedo). The quantity is a representative game load. 2026-12-25 sonar review (GR-022): dipping sonar fitted; it works only from a hover. 2026-12-25 size review (GR-024): Small radar signature, estimated from the similar-sized SH-60B. 2026-12-26 flight data (GR-049): cruise 205 km/h from Wikipedia (Kamov Ka-27); the maneuver rating is an estimate.",
+  "notes": "Bespoke Harpoon-MP catalogue identity. The old public CMO viewer exposed a 1982 Ka-27PL profile, but an exact current DB3000 aircraft ID was not verifiable; the internal ID therefore uses the reserved 999 namespace. 2026-12-25 data review: runtime radar/ESM fitted from sensor_fit. MAD stays descriptive: the engine has no MAD model. 2026-12-25 rules audit: 7 m/s climb rate (GR-018). 2026-12-25 rules audit: 1 x AT-3 [UMGT-1 Orlan] fitted (the listed payloads have no records; NavWeaps gives AT-3 as a helicopter torpedo). The quantity is a representative game load. 2026-12-25 sonar review (GR-022): dipping sonar fitted; it works only from a hover. 2026-12-25 size review (GR-024): Small radar signature, estimated from the similar-sized SH-60B. 2026-12-26 flight data (GR-049): cruise 205 km/h from Wikipedia (Kamov Ka-27); the maneuver rating is an estimate. 2026-12-30 flight performance (GR-100): Fuel use of the TV3-117 from Wikipedia. Fuel weight from the litres in the record at 0.8 kg each. Its two rotors count as one of the same size. Estimates: load limit, load, usual turn.",
   "characteristics": {
     "crew": 3,
     "length_m": 11.3,
@@ -23,7 +23,8 @@
     "engine_model": "TV3-117KM",
     "engine_count": 2,
     "engine_power_shp_each": 2200,
-    "fuel_capacity_l": 2120
+    "fuel_capacity_l": 2120,
+    "fuel_kg": 1700
   },
   "game_attributes": {
     "data_link": {
@@ -61,7 +62,19 @@
         }
       },
       "cruise_range_nm": 432,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "max_load_factor_g": 2.5,
+        "load_kg": 1200,
+        "power_each_kw": 1641,
+        "fuel_g_per_kwh": 308,
+        "ordinary_turn_g": 1.2,
+        "estimated": [
+          "max_load_factor_g",
+          "load_kg",
+          "ordinary_turn_g"
+        ]
+      }
     }
   },
   "sensor_fit": [
@@ -115,6 +128,10 @@
     {
       "title": "U.S. Department of Defense, Soviet Military Power / Ka-27 reference",
       "url": "https://www.govinfo.gov/content/pkg/GOVPUB-D201-PURL-LPS106117/pdf/GOVPUB-D201-PURL-LPS106117.pdf"
+    },
+    {
+      "title": "Wikipedia, Klimov TV3-117",
+      "url": "https://en.wikipedia.org/wiki/Klimov_TV3-117"
     }
   ],
   "sensors": [

@@ -56,7 +56,7 @@ Everything you make or choose is in the folder `player` in the game's folder:
 | `weapons.json` | your changes to what heavy seas, friendly ships and land do to weapons ([GR-088](../rules/GR-088-what-keeps-weapons-from-firing.md)) |
 | `air_combat.json` | your changes to how well air-to-air missiles hit ([GR-090](../rules/GR-090-air-to-air-missiles.md)) |
 | `dogfight.json` | your changes to when pilots fight at close range and when they leave ([GR-094](../rules/GR-094-pilots-at-close-range.md)) |
-| `flight.json` | your changes to how aircraft turn and burn fuel ([GR-093](../rules/GR-093-turning-and-energy.md)) |
+| `flight.json` | your changes to how aircraft turn and burn fuel ([GR-093](../rules/GR-093-turning-and-energy.md), [GR-100](../rules/GR-100-propellers-and-rotors.md)) |
 | `settings.ini` | colors, window layout, your name and other choices |
 | `games/` | saved games |
 | `mail.ini` | addresses for turn summaries, if you use them |

@@ -382,8 +382,9 @@
             "performance": {
               "type": "object",
               "additionalProperties": false,
-              "description": "GR-093: what turning and fuel use at full power are worked out from. Needs characteristics wingspan_m, empty_weight_kg, fuel_kg and engine_count. Leave it out while a figure is missing: the aircraft then turns by its maneuver_rating and is flagged.",
-              "required": ["wing_area_m2", "max_load_factor_g", "load_kg", "thrust_each_kn", "fuel_g_per_kn_s", "estimated"],
+              "description": "GR-093 and GR-100: what turning and fuel use at full power are worked out from. A jet needs wing_area_m2, thrust_each_kn and fuel_g_per_kn_s; a propeller aircraft wing_area_m2, power_each_kw and fuel_g_per_kwh; a helicopter the last two. Of characteristics it needs empty_weight_kg, fuel_kg, engine_count, and wingspan_m or rotor_diameter_m. Leave it out while a figure is missing: the aircraft then turns by its maneuver_rating and is flagged.",
+              "required": ["max_load_factor_g", "load_kg", "estimated"],
+              "anyOf": [{"required": ["thrust_each_kn", "fuel_g_per_kn_s"]}, {"required": ["power_each_kw", "fuel_g_per_kwh"]}],
               "properties": {
                 "wing_area_m2": {"type": "number", "exclusiveMinimum": 0, "description": "Reference area."},
                 "max_load_factor_g": {"type": "number", "exclusiveMinimum": 0, "description": "What the airframe may take in service."},
@@ -391,6 +392,12 @@
                 "stall_speed_kts": {"type": "number", "exclusiveMinimum": 0, "description": "Level, clean, at sea level with half the fuel. Omit for minimum_speed_kts."},
                 "thrust_each_kn": {"type": "object", "additionalProperties": false, "required": ["military"], "description": "Of one engine, standing at sea level.", "properties": {"military": {"type": "number", "exclusiveMinimum": 0}, "afterburner": {"type": "number", "exclusiveMinimum": 0}}},
                 "fuel_g_per_kn_s": {"type": "object", "additionalProperties": false, "required": ["military"], "description": "Specific fuel consumption, standing at sea level.", "properties": {"military": {"type": "number", "exclusiveMinimum": 0}, "afterburner": {"type": "number", "exclusiveMinimum": 0}}},
+                "power_each_kw": {"type": "number", "exclusiveMinimum": 0, "description": "Of one engine at sea level, on its shaft."},
+                "fuel_g_per_kwh": {"type": "number", "exclusiveMinimum": 0, "description": "Specific fuel consumption at that power."},
+                "full_power_to_m": {"type": "number", "exclusiveMinimum": 0, "description": "Piston engines: the height to which the supercharger keeps up the power."},
+                "top_speed_at_m": {"type": "number", "minimum": 0, "description": "Height of the full_military speed that drag is worked out from. Sea level if left out."},
+                "engines_for_flight": {"type": "integer", "minimum": 1, "description": "How many of engine_count push it along, if not all."},
+                "ordinary_turn_g": {"type": "number", "exclusiveMinimum": 1, "description": "How hard it is usually turned, if gently. Else as in config/flight.json."},
                 "estimated": {"type": "array", "uniqueItems": true, "items": {"type": "string"}, "description": "The fields above, or characteristics, for which no published figure was found."}
               }
             },

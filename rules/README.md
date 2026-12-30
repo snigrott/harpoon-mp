@@ -92,6 +92,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-097](GR-097-hiding-among-merchants.md) | Merchants keep to the lanes, fishing boats out of them, and a warship may hide among them; hunts by chance | Implemented; live acceptance pending |
 | [GR-098](GR-098-groups.md) | Groups that the server keeps | Implemented; live acceptance pending |
 | [GR-099](GR-099-airways-and-civil-flights.md) | Airways, airports and civil flights | Implemented; live acceptance pending |
+| [GR-100](GR-100-propellers-and-rotors.md) | How propeller aircraft and helicopters turn and burn fuel | Implemented; live acceptance pending |
 
 The [punch list](../docs/PUNCHLIST_4.5.md) tracks open work. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the punch list.
 

@@ -66,7 +66,7 @@ bool Simulation::mind_dogfight(Entity& e) {
     pilot.best_kts = spec.performance.fitted() ? flying::long_turn_kts(spec.performance, e.flight.mass_kg(), altitude) : pilot.military_kts;
     pilot.turn_radius_nm = turn_radius_nm(e);
     const bool evades = e.doctrine[DoctrineField::Evade], busy = e.flight.returning_to || e.flight.refuel_from;
-    pilot.may_attack = !busy && spec.maneuver >= dogfights.least_rating && (is_fighter(e, true) || state.rounds > 0) &&
+    pilot.may_attack = !busy && spec.maneuver >= (is_fighter(e, false) ? dogfights.least_rating : dogfights.least_with_gun) && (is_fighter(e, true) || state.rounds > 0) &&
         static_cast<WeaponControlStatus>(e.doctrine[DoctrineField::WeaponsAir]) != WeaponControlStatus::Hold;
     pilot.only_gun = !is_fighter(e, true);
     if (state.rounds > 0) {
