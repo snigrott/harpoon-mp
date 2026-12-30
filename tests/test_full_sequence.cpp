@@ -118,15 +118,18 @@ struct Privacy {
             };
             for (const auto& e : sim.events_for_side(side)) if (e.sequence > read[side]) { read[side] = e.sequence; clean("a message", e.text); }
             if (!pictures) continue;
-            const auto picture = sim.build_snapshot(side);
+            auto picture = sim.build_snapshot(side);
             CHECK(snapshot_matches_viewer(picture, side));
             for (size_t i = 0; i < picture.track_count; ++i) {
-                const auto& t = picture.tracks[i];
+                auto& t = picture.tracks[i];
                 if (t.solution == ContactSolution::Exact) continue;
                 CHECK(t.id >> 32); // Not an entity number.
                 for (const auto& [id, c] : contacts(sim, side)) if (c.public_handle == t.id) {
                     const auto [seen, fresh] = handles.try_emplace(t.id, side, id);
                     CHECK(fresh || seen->second == std::pair(side, id));
+                    // A contact may name itself, by radio or transponder (GR-102, GR-103): just what was received, and nowhere else.
+                    CHECK(c.claim.words == t.claim && c.signal.words == t.signal && (c.signal.words.empty() || (c.signal.sec >= 0.0 && t.has_transponder)));
+                    std::memset(t.claim, 0, sizeof(t.claim)); std::memset(t.signal, 0, sizeof(t.signal));
                 }
             }
             const auto bytes = encode_snapshot(picture);

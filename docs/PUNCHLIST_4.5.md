@@ -197,7 +197,7 @@ For the doctrine and rules-of-engagement work:
 - [ ] V6. One-way airways and closed airspace
 - [ ] V7. Airports as units (after X1 and X2)
 - [ ] V8. Newer airways than those of 2013, if a free source turns up
-- [ ] V9. IFF, and AIS for ships: civilians always answer, military units by doctrine and state of the conflict, all only within detection
+- [x] V9. IFF for aircraft and AIS for ships: neutrals always send, military units by doctrine and state of the conflict, received only within detection (GR-103)
 
 ### Merchant traffic and hiding
 

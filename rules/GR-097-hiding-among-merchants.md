@@ -41,7 +41,7 @@ off and goes to look at nobody. Ships that follow it come along.
 coming at it; when own missiles are in the air within 60 nm; when a known enemy is within 10 nm. If it was hiding it makes for the next point of its plotted route, with its own speed and radar
 rules. A ship judges only by what it knows itself ([GR-082](GR-082-communications.md)): a fight elsewhere that nobody has told it of does not count.
 
-What gives it away: no radar where everybody has one, company that keeps formation, a course that does not fit a voyage. It carries no
+What gives it away: no radar where everybody has one, no AIS unless it may lie ([GR-103](GR-103-transponders.md)), company that keeps formation, a course that does not fit a voyage. It carries no
 voyage, and positive identification shows what it is.
 
 ## A hunt by chance

@@ -144,7 +144,7 @@ struct SideContact {
     // correct this state; Block 5 publishes it read-only.
     double track_state_sec = -1.0;
     game_auto_classification::Memory automatic; // GR-028
-    game_hailing::Claim claim; // GR-102: who it says it is.
+    game_hailing::Claim claim, signal; // GR-102 and GR-103: who it says it is, by voice and by transponder.
 };
 
 // GR-014 Block 3C: mutable tactical tracks. Consumes already prepared

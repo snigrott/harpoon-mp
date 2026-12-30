@@ -1,12 +1,18 @@
 {
-  "_comment": "Calling somebody by radio and asking who it is (GR-102). Read when a game is loaded. To change something, put only that in player/hailing.json: updates leave it alone. Whether a unit answers, and with the truth, is a rule of engagement: answer_calls in doctrines.json.",
+  "_comment": "Calling somebody by radio and asking who it is (GR-102), and equipment that says so by itself (GR-103). Read when a game is loaded. To change something, put only that in player/hailing.json: updates leave it alone. Whether a unit answers or sends, and the truth, are rules of engagement: answer_calls and transponder in doctrines.json.",
   "farthest_nm": 200,
   "answer_after_sec": [8, 20],
   "gives_up_after_sec": 30,
   "answers_in_a_fight": 0.05,
+  "transponders": {
+    "_comment": "IFF is for aircraft, AIS for ships. A scenario from before the year has none; one without a date plays today.",
+    "iff_farthest_nm": 200, "iff_since": 1955,
+    "ais_farthest_nm": 40, "ais_since": 2002
+  },
   "callsigns": {
     "_comment": "Invented. The number of a flight comes from its name.",
     "civil": ["Fjordwing", "Tarnair", "Windrose", "Solvane", "Greyheron", "Kittiwake", "Halvard", "Lodestar", "Peregrin", "Amberline"],
-    "military": ["Anvil", "Lancer", "Hatchet", "Cobalt", "Granite", "Bulldog", "Tempest", "Raven", "Buckler", "Mallet"]
+    "military": ["Anvil", "Lancer", "Hatchet", "Cobalt", "Granite", "Bulldog", "Tempest", "Raven", "Buckler", "Mallet"],
+    "ships": ["MV Halden Star", "MV Sylvia", "MV Nordmark", "MV Arcona", "MV Bright Trader", "MV Celeste", "MV Tamarin", "MV Ostrava", "MV Pacific Lily", "MV Delfina"]
   }
 }

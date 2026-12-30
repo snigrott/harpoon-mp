@@ -8,7 +8,7 @@
     "range_air": 85, "range_surface": 85, "range_subsurface": 85,
     "radar": "passive", "sonar": "passive", "radio": "intermittent", "radio_interval": 3, "urgent_reports": true,
     "withdraw_below": 40, "aggressiveness": "cautious",
-    "answer_calls": "tell_the_truth", "ask_aircraft": true
+    "answer_calls": "tell_the_truth", "ask_aircraft": true, "transponder": "off_in_a_fight"
   },
   "doctrines": [
     { "key": "none", "name": "No special orders", "shape": "anywhere",

@@ -21,7 +21,9 @@ struct Settings { // config/hailing.json
     double answer_low_sec = 0.0, answer_high_sec = 0.0;
     double gives_up_sec = 0.0;       // Silence and nobody there take the same time.
     double answers_in_a_fight = 0.0; // Chance.
-    std::vector<std::string> civil, military;
+    double iff_nm = 0.0, ais_nm = 0.0; // GR-103.
+    int iff_since = 0, ais_since = 0;
+    std::vector<std::string> civil, military, ships;
 };
 
 inline Settings read(const nlohmann::json& file) {
@@ -33,7 +35,7 @@ inline Settings read(const nlohmann::json& file) {
     const auto words = [](const nlohmann::json& list, const char* what) {
         const auto all = list.get<std::vector<std::string>>();
         if (all.empty()) throw std::runtime_error(std::string(what) + " needs at least one word");
-        for (const auto& word : all) if (word.empty() || word.size() > 15) throw std::runtime_error(std::string(what) + ": a word has 1 to 15 letters");
+        for (const auto& word : all) if (word.empty() || word.size() > 18) throw std::runtime_error(std::string(what) + ": a word has 1 to 18 letters");
         return all;
     };
     Settings s;
@@ -44,6 +46,12 @@ inline Settings read(const nlohmann::json& file) {
     s.answer_high_sec = number(after[1], "answer_after_sec", s.answer_low_sec, 600.0);
     s.gives_up_sec = number(file.at("gives_up_after_sec"), "gives_up_after_sec", s.answer_high_sec, 600.0);
     s.answers_in_a_fight = number(file.at("answers_in_a_fight"), "answers_in_a_fight", 0.0, 1.0);
+    const auto& sets = file.at("transponders");
+    s.iff_nm = number(sets.at("iff_farthest_nm"), "iff_farthest_nm", 0.0, 1000.0);
+    s.ais_nm = number(sets.at("ais_farthest_nm"), "ais_farthest_nm", 0.0, 1000.0);
+    s.iff_since = static_cast<int>(number(sets.at("iff_since"), "iff_since", 1900.0, 9999.0));
+    s.ais_since = static_cast<int>(number(sets.at("ais_since"), "ais_since", 1900.0, 9999.0));
+    s.ships = words(file.at("callsigns").at("ships"), "ships");
     s.civil = words(file.at("callsigns").at("civil"), "civil");
     s.military = words(file.at("callsigns").at("military"), "military");
     return s;
@@ -99,11 +107,11 @@ inline std::string civil_words(const std::string& who, const std::string& from, 
     if (!from.empty() && !to.empty()) return who + ", " + from + " to " + to;
     return to.empty() ? who : who + ", to " + to;
 }
-inline std::string military_words(const std::string& who, const std::string& country) {
-    return "Military aircraft" + (country.empty() ? std::string{} : " of " + country) + ", callsign " + who;
+inline std::string military_words(const std::string& who, const std::string& country, bool ship = false) {
+    return std::string(ship ? "Warship" : "Military aircraft") + (country.empty() ? std::string{} : " of " + country) + ", callsign " + who;
 }
 
-// What somebody has said of himself. Nobody has checked it.
+// What somebody says of himself, by voice or by transponder. Nobody has checked it.
 struct Claim {
     std::string words; // Empty: nothing.
     double sec = -1.0;

@@ -213,8 +213,20 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
             }
             t.radar_emcon = EmconMode::Passive; // No commanded mode for foreign contacts.
             t.classified = classified ? 1 : 0;
-            if (friendly) std::snprintf(t.callsign, sizeof(t.callsign), "%s", e.callsign);
-            else if (persisted_contact && !persisted_contact->claim.words.empty()) {
+            const int year = scenario_year.value_or(9999);
+            t.has_transponder = friendly ? has_transponder(e) : known_domain == "air" ? year >= hailing.iff_since : known_domain == "surface" && year >= hailing.ais_since;
+            if (friendly) {
+                std::snprintf(t.callsign, sizeof(t.callsign), "%s", e.callsign);
+                const auto sent = transponder_sends(e);
+                if (sent == game_hailing::Answer::Truth) std::snprintf(t.signal, sizeof(t.signal), "%s", true_identity(e).c_str());
+                else if (sent == game_hailing::Answer::Lie) std::snprintf(t.signal, sizeof(t.signal), "%s", e.false_name.empty() ? "a false name" : e.false_name.c_str());
+            } else if (persisted_contact && !persisted_contact->signal.words.empty()) {
+                std::snprintf(t.signal, sizeof(t.signal), "%s", persisted_contact->signal.words.c_str());
+                t.signal_age_sec = static_cast<float>(sim_time - persisted_contact->signal.sec);
+                t.signal_military = !persisted_contact->signal.civil;
+                t.has_transponder = 1; // Also before it is clear what it is.
+            }
+            if (!friendly && persisted_contact && !persisted_contact->claim.words.empty()) {
                 std::snprintf(t.claim, sizeof(t.claim), "%s", persisted_contact->claim.words.c_str());
                 t.claim_age_sec = static_cast<float>(sim_time - persisted_contact->claim.sec);
             }

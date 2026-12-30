@@ -243,7 +243,9 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         try { hailing = game_hailing::load(project_root, hailing_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/hailing.json: ") + error.what()); }
         if (!hailing_problem.empty()) log_event("[WARN] player/hailing.json not used: %s", hailing_problem.c_str());
-        calls.clear(); shots.clear(); side_names.clear();
+        calls.clear(); shots.clear(); side_names.clear(); next_signals_sec = 0.0; scenario_year.reset();
+        if (const auto time = root.value("time", nlohmann::json::object()); time.is_object() && time.contains("start_time_utc") && time.at("start_time_utc").is_string())
+            scenario_year = std::atoi(time.at("start_time_utc").get<std::string>().c_str());
         if (root.contains("sides") && root.at("sides").is_array())
             for (const auto& entry : root.at("sides"))
                 for (const auto& [id, side] : {std::pair{"BLUE", Side::Blue}, std::pair{"RED", Side::Red}, std::pair{"NEUTRAL", Side::Neutral}})
@@ -490,7 +492,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                     std::snprintf(field, sizeof(ent.voyage_from), "%s", place.c_str());
                 }
             ent.civilian = ship.value("operator_country", std::string{}).starts_with("Civilian");
-            const std::string callsign = unit.value("callsign", ent.civilian ? game_hailing::civil_name(hailing, name) : game_hailing::callsign(hailing.military, name + side_str(ent.side)));
+            const std::string callsign = unit.value("callsign", ent.civilian && ent.contact_type != "air" ? name.substr(0, sizeof(ent.callsign) - 1) : ent.civilian ? game_hailing::civil_name(hailing, name) : game_hailing::callsign(hailing.military, name + side_str(ent.side)));
             if (callsign.empty() || callsign.size() >= sizeof(ent.callsign)) throw std::runtime_error("callsign: 1 to 23 letters: " + name);
             std::snprintf(ent.callsign, sizeof(ent.callsign), "%s", callsign.c_str());
             ent.land_base = ent.contact_type == "land" && facilities.contains(ship_id);
