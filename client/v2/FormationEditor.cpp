@@ -13,6 +13,7 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QSpinBox>
 #include <QTableWidget>
 #include <QVBoxLayout>
 
@@ -108,7 +109,7 @@ private:
     QPointF pressed_;
 };
 
-FormationEditor::FormationEditor(Send send, QWidget* parent) : QDialog(parent), send_(std::move(send)) {
+FormationEditor::FormationEditor(Send send, QWidget* parent, bool planning) : QDialog(parent), send_(std::move(send)), planning_(planning) {
     setWindowTitle("Formation Editor");
     resize(860, 560);
     auto* row = new QHBoxLayout(this);
@@ -132,6 +133,29 @@ FormationEditor::FormationEditor(Send send, QWidget* parent) : QDialog(parent), 
     turns_->setChecked(true);
     turns_->setToolTip("On: a place ahead stays ahead when the guide turns. Off: a place to the north stays to the north, for a threat from one direction.");
     side->addWidget(turns_);
+    if (planning_) {
+        inPlace_ = new QCheckBox("Start in their places", this);
+        inPlace_->setChecked(true);
+        inPlace_->setToolTip("On: Apply also puts them there, on the guide's course and at its speed. Off: they stay where they are and go there when the game starts.");
+        side->addWidget(inPlace_);
+        connect(inPlace_, &QCheckBox::clicked, this, [this] { refresh(); });
+    }
+    auto* screenRow = new QHBoxLayout;
+    side->addLayout(screenRow);
+    screen_ = new QPushButton("Form a Screen", this);
+    screen_->setAutoDefault(false);
+    screen_->setToolTip("Proposes a place for every ship by its type: carriers, battleships and auxiliaries in the main body, cruisers and\n"
+        "destroyers around it, frigates and smaller ships ahead against submarines, own submarines farthest ahead.\nNothing is ordered yet, and you can still move them.");
+    facing_ = new QSpinBox(this);
+    facing_->setRange(0, 359);
+    facing_->setWrapping(true);
+    facing_->setSingleStep(15);
+    facing_->setSuffix("°");
+    facing_->setToolTip("Where the threat is, counted as the stations are: from the guide's bow, or from north");
+    screenRow->addWidget(screen_, 1);
+    screenRow->addWidget(new QLabel("facing", this));
+    screenRow->addWidget(facing_);
+    connect(screen_, &QPushButton::clicked, this, [this] { formScreen(); });
     table_ = new QTableWidget(0, 3, this);
     table_->setHorizontalHeaderLabels({"Unit", "Station", "Status"});
     table_->verticalHeader()->setVisible(false);
@@ -149,6 +173,7 @@ FormationEditor::FormationEditor(Send send, QWidget* parent) : QDialog(parent), 
     side->addLayout(buttons);
     execute_ = new QPushButton("Execute", this);
     execute_->setToolTip("Order the units that were moved to their places");
+    if (planning_) { execute_->setText("Apply"); execute_->setToolTip("Put these places into the scenario"); }
     leave_ = new QPushButton("Leave Formation", this);
     leave_->setToolTip("The selected unit stops keeping station and holds its course");
     auto* close = new QPushButton("Close", this);
@@ -156,11 +181,13 @@ FormationEditor::FormationEditor(Send send, QWidget* parent) : QDialog(parent), 
 
     connect(guides_, qOverload<int>(&QComboBox::activated), this, [this](int i) { setGuide(guides_->itemData(i).toULongLong()); });
     connect(scale_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) { grid_->ring_nm = scale_->currentData().toDouble(); grid_->update(); });
+    connect(scale_, qOverload<int>(&QComboBox::activated), this, [this](int) { ownScale_ = true; });
     connect(turns_, &QCheckBox::clicked, this, [this](bool on) { // Nobody moves: the same places are counted the other way.
         if (guide_) for (auto& [id, member] : members_) {
             if (member.wanted) member.wanted = formation::recount(*member.wanted, guide_->heading_deg, on);
             else if (formation::keeps_station(member.unit, guideId_)) member.wanted = formation::recount({member.unit.follow_nm, member.unit.station_deg}, guide_->heading_deg, on);
         }
+        if (guide_) facing_->setValue(static_cast<int>(formation::recount({1.0, static_cast<double>(facing_->value())}, guide_->heading_deg, on).deg));
         refresh();
     });
     connect(table_, &QTableWidget::itemSelectionChanged, this, [this] { if (!filling_) { leave_->setEnabled(canCommand_ && selected()); grid_->update(); } });
@@ -170,6 +197,19 @@ FormationEditor::FormationEditor(Send send, QWidget* parent) : QDialog(parent), 
 }
 
 bool FormationEditor::relative() const { return turns_->isChecked(); }
+bool FormationEditor::startsInPlace() const { return inPlace_ && inPlace_->isChecked(); }
+
+double FormationEditor::off(const Member& member) const {
+    if (!guide_) return 0.0;
+    const auto place = shownPlace(member), now = formation::now(member.unit, *guide_, relative());
+    const double turn = (place.deg - now.deg) * 3.14159265358979323846 / 180.0;
+    return std::sqrt(std::max(0.0, place.nm * place.nm + now.nm * now.nm - 2.0 * place.nm * now.nm * std::cos(turn)));
+}
+
+// Moved here, or in a scenario not yet where it is to start.
+bool FormationEditor::pending(const Member& member) const {
+    return member.wanted || (startsInPlace() && formation::keeps_station(member.unit, guideId_) && off(member) >= 0.5);
+}
 
 formation::Place FormationEditor::shownPlace(const Member& member) const {
     if (member.wanted) return *member.wanted;
@@ -219,6 +259,7 @@ void FormationEditor::open(const SnapshotPacket& snapshot, uint64_t guide, const
 void FormationEditor::setGuide(uint64_t id) {
     guideId_ = id;
     members_.clear();
+    screened_.clear();
     update(snapshot_, canCommand_);
 }
 
@@ -262,10 +303,8 @@ void FormationEditor::refresh() {
     for (const auto& [id, member] : members_) {
         const formation::Place place = shownPlace(member);
         const bool ordered = formation::keeps_station(member.unit, guideId_);
-        const auto now = guide_ ? formation::now(member.unit, *guide_, relative()) : formation::Place{};
-        const double turn = (place.deg - now.deg) * 3.14159265358979323846 / 180.0;
-        const double off = std::sqrt(std::max(0.0, place.nm * place.nm + now.nm * now.nm - 2.0 * place.nm * now.nm * std::cos(turn)));
-        const QString status = member.wanted ? "Not ordered yet" : !ordered ? "No station" : off < 0.5 ? "In station" : QString("%1 nm off").arg(off, 0, 'f', 1);
+        const double away = off(member);
+        const QString status = member.wanted ? planning_ ? "Not applied yet" : "Not ordered yet" : !ordered ? "No station" : away < 0.5 ? "In station" : QString("%1 nm off").arg(away, 0, 'f', 1);
         const QString cells[] = {QString::fromUtf8(member.unit.label), QString("%1 nm, %2°").arg(place.nm, 0, 'f', 1).arg(place.deg, 3, 'f', 0, QChar('0')), status};
         for (int column = 0; column < 3; ++column) {
             auto* item = table_->item(row, column);
@@ -273,21 +312,46 @@ void FormationEditor::refresh() {
             item->setText(cells[column]);
             item->setData(Qt::UserRole, QVariant::fromValue<qulonglong>(id));
         }
-        moved += member.wanted ? 1 : 0;
+        moved += pending(member) ? 1 : 0;
         ++row;
     }
     if (kept) select(kept);
     filling_ = false;
     execute_->setEnabled(canCommand_ && moved > 0);
+    if (!moved) screened_.clear();
+    screen_->setEnabled(canCommand_ && guide_ && std::any_of(members_.begin(), members_.end(), [](const auto& m) { return formation::screens(m.second.unit); }));
     leave_->setEnabled(canCommand_ && selected());
     const TrackState* slowest = formation::slowest(snapshot_, guideId_);
     const QString pace = slowest ? QString(" %1 is the slowest escort: %2 kt at most, and less while somebody is out of station.")
         .arg(QString::fromUtf8(slowest->label)).arg(slowest->speed_limit_kts, 0, 'f', 0) : QString();
-    note_->setText(!guide_ ? "Choose a guide." : members_.empty() ? "No own unit is near the guide. Select units on the map with a box first."
-        : moved ? QString("%1 to be ordered. Execute sends them to their places.").arg(moved)
+    note_->setText(!guide_ ? "Choose a guide." : members_.empty() ? planning_ ? "No other unit of this side is within 40 nm of the guide." : "No own unit is near the guide. Select units on the map with a box first."
+        : moved ? QString(!planning_ ? "%1 to be ordered. Execute sends them to their places." : startsInPlace() ? "%1 to be changed. Apply puts them in their places."
+            : "%1 to be changed. After Apply they go to their places when the game starts.").arg(moved)
+        : planning_ ? "Give the guide a course, speed and route on the map. The others come along." + pace
         : (guide_->speed_kts < 1.0f ? QString("The guide lies still. Order its course and speed as usual; the others come along.")
             : QString("The guide steers %1° at %2 kt.").arg(guide_->heading_deg, 3, 'f', 0, QChar('0')).arg(guide_->speed_kts, 0, 'f', 0)) + pace);
+    if (!screened_.isEmpty()) note_->setText(screened_ + " " + note_->text());
     grid_->update();
+}
+
+// Only proposed: Execute orders it.
+void FormationEditor::formScreen() {
+    if (!guide_) return;
+    std::vector<const TrackState*> units;
+    for (const auto& [id, member] : members_) units.push_back(&member.unit);
+    int ring = ownScale_ ? scale_->currentIndex() : scale_->findData(4.0);
+    std::vector<formation::Post> posts;
+    for (;; ++ring) { // Wide enough for ships to keep a mile between them.
+        posts = formation::screen(units, *guide_, scale_->itemData(ring).toDouble(), facing_->value(), relative());
+        if (formation::closest(posts) >= 1.0 || ring + 1 >= scale_->count()) break;
+    }
+    scale_->setCurrentIndex(ring);
+    int count[formation::ROLES]{};
+    for (const auto& post : posts) { ++count[static_cast<size_t>(post.role)]; members_[post.id].wanted = post.place; }
+    QStringList parts;
+    for (size_t i = 0; i < formation::ROLES; ++i) if (count[i]) parts << QString("%1 %2").arg(QString(Rings[i]).toLower()).arg(count[i]);
+    screened_ = "Screen: " + parts.join(", ") + (posts.size() < members_.size() ? ". Aircraft, unmanned vehicles and disabled ships are left out." : ".");
+    refresh();
 }
 
 void FormationEditor::place(uint64_t id, const formation::Place& p) {
@@ -301,10 +365,10 @@ void FormationEditor::execute() {
     for (size_t i = 0; i < guide_->follow_count; ++i)
         if (members_.contains(guide_->follow[i])) { send_(formation::order(*guide_, 0, {}, true)); break; }
     for (auto& [id, member] : members_)
-        if (member.wanted && send_(formation::order(member.unit, guideId_, *member.wanted, relative()))) {
+        if (const auto wanted = shownPlace(member); pending(member) && send_(formation::order(member.unit, guideId_, wanted, relative()))) {
             member.unit.follow_count = 1; member.unit.follow[0] = guideId_; // Until the server confirms it.
-            member.unit.follow_nm = static_cast<float>(member.wanted->nm);
-            member.unit.station_deg = static_cast<float>(member.wanted->deg);
+            member.unit.follow_nm = static_cast<float>(wanted.nm);
+            member.unit.station_deg = static_cast<float>(wanted.deg);
             member.unit.station = relative() ? Station::Relative : Station::True;
             member.wanted.reset();
         }

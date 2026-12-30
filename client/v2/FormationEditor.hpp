@@ -10,6 +10,7 @@ class QCheckBox;
 class QComboBox;
 class QLabel;
 class QPushButton;
+class QSpinBox;
 class QTableWidget;
 class FormationGrid;
 
@@ -18,7 +19,9 @@ class FormationGrid;
 class FormationEditor final : public QDialog {
 public:
     using Send = std::function<bool(const CommandPacket&)>;
-    FormationEditor(Send send, QWidget* parent);
+    // Planning: for a scenario, before the game. Nobody is under way yet, and they may start in their places.
+    FormationEditor(Send send, QWidget* parent, bool planning = false);
+    bool startsInPlace() const;
     void open(const SnapshotPacket& snapshot, uint64_t guide, const std::vector<uint64_t>& units, bool canCommand);
     void update(const SnapshotPacket& snapshot, bool canCommand);
 
@@ -29,8 +32,11 @@ private:
     void refresh();
     void place(uint64_t id, const formation::Place& p);
     void execute();
+    void formScreen();
     void leave();
     bool relative() const;
+    double off(const Member& member) const; // From its place, in miles.
+    bool pending(const Member& member) const;
     formation::Place shownPlace(const Member& member) const;
     uint64_t selected() const;
     void select(uint64_t id);
@@ -43,9 +49,14 @@ private:
     bool canCommand_{false}, filling_{false};
     FormationGrid* grid_{};
     QComboBox *guides_{}, *scale_{};
-    QCheckBox* turns_{};
+    bool planning_{false};
+    QCheckBox *turns_{}, *inPlace_{};
     QTableWidget* table_{};
     QPushButton *execute_{}, *leave_{};
     QLabel* note_{};
+    QSpinBox* facing_{};
+    QPushButton* screen_{};
+    QString screened_;          // What Form a Screen proposed, until it is ordered.
+    bool ownScale_{false};      // The player chose the rings.
     SnapshotPacket snapshot_{};
 };

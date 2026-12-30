@@ -239,6 +239,7 @@ public:
     }
     void put_on_deck(Json& unit, uint32_t host, const std::string& status) {
         for (const char* key : {"altitude_m", "operating_domain", "position", "route", "route_repeat", "follow"}) unit.erase(key);
+        nobody_follows(unit.value("unit_id", 0u));
         set_speed(unit, 0.0);
         unit["based_on"] = host;
         if (status == "parked") unit.erase("aircraft_status"); else unit["aircraft_status"] = status;
@@ -332,16 +333,86 @@ public:
         const uint32_t id = next_id();
         twin["unit_id"] = id;
         twin["name"] = twin.value("name", std::string("Unit")) + " " + std::to_string(id);
+        if (has_station(twin)) twin.erase("follow"); // That place is taken.
         set_place(twin, x, y);
         units().push_back(std::move(twin));
         return id;
     }
     void remove(uint32_t id) {
+        nobody_follows(id);
         auto& all = units();
         for (size_t i = all.size(); i-- > 0;) { // What is on its deck goes with it.
             if (all[i].value("unit_id", 0u) == id || (on_deck(all[i]) && all[i]["based_on"] == id)) all.erase(i);
             else if (all[i].value("based_on", 0u) == id) all[i].erase("based_on");
         }
+    }
+
+    // GR-045 and GR-089: whom a unit follows, and its station on a single guide. The game does not load
+    // a scenario in which somebody follows a unit that is gone, aboard, or on another side.
+    static std::vector<uint32_t> followed(const Json& unit) {
+        std::vector<uint32_t> ids;
+        if (unit.contains("follow") && unit["follow"].is_object() && unit["follow"].contains("units") && unit["follow"]["units"].is_array())
+            for (const auto& id : unit["follow"]["units"]) if (id.is_number_integer()) ids.push_back(id.get<uint32_t>());
+        return ids;
+    }
+    static bool has_station(const Json& unit) { return followed(unit).size() == 1 && unit["follow"].contains("bearing_deg"); }
+    std::vector<uint32_t> followers(uint32_t id) const {
+        std::vector<uint32_t> found;
+        for (const auto& unit : root_["units"]) {
+            const auto ids = followed(unit);
+            if (std::find(ids.begin(), ids.end(), id) != ids.end()) found.push_back(unit.value("unit_id", 0u));
+        }
+        return found;
+    }
+    void nobody_follows(uint32_t id) {
+        for (auto& unit : units()) {
+            auto ids = followed(unit);
+            if (std::erase(ids, id) == 0) continue;
+            if (ids.empty()) unit.erase("follow"); else unit["follow"]["units"] = ids;
+        }
+    }
+    bool follows(uint32_t who, uint32_t whom) {
+        std::set<uint32_t> seen;
+        std::vector<uint32_t> next{who};
+        while (!next.empty()) {
+            const uint32_t id = next.back();
+            next.pop_back();
+            if (!seen.insert(id).second) continue;
+            const Json* entry = unit(id);
+            if (!entry) continue;
+            for (const uint32_t other : followed(*entry)) { if (other == whom) return true; next.push_back(other); }
+        }
+        return false;
+    }
+    // False where the game would refuse it.
+    bool set_station(uint32_t id, uint32_t guide, double nm, double degrees, bool relative) {
+        Json *entry = unit(id), *lead = unit(guide);
+        if (!entry || !lead || id == guide || entry->value("side", std::string{}) != lead->value("side", std::string{}) ||
+            on_deck(*entry) || on_deck(*lead) || follows(guide, id)) return false;
+        for (const char* key : {"route", "route_repeat"}) entry->erase(key); // One or the other.
+        Json follow{{"units", Json::array()}, {"distance_nm", std::round(nm * 10.0) / 10.0}, {"bearing_deg", std::fmod(std::round(degrees) + 360.0, 360.0)}};
+        follow["units"].push_back(guide);
+        if (!relative) follow["bearing_true"] = true;
+        (*entry)["follow"] = std::move(follow);
+        return true;
+    }
+    // It starts in its station, on the guide's course and, except for aircraft, at the guide's speed.
+    void start_in_station(uint32_t id, const std::map<int, scenario_files::Platform>& catalog) {
+        Json* entry = unit(id);
+        if (!entry || !has_station(*entry)) return;
+        const Json* lead = unit(followed(*entry).front());
+        if (!lead) return;
+        const Json& follow = (*entry)["follow"];
+        const double heading = course(*lead);
+        const double bearing = (follow["bearing_deg"].get<double>() + (follow.value("bearing_true", false) ? 0.0 : heading)) * 3.14159265358979323846 / 180.0;
+        const double nm = follow.value("distance_nm", 2.0), knots = speed(*lead);
+        const Place at = place(*lead);
+        set_place(*entry, at.x + std::sin(bearing) * nm, at.y + std::cos(bearing) * nm);
+        set_course(*entry, heading);
+        if (domain(*entry, catalog) == PlatformDomain::Air) return;
+        const auto platform = catalog.find((*entry)["ship_id"].get<int>());
+        set_speed(*entry, platform == catalog.end() ? knots : std::min(knots, platform->second.max_speed_kts));
+        if (speed(*entry) > 0.0) entry->erase("engine_readiness");
     }
 
     struct Check { bool error = false; std::string text; uint32_t unit = 0; };

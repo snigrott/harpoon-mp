@@ -121,7 +121,7 @@ Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. With Simple Controls,
 
 **Several units at once:** hold Shift and drag a box around your units. Each gets a dashed circle, and course, speed, routes, EMCON, following, missions and rules of engagement then go to all of them. They keep their places: a route runs beside the leader's, and ships go no faster than the slowest. Aircraft among ships keep their own speed. A unit that follows another one of them goes on following. Weapons, chaff and depth stay orders for one unit. **Join Group** (F7) keeps the units together, so that a click on one takes them all; **Split Group** (F8) ends that, and Esc lets go for now. Groups are kept by your client until it closes or the scenario changes.
 
-**Formation:** take command of the guide, select the others with a box and press F4. Drag each to its place and choose **Execute**; they go there and keep station while you steer only the guide. The guide waits for the slowest, and another ship takes over when it is sunk ([GR-089](../rules/GR-089-formations.md)).
+**Formation:** take command of the guide, select the others with a box and press F4. Drag each to its place, or let **Form a Screen** propose the places by type of ship, and choose **Execute**; they go there and keep station while you steer only the guide. The guide waits for the slowest, and another ship takes over when it is sunk ([GR-089](../rules/GR-089-formations.md)).
 
 Single keys work while the map has focus: click it or press Esc. Typed courses and speeds are sent when you press Enter or leave the field.
 
@@ -315,8 +315,9 @@ To begin with, play the three tutorials at the top of the list, then **Norwegian
 1. **Scenario** page: title, description, place on Earth, weather and time.
 2. Choose a side in the list on the left and **drag units from it onto the map**. The box above the list finds a name, type, country or era. Drop an aircraft on a ship or base of its side to put it aboard, ready to launch; the bar at the bottom says so before you let go. To place several of a kind, double-click it, then click the map with **Shift** held. **Add Unit** does the same from a window. Drag a unit to move it, right-click it for a route, a copy or its own rules of engagement.
 3. **Sides** page: briefing, missions, rules of engagement and how each side regards the others. Put units on a mission on the **Units** page. Do this for BLUE and RED.
-4. The list below the map says what is wrong or probably not meant.
-5. **Save**, then **Play** (F5).
+4. **Formation…** (F4) gives other units of that side places around the selected one, in the same window as in the game. **Start in their places** also moves them there, on the guide's course and at its speed. Give only the guide a route. If you move the guide later, open the window again and choose **Apply**. If you delete the guide or change its side, the editor names the units left without one and offers to update the formation.
+5. The list below the map says what is wrong or probably not meant.
+6. **Save**, then **Play** (F5).
 
 Your scenarios are saved in `player/scenarios/`. The ones that come with the game are never changed, and updates leave yours alone. To share one, send the file.
 
