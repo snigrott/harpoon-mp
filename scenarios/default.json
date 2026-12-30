@@ -3,7 +3,7 @@
   "scenario": {
     "id": "default",
     "title": "Norwegian Sea",
-    "description": "Two BLUE frigates, a Seahawk and the submarine Columbia meet a RED cruiser and frigate coming up from the southwest, with two neutral merchants nearby. The sides start outside each other's radar range: merchants appear first, the RED helicopter finds the frigates after about 7 minutes, the Seahawk goes to look by itself and both RED warships are located within 10, and Columbia hears the Victor III at about 14. Far to the north two carrier groups, Nimitz and Kiev, look for each other, and off Andoya the battleship Iowa lies within gun range of the base while another battleship comes to stop her. Neither fight reaches the first one in the opening hours. No Soviet battleship was in service in these years, so an Iowa-class ship, New Jersey, plays the RED one. Backfire bombers at Severomorsk-1 come for Iowa when the computer plays RED and has been told where she is. Both sides also have air bases around the Norwegian Sea, with aircraft on the ground that can be launched."
+    "description": "Two BLUE frigates, a Seahawk and the submarine Columbia meet a RED cruiser and frigate coming up from the southwest, among merchant ships. The sides start outside each other's radar range: merchants appear first, the RED helicopter finds the frigates after about 7 minutes, the Seahawk goes to look by itself and both RED warships are located within 10, and Columbia hears the Victor III at about 14. Far to the north two carrier groups, Nimitz and Kiev, look for each other, and off Andoya the battleship Iowa lies within gun range of the base while another battleship comes to stop her. Neither fight reaches the first one in the opening hours. No Soviet battleship was in service in these years, so an Iowa-class ship, New Jersey, plays the RED one. Backfire bombers at Severomorsk-1 come for Iowa when the computer plays RED and has been told where she is. Both sides also have air bases around the Norwegian Sea, with aircraft on the ground that can be launched. Two merchants are invented; the other 36 sail as real ships did on 28 December 2026, from noon UTC, with the same turns, speeds and stops. Shipping: contains data under the Norwegian licence for Open Government data (NLOD) distributed by the Norwegian Coastal Administration."
   },
   "time": {
     "start_time_utc": null,
@@ -271,6 +271,10 @@
         "course_deg": 20,
         "heading_deg": 20,
         "speed_kts": 13
+      },
+      "voyage": {
+        "from": "Aberdeen",
+        "to": "Asgard field"
       }
     },
     {
@@ -286,7 +290,19 @@
         "course_deg": 115,
         "heading_deg": 115,
         "speed_kts": 14
-      }
+      },
+      "voyage": {
+        "from": "Reykjavik",
+        "to": "Bergen"
+      },
+      "route": [
+        {
+          "x_nm": 51.32,
+          "y_nm": -21.13,
+          "speed_kts": 0,
+          "hold_min": 1440
+        }
+      ]
     },
     {
       "unit_id": 7,
@@ -1423,6 +1439,1449 @@
       "side": "RED",
       "based_on": 204,
       "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 377,
+      "ship_id": 999000000,
+      "name": "MT Astrid",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 24.48,
+        "y_nm": -11.46
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Gjoa field",
+        "to": "Mongstad"
+      }
+    },
+    {
+      "unit_id": 378,
+      "ship_id": 999000275,
+      "name": "MT Bjarne",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 11.36,
+        "y_nm": -11.23
+      },
+      "navigation": {
+        "course_deg": 109.7,
+        "heading_deg": 109.7,
+        "speed_kts": 11.9
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Aberdeen",
+        "to": "Mongstad"
+      },
+      "route": [
+        {
+          "x_nm": 22.18,
+          "y_nm": -15.1,
+          "speed_kts": 12.5
+        },
+        {
+          "x_nm": 34.53,
+          "y_nm": -22.28,
+          "speed_kts": 11.5
+        },
+        {
+          "x_nm": 38.04,
+          "y_nm": -25.51,
+          "speed_kts": 12.2
+        },
+        {
+          "x_nm": 44.42,
+          "y_nm": -27.93
+        },
+        {
+          "x_nm": 49.72,
+          "y_nm": -31.09,
+          "speed_kts": 0.0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 379,
+      "ship_id": 999000278,
+      "name": "MV Cecilie",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": -26.16,
+        "y_nm": 9.59
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Snorre field",
+        "to": "Floro"
+      }
+    },
+    {
+      "unit_id": 380,
+      "ship_id": 999000276,
+      "name": "MV Dagny",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 12.43,
+        "y_nm": -38.45
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Troll field",
+        "to": "Brage field"
+      }
+    },
+    {
+      "unit_id": 381,
+      "ship_id": 999000277,
+      "name": "MV Eirik",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 38.99,
+        "y_nm": -72.7
+      },
+      "navigation": {
+        "course_deg": 356.2,
+        "heading_deg": 356.2,
+        "speed_kts": 11.7
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Rotterdam",
+        "to": "Orkanger"
+      },
+      "route": [
+        {
+          "x_nm": 38.26,
+          "y_nm": -61.63
+        },
+        {
+          "x_nm": 39.09,
+          "y_nm": -38.71,
+          "speed_kts": 12.9
+        },
+        {
+          "x_nm": 40.32,
+          "y_nm": -27.07,
+          "speed_kts": 12.0
+        },
+        {
+          "x_nm": 40.56,
+          "y_nm": -11.11,
+          "speed_kts": 13.4
+        },
+        {
+          "x_nm": 41.4,
+          "y_nm": 1.23
+        }
+      ]
+    },
+    {
+      "unit_id": 382,
+      "ship_id": 999000275,
+      "name": "MT Frida",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 38.33,
+        "y_nm": -49.7
+      },
+      "navigation": {
+        "course_deg": 0.1,
+        "heading_deg": 0.1,
+        "speed_kts": 10.3
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Gothenburg",
+        "to": "Nyhamna"
+      },
+      "route": [
+        {
+          "x_nm": 38.37,
+          "y_nm": -28.81,
+          "speed_kts": 9.4
+        },
+        {
+          "x_nm": 38.38,
+          "y_nm": -12.33,
+          "speed_kts": 10.2
+        },
+        {
+          "x_nm": 38.39,
+          "y_nm": -7.03,
+          "speed_kts": 11.5
+        },
+        {
+          "x_nm": 38.42,
+          "y_nm": 12.33
+        }
+      ]
+    },
+    {
+      "unit_id": 383,
+      "ship_id": 999000278,
+      "name": "MV Gunnar",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 29.98,
+        "y_nm": 3.4
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Floro",
+        "to": "Gjoa field"
+      }
+    },
+    {
+      "unit_id": 384,
+      "ship_id": 999000277,
+      "name": "MV Hedda",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 34.29,
+        "y_nm": 72.94
+      },
+      "navigation": {
+        "course_deg": 182.4,
+        "heading_deg": 182.4,
+        "speed_kts": 5.6
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Narvik",
+        "to": "Rotterdam"
+      },
+      "route": [
+        {
+          "x_nm": 33.64,
+          "y_nm": 57.47
+        },
+        {
+          "x_nm": 32.97,
+          "y_nm": 46.67,
+          "speed_kts": 5.1
+        },
+        {
+          "x_nm": 33.6,
+          "y_nm": 39.59
+        }
+      ]
+    },
+    {
+      "unit_id": 385,
+      "ship_id": 999000000,
+      "name": "MT Ingrid",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": -22.61,
+        "y_nm": -47.23
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Agotnes",
+        "to": "Martin Linge field"
+      }
+    },
+    {
+      "unit_id": 386,
+      "ship_id": 999000279,
+      "name": "FV Jorunn",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 16.8,
+        "y_nm": -95.29
+      },
+      "navigation": {
+        "course_deg": 321.6,
+        "heading_deg": 321.6,
+        "speed_kts": 4.4
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Egersund",
+        "to": "Fishing grounds"
+      },
+      "route": [
+        {
+          "x_nm": 11.58,
+          "y_nm": -88.7
+        },
+        {
+          "x_nm": 8.58,
+          "y_nm": -85.61,
+          "speed_kts": 5.0
+        },
+        {
+          "x_nm": 7.86,
+          "y_nm": -85.68
+        },
+        {
+          "x_nm": 3.47,
+          "y_nm": -81.81,
+          "speed_kts": 5.7
+        },
+        {
+          "x_nm": -3.65,
+          "y_nm": -75.21
+        }
+      ]
+    },
+    {
+      "unit_id": 387,
+      "ship_id": 999000278,
+      "name": "MV Kristin",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": -24.02,
+        "y_nm": -2.99
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Gullfaks field",
+        "to": "Statfjord field"
+      }
+    },
+    {
+      "unit_id": 388,
+      "ship_id": 999000275,
+      "name": "MT Leif",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": -40.01,
+        "y_nm": 22.46
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Magnus field",
+        "to": "Mongstad"
+      }
+    },
+    {
+      "unit_id": 389,
+      "ship_id": 999000276,
+      "name": "MV Marit",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 61.64,
+        "y_nm": 18.0
+      },
+      "navigation": {
+        "course_deg": 274.1,
+        "heading_deg": 274.1,
+        "speed_kts": 8.3
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Alesund",
+        "to": "Floro"
+      },
+      "route": [
+        {
+          "x_nm": 61.26,
+          "y_nm": 18.06,
+          "speed_kts": 0.0,
+          "hold_min": 185
+        },
+        {
+          "x_nm": 60.27,
+          "y_nm": 18.13,
+          "speed_kts": 11.0
+        },
+        {
+          "x_nm": 61.69,
+          "y_nm": 16.08
+        },
+        {
+          "x_nm": 61.81,
+          "y_nm": 14.43,
+          "speed_kts": 0.0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 390,
+      "ship_id": 999000000,
+      "name": "MT Nils",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 29.09,
+        "y_nm": -24.36
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Troll field",
+        "to": "Mongstad"
+      }
+    },
+    {
+      "unit_id": 391,
+      "ship_id": 999000000,
+      "name": "MT Oddny",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 12.18,
+        "y_nm": -57.73
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Brage field",
+        "to": "Sture"
+      }
+    },
+    {
+      "unit_id": 392,
+      "ship_id": 999000278,
+      "name": "MV Peder",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 63.63,
+        "y_nm": -29.39
+      },
+      "navigation": {
+        "course_deg": 344.8,
+        "heading_deg": 344.8,
+        "speed_kts": 10.1
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Stavanger",
+        "to": "Mongstad"
+      },
+      "route": [
+        {
+          "x_nm": 63.87,
+          "y_nm": -29.41,
+          "speed_kts": 0.0,
+          "hold_min": 253
+        },
+        {
+          "x_nm": 63.52,
+          "y_nm": -28.12
+        },
+        {
+          "x_nm": 59.76,
+          "y_nm": -26.29,
+          "speed_kts": 0.0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 393,
+      "ship_id": 999000000,
+      "name": "MT Ragnhild",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": -38.8,
+        "y_nm": -45.38
+      },
+      "navigation": {
+        "course_deg": 308.8,
+        "heading_deg": 308.8,
+        "speed_kts": 3.7
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Gothenburg",
+        "to": "Ninian field"
+      },
+      "route": [
+        {
+          "x_nm": -43.56,
+          "y_nm": -41.55,
+          "speed_kts": 4.3
+        },
+        {
+          "x_nm": -54.51,
+          "y_nm": -32.02,
+          "speed_kts": 4.9
+        },
+        {
+          "x_nm": -57.68,
+          "y_nm": -28.85
+        }
+      ]
+    },
+    {
+      "unit_id": 394,
+      "ship_id": 999000275,
+      "name": "MT Solveig",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 32.92,
+        "y_nm": 66.64
+      },
+      "navigation": {
+        "course_deg": 195.2,
+        "heading_deg": 195.2,
+        "speed_kts": 6.5
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Rotterdam",
+        "to": "For orders"
+      },
+      "route": [
+        {
+          "x_nm": 30.82,
+          "y_nm": 58.93,
+          "speed_kts": 5.8
+        },
+        {
+          "x_nm": 27.67,
+          "y_nm": 53.44,
+          "speed_kts": 6.6
+        },
+        {
+          "x_nm": 24.51,
+          "y_nm": 46.71
+        },
+        {
+          "x_nm": 21.68,
+          "y_nm": 41.9,
+          "speed_kts": 9.3
+        },
+        {
+          "x_nm": 23.72,
+          "y_nm": 38.42,
+          "speed_kts": 10.1
+        },
+        {
+          "x_nm": 32.02,
+          "y_nm": 29.66,
+          "speed_kts": 0.0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 395,
+      "ship_id": 999000000,
+      "name": "MT Torbjorn",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 32.33,
+        "y_nm": -80.86
+      },
+      "navigation": {
+        "course_deg": 175.1,
+        "heading_deg": 175.1,
+        "speed_kts": 11.7
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Murmansk",
+        "to": "Rotterdam"
+      },
+      "route": [
+        {
+          "x_nm": 33.48,
+          "y_nm": -94.37,
+          "speed_kts": 12.5
+        },
+        {
+          "x_nm": 34.15,
+          "y_nm": -103.28
+        },
+        {
+          "x_nm": 34.03,
+          "y_nm": -137.63
+        },
+        {
+          "x_nm": 35.78,
+          "y_nm": -140.43,
+          "speed_kts": 12.0
+        },
+        {
+          "x_nm": 44.57,
+          "y_nm": -149.96
+        }
+      ]
+    },
+    {
+      "unit_id": 396,
+      "ship_id": 999000000,
+      "name": "MT Unni",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 40.32,
+        "y_nm": 71.67
+      },
+      "navigation": {
+        "course_deg": 322.2,
+        "heading_deg": 322.2,
+        "speed_kts": 4.4
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Rotterdam",
+        "to": "For orders"
+      },
+      "route": [
+        {
+          "x_nm": 36.88,
+          "y_nm": 76.11
+        },
+        {
+          "x_nm": 34.27,
+          "y_nm": 80.74,
+          "speed_kts": 7.8
+        },
+        {
+          "x_nm": 37.69,
+          "y_nm": 86.61
+        },
+        {
+          "x_nm": 40.34,
+          "y_nm": 90.09,
+          "speed_kts": 5.1
+        },
+        {
+          "x_nm": 40.18,
+          "y_nm": 90.94
+        },
+        {
+          "x_nm": 37.25,
+          "y_nm": 95.21,
+          "speed_kts": 7.5
+        },
+        {
+          "x_nm": 40.05,
+          "y_nm": 102.28
+        }
+      ]
+    },
+    {
+      "unit_id": 397,
+      "ship_id": 999000276,
+      "name": "MV Vidar",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 223.21,
+        "y_nm": 243.09
+      },
+      "navigation": {
+        "course_deg": 204.3,
+        "heading_deg": 204.3,
+        "speed_kts": 9.9
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Glomfjord",
+        "to": "Rotterdam"
+      },
+      "route": [
+        {
+          "x_nm": 215.68,
+          "y_nm": 226.44
+        },
+        {
+          "x_nm": 213.27,
+          "y_nm": 222.97
+        },
+        {
+          "x_nm": 206.51,
+          "y_nm": 215.03
+        },
+        {
+          "x_nm": 202.34,
+          "y_nm": 210.71,
+          "speed_kts": 11.2
+        },
+        {
+          "x_nm": 197.0,
+          "y_nm": 204.69
+        },
+        {
+          "x_nm": 187.63,
+          "y_nm": 192.85
+        }
+      ]
+    },
+    {
+      "unit_id": 398,
+      "ship_id": 999000276,
+      "name": "MV Ylva",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 212.32,
+        "y_nm": 205.86
+      },
+      "navigation": {
+        "course_deg": 10.4,
+        "heading_deg": 10.4,
+        "speed_kts": 11.7
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Nyhamna",
+        "to": "Tromso"
+      },
+      "route": [
+        {
+          "x_nm": 214.32,
+          "y_nm": 216.7,
+          "speed_kts": 12.3
+        },
+        {
+          "x_nm": 221.58,
+          "y_nm": 237.51,
+          "speed_kts": 13.0
+        },
+        {
+          "x_nm": 226.19,
+          "y_nm": 247.93
+        },
+        {
+          "x_nm": 230.9,
+          "y_nm": 260.99
+        },
+        {
+          "x_nm": 235.84,
+          "y_nm": 269.59,
+          "speed_kts": 12.1
+        },
+        {
+          "x_nm": 238.33,
+          "y_nm": 275.83
+        }
+      ]
+    },
+    {
+      "unit_id": 399,
+      "ship_id": 999000275,
+      "name": "MT Asbjorn",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 248.68,
+        "y_nm": 225.26
+      },
+      "navigation": {
+        "course_deg": 6.4,
+        "heading_deg": 6.4,
+        "speed_kts": 7.8
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Kristiansund",
+        "to": "Bronnoysund"
+      },
+      "route": [
+        {
+          "x_nm": 248.74,
+          "y_nm": 225.65,
+          "speed_kts": 0.0,
+          "hold_min": 17
+        },
+        {
+          "x_nm": 249.31,
+          "y_nm": 230.76,
+          "speed_kts": 0.0,
+          "hold_min": 59
+        },
+        {
+          "x_nm": 253.4,
+          "y_nm": 233.36,
+          "speed_kts": 9.1
+        },
+        {
+          "x_nm": 258.6,
+          "y_nm": 235.28,
+          "speed_kts": 8.6
+        },
+        {
+          "x_nm": 260.58,
+          "y_nm": 237.33
+        },
+        {
+          "x_nm": 264.31,
+          "y_nm": 242.9,
+          "speed_kts": 0.0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 400,
+      "ship_id": 999000276,
+      "name": "MV Berit",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 201.71,
+        "y_nm": 232.68
+      },
+      "navigation": {
+        "course_deg": 29.8,
+        "heading_deg": 29.8,
+        "speed_kts": 7.9
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Rotterdam",
+        "to": "Tromso"
+      },
+      "route": [
+        {
+          "x_nm": 204.67,
+          "y_nm": 237.85
+        },
+        {
+          "x_nm": 210.74,
+          "y_nm": 246.47,
+          "speed_kts": 8.8
+        },
+        {
+          "x_nm": 223.95,
+          "y_nm": 268.4
+        },
+        {
+          "x_nm": 228.25,
+          "y_nm": 275.93
+        }
+      ]
+    },
+    {
+      "unit_id": 401,
+      "ship_id": 999000276,
+      "name": "MV Dagfinn",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 179.11,
+        "y_nm": 176.43
+      },
+      "navigation": {
+        "course_deg": 49.9,
+        "heading_deg": 49.9,
+        "speed_kts": 6.9
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Gothenburg",
+        "to": "Mo i Rana"
+      },
+      "route": [
+        {
+          "x_nm": 185.77,
+          "y_nm": 182.03,
+          "speed_kts": 7.8
+        },
+        {
+          "x_nm": 195.17,
+          "y_nm": 188.53,
+          "speed_kts": 7.0
+        },
+        {
+          "x_nm": 203.31,
+          "y_nm": 197.95,
+          "speed_kts": 6.3
+        },
+        {
+          "x_nm": 207.74,
+          "y_nm": 206.23
+        }
+      ]
+    },
+    {
+      "unit_id": 402,
+      "ship_id": 999000279,
+      "name": "FV Eldrid",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 257.5,
+        "y_nm": 229.64
+      },
+      "navigation": {
+        "course_deg": 186.4,
+        "heading_deg": 186.4,
+        "speed_kts": 2.9
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Trondheim",
+        "to": "Rorvik"
+      },
+      "route": [
+        {
+          "x_nm": 257.57,
+          "y_nm": 229.27,
+          "speed_kts": 0.0,
+          "hold_min": 144
+        },
+        {
+          "x_nm": 257.54,
+          "y_nm": 229.02,
+          "speed_kts": 9.1
+        },
+        {
+          "x_nm": 257.23,
+          "y_nm": 228.05,
+          "speed_kts": 10.7
+        },
+        {
+          "x_nm": 254.58,
+          "y_nm": 224.16,
+          "speed_kts": 8.6
+        },
+        {
+          "x_nm": 252.18,
+          "y_nm": 222.96,
+          "speed_kts": 10.1
+        },
+        {
+          "x_nm": 251.02,
+          "y_nm": 221.16,
+          "speed_kts": 0.0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 403,
+      "ship_id": 999000276,
+      "name": "MV Folke",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 206.53,
+        "y_nm": 247.01
+      },
+      "navigation": {
+        "course_deg": 36.1,
+        "heading_deg": 36.1,
+        "speed_kts": 8.7
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Rotterdam",
+        "to": "Tromso"
+      },
+      "route": [
+        {
+          "x_nm": 215.43,
+          "y_nm": 259.22
+        },
+        {
+          "x_nm": 224.9,
+          "y_nm": 270.61
+        },
+        {
+          "x_nm": 230.3,
+          "y_nm": 276.39
+        },
+        {
+          "x_nm": 239.22,
+          "y_nm": 286.79
+        }
+      ]
+    },
+    {
+      "unit_id": 404,
+      "ship_id": 999000278,
+      "name": "MV Gudrun",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 134.89,
+        "y_nm": 278.91
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Sandnessjoen",
+        "to": "Skarv field"
+      }
+    },
+    {
+      "unit_id": 405,
+      "ship_id": 999000276,
+      "name": "MV Haakon",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 252.72,
+        "y_nm": 211.1
+      },
+      "navigation": {
+        "course_deg": 96.0,
+        "heading_deg": 96.0,
+        "speed_kts": 1.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Rorvik",
+        "to": "Coastal trade"
+      },
+      "route": [
+        {
+          "x_nm": 252.75,
+          "y_nm": 211.1,
+          "speed_kts": 0.0,
+          "hold_min": 67
+        },
+        {
+          "x_nm": 252.78,
+          "y_nm": 211.09,
+          "speed_kts": 6.4
+        },
+        {
+          "x_nm": 252.46,
+          "y_nm": 211.05,
+          "speed_kts": 9.2
+        },
+        {
+          "x_nm": 245.74,
+          "y_nm": 207.5,
+          "speed_kts": 9.8
+        },
+        {
+          "x_nm": 239.94,
+          "y_nm": 205.83
+        },
+        {
+          "x_nm": 237.79,
+          "y_nm": 205.89,
+          "speed_kts": 8.3
+        },
+        {
+          "x_nm": 237.12,
+          "y_nm": 210.13,
+          "speed_kts": 7.2
+        },
+        {
+          "x_nm": 239.39,
+          "y_nm": 212.52,
+          "speed_kts": 5.8
+        },
+        {
+          "x_nm": 241.22,
+          "y_nm": 214.17,
+          "speed_kts": 0.0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 406,
+      "ship_id": 999000276,
+      "name": "MV Idunn",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 250.95,
+        "y_nm": 238.01
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Rorvik",
+        "to": "Bronnoysund"
+      }
+    },
+    {
+      "unit_id": 407,
+      "ship_id": 999000276,
+      "name": "MV Jostein",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 413.4,
+        "y_nm": 539.73
+      },
+      "navigation": {
+        "course_deg": 250.5,
+        "heading_deg": 250.5,
+        "speed_kts": 8.7
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Murmansk",
+        "to": "Rotterdam"
+      },
+      "route": [
+        {
+          "x_nm": 407.84,
+          "y_nm": 537.76,
+          "speed_kts": 7.7
+        },
+        {
+          "x_nm": 392.56,
+          "y_nm": 528.57
+        },
+        {
+          "x_nm": 379.24,
+          "y_nm": 519.21,
+          "speed_kts": 6.7
+        },
+        {
+          "x_nm": 375.7,
+          "y_nm": 515.7
+        }
+      ]
+    },
+    {
+      "unit_id": 408,
+      "ship_id": 999000000,
+      "name": "MT Kari",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 354.23,
+        "y_nm": 510.12
+      },
+      "navigation": {
+        "course_deg": 56.1,
+        "heading_deg": 56.1,
+        "speed_kts": 15.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Rotterdam",
+        "to": "Murmansk"
+      },
+      "route": [
+        {
+          "x_nm": 384.98,
+          "y_nm": 530.78
+        },
+        {
+          "x_nm": 416.44,
+          "y_nm": 550.62
+        },
+        {
+          "x_nm": 442.95,
+          "y_nm": 567.91
+        },
+        {
+          "x_nm": 463.88,
+          "y_nm": 580.75
+        },
+        {
+          "x_nm": 478.5,
+          "y_nm": 585.35
+        }
+      ]
+    },
+    {
+      "unit_id": 409,
+      "ship_id": 999000275,
+      "name": "MT Liv",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 432.54,
+        "y_nm": 472.24
+      },
+      "navigation": {
+        "course_deg": 253.9,
+        "heading_deg": 253.9,
+        "speed_kts": 8.9
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Honningsvag",
+        "to": "Harstad"
+      },
+      "route": [
+        {
+          "x_nm": 421.75,
+          "y_nm": 469.13,
+          "speed_kts": 6.5
+        },
+        {
+          "x_nm": 419.21,
+          "y_nm": 468.27,
+          "speed_kts": 4.5
+        },
+        {
+          "x_nm": 418.23,
+          "y_nm": 467.47
+        },
+        {
+          "x_nm": 416.12,
+          "y_nm": 463.85,
+          "speed_kts": 6.7
+        },
+        {
+          "x_nm": 417.22,
+          "y_nm": 461.44,
+          "speed_kts": 7.9
+        },
+        {
+          "x_nm": 418.56,
+          "y_nm": 459.51,
+          "speed_kts": 0.0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 410,
+      "ship_id": 999000000,
+      "name": "MT Magnhild",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 288.8,
+        "y_nm": 496.59
+      },
+      "navigation": {
+        "course_deg": 59.0,
+        "heading_deg": 59.0,
+        "speed_kts": 15.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Rotterdam",
+        "to": "Murmansk"
+      },
+      "route": [
+        {
+          "x_nm": 313.93,
+          "y_nm": 511.69
+        },
+        {
+          "x_nm": 334.11,
+          "y_nm": 525.31
+        },
+        {
+          "x_nm": 350.0,
+          "y_nm": 534.24
+        },
+        {
+          "x_nm": 362.77,
+          "y_nm": 543.09
+        },
+        {
+          "x_nm": 373.75,
+          "y_nm": 549.91,
+          "speed_kts": 0.0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 411,
+      "ship_id": 999000276,
+      "name": "MV Njord",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 348.48,
+        "y_nm": 408.21
+      },
+      "navigation": {
+        "course_deg": 67.0,
+        "heading_deg": 67.0,
+        "speed_kts": 12.1
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Rotterdam",
+        "to": "Finnsnes"
+      },
+      "route": [
+        {
+          "x_nm": 357.84,
+          "y_nm": 412.18,
+          "speed_kts": 13.0
+        },
+        {
+          "x_nm": 366.18,
+          "y_nm": 415.28,
+          "speed_kts": 12.3
+        },
+        {
+          "x_nm": 369.58,
+          "y_nm": 417.46
+        },
+        {
+          "x_nm": 379.42,
+          "y_nm": 425.38,
+          "speed_kts": 9.6
+        },
+        {
+          "x_nm": 379.57,
+          "y_nm": 428.11,
+          "speed_kts": 11.2
+        },
+        {
+          "x_nm": 382.18,
+          "y_nm": 432.07,
+          "speed_kts": 0.0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 412,
+      "ship_id": 999000275,
+      "name": "MT Olaug",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 367.11,
+        "y_nm": 415.43
+      },
+      "navigation": {
+        "course_deg": 244.7,
+        "heading_deg": 244.7,
+        "speed_kts": 10.5
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Tromso",
+        "to": "Rotterdam"
+      },
+      "route": [
+        {
+          "x_nm": 355.71,
+          "y_nm": 410.05
+        },
+        {
+          "x_nm": 348.56,
+          "y_nm": 405.79,
+          "speed_kts": 11.2
+        },
+        {
+          "x_nm": 340.28,
+          "y_nm": 401.16
+        },
+        {
+          "x_nm": 331.18,
+          "y_nm": 393.02,
+          "speed_kts": 9.4
+        },
+        {
+          "x_nm": 329.32,
+          "y_nm": 391.9,
+          "speed_kts": 10.2
+        },
+        {
+          "x_nm": 320.65,
+          "y_nm": 388.84
+        },
+        {
+          "x_nm": 314.23,
+          "y_nm": 383.08
+        }
+      ]
     }
   ]
 }

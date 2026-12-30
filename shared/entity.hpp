@@ -226,6 +226,7 @@ struct Entity {
     double sam_cooldown_sec = 0.0;   // Platform launch interval, not missile state.
     char name[32]{};
     char nationality[24]{}; // From the scenario; random for neutrals (GR-031).
+    char voyage_from[24]{}, voyage_to[24]{}; // Where a merchant comes from and goes to (GR-091).
     char class_name[32]{};  // From the platform record: NATO names for foreign types.
     std::string map_symbol; // GR-005, from the platform record.
 

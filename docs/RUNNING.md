@@ -182,7 +182,7 @@ Aircraft climb over high ground by themselves and then return to the height you 
 
 **Tutorials:** three short modern battles in the South China Sea are at the top of the list. Play them as BLUE; each briefing says what to do. USS Milius (Arleigh Burke) and Kunming (Type 052D) start in the same places every time. `tutorial_1_ships.json` has only those two, `tutorial_2_submarines.json` adds a submarine on each side, and `tutorial_3_helicopters.json` a helicopter on each deck. The Chinese submarine uses the Kilo record of Project 877 for a Project 636M, and Kunming's helicopter the Ka-27's for a Ka-28. Both crews are as alert as in any other scenario, so you can lose.
 
-**Busy waters:** `scenarios/norwegian_sea_shipping.json` is the fight west of Norway among 15 merchant ships on routes that real ships sailed on 28 December 2026. Identify before you fire. `tools/ais/shipping_traffic.py` adds such traffic to any scenario in Norwegian waters ([GR-091](../rules/GR-091-shipping-traffic.md)).
+**Busy waters:** `scenarios/norwegian_sea_shipping.json` is the fight west of Norway among 20 merchant ships that sail as real ships did on 28 December 2026, with their turns, speeds and stops. The default scenario has 36 of them. Identify before you fire. Once a merchant is identified, the Contact Report names its voyage, such as Rotterdam to Orkanger, so you can judge whether its course makes sense. `tools/ais/shipping_traffic.py` adds such traffic to any scenario in Norwegian waters ([GR-091](../rules/GR-091-shipping-traffic.md)).
 
 **Carriers:** launch aircraft with F6 as from a base. A carrier turns into the wind for them by herself and then goes back to the course you ordered ([GR-057](../rules/GR-057-carriers.md)).
 

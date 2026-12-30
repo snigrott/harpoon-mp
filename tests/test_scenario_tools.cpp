@@ -730,6 +730,21 @@ int main() {
         CHECK(ScenarioDocument::on_deck(*d.unit(plane)) && (*d.unit(plane))["based_on"] == frigate && (*d.unit(plane))["aircraft_status"] == "ready");
         CHECK(!d.check(root, catalog).front().error);
     }
+    { // The merchants of the default scenario keep clear of the coast of the game's own map for eight hours.
+        std::ifstream input(root / "scenarios" / "default.json");
+        auto file = nlohmann::json::parse(input);
+        auto& units = file["units"];
+        for (size_t i = units.size(); i-- > 0;) if (units[i]["side"] != "NEUTRAL" || units[i]["unit_id"] < 300) units.erase(i);
+        CHECK(units.size() == 36);
+        auto coastline = std::make_shared<Coastline>();
+        std::string problem;
+        CHECK(coastline->load(root / "maps" / "regional" / "ne_10m_land.geojson", problem));
+        Simulation sim;
+        CHECK(sim.load_scenario_json(file, root));
+        sim.coastline = coastline;
+        while (sim.sim_time < 8 * 3600.0) sim.tick(0.5);
+        for (const auto& ship : sim.entities) CHECK(ship.alive && ship.aground_until_sec < 0.0);
+    }
     { // Real shipping (GR-091): neutral, moving as recorded, and without anything to know the real ship by.
         std::ifstream input(root / "scenarios" / "norwegian_sea_shipping.json");
         const auto file = nlohmann::json::parse(input);
@@ -738,9 +753,11 @@ int main() {
             if (u["side"] != "NEUTRAL") continue;
             ++merchants;
             sailing += u.contains("route");
+            const auto from = u["voyage"]["from"].get<std::string>(), to = u["voyage"]["to"].get<std::string>();
+            CHECK(!from.empty() && !to.empty() && from != to); // A reason to be there.
             CHECK(catalog.at(u["ship_id"].get<int>()).country.starts_with("Civilian") && !u.contains("mmsi") && !u.contains("imo"));
         }
-        CHECK(merchants == 15 && sailing == 10);
+        CHECK(merchants == 20 && sailing == 11);
         CHECK(file["scenario"]["description"].get<std::string>().find("NLOD") != std::string::npos);
     }
     CHECK(catalog.at(1769).domain == PlatformDomain::Surface && catalog.at(685).domain == PlatformDomain::Subsurface && catalog.at(7542).domain == PlatformDomain::Air);

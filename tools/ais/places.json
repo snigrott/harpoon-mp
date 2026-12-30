@@ -1,0 +1,24 @@
+{
+  "about": "Ports and oil and gas fields off Norway and nearby, [latitude, longitude], within a few miles. For naming where ships come from and go to (GR-091).",
+  "ports": {
+    "Mongstad": [60.81, 5.03], "Sture": [60.62, 4.85], "Kollsnes": [60.55, 4.84], "Karsto": [59.28, 5.51], "Nyhamna": [62.85, 6.95],
+    "Tjeldbergodden": [63.41, 8.68], "Floro": [61.60, 5.03], "Maloy": [61.93, 5.11], "Alesund": [62.47, 6.15], "Kristiansund": [63.11, 7.73],
+    "Molde": [62.74, 7.16], "Agotnes": [60.41, 5.02], "Bergen": [60.39, 5.32], "Tananger": [58.93, 5.58], "Stavanger": [58.97, 5.73],
+    "Haugesund": [59.41, 5.27], "Egersund": [58.45, 6.00], "Kristiansand": [58.14, 8.00], "Ardal": [61.23, 7.71], "Hoyanger": [61.22, 6.07],
+    "Svelgen": [61.77, 5.29], "Bremanger": [61.84, 4.95], "Gudvangen": [60.88, 6.84], "Husnes": [59.86, 5.77], "Odda": [60.07, 6.55],
+    "Trondheim": [63.44, 10.40], "Orkanger": [63.31, 9.85], "Verdal": [63.79, 11.44], "Hitra": [63.60, 8.98], "Froya": [63.70, 8.80],
+    "Rorvik": [64.86, 11.24], "Namsos": [64.47, 11.50], "Bronnoysund": [65.47, 12.21], "Sandnessjoen": [66.02, 12.63], "Mosjoen": [65.85, 13.19],
+    "Mo i Rana": [66.32, 14.13], "Glomfjord": [66.81, 13.94], "Bodo": [67.28, 14.38], "Svolvaer": [68.23, 14.57], "Leknes": [68.13, 13.55],
+    "Narvik": [68.43, 17.42], "Lodingen": [68.41, 16.00], "Harstad": [68.80, 16.54], "Sortland": [68.69, 15.41], "Myre": [68.91, 15.09],
+    "Andenes": [69.32, 16.13], "Finnsnes": [69.23, 17.98], "Tromso": [69.65, 18.96], "Alta": [69.97, 23.27], "Hammerfest": [70.66, 23.68],
+    "Honningsvag": [70.98, 25.97], "Kirkenes": [69.73, 30.05], "Murmansk": [68.97, 33.05], "Lerwick": [60.15, -1.14], "Sullom Voe": [60.46, -1.28]
+  },
+  "fields": {
+    "Statfjord": [61.25, 1.85], "Gullfaks": [61.18, 2.19], "Snorre": [61.45, 2.15], "Visund": [61.37, 2.46], "Kvitebjorn": [61.08, 2.50],
+    "Valemon": [61.04, 2.34], "Oseberg": [60.49, 2.83], "Veslefrikk": [60.78, 2.90], "Brage": [60.54, 3.05], "Troll": [60.72, 3.62],
+    "Gjoa": [61.33, 3.90], "Martin Linge": [60.51, 2.01], "Knarr": [61.78, 2.83], "Brent": [61.04, 1.71], "Cormorant": [61.10, 1.07],
+    "Magnus": [61.62, 1.30], "Ninian": [60.86, 1.47], "Alwyn": [60.81, 1.74], "Heimdal": [59.57, 2.23], "Alvheim": [59.57, 1.99],
+    "Grane": [59.17, 2.49], "Johan Sverdrup": [58.84, 2.55], "Draugen": [64.35, 7.78], "Njord": [64.27, 7.20], "Asgard": [65.06, 6.73],
+    "Heidrun": [65.33, 7.32], "Norne": [66.03, 8.09], "Skarv": [65.70, 7.65], "Aasta Hansteen": [67.06, 6.94], "Goliat": [71.30, 22.30]
+  }
+}
