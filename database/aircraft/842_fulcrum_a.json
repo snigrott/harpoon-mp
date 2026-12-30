@@ -75,7 +75,23 @@
         "added_range_nm": 362
       },
       "runway_m": 1000,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 38,
+        "max_load_factor_g": 9,
+        "load_kg": 800,
+        "thrust_each_kn": {
+          "military": 49.42,
+          "afterburner": 81.58
+        },
+        "fuel_g_per_kn_s": {
+          "military": 21.8,
+          "afterburner": 52.4
+        },
+        "estimated": [
+          "load_kg"
+        ]
+      }
     }
   },
   "sensor_fit": [
