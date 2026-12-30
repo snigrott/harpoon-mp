@@ -10,6 +10,7 @@ class QCheckBox;
 class QComboBox;
 class QLabel;
 class QPushButton;
+class QSpinBox;
 class QTableWidget;
 class FormationGrid;
 
@@ -31,6 +32,7 @@ private:
     void refresh();
     void place(uint64_t id, const formation::Place& p);
     void execute();
+    void formScreen();
     void leave();
     bool relative() const;
     double off(const Member& member) const; // From its place, in miles.
@@ -52,5 +54,9 @@ private:
     QTableWidget* table_{};
     QPushButton *execute_{}, *leave_{};
     QLabel* note_{};
+    QSpinBox* facing_{};
+    QPushButton* screen_{};
+    QString screened_;          // What Form a Screen proposed, until it is ordered.
+    bool ownScale_{false};      // The player chose the rings.
     SnapshotPacket snapshot_{};
 };
