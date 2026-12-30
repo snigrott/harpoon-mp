@@ -2,7 +2,7 @@
 
 ## Just play
 
-**[Download HarpoonMP-2.6-Setup.exe](https://github.com/snigrott/harpoon-mp/releases/download/R2.6/HarpoonMP-2.6-Setup.exe)** and run it. [What is new](https://github.com/snigrott/harpoon-mp/releases/tag/R2.6) is on the release page. It needs 64-bit Windows 10 version 1903 or newer, no administrator rights and no other software.
+**[Download HarpoonMP-2.7-Setup.exe](https://github.com/snigrott/harpoon-mp/releases/download/R2.7/HarpoonMP-2.7-Setup.exe)** and run it. [What is new](https://github.com/snigrott/harpoon-mp/releases/tag/R2.7) is on the release page. It needs 64-bit Windows 10 version 1903 or newer, no administrator rights and no other software.
 
 Windows may warn about an unknown publisher, because the file is not signed: choose **More info**, then **Run anyway**. **Play Harpoon MP** in the Start menu opens the [start window](RUNNING.md#start-window): choose a scenario and a side, then **Start Game**. Logs are in `logs` in the game's folder, `%LOCALAPPDATA%\Programs\Harpoon MP`. A newer installer replaces the game and keeps [your own files](RUNNING.md#your-own-files) in the folder `player`; so does uninstalling.
 
@@ -161,7 +161,7 @@ A build you made yourself reads scenarios, maps and data from the `harpoon-mp` f
 
 ## 8. Make the installer
 
-GitHub does this when asked: open the [Windows installer workflow](https://github.com/snigrott/harpoon-mp/actions/workflows/windows-installer.yml), choose **Run workflow** on `version-2.7` and tick **Replace the installer of the R2.7 release**. It builds the installer, installs it on a clean Windows computer, starts a game, and only then replaces the file in the [R2.6 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.6). The last line there says which commit it was built from. The rest of that text is yours to edit. The steps below make an installer yourself.
+GitHub does this when asked: open the [Windows installer workflow](https://github.com/snigrott/harpoon-mp/actions/workflows/windows-installer.yml), choose **Run workflow** on `version-2.7` and tick **Replace the installer of the R2.7 release**. It builds the installer, installs it on a clean Windows computer, starts a game, and only then replaces the file in the [R2.6 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.7). The last line there says which commit it was built from. The rest of that text is yours to edit. The steps below make an installer yourself.
 
 The installer is built on macOS or Linux; a Windows PC is not needed. Commit your changes first: the game data comes from the last commit.
 
