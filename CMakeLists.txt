@@ -23,13 +23,19 @@ endif()
 include(cmake/WindowsSupport.cmake)
 include(FetchContent)
 
+# Libraries come as archives of one commit: about 9 MB. Cloning them with git downloads their whole
+# history, over 300 MB. A commit cannot be moved like a tag.
+if(POLICY CMP0135)
+    cmake_policy(SET CMP0135 NEW)
+endif()
+
 FetchContent_Declare(nlohmann_json URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
     URL_HASH SHA256=d6c65aca6b1ed68e7a182f4757257b107ae403032760ed6ef121c9d55e81757d)
 set(JSON_SystemInclude ON CACHE INTERNAL "") # Its own warnings are not ours to fix.
 FetchContent_MakeAvailable(nlohmann_json)
 
 # ENet after v1.3.18 (that one stops receiving after losses), pinned by commit because tags can be moved.
-FetchContent_Declare(enet GIT_REPOSITORY https://github.com/lsalzman/enet.git GIT_TAG 5a9c537fd464b3c6d3c55e1d3bd47588faf71b42)
+FetchContent_Declare(enet URL https://github.com/lsalzman/enet/archive/5a9c537fd464b3c6d3c55e1d3bd47588faf71b42.tar.gz)
 FetchContent_MakeAvailable(enet)
 target_include_directories(enet PUBLIC ${enet_SOURCE_DIR}/include)
 harpoon_configure_enet()
@@ -38,14 +44,14 @@ find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
 
 # GR-077: miniaudio plays the battle sounds with the system's own audio; nothing else to install.
 # One source file of ours compiles it, so its own build files are not used.
-FetchContent_Declare(miniaudio GIT_REPOSITORY https://github.com/mackron/miniaudio.git GIT_TAG 9634bedb5b5a2ca38c1ee7108a9358a4e233f14d SOURCE_SUBDIR no-build)
+FetchContent_Declare(miniaudio URL https://github.com/mackron/miniaudio/archive/9634bedb5b5a2ca38c1ee7108a9358a4e233f14d.tar.gz SOURCE_SUBDIR no-build)
 FetchContent_MakeAvailable(miniaudio)
 # GR-077: contact pictures in WebP. Only the decoder, compiled in, so that no Qt plugin is needed.
 foreach(extra ANIM_UTILS CWEBP DWEBP GIF2WEBP IMG2WEBP VWEBP WEBPINFO LIBWEBPMUX WEBPMUX EXTRAS)
     set(WEBP_BUILD_${extra} OFF CACHE BOOL "" FORCE)
 endforeach()
 # "no-build" does not exist in it on purpose: this only downloads it, and add_subdirectory below adds it.
-FetchContent_Declare(libwebp GIT_REPOSITORY https://github.com/webmproject/libwebp.git GIT_TAG 4fa21912338357f89e4fd51cf2368325b59e9bd9 SOURCE_SUBDIR no-build)
+FetchContent_Declare(libwebp URL https://github.com/webmproject/libwebp/archive/4fa21912338357f89e4fd51cf2368325b59e9bd9.tar.gz SOURCE_SUBDIR no-build)
 FetchContent_MakeAvailable(libwebp)
 add_subdirectory(${libwebp_SOURCE_DIR} ${libwebp_BINARY_DIR} EXCLUDE_FROM_ALL) # Nothing of it is installed or built unused.
 
@@ -105,25 +111,38 @@ target_compile_definitions(sim_core PUBLIC
 )
 target_link_libraries(sim_core PUBLIC nlohmann_json::nlohmann_json)
 
-# The release number is stated once, in project() above. The commit is added at build time.
-set(HARPOON_VERSION_HEADER "${CMAKE_CURRENT_BINARY_DIR}/generated/harpoon_version.hpp")
-file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated")
-add_custom_target(harpoon_version
-    COMMAND "${CMAKE_COMMAND}" "-DVERSION=${PROJECT_VERSION}" "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}"
-        "-DOUTPUT=${HARPOON_VERSION_HEADER}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/WriteVersion.cmake"
-    BYPRODUCTS "${HARPOON_VERSION_HEADER}"
+# The release number is stated once, in project() above. The commit is added at build time, in a small
+# file of its own: a new commit must not compile the large files again that show it.
+set(HARPOON_GENERATED "${CMAKE_CURRENT_BINARY_DIR}/generated")
+configure_file(cmake/harpoon_version.hpp.in "${HARPOON_GENERATED}/harpoon_version.hpp" @ONLY)
+add_custom_target(harpoon_commit
+    COMMAND "${CMAKE_COMMAND}" "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}"
+        "-DOUTPUT=${HARPOON_GENERATED}/harpoon_commit.cpp" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/WriteVersion.cmake"
+    BYPRODUCTS "${HARPOON_GENERATED}/harpoon_commit.cpp"
     VERBATIM)
+add_library(harpoon_version STATIC "${HARPOON_GENERATED}/harpoon_commit.cpp")
+set_source_files_properties("${HARPOON_GENERATED}/harpoon_commit.cpp" PROPERTIES GENERATED ON)
+add_dependencies(harpoon_version harpoon_commit)
+target_include_directories(harpoon_version PUBLIC "${HARPOON_GENERATED}")
 
 add_executable(sim_server server/main.cpp)
 target_link_libraries(sim_server PRIVATE sim_core enet)
 # Keep symbols and frame pointers in the server even in the normal Release
 # build so fatal-signal backtraces can be resolved to useful source locations.
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-    target_compile_options(sim_server PRIVATE -g -fno-omit-frame-pointer)
+    # -g1 has functions and lines, which is all that needs. The rest of -g makes this file, the slowest
+    # of all, take two thirds longer to compile.
+    target_compile_options(sim_server PRIVATE -g1 -fno-omit-frame-pointer)
 elseif(MSVC)
     target_compile_options(sim_server PRIVATE /Zi)
     target_link_options(sim_server PRIVATE /DEBUG /OPT:REF /OPT:ICF)
 endif()
+
+# The database editor, compiled once for the client, its own program and its test.
+add_library(database_editor STATIC client/v2/DatabaseEditor.hpp client/v2/DatabaseEditor.cpp)
+set_target_properties(database_editor PROPERTIES AUTOMOC ON)
+target_include_directories(database_editor PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/client/v2 ${libwebp_SOURCE_DIR}/src)
+target_link_libraries(database_editor PUBLIC sim_core webpdecoder Qt6::Widgets)
 
 add_executable(sim_client
     client/v2/main.cpp
@@ -176,23 +195,16 @@ add_executable(sim_client
     client/v2/ScenarioEditor.cpp
     client/v2/UnitPalette.hpp
     client/v2/UnitPalette.cpp
-    client/v2/DatabaseEditor.hpp
-    client/v2/DatabaseEditor.cpp
 )
 # The database editor as a program of its own; the client opens the same window.
-add_executable(harpoon_database client/v2/database_editor_main.cpp client/v2/DatabaseEditor.hpp client/v2/DatabaseEditor.cpp)
-set_target_properties(harpoon_database PROPERTIES AUTOMOC ON)
-target_include_directories(harpoon_database PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2 ${libwebp_SOURCE_DIR}/src)
-target_link_libraries(harpoon_database PRIVATE sim_core webpdecoder Qt6::Widgets)
+add_executable(harpoon_database client/v2/database_editor_main.cpp)
+target_link_libraries(harpoon_database PRIVATE database_editor)
 set_target_properties(sim_client PROPERTIES AUTOMOC ON)
 target_include_directories(sim_client PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
 target_link_libraries(sim_client PRIVATE sim_core enet Qt6::Widgets)
-target_link_libraries(sim_client PRIVATE harpoon_audio webpdecoder)
-target_include_directories(sim_client PRIVATE ${libwebp_SOURCE_DIR}/src)
-foreach(program sim_server sim_client)
-    add_dependencies(${program} harpoon_version)
-    target_include_directories(${program} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
-endforeach()
+target_link_libraries(sim_client PRIVATE harpoon_audio database_editor)
+target_link_libraries(sim_server PRIVATE harpoon_version)
+target_link_libraries(sim_client PRIVATE harpoon_version)
 harpoon_windows_executable(sim_server sim_client harpoon_database)
 harpoon_deploy_qt(sim_client)
 harpoon_deploy_qt(harpoon_database)
@@ -416,10 +428,8 @@ if(BUILD_TESTING)
     target_link_libraries(test_database_catalog PRIVATE sim_core)
     target_compile_definitions(test_database_catalog PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME database_catalog COMMAND test_database_catalog)
-    add_executable(test_database_editor tests/test_database_editor.cpp client/v2/DatabaseEditor.hpp client/v2/DatabaseEditor.cpp)
-    set_target_properties(test_database_editor PROPERTIES AUTOMOC ON)
-    target_include_directories(test_database_editor PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2 ${libwebp_SOURCE_DIR}/src)
-    target_link_libraries(test_database_editor PRIVATE sim_core webpdecoder Qt6::Widgets)
+    add_executable(test_database_editor tests/test_database_editor.cpp)
+    target_link_libraries(test_database_editor PRIVATE database_editor)
     target_compile_definitions(test_database_editor PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME database_editor COMMAND test_database_editor)
     if(NOT WIN32)

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <enet/enet.h>
+#include "enet_library.hpp"
 #include <initializer_list>
 
 namespace picture_socket {

@@ -54,15 +54,20 @@ cd harpoon-mp
 Double-clicking `build_and_run.cmd` does the same. The launcher:
 
 1. updates `version-2.6` from GitHub;
-2. closes any running copy of the game and deletes `build\`;
-3. builds the server and desktop client, and runs the tests;
+2. closes any running copy of the game;
+3. builds the server and desktop client in `build\`;
 4. opens the [start window](RUNNING.md#start-window), where you choose scenario and side.
 
-The first build takes several minutes. Close the game to end the session; the server closes with it.
+The first build takes several minutes. Later ones compile only what changed; after an update of Visual Studio, CMake or Qt it starts afresh by itself. Close the game to end the session; the server closes with it.
 
-To play the default scenario at once and see the server console, add `-Side blue`, `red`, `neutral` (watch) or `all` (no computer opponent). Press **Ctrl-C** in the server window to end that session.
+| Option | What it does |
+|---|---|
+| `-Side blue` | Plays the default scenario at once as `blue`, `red`, `neutral` (watch) or `all` (no computer opponent), with the server console. Press **Ctrl-C** there to end the session |
+| `-Tests` | Builds and runs the tests too, which takes much longer |
+| `-Clean` | Deletes `build\` first and compiles everything again |
+| `-BuildOnly` | Builds the folder as it is, without updating or starting. It also works with changed files and on other branches |
 
-The launcher stops if you have uncommitted changes or are on another branch. In that case use the manual steps below. If Qt is not below `C:\Qt`, pass its location:
+The launcher stops if you have uncommitted changes or are on another branch. In that case use `-BuildOnly` or the manual steps below. If Qt is not below `C:\Qt`, pass its location:
 
 ```powershell
 .\build_and_run.cmd -QtPath D:\Qt\6.8.3\msvc2022_64
@@ -70,13 +75,14 @@ The launcher stops if you have uncommitted changes or are on another branch. In 
 
 ## 4. Build by hand
 
-Server, desktop client and tests:
+Server and desktop client:
 
 ```powershell
-cmake -S . -B build -A x64 -DCMAKE_PREFIX_PATH="C:/Qt/6.8.3/msvc2022_64" -DBUILD_TESTING=ON
+cmake -S . -B build -A x64 -DCMAKE_PREFIX_PATH="C:/Qt/6.8.3/msvc2022_64" -DBUILD_TESTING=OFF
 cmake --build build --config Release --parallel
-ctest --test-dir build -C Release --output-on-failure
 ```
+
+For the tests, use `-DBUILD_TESTING=ON` in the first command and then run `ctest --test-dir build -C Release --output-on-failure`.
 
 The programs are written directly to `build\`, not to a `Release` subfolder. Debug and Release builds therefore replace each other; use a second build folder to keep both. The build copies the Qt files beside `sim_client.exe`.
 
@@ -141,13 +147,13 @@ $env:SIM_SERVER_BIND = "127.0.0.1"
 | "No Qt 6 MSVC 64-bit kit found" or `Could not find Qt6` | Check that `C:\Qt\6.8.3\msvc2022_64` exists, or pass the correct path. |
 | "Could not create named generator Visual Studio 18 2026" or a similar message | Update CMake: `winget upgrade --id Kitware.CMake -e`. |
 | "The checkout has local changes" | Run `git status`. Commit or stash your changes, or build by hand. |
-| CMake cannot download ENet or nlohmann/json | Check access to github.com, delete `build\` and try again. |
+| CMake cannot download ENet, nlohmann/json, miniaudio or libwebp | Check access to github.com, delete `build\` and try again. |
 | Linking fails because `sim_server.exe` or `sim_client.exe` cannot be opened | The game is still running. Close it with the `Stop-Process` command above. |
 | `sim_client.exe` reports a missing Qt DLL or platform plugin | Rebuild, or run `C:\Qt\6.8.3\msvc2022_64\bin\windeployqt.exe build\sim_client.exe`. |
 | "Failed to create ENet server on UDP port 7777" | Another server is running. Close it first. |
 | A client stays on "Connecting" | Check that the server is running, then the address and the firewall rule in step 6. |
 | A client reports a version mismatch | Update and rebuild both computers. |
-| Errors after changing Visual Studio or Qt | Delete `build\`, then build again. |
+| Errors after changing Visual Studio or Qt | `.\build_and_run.cmd -Clean`, or delete `build\` and build again. |
 
 Server logs are in `logs\`. If the server crashes, details are in `logs\harpoon-crash.log`.
 

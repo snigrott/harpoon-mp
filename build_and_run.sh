@@ -1,21 +1,25 @@
 #!/bin/sh
 #
 # build_and_run.sh
-# Install what is missing, update, clean-build, test, and launch Harpoon MP
-# with desktop clients. macOS and Debian/Ubuntu/Mint Linux.
+# Install what is missing, update, build, and launch Harpoon MP with desktop
+# clients. macOS and Debian/Ubuntu/Mint Linux.
 #
 #   ./build_and_run.sh               Get the latest version-2.6 and open the
 #                                    start window to choose scenario and side.
 #   ./build_and_run.sh --side=blue   Play the default scenario at once as blue,
 #                                    red, neutral (watch) or all (one window for
 #                                    each side and no computer opponent).
-#   ./build_and_run.sh --build-only  Build and test this folder exactly as it
-#                                    is: no update, no launch.
-#   ./build_and_run.sh --skip-tests  Do not build or run the tests: much faster.
-#                                    Works together with the options above.
+#   ./build_and_run.sh --tests       Build and run the regression tests too. They
+#                                    take longer to compile than the game.
+#   ./build_and_run.sh --clean       Delete build/ and compile everything again.
+#                                    Without it only what changed is compiled.
+#   ./build_and_run.sh --build-only  Build this folder exactly as it is: no
+#                                    update, no launch.
 #   ./build_and_run.sh --vnc-sound   Linux: play the game's sound on the computer
 #                                    from which you look at this one with VNC.
 #                                    Needs the preparation in docs/VNC_SOUND.md.
+#
+# Options can be combined.
 #
 # Works from a git checkout or from an unpacked GitHub ZIP. A ZIP cannot be
 # updated, so the script then makes a checkout in ~/harpoon-mp (or HARPOON_DIR)
@@ -40,21 +44,24 @@ SERVER_HOST="127.0.0.1"
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$SCRIPT_DIR"
 
-echo "== Harpoon MP 2.6 update/clean-build/run =="
+echo "== Harpoon MP 2.6 update/build/run =="
 echo "Repository: $SCRIPT_DIR"
 
 BUILD_ONLY=0
-TESTS=ON
+TESTS=OFF
+CLEAN=0
 VNC_SOUND=0
 SIDE=""
 for argument in "$@"; do
     case "$argument" in
         --build-only) BUILD_ONLY=1 ;;
-        --skip-tests) TESTS=OFF ;;
+        --tests) TESTS=ON ;;
+        --skip-tests) TESTS=OFF ;; # The default since December 2026; still accepted.
+        --clean) CLEAN=1 ;;
         --vnc-sound) VNC_SOUND=1 ;;
         --side=blue|--side=red|--side=neutral|--side=all) SIDE="${argument#--side=}" ;;
         --side=*) echo "ERROR: Unknown side: ${argument#--side=} (blue, red, neutral or all)" >&2; exit 1 ;;
-        -h|--help) sed -n '3,29p' "$SCRIPT_DIR/build_and_run.sh" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '4,34p' "$SCRIPT_DIR/build_and_run.sh" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "ERROR: Unknown option: $argument (try --help)" >&2; exit 1 ;;
     esac
 done
@@ -400,17 +407,26 @@ fi
 fi # BUILD_ONLY
 
 echo
-echo "== Removing existing local build =="
+# Everything that makes the files of an earlier build unusable when it changes.
+build_setup() {
+    echo "$SCRIPT_DIR | $GENERATOR | $QT_PREFIX | $TOOLS_ENV | ${CXX:-} ${CXXFLAGS:-}"
+    cmake --version | head -n 1
+    if [ -n "$TOOLS_ENV" ]; then "$TOOLS_ENV/bin/clang++" --version; else "${CXX:-c++}" --version; fi 2>/dev/null | head -n 1
+    if [ "$OS" = Darwin ]; then xcrun --show-sdk-version 2>/dev/null || true; fi
+    # The version of Qt, wherever this system keeps it.
+    cat "$QT_PREFIX"/lib/cmake/Qt6/Qt6ConfigVersion*.cmake /usr/lib*/cmake/Qt6/Qt6ConfigVersion*.cmake \
+        /usr/lib/*/cmake/Qt6/Qt6ConfigVersion*.cmake 2>/dev/null | cksum
+}
+
 # Delete only the fixed generated build directory, not the checkout,
 # scenario files, database, configuration, or diagnostic logs.
-if [ "$BUILD_DIR" != "build" ] || [ -z "$SCRIPT_DIR" ] || [ "$SCRIPT_DIR" = "/" ]; then
-    echo "ERROR: Refusing to remove unexpected build directory: $SCRIPT_DIR/$BUILD_DIR" >&2
-    exit 1
-fi
-rm -rf -- "$SCRIPT_DIR/$BUILD_DIR"
-
-echo
-echo "== Configuring fresh Release build (tests: $TESTS) =="
+remove_build() {
+    if [ "$BUILD_DIR" != "build" ] || [ -z "$SCRIPT_DIR" ] || [ "$SCRIPT_DIR" = "/" ]; then
+        echo "ERROR: Refusing to remove unexpected build directory: $SCRIPT_DIR/$BUILD_DIR" >&2
+        exit 1
+    fi
+    rm -rf -- "${SCRIPT_DIR:?}/$BUILD_DIR"
+}
 
 GENERATOR="Unix Makefiles"
 if command -v ninja >/dev/null 2>&1; then GENERATOR=Ninja; fi
@@ -427,7 +443,28 @@ if [ -n "$TOOLS_ENV" ]; then
         "-DCMAKE_CXX_FLAGS=-D_LIBCPP_DISABLE_AVAILABILITY" \
         "-DCMAKE_EXE_LINKER_FLAGS=-L$TOOLS_ENV/lib -Wl,-rpath,$TOOLS_ENV/lib"
 fi
-cmake -S . -B "$BUILD_DIR" "$@" "-DBUILD_TESTING=$TESTS"
+
+# Keep what is already compiled, unless it was made with other tools.
+SETUP=$(build_setup)
+SETUP_FILE="$BUILD_DIR/harpoon-setup.txt"
+KEPT=0
+if [ ! -e "$BUILD_DIR" ]; then
+    echo "== Configuring a new build (tests: $TESTS) =="
+elif [ "$CLEAN" -eq 1 ] || [ "$(cat "$SETUP_FILE" 2>/dev/null || true)" != "$SETUP" ]; then
+    echo "== Removing the old build and configuring a new one (tests: $TESTS) =="
+    remove_build
+else
+    KEPT=1
+    echo "== Updating the existing build (tests: $TESTS) =="
+fi
+if ! cmake -S . -B "$BUILD_DIR" "$@" "-DBUILD_TESTING=$TESTS"; then
+    [ "$KEPT" -eq 1 ] || exit 1
+    echo "That did not work with the existing build. Starting again with a new one."
+    remove_build
+    KEPT=0
+    cmake -S . -B "$BUILD_DIR" "$@" "-DBUILD_TESTING=$TESTS"
+fi
+echo "$SETUP" >"$SETUP_FILE"
 
 # Make's own default is an unlimited number of jobs, which can exhaust memory.
 JOBS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
@@ -447,7 +484,11 @@ echo "Files compiled at a time: $JOBS${MEMORY_MB:+ ($MEMORY_MB MB of memory free
 if [ "${MEMORY_MB:-2048}" -lt 2048 ]; then
     echo "WARNING: Little memory is free. If the compiler is \"Killed\", close other programs and run this again." >&2
 fi
-cmake --build "$BUILD_DIR" --parallel "$JOBS"
+if ! cmake --build "$BUILD_DIR" --parallel "$JOBS"; then
+    echo "ERROR: The build failed." >&2
+    [ "$KEPT" -eq 0 ] || echo "If the reason is not clear, compile everything again: ./build_and_run.sh --clean" >&2
+    exit 1
+fi
 
 if [ "$TESTS" = ON ]; then
     echo
@@ -462,7 +503,7 @@ fi
 
 if [ "$BUILD_ONLY" -eq 1 ]; then
     echo
-    if [ "$TESTS" = ON ]; then echo "Build and tests succeeded."; else echo "Build succeeded. The tests were skipped."; fi
+    if [ "$TESTS" = ON ]; then echo "Build and tests succeeded."; else echo "Build succeeded. The tests were left out; --tests builds and runs them."; fi
     exit 0
 fi
 

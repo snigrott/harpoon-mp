@@ -49,7 +49,7 @@ In a terminal on the VNC desktop:
 ./build_and_run.sh --vnc-sound
 ```
 
-The first time it also installs `libpulse0` and `pulseaudio-utils`. It says `Sound goes to tcp:127.0.0.1:4713` when the Mac answers, and warns when it does not; the game starts either way. The option works together with `--skip-tests` and `--side`.
+The first time it also installs `libpulse0` and `pulseaudio-utils`. It says `Sound goes to tcp:127.0.0.1:4713` when the Mac answers, and warns when it does not; the game starts either way. The option works together with the others, for example `--side=blue`.
 
 To start a game that is already built, without updating it:
 

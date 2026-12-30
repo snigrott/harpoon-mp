@@ -37,7 +37,7 @@
 #include "scenario_files.hpp"
 #include <QTextBrowser>
 
-#include <enet/enet.h>
+#include "enet_library.hpp"
 #include <QCloseEvent>
 #include <QDockWidget>
 #include <QTabWidget>

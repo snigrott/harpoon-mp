@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Update, clean-build, test, and launch Harpoon MP on Windows 11.
+    Update, build, and launch Harpoon MP on Windows 11 or 10.
 .DESCRIPTION
     Windows counterpart of build_and_run.sh. Run build_and_run.cmd, or:
         powershell -ExecutionPolicy Bypass -File .\build_and_run.ps1
@@ -14,9 +14,18 @@
     Plays the default scenario at once as blue, red, neutral (watch) or all (one
     window for each side and no computer opponent). When omitted, the start window
     asks for scenario and side.
+.PARAMETER Tests
+    Builds and runs the regression tests too. They take longer to compile than
+    the game.
+.PARAMETER Clean
+    Deletes build\ and compiles everything again. Otherwise only what changed is
+    compiled.
+.PARAMETER BuildOnly
+    Builds this folder exactly as it is: no update, no launch.
 #>
 # Keep this file ASCII: Windows PowerShell 5.1 misreads UTF-8 without a BOM.
-param([string]$QtPath = "", [ValidateSet("", "blue", "red", "neutral", "all")][string]$Side = "")
+param([string]$QtPath = "", [ValidateSet("", "blue", "red", "neutral", "all")][string]$Side = "",
+    [switch]$Tests, [switch]$Clean, [switch]$BuildOnly)
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
@@ -53,7 +62,7 @@ function Start-Logged([string]$Program, [string[]]$Arguments, [string]$Log) {
 $ServerBind = Setting "SIM_SERVER_BIND" "0.0.0.0"
 
 Set-Location $Root
-Write-Host "== Harpoon MP 2.6 update/clean-build/run (Windows) =="
+Write-Host "== Harpoon MP 2.6 update/build/run (Windows) =="
 Write-Host "Repository: $Root"
 
 # --- Tools -------------------------------------------------------------------
@@ -68,7 +77,7 @@ if (Test-Path $vswhere) {
         Select-Object -First 1
 }
 if (-not $VisualStudio) {
-    Fail "Visual Studio 2022 or newer with 'Desktop development with C++' is required. See docs/BUILDING.md."
+    Fail "Visual Studio 2022 or newer with 'Desktop development with C++' is required. See docs/WINDOWS.md."
 }
 $CMake = Get-Command cmake -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($CMake) { $CMake = $CMake.Source }
@@ -93,6 +102,7 @@ Write-Host "Visual Studio: $VisualStudio"
 Write-Host "Qt: $QtPath"
 
 # --- Update ------------------------------------------------------------------
+if (-not $BuildOnly) {
 # Protect local work. The fast-forward update should never overwrite it.
 $changes = Get-GitText @("status", "--porcelain")
 if ($changes) {
@@ -112,10 +122,11 @@ if ((Get-GitText @("rev-parse", "HEAD")) -ne (Get-GitText @("rev-parse", "origin
 }
 if ($before -ne (Get-GitText @("hash-object", $PSCommandPath))) {
     Write-Host "Launcher updated; restarting with latest version."
-    & $PSCommandPath -QtPath $QtPath -Side $Side
+    & $PSCommandPath -QtPath $QtPath -Side $Side -Tests:$Tests -Clean:$Clean
     exit $LASTEXITCODE
 }
 Invoke-Checked "git log" "git" @("log", "-1", "--oneline")
+} # BuildOnly
 
 # --- Build and test ----------------------------------------------------------
 Section "Stopping previous Harpoon MP instances before build"
@@ -124,19 +135,57 @@ Get-Process -Name sim_server, sim_client -ErrorAction SilentlyContinue |
     Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Seconds 1
 
-Section "Removing existing local build"
-if (Test-Path $BuildDir) { Remove-Item -LiteralPath $BuildDir -Recurse -Force }
+# Keep what is already compiled, unless it was made with other tools.
+$testing = if ($Tests) { "ON" } else { "OFF" }
+$version = if (Test-Path $vswhere) { & $vswhere -latest -products * -property installationVersion | Select-Object -First 1 }
+$setup = "$Root | $VisualStudio $version | $QtPath | $(& $CMake --version | Select-Object -First 1)"
+$setupFile = Join-Path $BuildDir "harpoon-setup.txt"
+$kept = $false
+if (-not (Test-Path $BuildDir)) {
+    Section "Configuring a new build (tests: $testing)"
+} elseif ($Clean -or -not (Test-Path $setupFile) -or (Get-Content $setupFile -Raw).Trim() -ne $setup) {
+    Section "Removing the old build and configuring a new one (tests: $testing)"
+    Remove-Item -LiteralPath $BuildDir -Recurse -Force
+} else {
+    $kept = $true
+    Section "Updating the existing build (tests: $testing)"
+}
+$configure = @("-S", $Root, "-B", $BuildDir, "-A", "x64",
+    "-DCMAKE_PREFIX_PATH=$($QtPath -replace '\\', '/')", "-DBUILD_TESTING=$testing")
+& $CMake @configure | Out-Host
+if ($LASTEXITCODE -ne 0) {
+    if (-not $kept) { Fail "Configure failed (exit code $LASTEXITCODE)." }
+    Write-Host "That did not work with the existing build. Starting again with a new one."
+    Remove-Item -LiteralPath $BuildDir -Recurse -Force
+    $kept = $false
+    Invoke-Checked "Configure" $CMake $configure
+}
+Set-Content -LiteralPath $setupFile -Value $setup
 
-Section "Configuring, building and testing server and desktop client"
-Invoke-Checked "Configure" $CMake @("-S", $Root, "-B", $BuildDir, "-A", "x64",
-    "-DCMAKE_PREFIX_PATH=$($QtPath -replace '\\', '/')", "-DBUILD_TESTING=ON")
-Invoke-Checked "Build" $CMake @("--build", $BuildDir, "--config", "Release", "--parallel")
-Invoke-Checked "Regression tests" $CTest @("--test-dir", $BuildDir, "-C", "Release", "--output-on-failure")
+Section "Building"
+# One pool of compilers for all programs that are built at the same time.
+$env:UseMultiToolTask = "true"
+$env:EnforceProcessCountAcrossBuilds = "true"
+& $CMake --build $BuildDir --config Release --parallel | Out-Host
+if ($LASTEXITCODE -ne 0) {
+    if ($kept) { Write-Host "If the reason is not clear, compile everything again: .\build_and_run.cmd -Clean" }
+    Fail "The build failed (exit code $LASTEXITCODE)."
+}
+if ($Tests) {
+    Section "Running regression tests"
+    Invoke-Checked "Regression tests" $CTest @("--test-dir", $BuildDir, "-C", "Release", "--output-on-failure")
+}
 
 $ServerExe = Join-Path $BuildDir "sim_server.exe"
 $ClientExe = Join-Path $BuildDir "sim_client.exe"
 foreach ($program in $ServerExe, $ClientExe) {
     if (-not (Test-Path $program)) { Fail "Expected program was not produced: $program" }
+}
+
+if ($BuildOnly) {
+    if ($Tests) { Write-Host "`nBuild and tests succeeded." }
+    else { Write-Host "`nBuild succeeded. The tests were left out; -Tests builds and runs them." }
+    exit 0
 }
 
 # --- Launch ------------------------------------------------------------------

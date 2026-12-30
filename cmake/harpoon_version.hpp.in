@@ -1,0 +1,5 @@
+#pragma once
+// Generated from cmake/harpoon_version.hpp.in. The number comes from project() in CMakeLists.txt.
+#define HARPOON_MP_VERSION "@PROJECT_VERSION@"
+// The Git commit of this build, with a + for changes that are not committed (cmake/WriteVersion.cmake).
+extern const char* const HARPOON_GIT_COMMIT;

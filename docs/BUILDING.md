@@ -28,17 +28,20 @@ cd harpoon-mp
 .\build_and_run.cmd
 ```
 
-The script gets the latest `version-2.6`, builds the game afresh in `build/`, runs the tests and opens the [start window](RUNNING.md#start-window). On macOS and Linux it first installs what is missing and may ask for your password. Run it again to update and play.
+The script gets the latest `version-2.6`, builds the game in `build/` and opens the [start window](RUNNING.md#start-window). On macOS and Linux it first installs what is missing and may ask for your password.
 
-| Option | What it does |
-|---|---|
-| `--skip-tests` | Leaves out the tests: much faster |
-| `--build-only` | Builds and tests this folder as it is, without updating or starting |
-| `--side=blue` | Plays the default scenario at once as `blue`, `red`, `neutral` or `all`, with the server in the foreground |
-| `--vnc-sound` | Linux: plays the game's sound on the computer from which you use VNC. Off by default; [needs some preparation](VNC_SOUND.md) |
-| `--help` | Shows all of this |
+Run it again to update and play. It keeps `build/` and compiles only what changed, so that is much faster than the first time. It starts afresh by itself after an update of the compiler, CMake or Qt.
 
-These are for `build_and_run.sh`; [Windows](WINDOWS.md#3-build-and-play) has `-Side blue`. The script stops if you have changed files or are on another branch, so that it never touches your work. Use `--build-only` or the steps below then.
+| macOS and Linux | Windows | What it does |
+|---|---|---|
+| `--tests` | `-Tests` | Builds and runs the tests too. They take much longer to compile than the game |
+| `--clean` | `-Clean` | Deletes `build/` first and compiles everything again |
+| `--build-only` | `-BuildOnly` | Builds this folder as it is, without updating or starting |
+| `--side=blue` | `-Side blue` | Plays the default scenario at once as `blue`, `red`, `neutral` or `all`, with the server in the foreground |
+| `--vnc-sound` | | Linux: plays the game's sound on the computer from which you use VNC. Off by default; [needs some preparation](VNC_SOUND.md) |
+| `--help` | | Shows all of this |
+
+The script stops if you have changed files or are on another branch, so that it never touches your work. Use `--build-only` or the steps below then.
 
 ## 2. What you need
 
@@ -47,11 +50,11 @@ These are for `build_and_run.sh`; [Windows](WINDOWS.md#3-build-and-play) has `-S
 | C++ compiler | C++20 | Everything |
 | CMake | 3.20, or 3.21 for the presets | Everything |
 | Qt 6 Widgets | 6.2 | The desktop client |
-| Git | Any current one | The source, and what CMake downloads |
+| Git | Any current one | The source and its updates |
 | Python 3 | Any current one | Tools for scenarios and maps |
-| Ninja and `ccache` | Optional | Faster builds; the `dev` preset needs Ninja |
+| Ninja and `ccache` | Any current one | Faster builds. Without Ninja, leave out `-G Ninja` below; the `dev` preset needs it |
 
-CMake downloads ENet (commit `5a9c537`, after 1.3.18) and nlohmann/json 3.11.3 from GitHub the first time, so that needs an internet connection.
+CMake downloads ENet, nlohmann/json, miniaudio and libwebp from GitHub the first time, about 9 MB, so that needs an internet connection. The versions are in `CMakeLists.txt`.
 
 **Debian, Ubuntu, Mint**
 
@@ -63,7 +66,7 @@ sudo apt install -y build-essential ca-certificates cmake git python3 qt6-base-d
 **macOS**, after `xcode-select --install` for Apple's command-line tools and with [Homebrew](https://brew.sh)
 
 ```sh
-brew install cmake git python qt ninja ccache
+brew install cmake git python qtbase ninja ccache
 ```
 
 **Windows 11 and 10:** Visual Studio 2022 with **Desktop development with C++** and the Qt 6.8.3 kit for MSVC 2022 64-bit. [The Windows guide](WINDOWS.md#1-install-the-tools-once) has the commands.
@@ -76,44 +79,54 @@ Homebrew has made no packages for Intel Macs since September 2026, no longer run
 - The tools go into `~/.harpoon-tools`, without an administrator password. Set `HARPOON_TOOLS_DIR` for another folder. Delete the folder to remove them, or to install them again.
 - Apple's Command Line Tools are still needed, for git and the macOS headers. The script opens their installer. If macOS says they are not available, get them from [Apple](https://developer.apple.com/download/all/); the script names the version for your macOS.
 - Apple silicon Macs keep using Homebrew.
-- The `Setup on Intel Macs` workflow, started by hand on GitHub, runs this on macOS 15, also with the packages chosen for macOS 10.15 and 11. It has not been tried on those versions themselves.
+- The [Launchers workflow](https://github.com/snigrott/harpoon-mp/actions/workflows/old-mac.yml), started by hand on GitHub with **intel-mac**, runs this on macOS 15, also with the packages chosen for macOS 10.15 and 11. It has not been tried on those versions themselves.
 
 ## 3. Build by hand
 
-From the `harpoon-mp` folder. To update an existing one first: `git switch version-2.6`, then `git pull --ff-only`.
+From the `harpoon-mp` folder. To update an existing one first: `git switch version-2.6`, then `git pull --ff-only`. This builds the game without the tests; for those, see [below](#with-the-tests).
 
 **Linux**
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+cmake --build build
 ```
 
 **macOS**
 
 ```sh
-cmake -S . -B build -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
+cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="$(brew --prefix)" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+cmake --build build
 ```
 
 **Windows**, in PowerShell
 
 ```powershell
-cmake -S . -B build -A x64 -DCMAKE_PREFIX_PATH="C:/Qt/6.8.3/msvc2022_64" -DBUILD_TESTING=ON
+cmake -S . -B build -A x64 -DCMAKE_PREFIX_PATH="C:/Qt/6.8.3/msvc2022_64" -DBUILD_TESTING=OFF
 cmake --build build --config Release --parallel
-ctest --test-dir build -C Release --output-on-failure
 ```
+
+`--parallel 2`, or `-j 2` in short, compiles fewer files at a time when memory is short.
+
+### With the tests
+
+Configure with `-DBUILD_TESTING=ON` instead, build as above, then:
+
+```sh
+ctest --test-dir build --output-on-failure             # Linux, macOS
+ctest --test-dir build -C Release --output-on-failure  # Windows
+```
+
+To test a change, the [`dev` build](#4-build-while-developing) is much faster.
 
 Then start the game with `./build/sim_client` (`.\build\sim_client.exe`) from this folder, because it reads scenarios, maps and data from here. It starts the server itself. [RUNNING.md](RUNNING.md) shows how to run the two separately.
 
-Server and clients must be built from the same version. The build carries the short Git commit in its version; configure again after an update to refresh it.
+Server and clients must be built from the same version. The build carries the short Git commit in its version.
 
 ## 4. Build while developing
 
 ```sh
-cmake --preset dev              # macOS: add -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
+cmake --preset dev              # macOS: add -DCMAKE_PREFIX_PATH="$(brew --prefix)"
 cmake --build --preset dev
 QT_QPA_PLATFORM=offscreen ctest --preset dev
 ```
@@ -127,7 +140,7 @@ cmake --build --preset dev --target test_map_palette
 ctest --preset dev -R map_palette
 ```
 
-With `ccache`, unchanged source is not compiled twice in any build folder of the same clone. `-DHARPOON_CCACHE=OFF` turns it off. How a change gets in is in the [development workflow](DEVELOPMENT_WORKFLOW.md).
+With `ccache` (macOS and Linux), unchanged source is not compiled twice in any build folder of the same clone. `-DHARPOON_CCACHE=OFF` turns it off. How a change gets in is in the [development workflow](DEVELOPMENT_WORKFLOW.md).
 
 ## 5. What gets built
 
@@ -136,11 +149,13 @@ With `ccache`, unchanged source is not compiled twice in any build folder of the
 | `sim_client` | The game: start window, map and editors |
 | `sim_server` | The server that runs the simulation |
 | `harpoon_database` | The database editor on its own |
-| `test_…` | The tests; `ctest --preset dev -N` lists them |
+| `test_…` | The tests, only if you ask for them; `ctest --preset dev -N` lists them |
 
 ## 6. Automatic builds and the installer
 
 `Build and test 2.6` on GitHub runs a **Quick check** for every pull request and merge: the `dev` build on Ubuntu 24.04 with all tests. The Debian 13 release build runs as well when a change touches the server, the protocol, the launchers or the build itself, and at night. **Windows and macOS are built only when somebody starts them by hand.** A passed check does not replace trying the game.
+
+The [Launchers workflow](https://github.com/snigrott/harpoon-mp/actions/workflows/old-mac.yml), also by hand, runs `build_and_run` itself on fresh Debian, Ubuntu, Linux Mint, macOS and Windows computers, or on those you choose. Use it after a change to the launchers, `CMakeLists.txt` or the packages they install.
 
 The Windows installer is made only on request: run the [Windows installer workflow](https://github.com/snigrott/harpoon-mp/actions/workflows/windows-installer.yml) on `version-2.6` and tick **Replace the installer of the R2.6 release**. It tries the installer on a clean Windows computer before it replaces the download. [Making one yourself](WINDOWS.md#8-make-the-installer) works on macOS and Linux.
 
@@ -148,10 +163,10 @@ The Windows installer is made only on request: run the [Windows installer workfl
 
 | Problem | What to do |
 |---|---|
-| Errors after changing the compiler, Qt or CMake, or after a big update | Delete `build/` and build again |
-| `Could not find Qt6` on macOS | Add `-DCMAKE_PREFIX_PATH="$(brew --prefix qt)"` to the first command |
+| Errors after changing the compiler, Qt or CMake, or after a big update | `./build_and_run.sh --clean` (Windows: `.\build_and_run.cmd -Clean`), or delete `build/` and build again |
+| `Could not find Qt6` on macOS | Add `-DCMAKE_PREFIX_PATH="$(brew --prefix)"` to the first command |
 | `Killed signal terminated program cc1plus` | Linux ran out of memory. Use `--parallel 2`, or `HARPOON_JOBS=1 ./build_and_run.sh`. The script allows about 2 GB for each file it compiles at a time |
-| ENet or nlohmann/json cannot be downloaded | Check that you reach github.com, delete `build/` and try again |
+| ENet, nlohmann/json, miniaudio or libwebp cannot be downloaded | Check that you reach github.com, delete `build/` and try again |
 | `The checkout has local changes` | `git status` shows them. Commit or stash them, or use `--build-only` |
 | A client reports a version mismatch | Update and rebuild both computers |
 | Anything on Windows | [Windows troubleshooting](WINDOWS.md#7-troubleshooting) |

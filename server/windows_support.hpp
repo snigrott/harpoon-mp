@@ -1,6 +1,6 @@
 #pragma once
 // Windows counterparts of the POSIX terminal and crash-diagnostic code in
-// server/main.cpp. Include only when _WIN32 is defined, after <enet/enet.h>:
+// server/main.cpp. Include only when _WIN32 is defined, after "enet_library.hpp":
 // ENet pulls in winsock2.h, which must precede windows.h.
 #include <windows.h>
 
