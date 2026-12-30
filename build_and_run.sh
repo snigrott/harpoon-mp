@@ -13,6 +13,9 @@
 #                                    is: no update, no launch.
 #   ./build_and_run.sh --skip-tests  Do not build or run the tests: much faster.
 #                                    Works together with the options above.
+#   ./build_and_run.sh --vnc-sound   Linux: play the game's sound on the computer
+#                                    from which you look at this one with VNC.
+#                                    Needs the preparation in docs/VNC_SOUND.md.
 #
 # Works from a git checkout or from an unpacked GitHub ZIP. A ZIP cannot be
 # updated, so the script then makes a checkout in ~/harpoon-mp (or HARPOON_DIR)
@@ -42,14 +45,16 @@ echo "Repository: $SCRIPT_DIR"
 
 BUILD_ONLY=0
 TESTS=ON
+VNC_SOUND=0
 SIDE=""
 for argument in "$@"; do
     case "$argument" in
         --build-only) BUILD_ONLY=1 ;;
         --skip-tests) TESTS=OFF ;;
+        --vnc-sound) VNC_SOUND=1 ;;
         --side=blue|--side=red|--side=neutral|--side=all) SIDE="${argument#--side=}" ;;
         --side=*) echo "ERROR: Unknown side: ${argument#--side=} (blue, red, neutral or all)" >&2; exit 1 ;;
-        -h|--help) sed -n '3,26p' "$SCRIPT_DIR/build_and_run.sh" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '3,29p' "$SCRIPT_DIR/build_and_run.sh" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "ERROR: Unknown option: $argument (try --help)" >&2; exit 1 ;;
     esac
 done
@@ -59,6 +64,28 @@ case "${HARPOON_JOBS:-1}" in
 esac
 
 OS=$(uname -s)
+
+if [ "$VNC_SOUND" -eq 1 ]; then
+    if [ "$OS" != Linux ]; then
+        echo "ERROR: --vnc-sound is for the Linux computer that runs the game. See docs/VNC_SOUND.md." >&2
+        exit 1
+    fi
+    # The game's sound goes through libpulse, which reads this. 4713 is the end of the SSH tunnel.
+    PULSE_SERVER="${PULSE_SERVER:-tcp:127.0.0.1:4713}"
+    export PULSE_SERVER
+fi
+
+# Only a warning: the game can be played without sound.
+check_vnc_sound() {
+    [ "$VNC_SOUND" -eq 1 ] || return 0
+    if ! command -v pactl >/dev/null 2>&1; then
+        echo "WARNING: Cannot check the sound connection: pactl is missing (package pulseaudio-utils or libpulse)." >&2
+    elif timeout 5 pactl info >/dev/null 2>&1; then
+        echo "Sound goes to $PULSE_SERVER."
+    else
+        echo "WARNING: No sound server answers at $PULSE_SERVER. $1 See docs/VNC_SOUND.md." >&2
+    fi
+}
 
 # Without a side, the client's start window asks for scenario and side, and starts
 # the server itself. The computer commands every side without a player.
@@ -236,7 +263,9 @@ setup_linux() {
         return 0
     fi
     MISSING=""
-    for package in build-essential ca-certificates cmake git libgl-dev procps qt6-base-dev; do
+    PACKAGES="build-essential ca-certificates cmake git libgl-dev procps qt6-base-dev"
+    [ "$VNC_SOUND" -eq 0 ] || PACKAGES="$PACKAGES libpulse0 pulseaudio-utils"
+    for package in $PACKAGES; do
         case "$(dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)" in
             *"ok installed") ;;
             *) MISSING="$MISSING $package" ;;
@@ -294,6 +323,7 @@ case "$OS" in
 esac
 setup_faster_build
 echo "All required software is installed."
+check_vnc_sound "Open the SSH tunnel while the game is being built."
 
 if [ "$BUILD_ONLY" -eq 0 ]; then
 
@@ -437,6 +467,7 @@ if [ "$BUILD_ONLY" -eq 1 ]; then
 fi
 
 echo
+check_vnc_sound "The game starts without sound on the other computer."
 mkdir -p logs
 if [ "$DESKTOP" -eq 1 ] && [ -z "$SIDE" ]; then
     echo "== Opening the start window =="

@@ -68,6 +68,7 @@ All work goes into `version-2.6`; see the [development workflow](docs/DEVELOPMEN
 | `tests/`, `.github/workflows/` | Tests and automatic builds |
 
 - [Building](docs/BUILDING.md), [on Windows](docs/WINDOWS.md) and [running](docs/RUNNING.md)
+- Optional: [sound over VNC](docs/VNC_SOUND.md)
 - [Rules index](rules/README.md) and [real-time processing order](docs/REALTIME_PROCESSING_ARCHITECTURE.md)
 - [Punch list: all open work](docs/PUNCHLIST_4.5.md). Many rules are built and tested but still wait for people to try them in play.
 - [Scenario file reference](docs/SCENARIO_JSON_REFERENCE.md), [database editor](docs/DATABASE_EDITOR.md) and [database formulas](docs/DATABASE_FORMULAS.md)
