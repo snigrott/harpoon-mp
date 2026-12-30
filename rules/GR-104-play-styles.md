@@ -24,7 +24,7 @@ have one, whether a player or the computer commands them. So nobody has to set u
 | Rounds at a missile | 2 | 2 | 2 | 2 | 3 |
 | Weapons kept back, of each type | 0 | 0 | 0 | 0 | 2 |
 | Chaff kept back | 1 | 1 | 1 | 0 | 2 |
-| Missile defense | Defensive | Defensive | Defensive | Free | Free |
+| Missile defense | Tight | Tight | Tight | Free | Free |
 | When asked who they are (GR-102) | Truth | Truth | Lie | Truth | Stay silent |
 | Computer asks unknown aircraft (GR-102) | On | On | Off | On | On |
 | Transponder (GR-103) | Off in a fight | Off in a fight | Off in a fight, with the lie | Off in a fight | Off |

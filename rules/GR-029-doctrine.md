@@ -20,8 +20,8 @@ Self-defense only, Known enemies (the default), or Anyone not cleared.
 
 ## Weapons Release Authorization (WRA)
 
-The client calls it WRA everywhere, always with the words Hold, Tight and Free (2026-12-30). Missile defense has a
-scale of its own, below. In Command: Modern Operations, WRA means rounds and ranges instead; here those are
+The client calls it WRA everywhere, always with the words Hold, Tight and Free (2026-12-30). Missile defense has the
+same three words, below. In Command: Modern Operations, WRA means rounds and ranges instead; here those are
 *Weapon use*. Set separately for aircraft, ships and submarines:
 
 | Setting | Automatic weapons fire at |
@@ -41,7 +41,7 @@ first, then the closest.
 
 | Setting | Scenario name | Default |
 |---|---|---|
-| Missile defense: Hold, Defensive, Free | `self_defense` | Defensive |
+| Missile defense: Hold, Tight, Free | `self_defense` | Tight |
 | Automatic chaff | `auto_chaff` | On |
 | Automatic point defense | `auto_point_defense` | On |
 | Radar on when attacked | `radar_when_attacked` | On |
@@ -58,6 +58,9 @@ first, then the closest.
 | Computer asks unknown aircraft ([GR-102](GR-102-asking-who-it-is.md)) | `ask_aircraft` | On |
 | Computer hides ships among merchants ([GR-097](GR-097-hiding-among-merchants.md)) | `hide_among_merchants` | Off |
 
+- **Missile defense** has the words of WRA, for missiles (decided by the owner on December 30, 2026). *Hold:* nothing by itself, no missiles, point defense, chaff or jammer.
+  *Tight:* against missiles that come at the unit. *Free:* against every missile in reach, and chaff earlier. It is separate from WRA: ships on WRA Hold still shoot down missiles. Before, Tight was
+  called *Defensive*; `defensive` is still read in files.
 - **Uncertain positions:** each weapon can absorb some position error: 0.25 nm for guns,
   1 nm for SAMs, torpedoes and anti-submarine weapons, 3 nm for homing missiles.
   Precise allows that much, Moderate three times as much.

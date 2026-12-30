@@ -647,7 +647,7 @@ private:
 
     static const char* posture_str(DoctrinePosture p) {
         if (p == DoctrinePosture::Hold)      return "HOLD";
-        if (p == DoctrinePosture::Defensive) return "DEFENSIVE";
+        if (p == DoctrinePosture::Tight) return "TIGHT";
         return "FREE";
     }
     static const char* side_str(Side s) {

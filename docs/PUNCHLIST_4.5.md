@@ -176,7 +176,7 @@ For the doctrine and rules-of-engagement work:
 **For 2.7**, notes in the [plan](PLAN_2.7.md):
 
 - [ ] U1. Try the readable labels, fields and torn-off menus on Linux Mint, a Mac and in the Night theme
-- [ ] U2. The steps of missile defense become Off, Defensive and Full on screen
+- [x] U2. The steps of missile defense are Hold, Tight and Free, as for WRA (GR-029)
 - [x] U3. Save only settings that the player changed, so that new defaults reach everybody else
 - [ ] U4. Ask testers whether the name WRA confuses those who know Command: Modern Operations
 - [ ] U5. Themes in a JSON file that players can change, not in code

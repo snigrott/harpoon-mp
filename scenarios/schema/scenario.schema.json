@@ -115,10 +115,11 @@
         "self_defense": {
           "enum": [
             "hold",
-            "defensive",
-            "free"
+            "tight",
+            "free",
+            "defensive"
           ],
-          "description": "Self-defense: missile defense."
+          "description": "Self-defense: missile defense. defensive is the older name of tight."
         },
         "auto_chaff": {
           "type": "boolean",

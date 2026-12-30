@@ -69,6 +69,13 @@ void order_of_precedence() {
         try { auto other = scenario(); c.choose_style(other, "BLUE", wrong); } catch (const std::exception&) { refused = true; }
         CHECK(refused);
     }
+    // Missile defense has the words of WRA; files with the older one are still read.
+    for (const auto* word : {"tight", "defensive"}) {
+        file = scenario();
+        file["units"][0]["rules_of_engagement"] = {{"self_defense", word}};
+        load(sim, file);
+        CHECK(rule(sim, 1, DoctrineField::SelfDefense) == 1 && game_doctrine::text(DoctrineField::SelfDefense, 1) == std::string("Tight"));
+    }
     // The older way to let one ship hide, and to keep one from it.
     file = scenario();
     file["sides"] = Json::array({{{"id", "RED"}, {"play_style", "sneaky"}}});

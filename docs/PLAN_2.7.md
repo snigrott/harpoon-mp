@@ -8,7 +8,7 @@ The owner opened the 2.7 line on December 30, 2026, and all work goes there ([AG
 |---|---|
 | 1. Opening the 2.7 line | Done |
 | 2. Turrets and tail guns (A19) | Not started. Nobody has it yet: write your branch here when you take it |
-| 3. Interface, left from the readability work (#197): U1 to U7 | U3 done. U2 is decided; U4 waits for the testers |
+| 3. Interface, left from the readability work (#197): U1 to U7 | U2 and U3 done; U4 waits for the testers |
 | 4. Latitude and longitude for distances and movement (G1) | Not started. Touches much of the game: agree on a moment with whoever else is working |
 | 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | Not started. After part 10. T5 is dropped for now |
 | 6. Aircraft, air combat and airliners: A20 to A25, V1 to V9 | V3 and V9 are done. A20 after part 2; V2 is decided and can start |
@@ -81,7 +81,7 @@ Rule page GR-096 (or a new one) says how it works, records and schema have the d
 #197 made map labels and entry fields readable, let the Map menu be torn off and gave Hold, Tight and Free the name WRA. Left:
 
 - **U1. Try it on real computers.** Seen only on Ubuntu 24.04 with a plain window manager, not on Linux Mint's own desktop. On a Mac nobody has tried **Map > Open in a Window**; the dashed line does not exist in its menu bar. The Night theme has passed only the contrast test (`tests/test_theme.cpp`).
-- **U2. Words for missile defense.** Decided by the owner on December 30, 2026: **Off, Defensive, Full** instead of Hold, Defensive, Free, because Hold and Free are also WRA steps and mean something else there. Only the words on screen change: the scenario key `self_defense` and its values are in files, so they must still be read ([GR-029](../rules/GR-029-doctrine.md)).
+- **U2. Words for missile defense.** Done: **Hold, Tight, Free**, the same as WRA. The owner chose this on December 30, 2026, instead of Off, Defensive, Full ([GR-029](../rules/GR-029-doctrine.md)).
 - **U3. Tell a choice from a default.** Done with C12: `StartWindow::keep` and the network settings write only what the player changed. Files that exist already stay as they are.
 - **U4. The name WRA (owner, testers).** In Command: Modern Operations it means rounds and ranges, here Hold, Tight and Free. Ask testers who know that game whether it confuses them.
 - **U5. Themes as data.** The map colors of a theme are in `config/map_palette.json`, but those of panels, letters and units are in `client/v2/Theme.hpp`. Moved to a JSON file, a player could change a theme or make one. `test_theme` must then check the file.

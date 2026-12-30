@@ -20,6 +20,9 @@ inline constexpr const char* WRA_MEANING[]{"Hold: Only on Your Order", "Tight: A
 inline constexpr const char* WRA_HELP = "Weapons Release Authorization: when units fire by themselves.\n"
     "Hold: only on your order, or in return if Return fire is on.\nTight: also at contacts known to be hostile.\n"
     "Free: at anything not marked friendly or neutral.";
+// Missile defense has the same steps, at missiles.
+inline constexpr const char* MISSILE_DEFENSE_HELP = "Whether units shoot down missiles and use chaff and jammers by themselves.\n"
+    "Hold: not at all. Tight: against missiles that come at them. Free: against every missile in reach, and chaff earlier.";
 
 struct FieldInfo {
     const char* key;   // Scenario name.
@@ -37,7 +40,7 @@ inline const std::array<FieldInfo, DOCTRINE_FIELDS>& fields() {
         {"weapons_air", "Against aircraft", WRA_FULL, 0, 2, 1, control},
         {"weapons_surface", "Against ships", WRA_FULL, 0, 2, 1, control},
         {"weapons_subsurface", "Against submarines", WRA_FULL, 0, 2, 1, control},
-        {"self_defense", "Missile defense", "Self-defense", 0, 2, 1, {"Hold", "Defensive", "Free"}},
+        {"self_defense", "Missile defense", "Self-defense", 0, 2, 1, control},
         {"auto_chaff", "Automatic chaff", "Self-defense", 0, 1, 1, off_on},
         {"auto_point_defense", "Automatic point defense", "Self-defense", 0, 1, 1, off_on},
         {"radar_when_attacked", "Radar on when attacked", "Self-defense", 0, 1, 1, off_on},
@@ -187,7 +190,8 @@ uint32_t read(const Json& object, Doctrine& doctrine) {
         if (value.is_number_integer()) number = value.template get<int>();
         else if (value.is_boolean() && found->max == 1) number = value.template get<bool>() ? 1 : 0;
         else if (value.is_string()) {
-            const std::string wanted = value.template get<std::string>();
+            std::string wanted = value.template get<std::string>();
+            if (field == DoctrineField::SelfDefense && wanted == "defensive") wanted = "tight"; // Its name before December 30, 2026.
             for (size_t i = 0; i < found->choices.size(); ++i) {
                 std::string choice = found->choices[i];
                 for (char& c : choice) c = c == ' ' ? '_' : static_cast<char>(c >= 'A' && c <= 'Z' ? c + 32 : c);
