@@ -66,6 +66,32 @@ int main() {
     CHECK(!library.find(9, PlatformDomain::Surface, ""));
     CHECK(ship123->description.parent_path().filename() == "cmo");
     CHECK(library.find(123, PlatformDomain::Air, "", true)->picture.filename() == "Weapon_123.jpg"); // Not the aircraft with that number.
+    {   // The game's own pictures, and the player's before them.
+        const auto place = fs::temp_directory_path() / "harpoon_picture_layers";
+        fs::remove_all(place);
+        for (const char* name : {"game", "player"}) fs::create_directories(place / name);
+        for (const char* name : {"game/Ship_1.jpg", "game/Ship_2.jpg", "player/Ship_2.png", "player/mine.png"}) std::ofstream(place / name) << "x";
+        std::ofstream(place / "game/index.csv") << "Ship_3,Ship_1.jpg\nShip_4,Ship_1.jpg\n";
+        std::ofstream(place / "player/index.csv") << "Ship_4,mine.png\nShip_1,gone.png\n";
+        media::PictureLibrary both;
+        both.load(place / "player", place / "game");
+        const auto of = [&](uint32_t id) { return both.find(id, PlatformDomain::Surface, "").value_or(media::Entry{}); };
+        CHECK(of(1).game && of(1).picture.filename() == "Ship_1.jpg"); // The player's file is gone.
+        CHECK(!of(2).game && of(2).picture.filename() == "Ship_2.png");
+        CHECK(of(3).game && !of(4).game && of(4).picture.filename() == "mine.png" && of(5).picture.empty());
+        fs::remove_all(place);
+    }
+    {   // Every picture of the game has a credit, and every line of the index a picture.
+        const auto images = fs::path(HARPOON_SOURCE_DIR) / "database/images";
+        std::set<std::string> credited, there;
+        std::ifstream credits(images / "CREDITS.csv"), index(images / "index.csv");
+        std::string line;
+        std::getline(credits, line);
+        while (std::getline(credits, line)) credited.insert(line.substr(0, line.find(',')));
+        for (const auto& file : fs::directory_iterator(images)) if (media::is_picture(file.path())) there.insert(file.path().filename().string());
+        CHECK(!there.empty() && credited == there);
+        while (std::getline(index, line)) CHECK(there.contains(media::trimmed(line.substr(line.find(',') + 1))));
+    }
     {   // Paths: inside the folder, outside it, and gone. Other lines and other kinds stay.
         const auto place = fs::temp_directory_path() / "harpoon_picture_links";
         fs::remove_all(place);

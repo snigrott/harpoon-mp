@@ -458,6 +458,7 @@ if(BUILD_TESTING)
     add_executable(test_media_cues tests/test_media_cues.cpp)
     target_include_directories(test_media_cues PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
     target_link_libraries(test_media_cues PRIVATE sim_core)
+    target_compile_definitions(test_media_cues PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME media_cues COMMAND test_media_cues)
 
     add_executable(test_audio_player tests/test_audio_player.cpp)

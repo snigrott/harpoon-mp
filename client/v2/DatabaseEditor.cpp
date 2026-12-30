@@ -249,7 +249,8 @@ DatabaseEditor::DatabaseEditor(const std::filesystem::path& root, QWidget* paren
     setWindowTitle(scope == database::Scope::Game ? "Database Editor: the files that come with the game[*]" : "Database Editor[*]");
     resize(1400, 820);
     images_ = player_folder::of(root) / "images";
-    library_.load(images_);
+    gameImages_ = root / "database" / "images";
+    library_.load(images_, gameImages_);
     open_.insert("/game_attributes");
     model_ = new RecordTable(this);
     buildActions();
@@ -853,10 +854,14 @@ void DatabaseEditor::fillPicture() {
     const auto id = any ? static_cast<uint32_t>(current_->id()) : 0;
     const bool ready = what && id && !current_->file.empty(); // A number is certain only once the record is saved.
     QString path;
+    bool game = false;
     if (ready) {
         auto name = database::text_at(current_->data, "/class_name");
         if (name.empty()) name = current_->name();
-        if (const auto entry = library_.find(id, what->domain, name.substr(0, name.find(" [")), what->weapon)) path = qt(media::utf8(entry->picture));
+        if (const auto entry = library_.find(id, what->domain, name.substr(0, name.find(" [")), what->weapon)) {
+            path = qt(media::utf8(entry->picture));
+            game = entry->game;
+        }
     }
     const bool own = ready && media::PictureLibrary::linked(images_, what->kind, id);
     if (any) picture_->showPicture(path); else picture_->showNothing();
@@ -866,8 +871,8 @@ void DatabaseEditor::fillPicture() {
     pictureChoose_->setEnabled(ready);
     pictureDefault_->setEnabled(own);
     pictureNote_->setText(!any ? QString() : !ready ? QString("Save the record first. Then it can have a picture.")
-        : own && path.isEmpty() ? QString("The chosen file is no longer there.")
-        : (own ? QString("Chosen for this record.") : path.isEmpty() ? QString("No file is named after this record.") : QString("Found by its file name."))
+        : own && (path.isEmpty() || game) ? QString("The chosen file is no longer there.")
+        : (own ? QString("Chosen for this record.") : game ? QString("Comes with the game.") : path.isEmpty() ? QString("No file is named after this record.") : QString("Found by its file name."))
             + " A change here is kept at once, in player/images/index.csv. The file stays where it is.");
 }
 
@@ -886,7 +891,7 @@ void DatabaseEditor::linkPicture(const QString& path) {
         }
     }
     const auto problem = media::PictureLibrary::link(images_, what->kind, static_cast<uint32_t>(current_->id()), file);
-    library_.load(images_);
+    library_.load(images_, gameImages_);
     fillPicture();
     if (!problem.empty()) { pictureNote_->setText("Not changed. " + qt(problem)); return; }
     emit picturesChanged();
@@ -1279,7 +1284,7 @@ void DatabaseEditor::readAgain() {
         current_ = nullptr; visited_.clear();
         model_->show(model_->kind, {}, {});
         catalog_->reload();
-        library_.load(images_);
+        library_.load(images_, gameImages_);
         fillGroups();
         fillTable(catalog_->find(kind, id));
     } catch (const std::exception& problem) { QMessageBox::warning(this, "Read Again", qt(problem.what())); }

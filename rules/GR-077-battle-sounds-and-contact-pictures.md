@@ -20,6 +20,8 @@ The Contact Report shows a picture and a description once a contact is identifie
 
 The frame is always there. It says *No Image Available* for a contact without a picture, also when that is because it is not identified yet. A click on a picture opens the file.
 
+Pictures that may be passed on come with the game, in `database/images/`, each with its credit in `CREDITS.csv` there ([Sources](../SOURCES.md)). A player's own picture for the same record takes its place.
+
 Put the pictures in `player/images/` (folders inside it are read too):
 
 Pictures may be `.webp`, `.jpg` or `.png`. A folder named `CWDB` is skipped: its numbers belong to another database.
@@ -35,6 +37,6 @@ Most records that come with the game have Harpoon-MP numbers (999000000 and up),
 
 Check CMO's weapon pictures before using them: some numbers belong to another weapon in a different database version (`Weapon_2210` shows a 20 mm gun, our 2210 is the Mk 46 torpedo).
 
-`player/` is not in Git, so pictures taken from another game are not published with this one.
+`player/` is not in Git, so pictures taken from another game are not published with this one. Never copy one from there to `database/images/` without knowing its license.
 
 Network protocol 71: a track carries the database number of an identified contact. Rebuild server and clients together.

@@ -75,7 +75,8 @@ int main(int argc, char** argv) {
         CHECK(tabs->tabText(1) == "Picture" && tabs->isTabVisible(1));
         tabs->setCurrentIndex(1);
         auto* path = window.findChild<QLineEdit*>("picturePath");
-        CHECK(path->isEnabled() && path->text().isEmpty());
+        const QString usual = path->text(); // The picture that comes with the game, or none.
+        CHECK(path->isEnabled());
         QImage mine(64, 36, QImage::Format_RGB32);
         mine.fill(Qt::red);
         const auto file = root / "my, own.png"; // A comma is no trouble.
@@ -88,13 +89,13 @@ int main(int argc, char** argv) {
             emit path->editingFinished();
         };
         give(QString::fromStdString((root / "missing.png").string()));
-        CHECK(!told && path->text().isEmpty());
+        CHECK(!told && path->text() == usual);
         give(QString::fromStdString((root / "database/ships/bad.json").string()));
-        CHECK(!told && path->text().isEmpty());
+        CHECK(!told && path->text() == usual);
         give(QString::fromStdString(file.string()));
         CHECK(told == 1 && path->text().endsWith("my, own.png") && !window.isWindowModified());
         window.findChild<QPushButton*>("pictureDefault")->click();
-        CHECK(told == 2 && path->text().isEmpty());
+        CHECK(told == 2 && path->text() == usual);
         const auto sensors = groups->findItems("Sensors", Qt::MatchExactly);
         CHECK(sensors.size() == 1);
         groups->setCurrentItem(sensors.front());
