@@ -158,7 +158,7 @@ For the doctrine and rules-of-engagement work:
 - [ ] C9. Strikes on a list of targets, missions with patrols by turns (players can order them, GR-092), start times for missions
 - [ ] C10. Paths for missiles that the computer or automatic fire launches (GR-047)
 - [ ] C11. Use groups, for example to attack together (GR-098)
-- [ ] C12. Play styles tied to doctrine: sneaky, bold, conservative. **For 2.7**, notes in the [plan](PLAN_2.7.md)
+- [ ] C12. Play styles tied to doctrine: normal (default), sneaky, bold, conservative, with default rules for each side. Set by the scenario, changeable by the player, shown to everybody. **For 2.7**, notes in the [plan](PLAN_2.7.md)
 - [ ] K1 to K3. After an attack from out of sight: what a ship does whose missiles do not reach, aircraft launched to search, a search that widens (GR-030; [plan](PLAN_2.7.md))
 
 ### Playing the game

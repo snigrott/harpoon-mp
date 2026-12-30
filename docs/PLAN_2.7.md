@@ -15,7 +15,7 @@ The owner is about to move to release 2.7. The work below **starts there, not on
 | 7. The rest of the agreed order: MAD, sonobuoys, infrared, chapters 7 and 9 | Not started |
 | 8. Answering an attack from out of sight: K1 to K3 | Not started |
 | 9. Loose ends: C10, C11, U8, U9, G5, G6, O4 | Not started. Small, each on its own |
-| 10. Play styles for the computer: C12 | Not started. A pull request of its own. False answers by the computer (V3, T4) need it |
+| 10. Play styles and default rules for each side: C12 | Not started, decided. A pull request of its own. False answers by the computer (V3, T4) need it |
 
 ## 1. Opening the 2.7 line
 
@@ -279,11 +279,19 @@ Named as open in a merged pull request or a rule page, but on no list until Dece
 
   | Style (named by the owner) | Proposed effect, to be agreed with him |
   |---|---|
+  | **Normal**, the default | Plays as the computer does today, and answers truthfully |
   | **Sneaky** | Gives false answers while nobody has fired (V3), switches IFF off (V9), hides among merchants and on airways (GR-097, V4), keeps its radar silent |
   | **Bold** | Calls contacts early and answers truthfully, goes close to look, presses the attack, withdraws late |
   | **Conservative** | Answers truthfully or not at all, keeps its distance, waits until a contact is identified, withdraws early |
 
   - *What exists:* `aggressiveness` (Cautious, Normal, Press the attack) counts only in surface battles (GR-075). The doctrines in `config/doctrines.json` are tasks, such as Blockade a port, not characters. Neither says anything about deceiving.
   - *Proposed:* a style is a named set of values for settings that exist or come with V3 and V9, kept as data in `config/`. The code asks for the setting, never for the name of the style. What a scenario, mission or unit sets still counts more (GR-044).
-  - *To ask the owner:* are these three enough, or is a "normal" one needed for how the computer plays today? Is it chosen in the start window, by the scenario, or both? Is the player told which one he faces?
+  - *Decided by the owner on December 30, 2026:*
+    - **Normal** is the fourth style and the default.
+    - **Default doctrine rules for each side** are to be made that fit the style, so that nobody has to set anything up before a first game. This goes for a player's side as well as the computer's.
+    - **The scenario sets the style; the player can change it.**
+    - **Everybody knows it.** The style of each side is shown when a game is started and to those who join: in the start window and in the lobby (GR-101).
+  - *The default rules today:* one set for all sides, `defaults` in `config/doctrines.json`, for whatever a scenario leaves out. All weapons are on Hold there and `aggressiveness` is Cautious, so a side without rules of its own hardly fights by itself. All our scenarios have rules of their own for their sides or units. To agree with the owner: the values for Normal, side by side with today's.
+  - *Traps:* the default scenario presses the attack, so "Normal" must not overwrite what a scenario says: compare `test_computer` and the default scenario before and after. `StartWindow::save` keeps settings nobody touched (U3); saved that way, one game's style would override the next scenario's. The start window must still not show the other side's briefing or units (GR-038): the style only. Old scenarios and saved games without a style count as Normal.
+  - *To settle when building:* who may change the style in a game with several players (proposed: the host, before the start), and whether it can change during a game.
   - *Order:* after V3 and V9, which bring the settings. V3 can be built before it: without a style, the computer does not lie.
