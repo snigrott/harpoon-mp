@@ -16,7 +16,7 @@ game_hailing::Answer Simulation::transponder_sends(const Entity& e) const {
     const bool fight = std::any_of(shots.begin(), shots.end(), [&](const auto& shot) {
         const Side with = shot.first.first == e.side ? shot.first.second : shot.first.first;
         return (shot.first.first == e.side || shot.first.second == e.side) && knows_of_fight(e, with); });
-    return doctrine::sends({e.side == Side::Neutral, fight, e.hides_in_traffic, static_cast<doctrine::Transponder>(e.doctrine[DoctrineField::Transponder]),
+    return doctrine::sends({e.side == Side::Neutral, fight, e.handles_as_ship() && e.doctrine[DoctrineField::HideAmongMerchants], static_cast<doctrine::Transponder>(e.doctrine[DoctrineField::Transponder]),
         static_cast<game_hailing::Answer>(e.doctrine[DoctrineField::AnswerCalls])});
 }
 

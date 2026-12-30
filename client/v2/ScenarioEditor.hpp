@@ -152,6 +152,7 @@ private:
 
     QComboBox* side_{nullptr};
     QPlainTextEdit* briefing_{nullptr};
+    QComboBox* style_{nullptr}; // GR-104.
     QLabel* regardName_[2]{};
     QComboBox* regard_[2]{};
     StrategyPanel* strategy_{nullptr};

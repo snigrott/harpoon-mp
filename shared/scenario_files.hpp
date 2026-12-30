@@ -86,6 +86,10 @@ inline Json summary(const fs::path& path, const std::string& file, bool user, co
         const auto about = root.value("scenario", Json::object());
         result["title"] = about.value("title", about.value("id", utf8(path.stem())));
         result["description"] = about.value("description", std::string{});
+        result["styles"] = Json::object(); // GR-104.
+        if (root.contains("sides") && root.at("sides").is_array())
+            for (const auto& side : root.at("sides"))
+                if (side.is_object() && side.contains("play_style") && side.at("play_style").is_string()) result["styles"][side.value("id", std::string{})] = side.at("play_style");
         std::map<std::string, std::array<int, 4>> forces;
         for (const auto& unit : root.at("units")) {
             const auto platform = catalog.find(unit.at("ship_id").get<int>());

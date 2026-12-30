@@ -55,6 +55,9 @@ int main() {
     choice.others = choice.computer = false;
     choice.debug_view = choice.lobby = true;
     CHECK(contains("--bind=127.0.0.1") && contains("--computer=off") && contains("--debug-view") && contains("--lobby"));
+    CHECK(!contains("--style-blue=") && !contains("--style-red="));
+    choice.styles = {"", "sneaky"};
+    CHECK(contains("--style-red=sneaky") && !contains("--style-blue="));
     choice.file = "../README.md";
     CHECK(server_arguments(choice, root).empty());
     CHECK(has(computer_text(Side::Blue), "commands RED") && has(computer_text(Side::Red), "commands BLUE") && has(computer_text(Side::Neutral), "BLUE and RED"));

@@ -23,7 +23,7 @@ Json unit(int id, int ship, const char* side, double x, double y) {
 struct Game {
     Simulation sim;
     Game(int seer, int hearer, double apart, int radio) {
-        const Json file{{"schema_version", "1.1"}, {"map", {{"center_lat", 61.0}, {"center_lon", 2.0}}}, {"environment", Json::object({{"visibility_percent", 100}})},
+        const Json file{{"schema_version", "1.1"}, {"map", {{"center_lat", 61.0}, {"center_lon", 2.0}}}, {"environment", Json::object({{"visibility_percent", 100}})}, {"sides", Json::array({Json{{"id", "BLUE"}, {"rules_of_engagement", Json::object({{"radar", "passive"}})}}, Json{{"id", "RED"}, {"rules_of_engagement", Json::object({{"radar", "passive"}})}}})},
             {"units", Json::array({unit(1, seer, "BLUE", 0, 0), unit(2, hearer, "BLUE", -apart, 0), unit(3, MERCHANT, "RED", 15, 0)})}};
         if (!sim.load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); CHECK(false); }
         rule(1, DoctrineField::Radio, static_cast<uint8_t>(radio));

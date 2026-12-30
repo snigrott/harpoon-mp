@@ -1508,9 +1508,15 @@ void MainWindow::readGameInfo(const std::string& text) {
     scenarioTitle_ = word("title");
     scenarioDescription_ = word("description");
     briefing_ = word("briefing");
+    playStyles_.clear(); // GR-104.
+    if (info.contains("styles") && info["styles"].is_object())
+        for (const char* side : {"BLUE", "RED"})
+            if (info["styles"].contains(side) && info["styles"][side].is_string() && !info["styles"][side].get<std::string>().empty())
+                playStyles_ += (playStyles_.isEmpty() ? "" : ", ") + QString(side) + " " + QString::fromStdString(player_name::tidy(info["styles"][side].get<std::string>()));
+    playersPanel_->setStyles(playStyles_);
     briefingDue_ = !resumed && !briefing_.isEmpty();
     if (briefingWindow_ && !resumed) briefingWindow_->hide();
-    appendEvent("Scenario: " + scenarioTitle_);
+    appendEvent("Scenario: " + scenarioTitle_ + (playStyles_.isEmpty() ? QString() : ". Play styles: " + playStyles_));
     if (begins) {
         const ClientSettings settings;
         setSimple(play_view::starts_simple(settings, scenarioFile_));
@@ -1536,6 +1542,7 @@ void MainWindow::showBriefing() {
     QString html = "<h2>" + scenarioTitle_.toHtmlEscaped() + "</h2>" + paragraph(scenarioDescription_);
     html += QString("<h3>Orders for %1</h3>").arg(player_side_name(side_)) +
         paragraph(briefing_.isEmpty() ? QString("There is no briefing for this side.") : briefing_);
+    if (!playStyles_.isEmpty()) html += "<p><b>Play styles:</b> " + playStyles_.toHtmlEscaped() + "</p>";
     if (const auto& orders = snapshot_.side_strategy; !game_strategy::nothing_ordered(orders))
         html += QString("<p><b>Doctrine: %1.</b> %2%3</p>").arg(QString::fromUtf8(orders.style.name).toHtmlEscaped(),
             QString::fromStdString(game_strategy::explain(orders.style)).toHtmlEscaped(), game_strategy::bounded(orders) ? " The area is shown on the map." : "");
@@ -1561,6 +1568,7 @@ void MainWindow::requestScenario(ScenarioAction action, const QString& file) {
         return;
     }
     std::memcpy(request.file, name.constData(), static_cast<size_t>(name.size()));
+    if (loader_ && action == ScenarioAction::Load) for (int i = 0; i < 2; ++i) std::snprintf(request.styles[i], sizeof(request.styles[i]), "%s", loader_->style(i).toUtf8().constData());
     if (!sendPacket(&request, sizeof(request), "Not connected to a server")) nextSide_.reset();
 }
 
@@ -1591,6 +1599,7 @@ void MainWindow::readScenarioList(const std::string& text) {
     const bool loaded = answer.contains("loaded") && answer["loaded"] == true;
     if (loader_) {
         if (loaded) loader_->hide();
+        if (answer.contains("play_styles")) loader_->setStyles(answer["play_styles"], answer.value("playing_styles", nlohmann::json()));
         if (!answer["scenarios"].empty()) loader_->setScenarios(answer["scenarios"], scenarioFile_, host_player_, problem);
         else loader_->setStatus(problem);
     }

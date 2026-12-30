@@ -155,9 +155,11 @@ Use executable-specific process names:
 
 ## Server command line
 
-`./build/sim_server [--color=auto|always|never] [--data-root=PATH] [--port=NUMBER] [--bind=IPv4] [--lobby] [--debug-view | --debug-view-remote] [--computer=on|off] [--turns=GAME_MINUTES [--deadline=MINUTES] [--missed-deadline=POLICY]] [--time-rate=RATE] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json]` or `./build/sim_server --resume=GAME_FILE`
+`./build/sim_server [--color=auto|always|never] [--data-root=PATH] [--port=NUMBER] [--bind=IPv4] [--lobby] [--debug-view | --debug-view-remote] [--computer=on|off] [--turns=GAME_MINUTES [--deadline=MINUTES] [--missed-deadline=POLICY]] [--time-rate=RATE] [--seed=NUMBER] [--style-blue=STYLE] [--style-red=STYLE] [--stop-with-input] [--scenario PATH | scenario.json]` or `./build/sim_server --resume=GAME_FILE`
 
 `./build/sim_server --start-window` opens the [start window](#start-window) instead.
+
+`--style-blue=STYLE` and `--style-red=STYLE` choose how a side plays, for its computer and its players: `normal`, `sneaky`, `bold` or `conservative`. Without them it is as the scenario says. See [GR-104](../rules/GR-104-play-styles.md).
 
 `--turns=GAME_MINUTES` plays in turns: time stops for everybody to plan, then runs for that long. `--deadline=MINUTES` limits the time to plan (5 by default, 0 for no limit). `--missed-deadline=standing-orders|wait|computer` says what happens to a side that is not ready in time; by default its units carry on with their standing orders. `--time-rate=1|2|5|10|30` fixes the speed of a live game. See [GR-065](../rules/GR-065-turns-and-deadlines.md).
 

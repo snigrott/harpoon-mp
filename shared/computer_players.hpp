@@ -110,7 +110,7 @@ private:
     // GR-097. Only ships whose scenario says so may hide.
     static ComputerCommander::Waters waters(const Simulation& sim) {
         return {sim.sea_use.get(), sim.coastline.get(), [&sim](uint64_t id) {
-            return std::any_of(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id && e.hides_in_traffic; }); }};
+            return std::any_of(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id && e.doctrine[DoctrineField::HideAmongMerchants]; }); }};
     }
 
     CivilSkippers skippers_;

@@ -1,5 +1,6 @@
 #include "ScenarioLoader.hpp"
 #include "ScenarioList.hpp"
+#include "StyleChoice.hpp"
 
 #include <QComboBox>
 #include <QHBoxLayout>
@@ -29,6 +30,15 @@ ScenarioLoader::ScenarioLoader(Side side, QWidget* parent) : QDialog(parent) {
     status_ = new QLabel(this);
     status_->setWordWrap(true);
     layout->addWidget(status_);
+    auto* styles = new QHBoxLayout;
+    styles->addWidget(new QLabel("Play style:", this));
+    for (int i = 0; i < 2; ++i) {
+        style_[i] = new QComboBox(this);
+        styles->addWidget(new QLabel(i ? "RED" : "BLUE", this));
+        styles->addWidget(style_[i]);
+    }
+    styles->addStretch(1);
+    layout->addLayout(styles);
     auto* row = new QHBoxLayout;
     row->addWidget(new QLabel("Play as", this));
     side_ = new QComboBox(this);
@@ -63,6 +73,7 @@ void ScenarioLoader::setSide(Side side) { side_->setCurrentIndex(side_->findData
 void ScenarioLoader::setCanEdit(bool can) { fresh_->setVisible(can); edit_->setVisible(can); }
 void ScenarioLoader::setStatus(const QString& text) { status_->setText(text); showChoice(); }
 
+QString ScenarioLoader::style(int side) const { return style_[side]->currentData().toString(); }
 QString ScenarioLoader::chosen() const { return list_->chosen(); }
 
 void ScenarioLoader::setScenarios(const nlohmann::json& scenarios, const QString& current, bool canPlay, const QString& reason) {
@@ -79,6 +90,11 @@ void ScenarioLoader::showChoice() {
     const QString file = chosen();
     const nlohmann::json* scenario = nullptr;
     for (const auto& s : scenarios_) if (text_of(s, "file") == file) scenario = &s;
+    for (int i = 0; i < 2; ++i) {
+        style_choice::fill(style_[i], styles_, scenario ? *scenario : nlohmann::json(), i ? "RED" : "BLUE",
+            file == current_ ? style_choice::text(playing_, i ? "RED" : "BLUE") : QString());
+        style_[i]->setEnabled(canPlay_ && style_[i]->count() > 1);
+    }
     edit_->setEnabled(scenario != nullptr);
     play_->setEnabled(scenario && canPlay_ && !scenario->contains("error"));
     play_->setText(file == current_ && !file.isEmpty() ? "Restart" : "Play");

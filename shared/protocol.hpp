@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 91;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 92;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 enum class GroupOrder : uint8_t { None = 0, Join = 1, Leave = 2, Split = 3 };
@@ -144,14 +144,14 @@ inline EmconDisplayMode summarize_ship_emcon(const SensorState* sensors, size_t 
 enum class DoctrineField : uint8_t {
     WeaponsAir, WeaponsSurface, WeaponsSubsurface, SelfDefense, AutoChaff, AutoPointDefense, RadarWhenAttacked,
     ReturnFire, Evade, ChaffReserve, AutoGuns, UncertainTargets, MissileReserve, RoundsMissile, RoundsAir, RoundsSurface,
-    RoundsSubsurface, RangeAir, RangeSurface, RangeSubsurface, Radar, Sonar, Radio, RadioInterval, UrgentReports, WithdrawBelow, Aggressiveness, AnswerCalls, AskAircraft, Transponder, Count
+    RoundsSubsurface, RangeAir, RangeSurface, RangeSubsurface, Radar, Sonar, Radio, RadioInterval, UrgentReports, WithdrawBelow, Aggressiveness, AnswerCalls, AskAircraft, Transponder, HideAmongMerchants, Count
 };
 inline constexpr size_t DOCTRINE_FIELDS = static_cast<size_t>(DoctrineField::Count);
 constexpr uint32_t doctrine_bit(DoctrineField field) { return 1u << static_cast<unsigned>(field); }
 
 struct Doctrine {
     // Weapons start on Hold so that opening fire stays deliberate.
-    uint8_t value[DOCTRINE_FIELDS]{0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 85, 85, 85, 1, 1, 2, 3, 1, 40, 0, 0, 1, 1};
+    uint8_t value[DOCTRINE_FIELDS]{0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 85, 85, 85, 1, 1, 2, 3, 1, 40, 0, 0, 1, 1, 0};
     bool operator==(const Doctrine&) const = default;
     uint8_t& operator[](DoctrineField field) { return value[static_cast<size_t>(field)]; }
     uint8_t operator[](DoctrineField field) const { return value[static_cast<size_t>(field)]; }
@@ -222,6 +222,7 @@ struct ScenarioRequestPacket {
     PacketType type = PacketType::ScenarioRequest;
     ScenarioAction action = ScenarioAction::List;
     char file[160]{}; // As named in the list.
+    char styles[2][24]{}; // GR-104: how BLUE and RED play. Empty: as the scenario says.
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 

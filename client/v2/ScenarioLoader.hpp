@@ -19,6 +19,9 @@ public:
     // lets this player choose; `reason` says why not.
     void setScenarios(const nlohmann::json& scenarios, const QString& current, bool canPlay, const QString& reason);
     void setSide(Side side);
+    // GR-104. Before setScenarios. playing: of the game that is going on, so that Restart keeps them.
+    void setStyles(const nlohmann::json& styles, const nlohmann::json& playing) { styles_ = styles; playing_ = playing; }
+    QString style(int side) const; // 0 BLUE, 1 RED. Empty: as the scenario says.
     void setStatus(const QString& text);
     void setCanEdit(bool can); // Not with Simple Controls.
 
@@ -35,6 +38,8 @@ private:
     ScenarioList* list_{nullptr};
     QTextBrowser* text_{nullptr};
     QComboBox* side_{nullptr};
+    QComboBox* style_[2]{};
+    nlohmann::json styles_ = nlohmann::json::array(), playing_;
     QPushButton* play_{nullptr};
     QPushButton* fresh_{nullptr};
     QPushButton* edit_{nullptr};

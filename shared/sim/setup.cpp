@@ -210,7 +210,11 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
             throw std::runtime_error("scenario JSON must contain a non-empty units array");
         doctrines = game_strategy::Catalog::load(project_root);
         if (!doctrines.user_problem.empty()) log_event("[WARN] Own doctrines not read: %s", doctrines.user_problem.c_str());
-        for (const Side side : {Side::Blue, Side::Red, Side::Neutral}) side_doctrine[side] = doctrines.defaults;
+        for (const auto& [id, side] : {std::pair{"BLUE", Side::Blue}, std::pair{"RED", Side::Red}, std::pair{"NEUTRAL", Side::Neutral}}) {
+            const std::string style = game_strategy::Catalog::style_of(root, id); // GR-104.
+            side_doctrine[side] = doctrines.side_rules(style, side == Side::Neutral);
+            play_styles[side] = side == Side::Neutral || doctrines.styles.empty() ? std::string{} : doctrines.style(style)->name;
+        }
         std::string comms_problem;
         try { comms = game_comms::load_settings(project_root, comms_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/communications.json: ") + error.what()); }
@@ -474,7 +478,6 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                 : ship.value("name", std::string{});
             std::snprintf(ent.class_name, sizeof(ent.class_name), "%s", type_name.substr(0, type_name.find(" [")).c_str());
             ent.computer_commanded = unit.value("computer", false);
-            ent.hides_in_traffic = unit.value("hides_in_traffic", false);
             if (ship.value("operator_country", std::string{}).starts_with("Civilian") && ent.contact_type == "surface")
                 ent.livelihood = normalized_ship_type.find("fishing") != std::string::npos ? Livelihood::Fishing : Livelihood::Merchant;
             std::string nationality = unit.value("nationality", std::string{});
@@ -1077,6 +1080,10 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                     value == game_doctrine::inherited(field, orders_for(ent.side, ent.mission), side_doctrine[ent.side])) continue;
                 ent.doctrine[field] = value;
                 ent.doctrine_own |= doctrine_bit(field);
+            }
+            if (unit.contains("hides_in_traffic")) { // The older way to say it.
+                ent.doctrine[DoctrineField::HideAmongMerchants] = unit.at("hides_in_traffic").get<bool>();
+                ent.doctrine_own |= doctrine_bit(DoctrineField::HideAmongMerchants);
             }
             follow_orders(ent);
             if (ship.contains("control_link")) {

@@ -166,12 +166,14 @@ public:
         if (list.empty()) entry.erase("missions");
         for (auto& unit : root_["units"]) if (unit.value("side", std::string{}) == id && unit.value("mission", std::string{}) == name) unit.erase("mission");
     }
+    // What a side has where it sets nothing itself (GR-104).
+    Doctrine side_rules(const std::string& id) const { return doctrines.side_rules(game_strategy::Catalog::style_of(nlohmann::json(root_), id), id == "NEUTRAL"); }
     // What a unit follows where it sets nothing itself.
     struct Above { std::string mission; Strategy orders; Doctrine side; };
     Above above(const Json& unit) {
         const std::string id = unit.value("side", std::string("NEUTRAL"));
         Above a;
-        a.side = doctrines.defaults;
+        a.side = side_rules(id);
         a.orders = strategy(id);
         if (const std::string name = unit.value("mission", std::string{}); !name.empty())
             for (const auto& m : missions(id)) if (name == m.name) { a.mission = name; a.orders = m.orders; }

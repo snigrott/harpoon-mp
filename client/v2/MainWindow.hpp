@@ -257,6 +257,7 @@ private:
     int picking_{-1};          // The point of the doctrine being picked on the map.
     std::optional<Side> nextSide_; // To change to once the requested scenario has started.
     QString scenarioFile_, scenarioTitle_, scenarioDescription_, briefing_;
+    QString playStyles_; // GR-104: "BLUE Normal, RED Sneaky".
     OrdersWindow* orders_{nullptr};
     ScenarioLoader* loader_{nullptr};
     ScenarioEditor* editor_{nullptr};

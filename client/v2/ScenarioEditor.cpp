@@ -567,6 +567,15 @@ void ScenarioEditor::buildSidesPage(QTabWidget* tabs) {
     auto* form = new QFormLayout;
     side_ = choices(page, {{"BLUE", "BLUE"}, {"RED", "RED"}, {"NEUTRAL", "NEUTRAL"}});
     form->addRow("Side", side_);
+    style_ = new QComboBox(page);
+    style_->setToolTip("How this side plays, where the rules of engagement below say nothing. The player can choose another at the start");
+    form->addRow("Play style", style_);
+    connect(style_, qOverload<int>(&QComboBox::activated), this, [this](int) {
+        edit("", [&] {
+            auto& entry = document_->side(side_->currentText().toStdString());
+            if (style_->currentIndex() <= 0) entry.erase("play_style"); else entry["play_style"] = style_->currentData().toString().toStdString();
+        });
+    });
     for (int i : {0, 1}) {
         regardName_[i] = new QLabel(page);
         regard_[i] = choices(page, {{"Unknown", ""}, {"Hostile", "hostile"}, {"Neutral", "neutral"}, {"Friendly", "friendly"}});
@@ -997,6 +1006,13 @@ void ScenarioEditor::refreshSide() {
     const std::string id = side_->currentText().toStdString();
     auto& entry = document_->side(id);
     fill(briefing_, text_of(entry, "briefing"));
+    style_->clear();
+    for (const auto& s : document_->doctrines.styles) {
+        style_->addItem(QString::fromStdString(s.name), QString::fromStdString(s.key));
+        style_->setItemData(style_->count() - 1, QString::fromStdString(s.summary), Qt::ToolTipRole);
+    }
+    style_->setCurrentIndex(std::max(0, style_->findData(text_of(entry, "play_style"))));
+    style_->setEnabled(id != "NEUTRAL");
     int i = 0;
     for (const char* other : ScenarioDocument::SIDES) {
         if (id == other) continue;
@@ -1029,8 +1045,8 @@ void ScenarioEditor::refreshSide() {
         if (text_of(u, "side").toStdString() == id && text_of(u, "mission").toStdString() == chosenMission_) units << text_of(u, "name");
     missionUnits_->setText("Units: " + (units.isEmpty() ? QString(found ? "none yet. Choose the mission on the Units page." : "none") : units.join(", ")));
     strategy_->display(orders);
-    Doctrine rules = document_->doctrines.defaults;
-    guarded([&] { document_->read_rules(entry, rules); });
+    Doctrine rules;
+    guarded([&] { rules = document_->side_rules(id); document_->read_rules(entry, rules); });
     ruleScope_->setItemText(1, found ? "Mission: " + QString::fromStdString(chosenMission_) : QString("Units without a mission"));
     if (ruleScope_->currentIndex() == 1) rules_->displayMission(orders, rules);
     else rules_->displaySide(rules);

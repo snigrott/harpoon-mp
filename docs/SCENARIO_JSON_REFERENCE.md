@@ -25,7 +25,7 @@ platform movement calls the SI helper. The eventual authoritative runtime is SI.
 | unit | `group` | 1 to 99: units of a side with the same number are ordered together ([GR-098](../rules/GR-098-groups.md)) |
 | unit | `voyage` | `from` and `to` of a merchant, 23 letters each, shown once it is identified ([GR-091](../rules/GR-091-shipping-traffic.md)) |
 | unit | `callsign` | How it is called on the radio, 23 letters; without one it gets an invented one ([GR-102](../rules/GR-102-asking-who-it-is.md)) |
-| unit | `hides_in_traffic` | `true`: the computer may take this ship through a shipping lane, among the merchants, until a fight begins ([GR-097](../rules/GR-097-hiding-among-merchants.md)) |
+| unit | `hides_in_traffic` | The older way to write the rule `hide_among_merchants` for one ship: `true` lets the computer take it through a shipping lane, among the merchants, until a fight begins; `false` keeps it from that ([GR-097](../rules/GR-097-hiding-among-merchants.md)) |
 | unit.position | `latitude`, `longitude` | Decimal degrees; both required if geographic |
 | unit.position | `x_nm`, `y_nm` | Preferred flat-map local offsets, signed, both required |
 | unit.position | `x_m`, `y_m` | Alternative signed local offsets in metres, both required |
@@ -96,7 +96,8 @@ Units start with the default loadout from their database record. A unit may stat
 Iowa class; anything else, or a list of its own stores, is refused
 ([GR-019](../rules/GR-019-starting-loadouts.md)).
 
-`sides` lists what belongs to a whole side: `briefing`, `doctrine`
+`sides` lists what belongs to a whole side: `briefing`, `play_style` (`normal`, `sneaky`, `bold`,
+`conservative`, or one of your own; without it `normal`, [GR-104](../rules/GR-104-play-styles.md)), `doctrine`
 ([GR-038](../rules/GR-038-doctrine-and-scenario-tools.md)), `missions`
 ([GR-044](../rules/GR-044-missions-and-inheritance.md)), `rules_of_engagement` and
 `relations` ([GR-029](../rules/GR-029-doctrine.md)). A unit may have a `mission`, its own

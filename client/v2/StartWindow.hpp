@@ -77,6 +77,9 @@ private:
     ScenarioList* list_{nullptr};
     QTextBrowser* about_{nullptr};
     QPushButton* sides_[3]{};       // In the order of SIDES.
+    QComboBox* styles_[2]{};        // GR-104: BLUE and RED.
+    nlohmann::json playStyles_ = nlohmann::json::array();
+    void keep(const char* key, const QVariant& now, const QVariant& usual) const;
     QLabel* briefingTitle_{nullptr};
     QTextBrowser* briefing_{nullptr};
     QCheckBox *computer_{nullptr}, *others_{nullptr}, *lobby_{nullptr}, *debug_{nullptr}, *turns_{nullptr};

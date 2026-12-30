@@ -32,15 +32,12 @@
     {
       "id": "BLUE",
       "name": "Blue",
-      "briefing": "A Soviet cruiser and a frigate are coming up from the southwest, and a submarine is with them. Merchants, fishing boats and oil field supply ships are all around you and look much like warships on radar. Identify before you fire. Your WRA (Weapons Release Authorization) is on Hold until you say otherwise.",
+      "briefing": "A Soviet cruiser and a frigate are coming up from the southwest, and a submarine is with them. Merchants, fishing boats and oil field supply ships are all around you and look much like warships on radar. Identify before you fire. Your WRA (Weapons Release Authorization) is Tight: your units fire by themselves, but only at contacts known to be hostile. Press Ctrl+R to hold their fire.",
       "relations": {
         "RED": "hostile",
         "NEUTRAL": "neutral"
       },
       "rules_of_engagement": {
-        "weapons_air": "hold",
-        "weapons_surface": "hold",
-        "weapons_subsurface": "hold",
         "radar": "passive",
         "sonar": "passive"
       }

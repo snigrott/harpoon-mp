@@ -35,10 +35,10 @@ Json unit(int id, int ship, const char* side, double x, double y, double course,
 }
 // Lists of one are written out: compilers disagree on what plain braces mean there.
 Json scenario(Json orders, Json units) {
-    const Json side{{"id", "BLUE"}, {"doctrine", orders}, {"rules_of_engagement", Json::object({{"weapons_surface", "tight"}})},
+    const Json side{{"id", "BLUE"}, {"doctrine", orders}, {"rules_of_engagement", Json::object({{"weapons_surface", "tight"}, {"weapons_air", "hold"}, {"weapons_subsurface", "hold"}, {"aggressiveness", "cautious"}, {"radar", "passive"}})},
         {"relations", {{"RED", "hostile"}, {"NEUTRAL", "neutral"}}}};
     return {{"schema_version", "1.1"}, {"map", {{"center_lat", 61.0}, {"center_lon", 2.0}}}, {"environment", Json::object({{"visibility_percent", 100}})},
-        {"sides", Json::array({side})},
+        {"sides", Json::array({side, Json{{"id", "RED"}, {"rules_of_engagement", Json::object({{"radar", "passive"}})}}})}, // Nobody hears a radar unless a test wants it.
         {"units", units}};
 }
 // Plays a scenario with the computer on both sides and looks at it every minute.
@@ -729,7 +729,7 @@ int main() {
         CHECK(!d.takes(boat, catalog.at(7542), "BLUE", catalog) && !d.takes(frigate, catalog.at(1769), "BLUE", catalog) && !d.takes(999, catalog.at(7542), "BLUE", catalog));
         const uint32_t plane = d.add_aboard(catalog.at(7542), "BLUE", frigate);
         CHECK(ScenarioDocument::on_deck(*d.unit(plane)) && (*d.unit(plane))["based_on"] == frigate && (*d.unit(plane))["aircraft_status"] == "ready");
-        CHECK(!d.check(root, catalog).front().error);
+        for (const auto& found : d.check(root, catalog)) CHECK(!found.error);
     }
     { // The merchants of the default scenario keep clear of the coast of the game's own map for eight hours.
         std::ifstream input(root / "scenarios" / "default.json");
@@ -767,10 +767,10 @@ int main() {
         CHECK(d.check(root, catalog).front().error);
         const uint32_t ship = d.add(catalog.at(1769), "BLUE", 1.234, 5), boat = d.add(catalog.at(130), "RED", 20, 5), plane = d.add(catalog.at(7542), "BLUE", 2, 5);
         d.add(catalog.at(999000001), "NEUTRAL", -20, 5);
-        CHECK(!d.check(root, catalog).front().error);
+        for (const auto& found : d.check(root, catalog)) CHECK(!found.error);
         ScenarioDocument::set_elevation(*d.unit(boat), PlatformDomain::Subsurface, -15);
         CHECK((*d.unit(boat))["operating_domain"] == "PERISCOPE" && ScenarioDocument::elevation(*d.unit(boat), PlatformDomain::Subsurface) == -15.0);
-        CHECK(!d.check(root, catalog).front().error);
+        for (const auto& found : d.check(root, catalog)) CHECK(!found.error);
         ScenarioDocument::set_elevation(*d.unit(boat), PlatformDomain::Subsurface, -5000);
         CHECK(d.check(root, catalog).front().error); // The game's own answer.
         d.set_strategy("RED", raid);
@@ -814,7 +814,7 @@ int main() {
         const uint32_t enemy = d.add(catalog.at(1769), "RED", 90, 0), aircraft = d.add(catalog.at(7542), "BLUE", 2, 5);
         ScenarioDocument::set_course(*d.unit(guide), 90.0); ScenarioDocument::set_speed(*d.unit(guide), 18.0);
         (*d.unit(escort))["route"] = Json::array({Json::object({{"x_nm", 40}, {"y_nm", 0}})});
-        const auto plays = [&] { return !d.check(root, catalog).front().error; };
+        const auto plays = [&] { for (const auto& found : d.check(root, catalog)) if (found.error) return false; return true; };
         CHECK(d.set_station(escort, guide, 4.0, 90.0, true) && !d.unit(escort)->contains("route"));
         CHECK(d.place(*d.unit(escort)).x == 0.0); // Stays where it is, unless told.
         d.start_in_station(escort, catalog); // Off the starboard beam of a guide steering east: south.
