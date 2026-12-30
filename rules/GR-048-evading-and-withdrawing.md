@@ -24,7 +24,7 @@ still withdraws when it is badly damaged.
 |---|---|---|
 | Ship | Torpedoes: turns away at full speed | Unless it is told to fight on ([GR-075](GR-075-captains-in-surface-battles.md)): when hit, when a missile comes at it, or below its limit |
 | Submarine | Torpedoes: the same, and changes depth | When hit or below its limit; at 10 kt at most, to stay quiet |
-| Aircraft | Missiles: turns across their path at full speed | After a missile, away from whoever fired |
+| Aircraft | Missiles: turns across their path at full speed | After a missile, away from whoever fired, without afterburner. At close range see [GR-094](GR-094-pilots-at-close-range.md) |
 | Drone | The same, once its side sees the missile; gains nothing by it | As aircraft |
 
 A hit always destroys an aircraft here, so *Withdraw below* never applies to one.

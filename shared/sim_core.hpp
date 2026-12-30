@@ -3,6 +3,7 @@
 #include "torpedo_settings.hpp"
 #include "weapon_settings.hpp"
 #include "entity.hpp"
+#include "doctrine/dogfight.hpp"
 #include "game_sinking.hpp"
 #include "game_track_management.hpp"
 
@@ -277,7 +278,10 @@ public:
     static double altitude_of(const Entity& e);
     static double flight_turn_rate(const Entity& e);
     static double ordinary_turn_g(const Entity& e);
-    double turn_hard(Entity& e, double dt_sec);
+    double turn_hard(Entity& e, double course_deg, double dt_sec);
+    static bool is_fighter(const Entity& e, bool armed);
+    std::vector<doctrine::Opponent> opponents_of(const Entity& e) const;
+    bool mind_dogfight(Entity& e);
     static double turn_radius_nm(const Entity& e);
     bool steers_clear(const Entity& e) const;
     void handle_aircraft(Entity& e, double dt_sec);
@@ -355,6 +359,7 @@ public:
     weapon_settings::Settings weapon_rules; // GR-088.
     game_air_combat::Settings air_combat; // GR-090.
     game_flight::Physics flight_physics;  // GR-093.
+    game_dogfight::Settings dogfights;    // GR-094.
     struct NetReport { double first_sec = -1.0, seen_sec = -1.0; game_comms::Link link = game_comms::Link::Voice; };
     struct Heard { game_comms::Link link = game_comms::Link::None; double seen_sec = -1.0e9; };
     std::map<Side, std::map<std::string, std::map<uint32_t, NetReport>>> nets; // By family of data links, "" for voice; then by target.

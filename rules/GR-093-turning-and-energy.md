@@ -11,7 +11,7 @@ This is the first step to dogfights. Each jet turns, slows down and burns fuel b
 | Turn | When | What it does |
 |---|---|---|
 | Ordinary | Every ordered course, route and return | At most 4 g, and never more than the engines can keep up at that speed and height, so it costs no speed |
-| Hard | Throwing off a missile ([GR-048](GR-048-evading-and-withdrawing.md)) | As hard as wing and airframe allow, on full power. It bleeds speed until the wing gives only half the g limit; from there on, only as hard as the engines can keep up |
+| Hard | Throwing off a missile ([GR-048](GR-048-evading-and-withdrawing.md)), and in a dogfight ([GR-094](GR-094-pilots-at-close-range.md)) | As hard as wing and airframe allow, on full power. It bleeds speed until the wing gives only half the g limit; from there on, only as hard as the engines can keep up |
 
 - **Slow:** the wing sets the limit. **Fast:** the g limit of the airframe does. In between lies the speed at which it turns fastest.
 - **High up** the air is thin: less lift, less thrust and wider turns.
@@ -70,6 +70,5 @@ What all aircraft share (drag, how thrust falls with height, the 4 g of an ordin
 - Turns are level. Trading height for speed is not modelled.
 - Speeding up in a straight line is as in GR-049.
 - Whether an air-to-air missile hits still goes by the maneuver rating ([GR-090](GR-090-air-to-air-missiles.md)).
-- Pilots do not fight for position yet: that is the next step (A1).
 
 Code: `shared/game_flight_performance.hpp`, `shared/game_flight.hpp`, `shared/sim/flight.cpp`. Tests: `tests/test_air_operations.cpp`, `tools/aircraft_data_gaps.py --check`.
