@@ -60,6 +60,6 @@ without fuel. Cruise ranges are calculated from published ranges; each record sa
 - The way home is taken over sea and land alike. The wind and the climb are not counted.
 - Weapons carried do not slow an aircraft or cost it range: the records have no weights for them.
 - PROVISIONAL: loiter speed, turn rates, acceleration, the reserve and the Joker margin.
-- Dogfights are not modelled. For refuelling in the air see [GR-055](GR-055-refuelling-from-ships.md) and [GR-056](GR-056-tankers.md). For high ground and low flight see [GR-053](GR-053-low-flight.md).
+- For dogfights see [GR-094](GR-094-pilots-at-close-range.md). For refuelling in the air see [GR-055](GR-055-refuelling-from-ships.md) and [GR-056](GR-056-tankers.md). For high ground and low flight see [GR-053](GR-053-low-flight.md).
 
 Code: `shared/game_flight.hpp`, `shared/sim/flight.cpp`. Tests: `tests/test_air_operations.cpp`.

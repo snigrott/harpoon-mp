@@ -605,6 +605,7 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
     if (cmd.computer_order != SwitchOrder::Preserve) { set_computer_command(*ship, cmd.computer_order == SwitchOrder::On); return nullptr; }
     if (ship->computer_commanded && !cmd.by_computer && (cmd.set_follow || cmd.new_course || cmd.set_elevation || cmd.ram || cmd.emergency_blow || cmd.crash_dive ||
             std::abs(cmd.target_speed_kts - ship->ordered_speed_kts.value_or(ship->speed_kts)) > 1.0)) set_computer_command(*ship, false);
+    if (!cmd.by_computer && ship->flight.fitted() && (cmd.new_course || cmd.set_follow || cmd.set_elevation)) ship->dogfight.obeys_until_sec = sim_time + dogfights.obeys_sec; // GR-094.
     const bool homeward = ship->flight.returning_to != 0 || ship->flight.refuel_from != 0;
     if (homeward && cmd.by_computer && cmd.evading_missile && steers_clear(*ship)) { // GR-048 comes first; the return goes on after it.
         ship->ordered_heading_deg = cmd.target_heading_deg;

@@ -34,7 +34,9 @@ bool ComputerCommander::survive(const TrackState& unit, Unit& memory) {
     else if (missile) memory.withdraw_course = missile->solution == ContactSolution::BearingOnly ? missile->bearing_deg + 180.0 : bearing(*missile, unit);
     else if (memory.withdraw_course < 0.0) memory.withdraw_course = unit.heading_deg;
     // A submarine gets away by not being heard.
-    go(unit, clear_of_others(unit, memory.withdraw_course), unit.is_submarine ? std::min(memory.quiet_speed, QUIET_WITHDRAWAL_KTS) : maximum_speed());
+    // An aircraft takes afterburner off once nothing is coming at it any more: it would soon be empty (GR-094).
+    go(unit, clear_of_others(unit, memory.withdraw_course), unit.is_submarine ? std::min(memory.quiet_speed, QUIET_WITHDRAWAL_KTS)
+        : unit.is_aircraft && !missile && unit.military_kts > 0.0f ? unit.military_kts : maximum_speed());
     return true;
 }
 
