@@ -188,9 +188,9 @@ For the doctrine and rules-of-engagement work:
 
 **For 2.7**, notes in the [plan](PLAN_2.7.md):
 
-- [ ] V1. Decide: airliners in our own scenarios; so far only the editor adds them (GR-099)
-- [ ] V2. Decide: airliners turn away from a fight
-- [ ] V3. Decide: calling an aircraft, IFF; with T4
+- [x] V1. Airliners in our own scenarios: allowed, none needed now (owner, December 30, 2026). The editor adds them (GR-099)
+- [ ] V2. Airliners turn away from a fight (decided: yes)
+- [ ] V3. Right-click a contact and ask who it is: civilians give callsign or tail number, military aircraft answer by doctrine. A module for all kinds of units, aircraft first
 - [ ] V4. Computer pilots pose as airliners, and the computer sends somebody to look at one that may be false
 - [ ] V5. Airways and aircraft that fit the year of the scenario; with T8
 - [ ] V6. One-way airways and closed airspace
@@ -204,7 +204,7 @@ For the doctrine and rules-of-engagement work:
 - [ ] T1. The computer suspects ships that are off the lanes or do not fit their voyage, so that RED can catch a player's ship that hides (GR-097)
 - [ ] T2. Switch for hiding in the Scenario Editor
 - [ ] T3. "Random hunt" in the start window
-- [ ] T4. Decide: hailing a contact; warships silent or lying
+- [ ] T4. The same for ships and submarines, after V3. Decide: may a warship lie
 - [ ] T5. Decide: pirate hunt, with a mother ship that poses as a fishing boat
 - [ ] T6. An order for a player's own ship to hide in a lane
 - [ ] T7. Missing ranges and lanes; renew the closed areas from NGA (GR-095)
