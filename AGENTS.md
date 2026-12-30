@@ -6,6 +6,7 @@ Multiplayer naval combat sim: authoritative C++20 server and Qt 6 desktop client
 
 - All work targets `version-2.6`: start a branch from it and return by pull request (next section). Verify before editing: `git branch --show-current`.
 - Do not commit to `version-2.3`/`version-2.4`/`version-2.5` or `archive/*`; treat them as historical. PRs target `version-2.6`.
+- **Version 2.7 is coming.** What starts there, and how to open it, is in [docs/PLAN_2.7.md](docs/PLAN_2.7.md). Until the owner opens it, work stays on `version-2.6`.
 - `build_and_run.sh` (`build_and_run.cmd` on Windows) enforces this: it refuses other branches, detached HEAD, local changes, or a branch ahead of origin.
 
 ## How a change gets in

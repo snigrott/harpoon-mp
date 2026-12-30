@@ -1,0 +1,93 @@
+# Plan for version 2.7
+
+**Written:** December 30, 2026, on `version-2.6` after #202. **For:** whoever starts work on 2.7, person or agent.
+
+The owner is about to move to release 2.7. The work below **starts there, not on `version-2.6`**. Until he has opened the 2.7 line, `version-2.6` stays the only branch to work on ([AGENTS.md](../AGENTS.md)). Everything else that is open is in the [punch list](PUNCHLIST_4.5.md); tick things off there, and delete this file when both parts are done.
+
+| Part | State |
+|---|---|
+| 1. Opening the 2.7 line | Waits for the owner's word |
+| 2. Turrets and tail guns (A19) | Not started. Nobody has it yet: write your branch here when you take it |
+
+## 1. Opening the 2.7 line
+
+**First thing after the branch exists: `.github/workflows/build.yml`.** It checks only pushes and pull requests into `version-2.6`. Until that is changed, a pull request into `version-2.7` is **not tested at all**, and nothing says so.
+
+"2.6" is written into these files:
+
+| File | What |
+|---|---|
+| `.github/workflows/build.yml` | Name, `branches:` twice, `concurrency.group` |
+| `.github/workflows/windows-installer.yml` | Branch that may publish, release `R2.6` (three commands), name of the installer |
+| `CMakeLists.txt` | `project(... VERSION 2.6)`: what client and server show |
+| `packaging/windows/harpoon-mp.iss` | `AppVersion`, `OutputBaseFilename` |
+| `build_and_run.sh`, `build_and_run.ps1` | They refuse every other branch |
+| `AGENTS.md`, `CONTRIBUTING.md`, `docs/DEVELOPMENT_WORKFLOW.md`, rule 8 of the punch list | Branch policy; put 2.6 with the historical branches |
+| `README.md`, `docs/WINDOWS.md`, `docs/BUILDING.md` | Download links to `R2.6`. **Change them only when an R2.7 release exists**, or the links lead nowhere |
+| `docs/BUILDING.md`, `docs/RUNNING.md`, `docs/WINDOWS.md` | Titles and commands |
+
+Find them again with `git grep -nE "version-2\.6|\b2\.6\b|R2\.6"`. In `tests/test_network_state.cpp`, `docs/DATABASE_FORMULAS.md`, `tools/harpoon_estimates.py`, `tools/make_sounds.py` and the rule pages it is something else: leave those.
+
+Also ask the owner:
+- whether 2.6 needs a last installer for the testers before the switch;
+- to merge or move the open pull requests, so that none is left behind on 2.6;
+- whether the default branch on GitHub changes (it is `version-2.6` now).
+
+## 2. Turrets and tail guns (A19)
+
+**Why.** Since [GR-096](../rules/GR-096-guns-and-dogfight-missiles.md) and [GR-100](../rules/GR-100-propellers-and-rotors.md) the Ar 196 and the Hudson shoot with their fixed guns. Nothing shoots back from a turret, so big aircraft are too easy to shoot down. In 20 fights each, the attacker starting close behind:
+
+| Attacker and target | Shot down | Attacker lost |
+|---|---|---|
+| Ar 196 and Sunderland | 19 | 0 |
+| Ar 196 and Hudson | 20 | 0 |
+| Hudson and Ar 196 | 4 | 16 |
+| Ar 196 and Walrus | 0, it turns inside | 0 |
+
+It matters in `scenarios/denmark_strait_1941.json`, and for the Tu-22M3 in `scenarios/default.json`.
+
+### What we know about the guns
+
+From the Wikipedia pages in the records. **Rounds, rates of fire and arcs were not found**: look them up, or mark them `estimated`.
+
+| Aircraft | Guns that can be aimed | Fixed, in the game already |
+|---|---|---|
+| Sunderland I | Nose turret 2 × .303, tail turret 4 × .303, on the Mk I hand-held guns in hatches at the sides (later marks: a turret with 2 on the back) | None; some had fixed nose guns |
+| Hudson | Turret on the back, 2 × .303 | 2 × .303 in the nose |
+| Walrus | 2 × .303 Vickers K by hand, one in the nose, one behind the wings | None |
+| Ar 196 | 1 × 7.92 mm MG 81Z by hand, to the rear | 2 × 20 mm. Its fixed 7.92 mm gun is left out |
+| Tu-22M3 | Tail gun with radar. **Not looked up yet** | None |
+
+The figures used for the fixed .303 Brownings, themselves estimates: 1,150 rounds a minute each, 740 m/s, 11.3 g.
+
+### Suggested way
+
+1. **Data:** a list `turrets` beside `gun` in the record and in `database/schemas/aircraft.schema.json`: name, rounds, rate, muzzle velocity, shell weight, middle of the arc and its width, `estimated`. Make it a list; the Sunderland has several.
+2. **State:** `game_dogfight::State` has one gun, its rounds and its aiming time. A turret needs its own rounds, aiming time and next burst. `restock` in `shared/sim/setup.cpp` must fill them up too.
+3. **Firing:** `mind_gun` in `shared/sim/air_combat.cpp` does the fixed gun: it aims with the nose and fires only while the pilot attacks. Take out what both share (lead, share of hits, damage, messages) and add a function for turrets. It must run for **every** aircraft with turrets, not only one whose pilot fights: today `handle_aircraft` calls `mind_gun` only `if (fights)`.
+4. **Physics that differs from the nose gun:** a shell fired backwards leaves with muzzle velocity **less** the speed of the aircraft, and the target flies towards it. A gunner aims by hand or by motor from a moving mount: give him his own scatter, turning rate and reach in `config/dogfight.json`, not the pilot's 8 thousandths.
+5. **Who is fired at:** decide it in `shared/doctrine/`, never in `sim/`. Hostile aircraft in the arc that somebody aboard sees, nearest first. *Weapons, air* on Hold silences the gunners, except perhaps in self-defense: ask the owner.
+6. **The attacker's side:** a pilot might choose where to come from, or break off when hit. First see how it plays without.
+
+### Traps
+
+- **What a crew knows, not the truth.** Use `keeps_eyes_on` and `opponents_of`, as the pilot does.
+- `behind_his_back` counts only for aircraft with air-to-air missiles (`is_fighter`). So patrol aircraft already see astern, and gunners can too. The Ar 196 also sees astern: it has an observer.
+- Use the seeded rolls (`weapon_roll`), with a purpose number of their own, or saved games no longer replay. `mind_gun` uses 60.
+- Damage goes into `dogfight.shell_damage` and counts only when it reaches the damage points. An aircraft that is hit flies on as before; that is open too (A2).
+- Rifle bullets do little: 0.3 damage points each. Four guns at 1,150 a minute make some 75 bullets a second, so hits still add up. Check that a Sunderland is a hard target, not a fortress.
+- `tests/test_dogfight.cpp` has the 1941 fights (`of_1941`). It expects an Ar 196 to shoot down a Sunderland. **That check has to change with this work.**
+- Run each fight at the game's step of 0.25 s. At 1 s steps the results differ.
+- Balance: what share an attacker should lose is the owner's call. Show him the table above, before and after.
+
+### Done when
+
+Rule page GR-096 (or a new one) says how it works, records and schema have the data with `estimated`, tests cover arc, Hold, running out of rounds and a fight, `python3 tools/sources.py --write` was run, A19 is ticked, and the table above is filled in anew.
+
+## Worth knowing from the last weeks
+
+- **Air-to-air combat is one module, civil air traffic another, ships in the lanes a third.** AGENTS.md says which files. Do not mix them.
+- **Rule numbers collide** when several sessions work at once; it happened three times. Before you take one, look at all branches: `for b in $(git branch -r | grep -v HEAD); do git ls-tree --name-only $b rules/; done | sort -u | tail`. GR-100 was the last one used when this was written.
+- **Estimates to replace** when a source turns up: load limits of nearly all aircraft, fuel weight of the Il-38, SH-3H, MQ-8B, Walrus, Ar 196 and Hudson, wing area of the MQ-4C ([list](AIRCRAFT_DATA_GAPS.md)).
+- **Data that ages:** closed sea areas in `maps/regional/sea_use.json` are those of December 29, 2026; the airways are of 2013 ([SOURCES.md](../SOURCES.md)).
+- The whole test suite takes 6 to 8 minutes; `computer` alone nearly 4, since the default scenario has 36 more merchants.

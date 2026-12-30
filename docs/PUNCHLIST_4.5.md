@@ -1,6 +1,6 @@
 # Harpoon MP — Punch list
 
-**Updated:** December 29, 2026, for `version-2.6`
+**Updated:** December 30, 2026, for `version-2.6`. Next version: [plan for 2.7](PLAN_2.7.md)
 **Authority:** Harpoon V rules and the accepted decisions in the [rules index](../rules/README.md)
 
 This is the project's list of open work. It replaces the gate-by-gate list of December 19, 2026, which had fallen far behind the code; that text is in the Git history of this file. What each rule covers, and its smaller limits, is in its rule file. "Done" means built, tested and merged. Many rules still wait for people to try them in play (L1).
@@ -48,7 +48,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. The ot
 
 - [x] A16. Aircraft turn, slow down and burn fuel by their own wing, thrust, weight and g limit (GR-093). First step to A1.
 - [x] A17. Turn and fuel data for every aircraft, propellers and helicopters included (GR-100); what is still estimated is in the [list](AIRCRAFT_DATA_GAPS.md)
-- [ ] A19. Turrets and tail guns: Sunderland, Hudson, Tu-22M3 (GR-096)
+- [ ] A19. Turrets and tail guns: Sunderland, Hudson, Tu-22M3 (GR-096). **For 2.7**, notes in the [plan](PLAN_2.7.md)
 - [x] A18. Pilots attack, break and leave at close range (GR-094). Second step to A1.
 - [x] A1. Dogfights: guns, and missiles that need the nose (4.1, 9.4; GR-093 to GR-096). From the real positions, turn rates and speeds of the aircraft, not from the circle and the position throw of the rulebook.
 - [ ] A2. Aircraft maneuver and damage ratings (9.1, 9.2)
