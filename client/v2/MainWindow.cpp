@@ -888,7 +888,7 @@ void MainWindow::buildInterface() {
     };
     layer("Shipping Lanes", "Where merchant ships usually sail", "map/sea_lanes", &TacticalPlotWidget::setSeaLanes);
     layer("Military Ranges and Exercise Areas", "Ranges, where civilian ships do not belong, and exercise areas", "map/military_areas", &TacticalPlotWidget::setMilitaryAreas);
-    layer("Airways and Airports", "Airways as on a chart of 2013, and airports with their runways", "map/air_routes", &TacticalPlotWidget::setAirRoutes, false); // GR-097.
+    layer("Airways and Airports", "Airways as on a chart of 2013, and airports with their runways", "map/air_routes", &TacticalPlotWidget::setAirRoutes, false); // GR-099.
     auto* gridMenu = mapMenu->addMenu("Latitude and Longitude Grid");
     auto* gridGroup = new QActionGroup(gridMenu);
     int shownGrid = settings.value("map/grid", graticule::AUTOMATIC).toInt();

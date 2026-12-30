@@ -1,4 +1,4 @@
-// GR-097: air routes, airliners in a scenario, and who is taken for one.
+// GR-099: air routes, airliners in a scenario, and who is taken for one.
 #include "scenario_air_traffic.hpp"
 #include "sim_core.hpp"
 #include <cstdio>

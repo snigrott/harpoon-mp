@@ -1,5 +1,5 @@
 #pragma once
-// GR-097: airports, their runways and who flies between them, from maps/regional/air_use.json, and the airways they use.
+// GR-099: airports, their runways and who flies between them, from maps/regional/air_use.json, and the airways they use.
 // What sea_use.hpp is for ships. For the map, for making scenarios, and for telling an airliner by the way it flies.
 #include "airways.hpp"
 #include <algorithm>

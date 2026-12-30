@@ -166,7 +166,7 @@ void engage(OwnShip& own) {
         if (!current(contact, own.now())) { nearest_enemy(1, "contact lost"); continue; }
         const auto permission = game_doctrine::may_engage(rules, contact, return_fire);
         if (!permission.allowed) { nearest_enemy(2, ship.fire_held ? "fire held by the commander" : permission.reason); continue; }
-        // GR-097: weapons free is no reason to fire at somebody who by all signs carries passengers.
+        // GR-099: weapons free is no reason to fire at somebody who by all signs carries passengers.
         if (!hostile && permission.kind == game_doctrine::TargetKind::Air && own.taken_for_airliner(target)) {
             own.because(Stage::Identify, "flies like an airliner, not fired at", target);
             continue;

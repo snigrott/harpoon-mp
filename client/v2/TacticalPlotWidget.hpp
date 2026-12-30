@@ -74,7 +74,7 @@ public:
     void setReference(bool on); // Names of places, borders, rivers and lakes.
     void setSeaLanes(bool on); // GR-095.
     void setMilitaryAreas(bool on);
-    void setAirRoutes(bool on); // GR-097.
+    void setAirRoutes(bool on); // GR-099.
     const AirUse* airUse() const { return airRouteMap_.data(); } // Null without a file.
     const SeaUse* seaUse() const { return seaUse_.data(); } // Null without a file.
     QRectF shownNm() const; // The part of the world on the screen, south at the top as Qt counts.

@@ -79,7 +79,7 @@ private:
     void removeUnit();
     void addShipping(); // GR-095.
     void addLaneItems(QMenu& menu);
-    void addAirTraffic(); // GR-097.
+    void addAirTraffic(); // GR-099.
     bool readSea(); // The coastline and depths, when first needed.
     void editUnitRules();
     void drawRoute();

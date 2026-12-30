@@ -684,7 +684,7 @@
             "properties": {
               "departs_min": { "type": "number", "minimum": 0, "maximum": 100000, "description": "Minutes after the start of the scenario. Until then the aircraft is not there." }
             },
-            "description": "For an airliner (GR-097): it appears at its time, and leaves the map where its route ends. Needs altitude_m and a route."
+            "description": "For an airliner (GR-099): it appears at its time, and leaves the map where its route ends. Needs altitude_m and a route."
           },
           "voyage": {
             "type": "object",

@@ -1,5 +1,5 @@
 #pragma once
-// GR-097: puts airliners on the airways: climbing out, cruising, coming down and lining up with a runway.
+// GR-099: puts airliners on the airways: climbing out, cruising, coming down and lining up with a runway.
 #include "air_use.hpp"
 #include "scenario_document.hpp"
 #include <random>

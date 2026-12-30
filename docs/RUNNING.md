@@ -151,7 +151,7 @@ A staff message appears over the map when a weapon is inbound to one of your uni
 
 **Map > Shipping Lanes** and **Map > Military Ranges and Exercise Areas** show where merchants usually sail and where they usually do not. Lanes are violet, ranges are hatched magenta, and exercise areas, which ships do pass through, only have a dotted edge. Both are on at first. The bar at the bottom of the map names the area under the pointer. A merchant far from any lane, or a "fishing boat" in the middle of one, deserves a closer look ([GR-095](../rules/GR-095-sea-lanes-and-ranges.md)).
 
-**Map > Airways and Airports** shows the airways of the world as on a chart of 2013, airports with their runways and, closer in, waypoints. It is off at first. The bar at the bottom of the map names what is under the pointer. In the Scenario Editor, **Add Air Traffic…** (Ctrl+Shift+A) puts airliners on them ([GR-097](../rules/GR-097-airways-and-civil-flights.md)).
+**Map > Airways and Airports** shows the airways of the world as on a chart of 2013, airports with their runways and, closer in, waypoints. It is off at first. The bar at the bottom of the map names what is under the pointer. In the Scenario Editor, **Add Air Traffic…** (Ctrl+Shift+A) puts airliners on them ([GR-099](../rules/GR-099-airways-and-civil-flights.md)).
 
 **Map > Latitude and Longitude Grid** draws the lines in every theme: Automatic, which gets finer as you zoom in, or a fixed step from 30 degrees to 5 minutes. Small marks divide the space between the lines, as on a chart. A fixed grid gets coarser while its lines would be too close together to read.
 

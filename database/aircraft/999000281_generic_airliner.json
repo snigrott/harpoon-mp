@@ -11,7 +11,7 @@
     "original_id": null
   },
   "description": "Airliner with two engines and one aisle, for flights of up to about six hours.",
-  "notes": "Synthetic civilian aircraft authored for Harpoon-MP (GR-097). Not a real aircraft and not a CMO DB3000 record. Size, weights, fuel, range, ceiling and cruising speed are those of the Boeing 737-800. Estimates: damage points, maneuver rating, slowest speed, climb rate as an average over the whole climb, and speeds below high altitude. No radar: weather radars are not modelled.",
+  "notes": "Synthetic civilian aircraft authored for Harpoon-MP (GR-099). Not a real aircraft and not a CMO DB3000 record. Size, weights, fuel, range, ceiling and cruising speed are those of the Boeing 737-800. Estimates: damage points, maneuver rating, slowest speed, climb rate as an average over the whole climb, and speeds below high altitude. No radar: weather radars are not modelled.",
   "characteristics": {
     "crew": 6,
     "length_m": 39.5,

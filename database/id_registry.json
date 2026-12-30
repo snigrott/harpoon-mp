@@ -1979,21 +1979,21 @@
       "entity_type": "aircraft",
       "path": "database/aircraft/999000281_generic_airliner.json",
       "name": "Generic Airliner",
-      "purpose": "Civilian air traffic (GR-097)"
+      "purpose": "Civilian air traffic (GR-099)"
     },
     {
       "id": 999000282,
       "entity_type": "aircraft",
       "path": "database/aircraft/999000282_generic_wide_body_airliner.json",
       "name": "Generic Wide-Body Airliner",
-      "purpose": "Civilian air traffic (GR-097)"
+      "purpose": "Civilian air traffic (GR-099)"
     },
     {
       "id": 999000283,
       "entity_type": "aircraft",
       "path": "database/aircraft/999000283_generic_regional_airliner.json",
       "name": "Generic Regional Airliner",
-      "purpose": "Civilian air traffic (GR-097)"
+      "purpose": "Civilian air traffic (GR-099)"
     }
   ]
 }

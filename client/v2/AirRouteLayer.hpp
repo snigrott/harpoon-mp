@@ -7,7 +7,7 @@
 #include <memory>
 class QPainter;
 
-// Airways, waypoints and airports with their runways (GR-097), drawn above the land.
+// Airways, waypoints and airports with their runways (GR-099), drawn above the land.
 class AirRouteLayer final {
 public:
     bool load(const QString& path, QString& error);

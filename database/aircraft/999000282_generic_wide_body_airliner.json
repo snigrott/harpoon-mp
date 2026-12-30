@@ -11,7 +11,7 @@
     "original_id": null
   },
   "description": "Large airliner with two engines, for flights between continents.",
-  "notes": "Synthetic civilian aircraft authored for Harpoon-MP (GR-097). Not a real aircraft and not a CMO DB3000 record. Size, fuel, range, ceiling and cruising speed are those of the Boeing 777-300ER. Estimates: weights, damage points, maneuver rating, slowest speed, climb rate as an average over the whole climb, and speeds below high altitude. No radar: weather radars are not modelled.",
+  "notes": "Synthetic civilian aircraft authored for Harpoon-MP (GR-099). Not a real aircraft and not a CMO DB3000 record. Size, fuel, range, ceiling and cruising speed are those of the Boeing 777-300ER. Estimates: weights, damage points, maneuver rating, slowest speed, climb rate as an average over the whole climb, and speeds below high altitude. No radar: weather radars are not modelled.",
   "characteristics": {
     "crew": 14,
     "length_m": 73.9,

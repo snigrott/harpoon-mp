@@ -30,7 +30,7 @@ public:
     double sim_time = 0.0;
     std::shared_ptr<const SeaDepths> sea_depths; // GR-046. Set by the server, as the coastline.
     std::shared_ptr<const Coastline> coastline; // Set by the server; empty when there is no map.
-    std::shared_ptr<const AirUse> air_routes; // GR-097. The same.
+    std::shared_ptr<const AirUse> air_routes; // GR-099. The same.
     double map_center_lat = 0.0;
     game_visual::Conditions sighting; // GR-021 light, visibility and clouds.
     double map_center_lon = 0.0;
@@ -129,7 +129,7 @@ public:
     };
     std::vector<Stowed> aboard;               // Not in entities: nothing can see or hit them there.
     std::map<uint32_t, Entity> as_loaded;     // For new stores.
-    struct Departure { Entity unit; double at_sec = 0.0; }; // GR-097.
+    struct Departure { Entity unit; double at_sec = 0.0; }; // GR-099.
     std::vector<Departure> departures;        // Not in entities before their time.
     std::set<uint32_t> civil_flights;         // They leave the map at the end of their route.
     std::vector<std::pair<uint32_t, uint32_t>> landed; // During this tick: aircraft, host.
@@ -324,7 +324,7 @@ public:
     double next_patrol_sec = 0.0;
     void take_off(const Stowed& s, const Entity& host);
     void recover_aircraft();
-    // GR-097, sim/civil_flights.cpp.
+    // GR-099, sim/civil_flights.cpp.
     bool awaits_departure(const Entity& e, const nlohmann::json& unit);
     void run_civil_flights();
     bool flies_like_an_airliner(Side side, const SideContact& c) const;

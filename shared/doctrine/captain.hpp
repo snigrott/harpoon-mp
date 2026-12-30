@@ -32,7 +32,7 @@ public:
     virtual double range_nm(const Known& target) const = 0;
     virtual FireControlQuality quality(const Known& target) const = 0;
     virtual bool hears(uint32_t id) const = 0; // It has a bearing of its own to it.
-    virtual bool taken_for_airliner(const Known& target) const = 0; // GR-097.
+    virtual bool taken_for_airliner(const Known& target) const = 0; // GR-099.
     virtual bool any_friend(const std::function<bool(const Entity&)>& is) const = 0; // Of the side's units, itself included.
     // What its weapons can do.
     virtual int on_the_way(const Known& target) const = 0;

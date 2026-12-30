@@ -1,4 +1,4 @@
-// Civil flights (GR-097): airliners that appear at their time and leave the map where their route ends.
+// Civil flights (GR-099): airliners that appear at their time and leave the map where their route ends.
 // Part of class Simulation (sim_core.hpp). Making them is in shared/scenario_air_traffic.hpp.
 #include "sim_core.hpp"
 

@@ -44,7 +44,7 @@ inline std::string domain_of(const std::string& type) { return is_missile(type) 
 // Kept with the side's track.
 struct Memory {
     bool missile = false, vampire = false;
-    bool like_airliner = false;    // GR-097: flies high along an air route, or up from or down to an airport.
+    bool like_airliner = false;    // GR-099: flies high along an air route, or up from or down to an airport.
     double airliner_checked_sec = -1.0e9;
     bool shooter_wanted = false;   // Waits until the missile's course is known.
     bool trace_wanted = false;     // No ship was near its first plot: waits until its course is exact.

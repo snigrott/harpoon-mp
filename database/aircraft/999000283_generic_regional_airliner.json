@@ -11,7 +11,7 @@
     "original_id": null
   },
   "description": "Airliner with two propellers for short flights.",
-  "notes": "Synthetic civilian aircraft authored for Harpoon-MP (GR-097). Not a real aircraft and not a CMO DB3000 record. Size, wing, range, climb at sea level and cruising speed are those of the ATR 72-600. Estimates: weights, damage points, maneuver rating, slowest speed, climb rate as an average over the whole climb, and speed near the ground. No radar: weather radars are not modelled.",
+  "notes": "Synthetic civilian aircraft authored for Harpoon-MP (GR-099). Not a real aircraft and not a CMO DB3000 record. Size, wing, range, climb at sea level and cruising speed are those of the ATR 72-600. Estimates: weights, damage points, maneuver rating, slowest speed, climb rate as an average over the whole climb, and speed near the ground. No radar: weather radars are not modelled.",
   "characteristics": {
     "crew": 4,
     "length_m": 27.2,

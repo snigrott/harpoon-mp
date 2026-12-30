@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make maps/regional/air_use.json: airports, their runways, and the routes airlines fly between them (GR-097).
+"""Make maps/regional/air_use.json: airports, their runways, and the routes airlines fly between them (GR-099).
 
 Usage: generate_air_use.py FOLDER [OUTPUT]
 
@@ -115,7 +115,7 @@ def main():
             entry["military"] = True
         airports.append(entry)
     lines = sorted([*sorted(place[e] for e in pair), count, sizes[pair].most_common(1)[0][0] if sizes[pair] else 1] for pair, count in airlines.items())
-    result = {"about": "Airports, runways and airline routes (GR-097). Made by tools/map_import/generate_air_use.py. A picture of about 2014, for scenarios. Not for navigation.",
+    result = {"about": "Airports, runways and airline routes (GR-099). Made by tools/map_import/generate_air_use.py. A picture of about 2014, for scenarios. Not for navigation.",
               "license": "Open Database License 1.0, https://opendatacommons.org/licenses/odbl/1-0/", "sources": SOURCES, "airports": airports, "routes": lines}
     output.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print({"airports": len(airports), "military": sum("military" in a for a in airports), "without runway": sum(not a["runways"] for a in airports),

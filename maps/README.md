@@ -32,7 +32,7 @@ Sources and licenses are in that file, in the data itself and in [SOURCES.md](..
 ## Airways and airports
 
 `regional/airways.json` has the airways and waypoints of the world of October 2013, `regional/air_use.json` airports, runways and the
-cities that airlines connect ([GR-097](../rules/GR-097-airways-and-civil-flights.md)). Client and server both use them.
+cities that airlines connect ([GR-099](../rules/GR-099-airways-and-civil-flights.md)). Client and server both use them.
 To rebuild them, see `tools/map_import/generate_airways.py` and `generate_air_use.py`.
 
 **Licenses differ:** `airways.json` is under the [GNU GPL 2 or later](licenses/GPL-2.0.txt), `air_use.json` under the

@@ -89,7 +89,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-094](GR-094-pilots-at-close-range.md) | What pilots do at close range: attack, break, leave | Implemented; live acceptance pending |
 | [GR-095](GR-095-sea-lanes-and-ranges.md) | Shipping lanes and military ranges on the map and in the Scenario Editor | Implemented; live acceptance pending |
 | [GR-096](GR-096-guns-and-dogfight-missiles.md) | Guns, dogfight missiles and surprise | Implemented; live acceptance pending |
-| [GR-097](GR-097-airways-and-civil-flights.md) | Airways, airports and civil flights | Implemented; live acceptance pending |
+| [GR-099](GR-099-airways-and-civil-flights.md) | Airways, airports and civil flights | Implemented; live acceptance pending |
 
 The [punch list](../docs/PUNCHLIST_4.5.md) tracks open work. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the punch list.
 
