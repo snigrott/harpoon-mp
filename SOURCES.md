@@ -13,6 +13,7 @@ The code, rules, scenarios and everything else made for this project are under t
 | `maps/regional/airways.json` | [GNU General Public License 2 or later](maps/licenses/GPL-2.0.txt). A separate data file that the game reads and can do without |
 | `maps/regional/air_use.json` | [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | Parts of `maps/regional/sea_use.json`, ships in two scenarios | Need a credit: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and [NLOD](https://data.norge.no/nlod/en/2.0), see below |
+| Pictures in `database/images/` | Public domain, CC0, CC BY or CC BY-SA. The credit, license and page of each are in [CREDITS.csv](database/images/CREDITS.csv) |
 | What was taken from Wikipedia | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Material of the Admiralty Trilogy Group, and figures from *Command: Modern Operations* | Their owners' rights, see below. This project can give nobody a license for them |
 | Outlines of the map symbols (milsymbol) and the libraries | Their own licenses, see below |
@@ -35,6 +36,7 @@ Run the tool with the freshly downloaded files; it says which ones it needs and 
 | `assets/sounds/` | Battle sounds, made here | | Ours | `tools/make_sounds.py` |
 | `client/v2/ContactSymbolRenderer.hpp`, in part | Symbols, [milsymbol](https://github.com/spatialillusions/milsymbol) | 3.0.7 | MIT | `tools/map_symbols/generate.js` |
 | `tools/data/public_facts.json` | Facts behind the estimates; each has its page beside it | | See each | By hand; `tools/harpoon_estimates.py check` compares |
+| `database/images/` | Pictures for the Contact Report ([GR-077](rules/GR-077-battle-sounds-and-contact-pictures.md)), [Wikimedia Commons](https://commons.wikimedia.org/) and Wikipedia. Changed: most are reduced in size | Fetched December 30, 2026 | One for each picture, in `CREDITS.csv` | By hand. A picture goes in only with a license that lets others pass it on, and with its line in `CREDITS.csv`. Pictures from other games stay in `player/images/` |
 | `database/` | Ships, aircraft, weapons, sensors, bases | The pages are in the list at the end | See each | By hand or in the Database Editor |
 
 ## Libraries
