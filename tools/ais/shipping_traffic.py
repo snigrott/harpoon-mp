@@ -45,17 +45,25 @@ def fetch(path, body=None):
     return data["data"] if isinstance(data, dict) and "data" in data else data
 
 
-def tracks(start, hours, box):
+def present(start, box):
+    """{ship: (longitude, latitude)} of everything in the box in the first ten minutes."""
+    rows = fetch("positions/within-bbox-time", {"bbox": ",".join(f"{v:.3f}" for v in box), "start": start.strftime("%Y%m%d%H%M"),
+                                                "end": (start + datetime.timedelta(minutes=10)).strftime("%Y%m%d%H%M"), "minSpeed": 0})
+    found = {}
+    for row in rows:
+        found.setdefault(row[0], (row[2], row[3]))
+    return found
+
+
+def tracks(ships, start, hours):
     """{ship: [(hours since the start, longitude, latitude)]}"""
     found = collections.defaultdict(list)
-    for hour in range(hours):
-        a, b = start + datetime.timedelta(hours=hour), start + datetime.timedelta(hours=hour + 1)
-        rows = fetch("positions/within-bbox-time", {"bbox": ",".join(f"{v:.3f}" for v in box), "start": a.strftime("%Y%m%d%H%M"),
-                                                    "end": b.strftime("%Y%m%d%H%M"), "minSpeed": 0})
+    end = start + datetime.timedelta(hours=hours)
+    for first in range(0, len(ships), 60):
+        rows = fetch("positions/for-mmsis-time", {"mmsiIds": ships[first:first + 60], "start": start.strftime("%Y%m%d%H%M"), "end": end.strftime("%Y%m%d%H%M"), "minSpeed": 0})
         for row in rows:
-            when = datetime.datetime.fromisoformat(row[1])
-            found[row[0]].append(((when - start).total_seconds() / 3600.0, row[2], row[3]))
-        print(f"  {a:%H:%M}: {len(rows)} positions")
+            found[row[0]].append(((datetime.datetime.fromisoformat(row[1]) - start).total_seconds() / 3600.0, row[2], row[3]))
+        print(f"  {min(first + 60, len(ships))} of {len(ships)} tracks", flush=True)
         time.sleep(1)  # It is a public service.
     return {ship: sorted(points) for ship, points in found.items()}
 
@@ -210,42 +218,39 @@ def main():
         classes[record["name"]] = record
     lat0, lon0 = scenario["map"]["center_lat"], scenario["map"]["center_lon"]
     lon_nm = 60.0 * math.cos(math.radians(lat0))  # The game's own flat map (GR-007).
-    reach = options.radius + 15.0 * options.hours
+    reach = options.radius + 10.0
     cx, cy = options.around
     box = (lon0 + (cx - reach) / lon_nm, lat0 + (cy - reach) / 60.0, lon0 + (cx + reach) / lon_nm, lat0 + (cy + reach) / 60.0)
     print(f"Ships from {start:%Y-%m-%d %H:%M} UTC, {options.hours} h:")
-    everything = tracks(start, options.hours, box)
-
+    everything = present(start, box)
     shore = coast(root, lat0, lon0, lon_nm, cx, cy, reach)
+
     left_out = collections.Counter()
-    moving = {}
-    for ship, points in everything.items():
-        points = [(t, (lon - lon0) * lon_nm, (lat - lat0) * 60.0) for t, lon, lat in points]
-        sailed = sum(math.dist(a[1:], b[1:]) for a, b in zip(points, points[1:]))
-        span = points[-1][0] - points[0][0]
+    near = []
+    for ship, (lon, lat) in everything.items():
         if not 200000000 <= ship < 800000000:
             left_out["no ships: aircraft, buoys, beacons"] += 1
-        elif points[0][0] > 0.15:
-            left_out["not there yet at the start"] += 1
-        elif math.dist(points[0][1:], (cx, cy)) > options.radius:
+        elif math.dist(((lon - lon0) * lon_nm, (lat - lat0) * 60.0), (cx, cy)) > options.radius:
             left_out[f"over {options.radius:g} nm away"] += 1
-        elif span < 0.75 * options.hours:
-            left_out["gone from the data too soon"] += 1
-        elif sailed / span < 3.0 or math.dist(points[0][1:], points[-1][1:]) < 2.0 * span:
-            if min((math.dist(points[0][1:], p) for p in shore), default=100.0) > OFFSHORE_NM:
-                moving[ship] = (points, 0.0)
-            else:
-                left_out["in port, at anchor or calling at many places"] += 1
         else:
-            moving[ship] = (points, sailed / span)
-    known = particulars(sorted(moving), start) if moving else {}
+            near.append(ship)
+    known = particulars(sorted(near), start) if near else {}
+    classed = {ship: platform(*known.get(ship, (0, 0.0))) for ship in near}
+    left_out["warships, yachts, coast guard or of unknown kind"] += sum(not name for name in classed.values())
     candidates = []
-    for ship, (points, speed) in moving.items():
-        name = platform(*known.get(ship, (0, 0.0)))
-        if not name:
-            left_out["warships, yachts, rescue or of unknown kind"] += 1
-            continue
-        candidates.append((name, points, speed))
+    for ship, points in tracks(sorted(s for s in near if classed[s]), start, options.hours).items():
+        points = [(t, (lon - lon0) * lon_nm, (lat - lat0) * 60.0) for t, lon, lat in points]
+        span = points[-1][0] - points[0][0]
+        farthest = max(math.dist(points[0][1:], p[1:]) for p in points)
+        if points[0][0] > 0.25 or span < 0.6 * options.hours:
+            left_out["gone from the data too soon"] += 1
+        elif farthest < 2.0 * span:
+            if min((math.dist(points[0][1:], p) for p in shore), default=100.0) > OFFSHORE_NM:
+                candidates.append((classed[ship], points, 0.0))
+            else:
+                left_out["in port or at anchor by the coast"] += 1
+        else:
+            candidates.append((classed[ship], points, farthest / span))
     # Not by the number of the ship, so that nothing here leads back to it.
     candidates.sort(key=lambda c: (c[1][0][1], c[1][0][2]))
 
@@ -291,7 +296,7 @@ def main():
     if CREDIT not in notes.get("description", ""):
         notes["description"] = (notes.get("description", "") + " " + CREDIT).strip()
     options.out.write_text(json.dumps(scenario, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"{len(everything)} ships in the data, {len(chosen)} added, {at_work} of them lying still at sea:")
+    print(f"{len(everything)} ships in the area, {len(chosen)} added, {at_work} of them lying still at sea:")
     for name, count in kinds.most_common():
         print(f"  {count:3} {name}")
     print("Left out:")
