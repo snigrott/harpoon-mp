@@ -18,7 +18,7 @@ and **Afterburner** in Unit Status order the speeds that belong to them at the p
 | Slowest, aeroplanes | From the record, or 20% of full military power. Helicopters can hover, up to 2,000 m |
 | Under 30 m | Below the speed of sound |
 | With drop tanks | At most 650 kt low, 640 kt medium, 570 kt above |
-| Turning | A level turn at 1 + 0.6 × maneuver rating g, never faster than 6° a second |
+| Turning | Jets with the data: [GR-093](GR-093-turning-and-energy.md). Others: a level turn at 1 + 0.6 × maneuver rating g, never faster than 6° a second |
 | Speeding up and slowing down | Jets 6 kt a second, propeller aircraft 2, helicopters 3 |
 
 ## Fuel
@@ -33,6 +33,8 @@ Fuel is counted in miles at cruise speed.
 | Afterburner | 10 × for each mile |
 | Jets in the low band | Twice as much |
 | Hovering | As at full power |
+
+Jets with the data burn what their engines do at full military power and on afterburner ([GR-093](GR-093-turning-and-energy.md)); the factors for those two are for the others.
 
 Between two settings the use is in between. Drop tanks are used first and dropped when empty.
 

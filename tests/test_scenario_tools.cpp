@@ -797,6 +797,38 @@ int main() {
         const uint32_t twin = d.copy(ship, 9, 9);
         CHECK(twin != ship && d.place(*d.unit(twin)).x == 9.0 && d.place(*d.unit(ship)).x == 1.23);
     }
+    // GR-089: stations around a guide.
+    {
+        auto d = ScenarioDocument::blank(catalog_of_game);
+        const uint32_t guide = d.add(catalog.at(1769), "BLUE", 10, 20), escort = d.add(catalog.at(1769), "BLUE", 0, 0), third = d.add(catalog.at(1769), "BLUE", 0, 5);
+        const uint32_t enemy = d.add(catalog.at(1769), "RED", 90, 0), aircraft = d.add(catalog.at(7542), "BLUE", 2, 5);
+        ScenarioDocument::set_course(*d.unit(guide), 90.0); ScenarioDocument::set_speed(*d.unit(guide), 18.0);
+        (*d.unit(escort))["route"] = Json::array({Json::object({{"x_nm", 40}, {"y_nm", 0}})});
+        const auto plays = [&] { return !d.check(root, catalog).front().error; };
+        CHECK(d.set_station(escort, guide, 4.0, 90.0, true) && !d.unit(escort)->contains("route"));
+        CHECK(d.place(*d.unit(escort)).x == 0.0); // Stays where it is, unless told.
+        d.start_in_station(escort, catalog); // Off the starboard beam of a guide steering east: south.
+        CHECK(d.place(*d.unit(escort)).x == 10.0 && d.place(*d.unit(escort)).y == 16.0);
+        CHECK(ScenarioDocument::course(*d.unit(escort)) == 90.0 && ScenarioDocument::speed(*d.unit(escort)) == 18.0);
+        CHECK(d.set_station(third, escort, 3.0, 359.7, false)); // North of the escort, and never 360.
+        CHECK((*d.unit(third))["follow"]["bearing_deg"] == 0.0 && (*d.unit(third))["follow"]["bearing_true"] == true);
+        CHECK(d.set_station(aircraft, guide, 5.0, 0.0, true)); d.start_in_station(aircraft, catalog);
+        CHECK(d.place(*d.unit(aircraft)).x == 15.0 && ScenarioDocument::speed(*d.unit(aircraft)) == 90.0);
+        CHECK(!d.set_station(guide, third, 3.0, 0.0, true) && !d.set_station(guide, guide, 3.0, 0.0, true) && !d.set_station(enemy, guide, 3.0, 0.0, true));
+        CHECK(plays());
+        Simulation sim;
+        CHECK(sim.load_scenario_json(nlohmann::json::parse(d.root().dump()), root));
+        CHECK(entity(sim, escort).following == std::vector<uint32_t>{guide} && entity(sim, escort).station == Station::Relative && entity(sim, third).station == Station::True);
+        // A copy does not take the same place, and nobody follows a unit that is gone.
+        CHECK(!d.unit(d.copy(escort, 0, 40))->contains("follow"));
+        d.put_on_deck(*d.unit(aircraft), guide, "parked");
+        CHECK(d.followers(guide) == std::vector<uint32_t>{escort} && d.followers(enemy).empty());
+        d.remove(guide);
+        CHECK(!d.unit(escort)->contains("follow") && ScenarioDocument::has_station(*d.unit(third)) && plays());
+        (*d.unit(third))["follow"] = {{"units", Json::array({escort, enemy})}, {"distance_nm", 2.0}};
+        d.nobody_follows(enemy);
+        CHECK(ScenarioDocument::followed(*d.unit(third)) == std::vector<uint32_t>{escort} && plays());
+    }
     // Every shipped scenario survives being opened and saved, and means the same.
     const fs::path folder = fs::temp_directory_path() / "harpoon_scenario_tools_test";
     fs::remove_all(folder);

@@ -46,6 +46,8 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. The ot
 
 ### Aircraft and air combat
 
+- [x] A16. Aircraft turn, slow down and burn fuel by their own wing, thrust, weight and g limit (GR-093). First step to A1.
+- [ ] A17. Find the missing turn and fuel data of 15 aircraft ([list](AIRCRAFT_DATA_GAPS.md))
 - [ ] A1. Dogfights: guns, defensive maneuvers, escape, fuel used (4.1, 9.4). From the real positions, turn rates and speeds of the aircraft, not from the circle and the position throw of the rulebook.
 - [ ] A2. Aircraft maneuver and damage ratings (9.1, 9.2)
 - [x] A3. Air-to-air missiles hit by their rating against the target's maneuver rating, with radar, speed, size and countermeasures (GR-090)
@@ -141,7 +143,7 @@ For the doctrine and rules-of-engagement work:
 - [ ] C2. Shell bases
 - [ ] C3. Battle lines, shared targets and screens
 - [ ] C4. Keep clear of friendly ships, above all a slowed leader in a column
-- [ ] C5. Escorts that choose their own stations. Stations themselves and the Formation Editor are built (GR-089).
+- [ ] C5. Escorts under the computer that choose their own stations. Stations, the Formation Editor and its proposed screens for players are built (GR-089).
 - [ ] C6. Manage a diesel submarine's battery and snorkel
 - [ ] C7. Close to a range at which ships get a clear shot. In `russia_china.json` they may never fire.
 - [ ] C8. Avoid firing near neutrals and giving away a silent ship by gunfire

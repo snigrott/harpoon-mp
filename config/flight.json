@@ -1,0 +1,7 @@
+{
+  "about": "GR-093: the physics that all aircraft share when they turn and burn fuel. What belongs to one aircraft (wing, thrust, weight, g limit, fuel use) is in its record in database/aircraft. Copy to player/flight.json and keep only what you change.",
+  "ordinary_turn_g": 4.0,
+  "thrust": {"installed": 0.9, "altitude_exponent": 0.7, "gain_per_mach": 0.2},
+  "drag": {"parasite": 0.024, "span_efficiency": 0.4, "transonic_from_mach": 0.9, "transonic_to_mach": 1.1, "transonic_factor": 2.0},
+  "lift": {"full_to_mach": 0.5, "least_from_mach": 1.0, "least_share": 0.65}
+}

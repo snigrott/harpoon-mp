@@ -3,6 +3,7 @@
 #include "ClientSettings.hpp"
 
 #include "ScenarioEditor.hpp"
+#include "FormationEditor.hpp"
 #include "DoctrineEditor.hpp"
 
 #include "OrderPanels.hpp"
@@ -170,6 +171,7 @@ ScenarioEditor::ScenarioEditor(QWidget* parent)
     copy_ = action("Copy Unit", QKeySequence("Ctrl+K"), "Copy the selected unit, then click where the copy starts", [this] {
         if (selected_) pick(Pick::CopyUnit, "CLICK THE MAP: where the copy starts. Esc to cancel");
     });
+    formationAction_ = action("Formation…", QKeySequence("F4"), "Give other units places around the selected one", [this] { openFormation(); });
     delete_ = action("Delete Unit", {}, "Delete the selected unit (Delete, with the map in use)", [this] { removeUnit(); });
     bar->addSeparator();
     play_ = action("Play", QKeySequence("F5"), "Save the scenario and start it on the server", [this] { play(); });
@@ -237,6 +239,10 @@ ScenarioEditor::ScenarioEditor(QWidget* parent)
         }
         refreshSide();
     });
+    // After the change is complete: the window may be in the middle of sending several.
+    formationTimer_.setSingleShot(true);
+    formationTimer_.setInterval(0);
+    connect(&formationTimer_, &QTimer::timeout, this, [this] { refreshFormation(); });
     checkTimer_.setSingleShot(true);
     checkTimer_.setInterval(350);
     connect(&checkTimer_, &QTimer::timeout, this, &ScenarioEditor::runChecks);
@@ -284,6 +290,7 @@ void ScenarioEditor::changed() {
 
 void ScenarioEditor::openFile(const QString& file) {
     if (dirty_ && isVisible() && !mayDiscard()) return;
+    if (formation_) formation_->close();
     try {
         if (file == "new") {
             *document_ = ScenarioDocument::blank(DoctrineStore::instance().catalog());
@@ -392,6 +399,24 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
     routeRow->addWidget(routeText_, 1);
     routeRow->addWidget(addPoint);
     routeRow->addWidget(clearRoute_);
+    formationName_ = new QLabel("Formation", unitForm_);
+    formationRow_ = new QWidget(unitForm_);
+    auto* formationLayout = new QHBoxLayout(formationRow_);
+    formationLayout->setContentsMargins(0, 0, 0, 0);
+    formationText_ = new QLabel(formationRow_);
+    formationText_->setWordWrap(true);
+    auto* editFormation = new QPushButton("Edit…", formationRow_);
+    clearFormation_ = new QPushButton("Clear", formationRow_);
+    clearFormation_->setToolTip("The unit follows nobody and keeps its course");
+    formationLayout->addWidget(formationText_, 1);
+    formationLayout->addWidget(editFormation);
+    formationLayout->addWidget(clearFormation_);
+    connect(editFormation, &QPushButton::clicked, this, [this] { openFormation(); });
+    connect(clearFormation_, &QPushButton::clicked, this, [this] {
+        document_->pause();
+        edit("", [&] { if (auto* unit = document_->unit(selected_)) unit->erase("follow"); });
+        refreshUnit();
+    });
     unitRules_ = new QPushButton(unitForm_);
     form->addRow("Name", name_);
     form->addRow("Side", unitSide_);
@@ -412,6 +437,7 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
     form->addRow("Radar", radar_);
     form->addRow("Sonar", sonar_);
     form->addRow("Route", routeRow);
+    form->addRow(formationName_, formationRow_);
     form->addRow("Rules", unitRules_);
     layout->addWidget(unitForm_);
     tabs->addTab(page, "Units");
@@ -431,8 +457,13 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
         change("nation", [&](Json& u) { if (text.isEmpty()) u.erase("nationality"); else u["nationality"] = text.toStdString(); });
     });
     connect(unitSide_, qOverload<int>(&QComboBox::activated), this, [this, change](int) {
-        change("side", [&](Json& u) { document_->put_in_air(u); u.erase("based_on"); u["side"] = unitSide_->currentData().toString().toStdString(); u.erase("mission"); });
+        const auto* before = document_->unit(selected_);
+        if (!before || text_of(*before, "side") == unitSide_->currentData().toString()) return;
+        const QString name = selectedName();
+        const auto escorts = document_->followers(selected_);
+        change("side", [&](Json& u) { document_->put_in_air(u); u.erase("based_on"); u["side"] = unitSide_->currentData().toString().toStdString(); u.erase("mission"); u.erase("follow"); document_->nobody_follows(selected_); });
         refreshUnit();
+        reportLostGuide(name, escorts);
     });
     connect(platform_, qOverload<int>(&QComboBox::activated), this, [this, change](int) {
         change("class", [&](Json& u) {
@@ -441,6 +472,7 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
             document_->put_in_air(u);
             for (const char* key : {"based_on", "fuel_pct", "drop_tanks"}) u.erase(key);
             if (p.domain == PlatformDomain::Land) for (const char* key : {"route", "route_repeat", "follow", "navigation"}) u.erase(key);
+            if (p.domain == PlatformDomain::Land) document_->nobody_follows(selected_);
             u["ship_id"] = p.id;
             for (const char* key : {"game_horizon_category", "battery_pct", "snorkeling", "engine_readiness", "controller_id", "loadout"}) u.erase(key); // They belong to the old class.
             // Settings for single sensors belong to the old class.
@@ -767,7 +799,16 @@ void ScenarioEditor::refreshPicture() {
         t.heading_deg = static_cast<float>(ScenarioDocument::course(unit));
         t.speed_kts = static_cast<float>(ScenarioDocument::speed(unit));
         t.max_speed_kts = platform == catalog_->platforms.end() ? 200.0f : static_cast<float>(platform->second.max_speed_kts);
+        t.speed_limit_kts = t.max_speed_kts;
         t.motion_known = 1;
+        try {
+            for (const uint32_t other : ScenarioDocument::followed(unit)) if (t.follow_count < MAX_FOLLOWED) t.follow[t.follow_count++] = other;
+            if (t.follow_count) t.follow_nm = unit["follow"].value("distance_nm", 2.0f);
+            if (ScenarioDocument::has_station(unit)) {
+                t.station_deg = unit["follow"]["bearing_deg"].get<float>();
+                t.station = unit["follow"].value("bearing_true", false) ? Station::True : Station::Relative;
+            }
+        } catch (const std::exception&) {} // The checks report it.
         if (unit.contains("route") && unit["route"].is_array())
             for (const auto& point : unit["route"]) {
                 if (t.route_count >= MAX_ROUTE_POINTS) break;
@@ -783,6 +824,7 @@ void ScenarioEditor::refreshPicture() {
     picture.track_count = static_cast<uint16_t>(picture.tracks.size());
     picture.total_visible_tracks = picture.track_count;
     picture_ = picture;
+    formationTimer_.start();
     plot_->setWorldState(picture, DisplayHistory{});
     plot_->setSelectedId(selected_);
     plot_->setControlledId(selected_);
@@ -902,7 +944,27 @@ void ScenarioEditor::refreshUnit() {
         const size_t points = unit->contains("route") && (*unit)["route"].is_array() ? (*unit)["route"].size() : 0;
         routeText_->setText(points == 0 ? "None: keeps its course" : QString("%1 point%2").arg(points).arg(points == 1 ? "" : "s"));
         clearRoute_->setEnabled(points > 0);
-    }
+        const auto followed = ScenarioDocument::followed(*unit);
+        QStringList names;
+        for (const uint32_t other : followed) if (const auto* lead = document_->unit(other)) names << text_of(*lead, "name");
+        int escorts = 0;
+        for (const auto& other : document_->units()) escorts += ScenarioDocument::has_station(other) && ScenarioDocument::followed(other).front() == selected_;
+        QString text = escorts ? QString("Guide of %1").arg(escorts) : "None";
+        guarded([&] {
+            if (names.isEmpty()) return;
+            const auto& follow = (*unit)["follow"];
+            const QString range = QString::number(follow.value("distance_nm", 2.0), 'f', 1);
+            text = !ScenarioDocument::has_station(*unit) ? QString("Follows %1 at %2 nm").arg(names.join(" and "), range)
+                : QString("%1 nm, %2° %3 %4").arg(range).arg(follow["bearing_deg"].get<double>(), 3, 'f', 0, QChar('0'))
+                    .arg(follow.value("bearing_true", false) ? "true from" : "off the bow of", names.first());
+        });
+        formationText_->setText(text);
+        clearFormation_->setEnabled(!followed.empty());
+        const bool sails = !deck && domain != PlatformDomain::Land;
+        formationName_->setVisible(sails);
+        formationRow_->setVisible(sails);
+        formationAction_->setEnabled(sails);
+    } else formationAction_->setEnabled(false);
     filling_ = false;
 }
 
@@ -1065,6 +1127,63 @@ void ScenarioEditor::storeRoute(const RoutePacket& route) {
     refreshUnit();
 }
 
+void ScenarioEditor::openFormation() {
+    const auto unit = selectedTrack();
+    if (!unit || unit->is_base) return;
+    if (!formation_) formation_ = new FormationEditor([this](const CommandPacket& order) { return storeStation(order); }, this, true);
+    formationSide_ = unit->affiliation;
+    document_->pause();
+    SnapshotPacket side = picture_;
+    std::erase_if(side.tracks, [this](const TrackState& t) { return t.affiliation != formationSide_; });
+    side.track_count = static_cast<uint16_t>(side.tracks.size());
+    formation_->open(side, selected_, {}, true);
+}
+
+void ScenarioEditor::refreshFormation() {
+    if (!formation_ || !formation_->isVisible()) return;
+    SnapshotPacket side = picture_;
+    std::erase_if(side.tracks, [this](const TrackState& t) { return t.affiliation != formationSide_; });
+    side.track_count = static_cast<uint16_t>(side.tracks.size());
+    formation_->update(side, true);
+}
+
+QString ScenarioEditor::selectedName() {
+    const auto* unit = document_->unit(selected_);
+    return unit ? text_of(*unit, "name") : QString();
+}
+
+void ScenarioEditor::reportLostGuide(const QString& guide, const std::vector<uint32_t>& escorts) {
+    QStringList names;
+    for (const uint32_t id : escorts) if (const auto* unit = document_->unit(id)) names << text_of(*unit, "name");
+    if (names.isEmpty()) return;
+    if (names.size() > 8) names = names.mid(0, 8) << QString("%1 more").arg(names.size() - 8);
+    QMessageBox box(QMessageBox::Warning, "Formation Without a Guide",
+        QString("%1 was the guide of a formation. These units no longer keep station on it:\n\n%2").arg(guide, names.join("\n")), QMessageBox::NoButton, this);
+    box.setInformativeText("Each keeps its own course now. Update the formation to give them a new guide, or use Undo to go back.");
+    auto* update = box.addButton("Update Formation…", QMessageBox::AcceptRole);
+    box.addButton("Later", QMessageBox::RejectRole);
+    box.setDefaultButton(update);
+    box.exec();
+    if (box.clickedButton() != update) return;
+    select(escorts.front());
+    openFormation();
+}
+
+bool ScenarioEditor::storeStation(const CommandPacket& order) {
+    bool stored = true;
+    edit("formation", [&] {
+        auto* unit = document_->unit(order.controlled_id);
+        if (!unit) { stored = false; return; }
+        if (!order.follow_count) { unit->erase("follow"); return; }
+        stored = document_->set_station(order.controlled_id, static_cast<uint32_t>(order.follow[0]), order.follow_nm, order.station_deg, order.station == Station::Relative);
+        if (stored && formation_->startsInPlace()) document_->start_in_station(order.controlled_id, catalog_->platforms);
+    });
+    QTimer::singleShot(0, this, [this] { document_->pause(); }); // What the window sends together is undone together.
+    if (!stored) statusBar()->showMessage("The guide follows that unit itself. Clear its formation first.", 6000);
+    refreshUnit();
+    return stored;
+}
+
 // Remembers the last choice, so that several similar units are quick to add.
 void ScenarioEditor::chooseNewUnit(bool atPoint, double x, double y) {
     QDialog dialog(this);
@@ -1181,9 +1300,12 @@ bool ScenarioEditor::eventFilter(QObject* watched, QEvent* event) {
 void ScenarioEditor::removeUnit() {
     if (!selected_) return;
     document_->pause();
+    const QString name = selectedName();
+    const auto escorts = document_->followers(selected_);
     edit("", [&] { document_->remove(selected_); selected_ = 0; });
     refreshUnit();
     statusBar()->showMessage("Unit deleted. Undo brings it back.", 4000);
+    reportLostGuide(name, escorts);
 }
 
 void ScenarioEditor::editUnitRules() {
@@ -1237,6 +1359,7 @@ void ScenarioEditor::showMapMenu(uint64_t id, const QPoint& at) {
         connect(menu.addAction("Draw Route"), &QAction::triggered, this, [this] { drawRoute(); });
         if (const auto unit = selectedTrack(); unit && unit->route_count)
             route_editor::addRepeatItem(menu, *unit, [this](const RoutePacket& route) { storeRoute(route); });
+        if (formationAction_->isEnabled()) menu.addAction(formationAction_);
         connect(menu.addAction("Rules of Engagement…"), &QAction::triggered, this, [this] { editUnitRules(); });
         connect(menu.addAction("Copy…"), &QAction::triggered, copy_, &QAction::trigger);
         connect(menu.addAction("Delete"), &QAction::triggered, this, [this] { removeUnit(); });

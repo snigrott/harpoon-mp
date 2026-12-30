@@ -24,7 +24,9 @@
     "max_payload_kg": 2000,
     "engine_model": "R-28V-300, with two RD-38 lift engines",
     "engine_count": 3,
-    "best_climb_mps": 75
+    "best_climb_mps": 75,
+    "wing_area_m2": 18.5,
+    "main_engine_thrust_kn": 66.7
   },
   "game_attributes": {
     "data_link": {

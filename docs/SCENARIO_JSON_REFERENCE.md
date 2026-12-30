@@ -103,7 +103,8 @@ A point may add what the unit does there: `speed_kts`, `elevation_m` (negative i
 side says), `hold_min`, its own `rules_of_engagement`, and `rules_follow` with the names of rules
 to take from its mission or side again. `"route_repeat": true` starts the route again after its last point
 ([GR-034](../rules/GR-034-time-and-routes.md)).
-Instead of a route it may `follow` other units of its side, and `computer` hands it to the computer
+Instead of a route it may `follow` other units of its side, with a `bearing_deg` for a fixed place around
+one of them ([GR-089](../rules/GR-089-formations.md)), and `computer` hands it to the computer
 ([GR-045](../rules/GR-045-follow-and-computer-command.md)).
 
 An aircraft may have a home, `based_on`: the `unit_id` of a ship or base of its side. Without a height,

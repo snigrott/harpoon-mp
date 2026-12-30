@@ -72,7 +72,23 @@
       "cruise_range_nm": 1906,
       "minimum_speed_kts": 130,
       "runway_m": 1200,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 62,
+        "max_load_factor_g": 9,
+        "load_kg": 1800,
+        "thrust_each_kn": {
+          "military": 75.22,
+          "afterburner": 122.6
+        },
+        "fuel_g_per_kn_s": {
+          "military": 21.2,
+          "afterburner": 55.5
+        },
+        "estimated": [
+          "load_kg"
+        ]
+      }
     }
   },
   "sensor_fit": [
