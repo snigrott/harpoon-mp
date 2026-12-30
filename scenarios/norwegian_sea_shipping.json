@@ -1,0 +1,729 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "norwegian_sea_shipping",
+    "title": "Norwegian Sea: Busy Waters",
+    "description": "The two frigates, the Seahawk and Columbia against Slava, Petrov and a Victor III, west of Norway, among real merchant traffic. The neutral ships sail where ships really sailed on 28 December 2026 from noon UTC. Find the enemy among them, and do not shoot at the wrong one. Shipping: contains data under the Norwegian licence for Open Government data (NLOD) distributed by the Norwegian Coastal Administration."
+  },
+  "time": {
+    "start_time_utc": null,
+    "elapsed_sec": 0,
+    "duration_min": null,
+    "tick_sec": null
+  },
+  "environment": {
+    "sea_state": 3,
+    "thermal_layer": "moderate",
+    "visibility_nm": null,
+    "visibility_percent": 60,
+    "game_sensor_environment": {
+      "rain": "moderate",
+      "terrain_screens": []
+    },
+    "game_surface_horizon_scale_nm": 8.8
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 61.2847,
+    "center_lon": 2.8618,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "name": "Blue",
+      "briefing": "A Soviet cruiser and a frigate are coming up from the southwest, and a submarine is with them. Merchants, fishing boats and oil field supply ships are all around you and look much like warships on radar. Identify before you fire. Your weapons are on Hold until you say otherwise.",
+      "relations": {
+        "RED": "hostile",
+        "NEUTRAL": "neutral"
+      },
+      "rules_of_engagement": {
+        "weapons_air": "hold",
+        "weapons_surface": "hold",
+        "weapons_subsurface": "hold",
+        "radar": "passive",
+        "sonar": "passive"
+      }
+    },
+    {
+      "id": "RED",
+      "name": "Red",
+      "briefing": "Two American frigates and a submarine lie to the northeast, among merchants, fishing boats and oil field supply ships. Find the frigates before they find you, and leave the others alone.",
+      "rules_of_engagement": {
+        "weapons_air": "tight",
+        "weapons_surface": "tight",
+        "weapons_subsurface": "tight",
+        "rounds_surface": 4,
+        "radar": "passive",
+        "sonar": "passive"
+      },
+      "relations": {
+        "BLUE": "hostile",
+        "NEUTRAL": "neutral"
+      }
+    },
+    {
+      "id": "NEUTRAL",
+      "name": "Neutral",
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 1769,
+      "name": "USS Smitty",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 14,
+        "y_nm": 22
+      },
+      "navigation": {
+        "course_deg": 225,
+        "heading_deg": 225,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 2,
+      "ship_id": 1769,
+      "name": "USS Ivanator",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 4,
+        "y_nm": 28
+      },
+      "navigation": {
+        "course_deg": 225,
+        "heading_deg": 225,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 3,
+      "ship_id": 664,
+      "name": "Petrov",
+      "side": "RED",
+      "position": {
+        "x_nm": -9.5,
+        "y_nm": -8
+      },
+      "navigation": {
+        "course_deg": 35,
+        "heading_deg": 35,
+        "speed_kts": 15
+      }
+    },
+    {
+      "unit_id": 4,
+      "ship_id": 593,
+      "name": "Slava",
+      "side": "RED",
+      "position": {
+        "x_nm": -16,
+        "y_nm": -13
+      },
+      "navigation": {
+        "course_deg": 35,
+        "heading_deg": 35,
+        "speed_kts": 15
+      },
+      "emcon": {
+        "radar": "intermittent",
+        "radar_period_sec": 60,
+        "radar_on_sec": 30
+      }
+    },
+    {
+      "unit_id": 7,
+      "ship_id": 999000021,
+      "name": "Slava Helix A",
+      "side": "RED",
+      "position": {
+        "x_nm": -20,
+        "y_nm": -14
+      },
+      "navigation": {
+        "course_deg": 22,
+        "heading_deg": 22,
+        "speed_kts": 80
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 150,
+      "rules_of_engagement": {
+        "radar": "active"
+      },
+      "based_on": 4
+    },
+    {
+      "unit_id": 10,
+      "ship_id": 7542,
+      "name": "Smitty Seahawk",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 13,
+        "y_nm": 21
+      },
+      "navigation": {
+        "course_deg": 225,
+        "heading_deg": 225,
+        "speed_kts": 90
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 300,
+      "computer": true,
+      "rules_of_engagement": {
+        "radar": "active"
+      },
+      "based_on": 1
+    },
+    {
+      "unit_id": 8,
+      "ship_id": 685,
+      "name": "USS Columbia",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -12,
+        "y_nm": 16
+      },
+      "navigation": {
+        "course_deg": 170,
+        "heading_deg": 170,
+        "speed_kts": 8
+      },
+      "operating_domain": "SUBMERGED"
+    },
+    {
+      "unit_id": 9,
+      "ship_id": 130,
+      "name": "Victor III",
+      "side": "RED",
+      "position": {
+        "x_nm": -11,
+        "y_nm": 8
+      },
+      "navigation": {
+        "course_deg": 350,
+        "heading_deg": 350,
+        "speed_kts": 10
+      },
+      "operating_domain": "SUBMERGED"
+    },
+    {
+      "unit_id": 11,
+      "ship_id": 999000278,
+      "name": "MV Astrid",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 12.85,
+        "y_nm": -5.14
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 12,
+      "ship_id": 999000000,
+      "name": "MT Bjarne",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 27.56,
+        "y_nm": -14.67
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 13,
+      "ship_id": 999000276,
+      "name": "MV Cecilie",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 12.43,
+        "y_nm": -38.45
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 14,
+      "ship_id": 999000275,
+      "name": "MT Dagny",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 38.33,
+        "y_nm": -49.7
+      },
+      "navigation": {
+        "course_deg": 0.1,
+        "heading_deg": 0.1,
+        "speed_kts": 10.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "route": [
+        {
+          "x_nm": 38.39,
+          "y_nm": -19.79
+        }
+      ]
+    },
+    {
+      "unit_id": 15,
+      "ship_id": 999000278,
+      "name": "MV Eirik",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 29.98,
+        "y_nm": 3.4
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 16,
+      "ship_id": 999000278,
+      "name": "MV Frida",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": -26.16,
+        "y_nm": 9.59
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 17,
+      "ship_id": 999000277,
+      "name": "MV Gunnar",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 61.66,
+        "y_nm": 14.94
+      },
+      "navigation": {
+        "course_deg": 190.7,
+        "heading_deg": 190.7,
+        "speed_kts": 13.9
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "route": [
+        {
+          "x_nm": 61.07,
+          "y_nm": 11.79
+        },
+        {
+          "x_nm": 57.41,
+          "y_nm": 7.95
+        },
+        {
+          "x_nm": 56.25,
+          "y_nm": 5.6
+        },
+        {
+          "x_nm": 55.9,
+          "y_nm": 0.7
+        },
+        {
+          "x_nm": 61.78,
+          "y_nm": -4.97
+        },
+        {
+          "x_nm": 62.51,
+          "y_nm": -10.86
+        },
+        {
+          "x_nm": 60.26,
+          "y_nm": -13.95
+        },
+        {
+          "x_nm": 54.36,
+          "y_nm": -18.48
+        }
+      ]
+    },
+    {
+      "unit_id": 18,
+      "ship_id": 999000275,
+      "name": "MT Hedda",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 11.36,
+        "y_nm": -11.23
+      },
+      "navigation": {
+        "course_deg": 109.7,
+        "heading_deg": 109.7,
+        "speed_kts": 12.2
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "route": [
+        {
+          "x_nm": 22.18,
+          "y_nm": -15.1
+        },
+        {
+          "x_nm": 34.53,
+          "y_nm": -22.28
+        },
+        {
+          "x_nm": 38.04,
+          "y_nm": -25.51
+        },
+        {
+          "x_nm": 43.42,
+          "y_nm": -27.54
+        }
+      ]
+    },
+    {
+      "unit_id": 19,
+      "ship_id": 999000276,
+      "name": "MV Ingrid",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 53.66,
+        "y_nm": -12.02
+      },
+      "navigation": {
+        "course_deg": 167.7,
+        "heading_deg": 167.7,
+        "speed_kts": 10.6
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "route": [
+        {
+          "x_nm": 54.55,
+          "y_nm": -16.14
+        },
+        {
+          "x_nm": 54.57,
+          "y_nm": -20.02
+        },
+        {
+          "x_nm": 55.17,
+          "y_nm": -24.77
+        },
+        {
+          "x_nm": 54.24,
+          "y_nm": -26.18
+        },
+        {
+          "x_nm": 53.92,
+          "y_nm": -28.87
+        },
+        {
+          "x_nm": 58.91,
+          "y_nm": -42.38
+        }
+      ]
+    },
+    {
+      "unit_id": 20,
+      "ship_id": 999000280,
+      "name": "MV Jorunn",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 58.83,
+        "y_nm": -38.28
+      },
+      "navigation": {
+        "course_deg": 153.2,
+        "heading_deg": 153.2,
+        "speed_kts": 6.9
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "route": [
+        {
+          "x_nm": 60.12,
+          "y_nm": -40.85
+        },
+        {
+          "x_nm": 61.3,
+          "y_nm": -42.26
+        },
+        {
+          "x_nm": 61.38,
+          "y_nm": -43.72
+        },
+        {
+          "x_nm": 68.08,
+          "y_nm": -47.63
+        },
+        {
+          "x_nm": 70.57,
+          "y_nm": -53.51
+        }
+      ]
+    },
+    {
+      "unit_id": 21,
+      "ship_id": 999000275,
+      "name": "MT Kristin",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 32.92,
+        "y_nm": 66.64
+      },
+      "navigation": {
+        "course_deg": 195.2,
+        "heading_deg": 195.2,
+        "speed_kts": 6.3
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "route": [
+        {
+          "x_nm": 30.82,
+          "y_nm": 58.93
+        },
+        {
+          "x_nm": 25.8,
+          "y_nm": 49.4
+        }
+      ]
+    },
+    {
+      "unit_id": 22,
+      "ship_id": 999000280,
+      "name": "MV Leif",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 67.63,
+        "y_nm": 36.77
+      },
+      "navigation": {
+        "course_deg": 230.3,
+        "heading_deg": 230.3,
+        "speed_kts": 6.5
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "route": [
+        {
+          "x_nm": 66.3,
+          "y_nm": 35.67
+        },
+        {
+          "x_nm": 63.17,
+          "y_nm": 36.63
+        },
+        {
+          "x_nm": 65.01,
+          "y_nm": 35.75
+        },
+        {
+          "x_nm": 67.82,
+          "y_nm": 35.37
+        },
+        {
+          "x_nm": 69.24,
+          "y_nm": 34.44
+        },
+        {
+          "x_nm": 69.13,
+          "y_nm": 32.95
+        },
+        {
+          "x_nm": 65.47,
+          "y_nm": 31.87
+        },
+        {
+          "x_nm": 63.94,
+          "y_nm": 30.69
+        }
+      ]
+    },
+    {
+      "unit_id": 23,
+      "ship_id": 999000276,
+      "name": "MV Marit",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 67.92,
+        "y_nm": -30.84
+      },
+      "navigation": {
+        "course_deg": 301.9,
+        "heading_deg": 301.9,
+        "speed_kts": 9.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "route": [
+        {
+          "x_nm": 62.31,
+          "y_nm": -27.34
+        },
+        {
+          "x_nm": 59.0,
+          "y_nm": -26.44
+        },
+        {
+          "x_nm": 55.94,
+          "y_nm": -26.79
+        },
+        {
+          "x_nm": 53.01,
+          "y_nm": -28.27
+        },
+        {
+          "x_nm": 55.05,
+          "y_nm": -31.46
+        },
+        {
+          "x_nm": 57.58,
+          "y_nm": -37.52
+        }
+      ]
+    },
+    {
+      "unit_id": 24,
+      "ship_id": 999000276,
+      "name": "MV Nils",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 59.93,
+        "y_nm": -28.27
+      },
+      "navigation": {
+        "course_deg": 0.0,
+        "heading_deg": 0.0,
+        "speed_kts": 7.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "route": [
+        {
+          "x_nm": 59.93,
+          "y_nm": -25.37
+        },
+        {
+          "x_nm": 57.65,
+          "y_nm": -17.46
+        },
+        {
+          "x_nm": 55.29,
+          "y_nm": -15.84
+        },
+        {
+          "x_nm": 54.26,
+          "y_nm": -15.63
+        },
+        {
+          "x_nm": 54.15,
+          "y_nm": -15.96
+        },
+        {
+          "x_nm": 54.23,
+          "y_nm": -15.62
+        },
+        {
+          "x_nm": 57.5,
+          "y_nm": -17.3
+        },
+        {
+          "x_nm": 57.88,
+          "y_nm": -18.42
+        }
+      ]
+    },
+    {
+      "unit_id": 25,
+      "ship_id": 999000276,
+      "name": "MV Oddny",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 64.3,
+        "y_nm": 30.28
+      },
+      "navigation": {
+        "course_deg": 61.1,
+        "heading_deg": 61.1,
+        "speed_kts": 10.7
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "route": [
+        {
+          "x_nm": 69.16,
+          "y_nm": 32.96
+        },
+        {
+          "x_nm": 69.25,
+          "y_nm": 34.6
+        },
+        {
+          "x_nm": 66.97,
+          "y_nm": 35.63
+        },
+        {
+          "x_nm": 67.61,
+          "y_nm": 36.38
+        },
+        {
+          "x_nm": 73.89,
+          "y_nm": 38.16
+        },
+        {
+          "x_nm": 80.79,
+          "y_nm": 36.83
+        },
+        {
+          "x_nm": 84.75,
+          "y_nm": 34.14
+        },
+        {
+          "x_nm": 87.31,
+          "y_nm": 34.78
+        }
+      ]
+    }
+  ]
+}

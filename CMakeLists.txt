@@ -164,6 +164,8 @@ add_executable(sim_client
     client/v2/ScenarioLoader.cpp
     client/v2/ScenarioEditor.hpp
     client/v2/ScenarioEditor.cpp
+    client/v2/UnitPalette.hpp
+    client/v2/UnitPalette.cpp
     client/v2/DatabaseEditor.hpp
     client/v2/DatabaseEditor.cpp
 )
@@ -369,7 +371,7 @@ if(BUILD_TESTING)
     add_executable(test_full_sequence tests/test_full_sequence.cpp)
     target_link_libraries(test_full_sequence PRIVATE sim_core)
     target_compile_definitions(test_full_sequence PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-    foreach(battle tutorial_3_helicopters russia_china convoy two_carriers denmark_strait_1941 guadalcanal_1942 guadalcanal_first_night_1942)
+    foreach(battle tutorial_3_helicopters russia_china convoy two_carriers denmark_strait_1941 guadalcanal_1942 guadalcanal_first_night_1942 norwegian_sea_shipping)
         add_test(NAME full_sequence_${battle} COMMAND test_full_sequence ${battle})
     endforeach()
 

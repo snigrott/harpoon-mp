@@ -1,0 +1,50 @@
+{
+  "ship_id": 999000279,
+  "name": "Generic Fishing Trawler",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "notes": "Synthetic civilian ship authored for Harpoon-MP (GR-091): Ocean-going trawler, with typical dimensions and speed, all estimates. Not a real ship and not a CMO DB3000 record. GR-026: damage points 0.85 x 2975^0.667 x 0.5: the published formula for a merchant ship, with standard displacement taken as 0.85 of full load.",
+  "contact_type": "surface",
+  "class_name": "Fishing Trawler",
+  "hull_number": null,
+  "ship_type": "Fishing Trawler",
+  "map_symbol": "30140200",
+  "operator_country": "Civilian / Generic",
+  "characteristics": {
+    "length_m": 65,
+    "beam_m": 14,
+    "draft_m": 7,
+    "displacement_full_t": 3500,
+    "crew": 20
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000019,
+      "quantity": 1,
+      "label": "Generic Merchant X-Band Navigation Radar"
+    }
+  ],
+  "weapons": [],
+  "mounts": [],
+  "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "game_horizon_category": "fishing_craft",
+    "max_speed_kts": 15,
+    "damage_points": 88,
+    "acoustic_model": {
+      "passive_noise_class": "noisy",
+      "propulsion_type": "diesel",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "Representative merchant estimate. Diesel is the standard plant for this ship type; not a measured signature."
+    },
+    "cargo": "general"
+  },
+  "aircraft": []
+}

@@ -706,10 +706,10 @@ int main() {
 
     // The files that come with the game: listed, loadable, and nothing else can be asked for.
     const auto list = scenario_files::list(root);
-    // Players see these seven. Scenarios made for tests belong in tests/scenarios/.
+    // Players see these eight. Scenarios made for tests belong in tests/scenarios/.
     std::vector<std::string> listed;
     for (const auto& entry : list) if (!entry["user"].get<bool>()) listed.push_back(entry["file"]);
-    CHECK(listed.size() == 7 && !scenario_files::find(root, "twoship.json"));
+    CHECK(listed.size() == 8 && !scenario_files::find(root, "twoship.json"));
     CHECK(list[0]["file"] == "tutorial_1_ships.json" && list[1]["file"] == "tutorial_2_submarines.json" && list[2]["file"] == "tutorial_3_helicopters.json");
     for (const auto& entry : list) {
         CHECK(!entry.contains("error") && !entry["title"].get<std::string>().empty());
@@ -721,6 +721,28 @@ int main() {
 
     // The editor's document.
     const auto catalog = scenario_files::platforms(root);
+    { // Units dropped from the palette: an aircraft goes aboard a ship of its side that takes it.
+        auto d = ScenarioDocument::blank(catalog_of_game);
+        const uint32_t frigate = d.add(catalog.at(1769), "BLUE", 1, 5), enemy = d.add(catalog.at(1769), "RED", 30, 5), boat = d.add(catalog.at(130), "BLUE", 20, 5);
+        CHECK(d.takes(frigate, catalog.at(7542), "BLUE", catalog) && !d.takes(enemy, catalog.at(7542), "BLUE", catalog));
+        CHECK(!d.takes(boat, catalog.at(7542), "BLUE", catalog) && !d.takes(frigate, catalog.at(1769), "BLUE", catalog) && !d.takes(999, catalog.at(7542), "BLUE", catalog));
+        const uint32_t plane = d.add_aboard(catalog.at(7542), "BLUE", frigate);
+        CHECK(ScenarioDocument::on_deck(*d.unit(plane)) && (*d.unit(plane))["based_on"] == frigate && (*d.unit(plane))["aircraft_status"] == "ready");
+        CHECK(!d.check(root, catalog).front().error);
+    }
+    { // Real shipping (GR-091): neutral, moving as recorded, and without anything to know the real ship by.
+        std::ifstream input(root / "scenarios" / "norwegian_sea_shipping.json");
+        const auto file = nlohmann::json::parse(input);
+        int merchants = 0, sailing = 0;
+        for (const auto& u : file["units"]) {
+            if (u["side"] != "NEUTRAL") continue;
+            ++merchants;
+            sailing += u.contains("route");
+            CHECK(catalog.at(u["ship_id"].get<int>()).country.starts_with("Civilian") && !u.contains("mmsi") && !u.contains("imo"));
+        }
+        CHECK(merchants == 15 && sailing == 10);
+        CHECK(file["scenario"]["description"].get<std::string>().find("NLOD") != std::string::npos);
+    }
     CHECK(catalog.at(1769).domain == PlatformDomain::Surface && catalog.at(685).domain == PlatformDomain::Subsurface && catalog.at(7542).domain == PlatformDomain::Air);
     {
         auto d = ScenarioDocument::blank(catalog_of_game);
