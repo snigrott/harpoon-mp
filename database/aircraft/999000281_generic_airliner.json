@@ -11,7 +11,7 @@
     "original_id": null
   },
   "description": "Airliner with two engines and one aisle, for flights of up to about six hours.",
-  "notes": "Synthetic civilian aircraft authored for Harpoon-MP (GR-099). Not a real aircraft and not a CMO DB3000 record. Size, weights, fuel, range, ceiling and cruising speed are those of the Boeing 737-800. Estimates: damage points, maneuver rating, slowest speed, climb rate as an average over the whole climb, and speeds below high altitude. No radar: weather radars are not modelled.",
+  "notes": "Synthetic civilian aircraft authored for Harpoon-MP (GR-099). Not a real aircraft and not a CMO DB3000 record. Size, weights, fuel, range, ceiling and cruising speed are those of the Boeing 737-800. Estimates: damage points, maneuver rating, slowest speed, climb rate as an average over the whole climb, and speeds below high altitude. No radar: weather radars are not modelled. 2026-12-30 flight performance (GR-100): Wing and thrust of the 737-800; fuel use is the middle of Wikipedia's range for the CFM56 family. The load limit is the least that airliners are certified for. The stall speed is that with flaps out, for landing: the published approach speed of 146 kt by 1.3.",
   "characteristics": {
     "crew": 6,
     "length_m": 39.5,
@@ -59,7 +59,25 @@
       "cruise_range_nm": 2935,
       "minimum_speed_kts": 130,
       "runway_m": 1800,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 124.6,
+        "max_load_factor_g": 2.5,
+        "load_kg": 14000,
+        "stall_speed_kts": 112,
+        "thrust_each_kn": {
+          "military": 117
+        },
+        "fuel_g_per_kn_s": {
+          "military": 9.6
+        },
+        "ordinary_turn_g": 1.3,
+        "estimated": [
+          "load_kg",
+          "fuel_g_per_kn_s",
+          "ordinary_turn_g"
+        ]
+      }
     }
   },
   "references": [
@@ -70,6 +88,14 @@
     {
       "title": "Qantas, Boeing 737-800",
       "url": "https://qantas.com/au/en/qantas-experience/onboard/seat-maps/boeing-737-800.html"
+    },
+    {
+      "title": "Skybrary, Boeing 737-800",
+      "url": "https://skybrary.aero/aircraft/b738"
+    },
+    {
+      "title": "Wikipedia, Thrust-specific fuel consumption",
+      "url": "https://en.wikipedia.org/wiki/Thrust-specific_fuel_consumption"
     }
   ],
   "sensors": [],

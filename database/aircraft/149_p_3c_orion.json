@@ -13,7 +13,7 @@
     "url": "https://cmano-db.com/aircraft/149/"
   },
   "description": "U.S. Navy maritime patrol aircraft.",
-  "notes": "Weights, engines and equipment from the CMO record for 1986. Wikipedia: cruise 328 kt, patrol 206 kt at 1,500 ft, stall 133 kt, ferry range 4,830 nm, 28,300 ft, 1,950 ft/min. Estimates: maneuver rating, runway need and full-power speeds below high altitude. Sonobuoys and the magnetic detector are not modelled.",
+  "notes": "Weights, engines and equipment from the CMO record for 1986. Wikipedia: cruise 328 kt, patrol 206 kt at 1,500 ft, stall 133 kt, ferry range 4,830 nm, 28,300 ft, 1,950 ft/min. Estimates: maneuver rating, runway need and full-power speeds below high altitude. Sonobuoys and the magnetic detector are not modelled. 2026-12-30 flight performance (GR-100): Power and fuel use of the T56-A-14 from Purdue University. Estimates: load limit, load, height of the top speed, usual turn.",
   "characteristics": {
     "crew": 10,
     "length_m": 35.6,
@@ -70,7 +70,22 @@
       "cruise_range_nm": 4830,
       "minimum_speed_kts": 133,
       "runway_m": 1700,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 120.77,
+        "max_load_factor_g": 3.0,
+        "load_kg": 4000,
+        "power_each_kw": 3424,
+        "fuel_g_per_kwh": 328,
+        "top_speed_at_m": 4600,
+        "ordinary_turn_g": 1.4,
+        "estimated": [
+          "max_load_factor_g",
+          "load_kg",
+          "top_speed_at_m",
+          "ordinary_turn_g"
+        ]
+      }
     }
   },
   "sensor_fit": [
@@ -129,6 +144,10 @@
     {
       "title": "Wikipedia, Lockheed P-3 Orion",
       "url": "https://en.wikipedia.org/wiki/Lockheed_P-3_Orion"
+    },
+    {
+      "title": "Purdue University, T56 family",
+      "url": "https://engineering.purdue.edu/~propulsi/propulsion/jets/tprops/t56.html"
     }
   ],
   "sensors": [

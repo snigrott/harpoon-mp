@@ -183,9 +183,9 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
 
 ## Every page used, and by what
 
-Written by `tools/sources.py --write`; do not edit by hand. 413 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
+Written by `tools/sources.py --write`; do not edit by hand. 424 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
 
-<details><summary>en.wikipedia.org (142)</summary>
+<details><summary>en.wikipedia.org (148)</summary>
 
 | Page | Used by |
 |---|---|
@@ -213,12 +213,15 @@ Written by `tools/sources.py --write`; do not edit by hand. 413 pages. To update
 | <https://en.wikipedia.org/wiki/Bodø_Main_Air_Station> | facilities/bodo |
 | <https://en.wikipedia.org/wiki/Boeing_F/A-18E/F_Super_Hornet> | aircraft/999000272_fa_18e_super_hornet, sensors/an_alr_67_v3 |
 | <https://en.wikipedia.org/wiki/Boeing_KC-135_Stratotanker> | GR-056, aircraft/999000117_kc135r_stratotanker |
+| <https://en.wikipedia.org/wiki/Bristol_Pegasus> | aircraft/999000230_walrus, aircraft/999000232_sunderland_1941 |
 | <https://en.wikipedia.org/wiki/Buk_missile_system> | weapons/999000075_9m38m1_uragan |
 | <https://en.wikipedia.org/wiki/Buyan-class_corvette> | sensors/pozitiv_m, ships/buyan_m_project_21631 |
 | <https://en.wikipedia.org/wiki/Conte_di_Cavour-class_battleship> | ships/conte_di_cavour_1940 |
 | <https://en.wikipedia.org/wiki/Dunkerque-class_battleship> | ships/dunkerque_1939 |
 | <https://en.wikipedia.org/wiki/Fletcher-class_destroyer> | ships/fletcher_1942 |
 | <https://en.wikipedia.org/wiki/Fubuki-class_destroyer> | ships/fubuki_1942 |
+| <https://en.wikipedia.org/wiki/General_Electric_T58> | aircraft/7_sh_3h_sea_king, aircraft/999000022_sh2f_seasprite_usn |
+| <https://en.wikipedia.org/wiki/General_Electric_T700> | aircraft/7542_sh60b_seahawk |
 | <https://en.wikipedia.org/wiki/German_cruiser_Prinz_Eugen> | ships/prinz_eugen_1941 |
 | <https://en.wikipedia.org/wiki/Gleaves-class_destroyer> | ships/gleaves_1942 |
 | <https://en.wikipedia.org/wiki/Gridley-class_destroyer> | ships/gridley_1942 |
@@ -246,6 +249,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 413 pages. To update
 | <https://en.wikipedia.org/wiki/Kilo-class_submarine> | GR-037, sensors/mgk_400_rubikon, ships/kilo_project_636_3, ships/kilo_project_877, ships/kilo_project_877ekm_club |
 | <https://en.wikipedia.org/wiki/King_George_V-class_battleship_(1939)> | ships/king_george_v_1941 |
 | <https://en.wikipedia.org/wiki/Kirov-class_battlecruiser> | GR-036, ships/kirov_project_1144_orlan |
+| <https://en.wikipedia.org/wiki/Klimov_TV3-117> | aircraft/999000021_ka27pl_helix_a |
 | <https://en.wikipedia.org/wiki/Kong%C5%8D-class_battlecruiser> | ships/kongo_1942 |
 | <https://en.wikipedia.org/wiki/Kresta_II-class_cruiser> | tools/data/public_facts.json |
 | <https://en.wikipedia.org/wiki/Krivak-class_frigate> | GR-036 |
@@ -271,6 +275,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 413 pages. To update
 | <https://en.wikipedia.org/wiki/North_Carolina-class_battleship> | ships/north_carolina_1942 |
 | <https://en.wikipedia.org/wiki/Northrop_Grumman_MQ-4C_Triton> | aircraft/999000098_mq4c_triton, sensors/an_zpy_3 |
 | <https://en.wikipedia.org/wiki/Northrop_Grumman_MQ-8_Fire_Scout> | aircraft/999000096_mq8b_fire_scout, sensors/brite_star_ii |
+| <https://en.wikipedia.org/wiki/Northrop_Grumman_RQ-4_Global_Hawk> | aircraft/999000098_mq4c_triton |
 | <https://en.wikipedia.org/wiki/P-270_Moskit> | weapons/999000076_p_270_moskit |
 | <https://en.wikipedia.org/wiki/PL-12> | weapons/999000261_pl_12 |
 | <https://en.wikipedia.org/wiki/PL-8_(missile)> | weapons/999000262_pl_8b |
@@ -306,6 +311,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 413 pages. To update
 | <https://en.wikipedia.org/wiki/Sukhoi_Su-35> | aircraft/999000273_su_35s, sensors/l_150_pastel |
 | <https://en.wikipedia.org/wiki/Supermarine_Walrus> | aircraft/999000230_walrus |
 | <https://en.wikipedia.org/wiki/Takao-class_cruiser> | ships/takao_1942 |
+| <https://en.wikipedia.org/wiki/Thrust-specific_fuel_consumption> | aircraft/999000098_mq4c_triton, aircraft/999000117_kc135r_stratotanker, aircraft/999000281_generic_airliner, aircraft/999000282_generic_wide_body_airliner |
 | <https://en.wikipedia.org/wiki/Tomahawk_missile> | weapons/999000234_rgm_109b_tasm, weapons/999000235_rgm_109c_tlam_c |
 | <https://en.wikipedia.org/wiki/Tor_missile_system> | sensors/cross_sword_3r95, weapons/999000074_9m330_kinzhal |
 | <https://en.wikipedia.org/wiki/Tribal-class_destroyer_(1936)> | ships/tribal_1941 |
@@ -538,7 +544,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 413 pages. To update
 
 </details>
 
-<details><summary>aerocorner.com (4)</summary>
+<details><summary>aerocorner.com (5)</summary>
 
 | Page | Used by |
 |---|---|
@@ -546,16 +552,18 @@ Written by `tools/sources.py --write`; do not edit by hand. 413 pages. To update
 | <https://aerocorner.com/aircraft/boeing-777-300er/> | aircraft/999000282_generic_wide_body_airliner |
 | <https://aerocorner.com/aircraft/f-18-super-hornet/> | aircraft/999000272_fa_18e_super_hornet |
 | <https://aerocorner.com/aircraft/sukhoi-su-35/> | aircraft/999000273_su_35s |
+| <https://aerocorner.com/aircraft/yakovlev-yak-38/> | aircraft/999000126_yak_38m_forger_a |
 
 </details>
 
-<details><summary>Other sites (91)</summary>
+<details><summary>Other sites (95)</summary>
 
 | Page | Used by |
 |---|---|
 | <https://admiraltytrilogy.com/simplot.php> | GR-005 |
 | <https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf> | ships/improved_los_angeles_class, ships/iowa_class_1984, ships/kiev_project_1143, ships/kilo_project_877, ships/kirov_project_1144_orlan, ships/krivak_i_project_1135, ships/nimitz_class_nimitz_1987, ships/oliver_hazard_perry_ffg7, ships/slava_project_1164_atlant, ships/sovremenny_project_956, ships/type_052d_luyang_iii, ships/type_054a_jiangkai_ii, ships/udaloy_project_1155, ships/victor_iii_project_671rtmk, ships/victor_iii_project_671rtmk_granat |
 | <https://aerospaceweb.org/aircraft/fighter/f18ef> | aircraft/999000272_fa_18e_super_hornet |
+| <https://www.af.mil/News/Article-Display/Article/104516/rq-4-global-hawk/> | aircraft/999000098_mq4c_triton |
 | <https://airwing.midway.org/acft/SH2.html> | aircraft/999000022_sh2f_seasprite_usn |
 | <https://www.armyrecognition.com/military-products/navy/weapons-systems/missiles/3m14-biryuza-ss-n-30a> | weapons/999000082_yj_18a, weapons/999000250_kalibr_3m54, weapons/999000251_kalibr_3m14, weapons/999000252_club_3m54e, weapons/999000253_club_3m54e1, weapons/999000254_club_3m14e |
 | <https://www.atr-aircraft.com/wp-content/uploads/2020/07/Factsheets_-_ATR_72-600.pdf> | aircraft/999000283_generic_regional_airliner |
@@ -568,11 +576,13 @@ Written by `tools/sources.py --write`; do not edit by hand. 413 pages. To update
 | <https://data.norge.no/nlod/en> | GR-091 |
 | <https://www.defensemedianetwork.com/stories/chinas-eagle-strike-eight-anti-ship-cruise-missiles-the-yj-83-c803-and-the-family-tree/> | GR-036, weapons/999000081_yj_83 |
 | <https://designation-systems.net/dusrm/m-109.html> | weapons/999000234_rgm_109b_tasm, weapons/999000235_rgm_109c_tlam_c |
+| <https://dic.academic.ru/dic.nsf/ruwiki/58271> | aircraft/5_may |
 | <https://discmaster.textfiles.com/file/22568/GAMBLERCD29B.BIN/DATA.Z/WSCENEDT.HLP/WSCENEDT.pdf> | docs/SCENARIO_TOOLS_REVIEW.md |
 | <https://discmaster.textfiles.com/view/22568/GAMBLERCD29B.BIN/README.TXT> | GR-034 |
 | <https://doi.org/10.25921/fd45-gt74> | GR-046 |
 | <https://www.dvidshub.net/image/9209945/sailors-and-aircrew-attached-light-helicopter-anti-submarine-squadron-47-conduct-hot-flight-refueling-sh-60b> | GR-055 |
 | <https://encdirect.noaa.gov/theme_layers/data/shipping_lanes/shippinglanes.zip> | tools/map_import/generate_sea_use.py |
+| <https://engineering.purdue.edu/~propulsi/propulsion/jets/tprops/t56.html> | aircraft/149_p_3c_orion |
 | <https://esp.fsvts.gov.ru/catalog/1113.en.html> | weapons/999000250_kalibr_3m54, weapons/999000251_kalibr_3m14, weapons/999000252_club_3m54e, weapons/999000253_club_3m54e1, weapons/999000254_club_3m14e |
 | <https://everyspec.com/MIL-SPECS/MIL-SPECS-MIL-O/MIL-O-89102_13076/> | GR-006 |
 | <https://everyspec.com/MIL-SPECS/MIL-SPECS-MIL-T/MIL-T-89101_26055/> | GR-006 |
@@ -633,7 +643,8 @@ Written by `tools/sources.py --write`; do not edit by hand. 413 pages. To update
 | <https://www.secretprojects.co.uk/threads/soviet-russian-radar-system-designations-list.42443/> | tools/data/public_facts.json |
 | <https://services.kystverket.no/wfs.ashx?service=WFS&version=1.1.0&request=GetFeature> | tools/map_import/generate_sea_use.py |
 | <https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Special_Use_Airspace> | tools/map_import/generate_sea_use.py |
-| <https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3086120/manuals/OPMANUAL.PDF> | GR-005, GR-034 |
+| <https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3086120/manuals/OPMANUAL.PDF> | GR-005 |
+| <https://skybrary.aero/aircraft/b738> | aircraft/999000281_generic_airliner |
 | <https://store.usgs.gov/assets/MOD/StoreFiles/NGA/1501ANE1403_geo.pdf> | GR-006 |
 | <https://store.usgs.gov/assets/MOD/StoreFiles/NGA/1501ANE1901_geo.pdf> | GR-006 |
 | <https://subguru.com/DW_missions/DW_Quick_reference.pdf> | GR-034 |

@@ -135,6 +135,21 @@ void guns() {
     CHECK(at(held, 1).dogfight.rounds == 940);
 }
 
+// GR-100: 1941. A floatplane with cannon in its wings goes after a flying boat close by, a Hudson with its two machine guns after the floatplane.
+void of_1941() {
+    constexpr int ARADO = 999000231, WALRUS = 999000230, HUDSON = 999000233, SUNDERLAND = 999000232;
+    const auto fight = [](int hunter, int prey) {
+        Simulation sim; load(sim, Json::array({unit(1, hunter, "BLUE", 0, 0, 0), unit(2, prey, "RED", 0, 0.8, 0)}));
+        for (auto& e : sim.entities) { e.vertical.altitude_m = 1000.0; e.vertical.ordered_elevation_m = 1000.0; e.speed_kts = e.id == 1 ? 160.0 : 90.0; e.ordered_speed_kts = e.speed_kts; }
+        const int full = at(sim, 1).dogfight.rounds;
+        for (int i = 0; i < 300 && at(sim, 2).alive; ++i) run(sim, 1.0);
+        std::printf("1941: %d after %d: %s, %d of %d rounds left\n", hunter, prey, at(sim, 2).alive ? "got away" : "shot down", at(sim, 1).dogfight.rounds, full);
+        return std::pair{!at(sim, 2).alive, full - at(sim, 1).dogfight.rounds};
+    };
+    CHECK(fight(ARADO, SUNDERLAND).first && fight(HUDSON, ARADO).second > 0);
+    CHECK(fight(SUNDERLAND, WALRUS).second == 0); // It has no fixed gun, and does not try.
+}
+
 void nose_and_back() {
     // A Sidewinder needs the target near the nose; the newest can be fired far to the side.
     Simulation sim; load(sim, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), unit(2, FLANKER, "RED", 0, 6, 180), unit(3, 999000272, "BLUE", 0, 0, 0)}));
@@ -164,6 +179,7 @@ int main() {
     who_does_not();
     gun_physics();
     guns();
+    of_1941();
     nose_and_back();
     std::puts("GR-094, GR-096 dogfights: ok");
 }

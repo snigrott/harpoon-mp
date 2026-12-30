@@ -160,7 +160,13 @@ inline double burn_per_hour(const Spec& s, double speed_kts, double altitude_m) 
         return between(speed_kts, b.military, b.afterburner, full, std::max(full, full_power_nm_h(s, true, b.afterburner, altitude_m)));
     }
     double burn;
-    if (speed_kts <= slow) burn = s.rotary() ? between(speed_kts, 0.0, slow, military * b.military, LOITER_FACTOR * b.cruise) : LOITER_FACTOR * b.cruise;
+    // Hovering: by the rulebook full power, with data what the rotor needs (GR-100).
+    const auto hover = [&] {
+        const auto& p = s.performance;
+        if (!p.fitted()) return military * b.military;
+        return full_power_nm_h(s, false, 0.0, altitude_m) * std::clamp(rotor_power_needed_w(p, 1.0, p.usual_kg(), 0.0, altitude_m) / rotor_power_available_w(p, altitude_m), 0.0, 1.0);
+    };
+    if (speed_kts <= slow) burn = s.rotary() ? between(speed_kts, 0.0, slow, hover(), LOITER_FACTOR * b.cruise) : LOITER_FACTOR * b.cruise;
     else if (speed_kts <= b.cruise) burn = between(speed_kts, slow, b.cruise, LOITER_FACTOR * b.cruise, b.cruise);
     else if (speed_kts <= b.military || b.afterburner <= 0.0) burn = between(speed_kts, b.cruise, b.military, b.cruise, military * b.military);
     else burn = between(speed_kts, b.military, b.afterburner, military * b.military, AFTERBURNER_FACTOR * b.afterburner);
@@ -175,6 +181,11 @@ inline double turn_rate_deg_per_sec(double load_factor, double speed_kts) {
 // With its own load factor, not held to the rulebook's rate (GR-093).
 inline double free_turn_deg_per_sec(double g, double speed_kts) {
     return GRAVITY * std::sqrt(std::max(0.0, g * g - 1.0)) / units::knots_to_mps(std::max(speed_kts, 1.0)) * 180.0 / 3.14159265358979323846;
+}
+// A helicopter that hardly moves could spin on the spot.
+inline double turn_deg_per_sec(const Performance& p, double g, double speed_kts) {
+    const double rate = free_turn_deg_per_sec(g, speed_kts);
+    return p.drive == Drive::Rotor ? std::min(rate, p.physics.rotor_turn_deg_per_sec) : rate;
 }
 inline double load_factor(const Spec& s) { return 1.0 + 0.6 * s.maneuver; } // PROVISIONAL.
 inline double turn_radius_nm(double rate_deg_per_sec, double speed_kts) {

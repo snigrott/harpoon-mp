@@ -12,7 +12,7 @@
     "url": "https://en.wikipedia.org/wiki/Arado_Ar_196"
   },
   "description": "Floatplane that German warships launched by catapult to scout.",
-  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. Cruise speed was not found: three quarters of the top speed is taken. Guns and bombs are left out: no records of that time. No runway is given, so it flies from any ship with room for it, one every three minutes (GR-076).",
+  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. Cruise speed was not found: three quarters of the top speed is taken. Bombs are left out: no records of that time. No runway is given, so it flies from any ship with room for it, one every three minutes (GR-076). 2026-12-30 flight performance (GR-100): Wing, power and guns from Wikipedia. Estimates: fuel weight, load limit, load, fuel use and the height of the top speed. Of its guns the two 20 mm cannon in the wings are fitted; the machine guns are not modelled.",
   "characteristics": {
     "crew": 2,
     "length_m": 11,
@@ -21,7 +21,8 @@
     "empty_weight_kg": 2990,
     "max_takeoff_weight_kg": 3720,
     "engine_model": "BMW 132W",
-    "engine_count": 1
+    "engine_count": 1,
+    "fuel_kg": 430
   },
   "game_attributes": {
     "data_link": {
@@ -37,6 +38,18 @@
     "agility": 2,
     "radar_signature": "small",
     "role": "reconnaissance",
+    "gun": {
+      "name": "2 MG FF/M, 20 mm",
+      "rounds": 180,
+      "rounds_per_minute": 1080,
+      "muzzle_velocity_mps": 585,
+      "shell_g": 115,
+      "estimated": [
+        "rounds_per_minute",
+        "muzzle_velocity_mps",
+        "shell_g"
+      ]
+    },
     "flight": {
       "engine": "propeller",
       "size": "small",
@@ -49,7 +62,24 @@
       },
       "cruise_range_nm": 583,
       "minimum_speed_kts": 60,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 28.4,
+        "max_load_factor_g": 5.0,
+        "load_kg": 250,
+        "power_each_kw": 782,
+        "fuel_g_per_kwh": 310,
+        "top_speed_at_m": 1000,
+        "full_power_to_m": 1000,
+        "estimated": [
+          "fuel_kg",
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kwh",
+          "top_speed_at_m",
+          "full_power_to_m"
+        ]
+      }
     }
   },
   "references": [

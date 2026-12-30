@@ -13,7 +13,7 @@
     "url": "https://cmano-db.com/aircraft/7/"
   },
   "description": "U.S. Navy anti-submarine helicopter.",
-  "notes": "Weights, engines and equipment from the CMO record for 1984. Wikipedia: cruise 118 kt, 542 nm, 14,700 ft. Climb rate as for the other helicopters (GR-018). The maneuver rating is an estimate. Sonobuoys and the magnetic detector are not modelled.",
+  "notes": "Weights, engines and equipment from the CMO record for 1984. Wikipedia: cruise 118 kt, 542 nm, 14,700 ft. Climb rate as for the other helicopters (GR-018). The maneuver rating is an estimate. Sonobuoys and the magnetic detector are not modelled. 2026-12-30 flight performance (GR-100): Power and fuel use of the T58 from Wikipedia. Estimates, no source read: rotor, fuel weight, load limit, load, usual turn.",
   "characteristics": {
     "crew": 4,
     "length_m": 16.5,
@@ -21,7 +21,9 @@
     "empty_weight_kg": 5340,
     "max_takeoff_weight_kg": 10000,
     "engine_model": "T58-GE-402",
-    "engine_count": 2
+    "engine_count": 2,
+    "rotor_diameter_m": 18.9,
+    "fuel_kg": 2540
   },
   "game_attributes": {
     "data_link": {
@@ -58,7 +60,21 @@
       },
       "cruise_range_nm": 542,
       "refuel_from_ships": true,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "max_load_factor_g": 2.5,
+        "load_kg": 1200,
+        "power_each_kw": 1119,
+        "fuel_g_per_kwh": 390,
+        "ordinary_turn_g": 1.2,
+        "estimated": [
+          "rotor_diameter_m",
+          "fuel_kg",
+          "max_load_factor_g",
+          "load_kg",
+          "ordinary_turn_g"
+        ]
+      }
     }
   },
   "sensor_fit": [
@@ -108,6 +124,10 @@
     {
       "title": "Wikipedia, Sikorsky SH-3 Sea King",
       "url": "https://en.wikipedia.org/wiki/Sikorsky_SH-3_Sea_King"
+    },
+    {
+      "title": "Wikipedia, General Electric T58",
+      "url": "https://en.wikipedia.org/wiki/General_Electric_T58"
     }
   ],
   "sensors": [

@@ -11,7 +11,7 @@
     "original_id": null
   },
   "description": "Airliner with two propellers for short flights.",
-  "notes": "Synthetic civilian aircraft authored for Harpoon-MP (GR-099). Not a real aircraft and not a CMO DB3000 record. Size, wing, range, climb at sea level and cruising speed are those of the ATR 72-600. Estimates: weights, damage points, maneuver rating, slowest speed, climb rate as an average over the whole climb, and speed near the ground. No radar: weather radars are not modelled.",
+  "notes": "Synthetic civilian aircraft authored for Harpoon-MP (GR-099). Not a real aircraft and not a CMO DB3000 record. Size, wing, range, climb at sea level and cruising speed are those of the ATR 72-600. Estimates: weights, damage points, maneuver rating, slowest speed, climb rate as an average over the whole climb, and speed near the ground. No radar: weather radars are not modelled. 2026-12-30 flight performance (GR-100): Wing and power of the ATR 72-600. Its range is that with every seat taken, so the fuel is only what that takes at the published 762 kg an hour. The load limit is the least that airliners are certified for. Estimates: load, fuel use at full power, height of the top speed. The stall speed is that with flaps out, for landing: an estimate.",
   "characteristics": {
     "crew": 4,
     "length_m": 27.2,
@@ -22,7 +22,7 @@
     "max_payload_kg": 7500,
     "engine_model": "PW127M",
     "engine_count": 2,
-    "fuel_kg": 5000
+    "fuel_kg": 2100
   },
   "game_attributes": {
     "data_link": {
@@ -55,7 +55,25 @@
       "cruise_range_nm": 758,
       "minimum_speed_kts": 100,
       "runway_m": 1200,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 61,
+        "max_load_factor_g": 2.5,
+        "load_kg": 6500,
+        "stall_speed_kts": 87,
+        "power_each_kw": 1846,
+        "fuel_g_per_kwh": 300,
+        "top_speed_at_m": 5200,
+        "ordinary_turn_g": 1.3,
+        "estimated": [
+          "fuel_kg",
+          "load_kg",
+          "fuel_g_per_kwh",
+          "top_speed_at_m",
+          "ordinary_turn_g",
+          "stall_speed_kts"
+        ]
+      }
     }
   },
   "references": [

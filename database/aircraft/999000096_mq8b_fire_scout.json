@@ -11,7 +11,7 @@
     "original_id": null
   },
   "description": "Unmanned helicopter for reconnaissance and targeting. Flew from U.S. Navy frigates from 2009 and later from Littoral Combat Ships.",
-  "notes": "Bespoke identity: no CMO record ID was verified. Speed and ceiling are the U.S. Navy's; Wikipedia gives 115 kt and 20,000 ft. The link range is an estimate: the Navy gives coverage out to 110 nm from the launch site, but no link range. No satellite link is assumed. Damage points, climb rate and very small signature are estimates from its size against the SH-60B. Radar and rockets are loadouts to choose from. The later radar (AN/ZPY-4) is not included. 2026-12-26 flight data (GR-049): range is cruise speed times the 5 hours of endurance; cruise speed and maneuver rating are estimates.",
+  "notes": "Bespoke identity: no CMO record ID was verified. Speed and ceiling are the U.S. Navy's; Wikipedia gives 115 kt and 20,000 ft. The link range is an estimate: the Navy gives coverage out to 110 nm from the launch site, but no link range. No satellite link is assumed. Damage points, climb rate and very small signature are estimates from its size against the SH-60B. Radar and rockets are loadouts to choose from. The later radar (AN/ZPY-4) is not included. 2026-12-26 flight data (GR-049): range is cruise speed times the 5 hours of endurance; cruise speed and maneuver rating are estimates. 2026-12-30 flight performance (GR-100): Estimates: fuel weight, load limit, load, fuel use, usual turn.",
   "characteristics": {
     "crew": 0,
     "length_m": 7.3,
@@ -21,7 +21,8 @@
     "max_takeoff_weight_kg": 1430,
     "engine_model": "Rolls-Royce 250",
     "engine_count": 1,
-    "engine_power_shp_each": 420
+    "engine_power_shp_each": 420,
+    "fuel_kg": 350
   },
   "control_link": {
     "line_of_sight_nm": 110,
@@ -52,7 +53,21 @@
         }
       },
       "cruise_range_nm": 375,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "max_load_factor_g": 2.5,
+        "load_kg": 100,
+        "power_each_kw": 313,
+        "fuel_g_per_kwh": 400,
+        "ordinary_turn_g": 1.2,
+        "estimated": [
+          "fuel_kg",
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kwh",
+          "ordinary_turn_g"
+        ]
+      }
     }
   },
   "sensor_fit": [

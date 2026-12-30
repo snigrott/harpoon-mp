@@ -14,7 +14,7 @@
     "url": "https://cmano-db.com/aircraft/5/"
   },
   "description": "Soviet Navy maritime patrol aircraft.",
-  "notes": "Weights, engines and equipment from the CMO record for 1982. Wikipedia: 645 km/h, ferry range 7,500 km, 11,000 m, 13 hours. Estimates: maneuver rating, runway need, minimum speed, cruise and full-power speeds below that. Sonobuoys and the magnetic detector are not modelled.",
+  "notes": "Weights, engines and equipment from the CMO record for 1982. Wikipedia: 645 km/h, ferry range 7,500 km, 11,000 m, 13 hours. Estimates: maneuver rating, runway need, minimum speed, cruise and full-power speeds below that. Sonobuoys and the magnetic detector are not modelled. 2026-12-30 flight performance (GR-100): Wing and power from Wikipedia. Fuel is the 30,000 l of the Il-18D, the airliner it comes from; its own was not found. Estimates: load limit, load, fuel use, height of the top speed, usual turn.",
   "characteristics": {
     "crew": 8,
     "length_m": 39.6,
@@ -23,7 +23,8 @@
     "empty_weight_kg": 33700,
     "max_takeoff_weight_kg": 63500,
     "engine_model": "AI-20M",
-    "engine_count": 4
+    "engine_count": 4,
+    "fuel_kg": 24000
   },
   "game_attributes": {
     "data_link": {
@@ -61,7 +62,24 @@
       "cruise_range_nm": 4050,
       "minimum_speed_kts": 150,
       "runway_m": 1700,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 140,
+        "max_load_factor_g": 2.5,
+        "load_kg": 4000,
+        "power_each_kw": 3151,
+        "fuel_g_per_kwh": 330,
+        "top_speed_at_m": 6000,
+        "ordinary_turn_g": 1.4,
+        "estimated": [
+          "fuel_kg",
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kwh",
+          "top_speed_at_m",
+          "ordinary_turn_g"
+        ]
+      }
     }
   },
   "sensor_fit": [
@@ -116,6 +134,10 @@
     {
       "title": "Wikipedia, Ilyushin Il-38",
       "url": "https://en.wikipedia.org/wiki/Ilyushin_Il-38"
+    },
+    {
+      "title": "Academic.ru, Il-18 (Russian)",
+      "url": "https://dic.academic.ru/dic.nsf/ruwiki/58271"
     }
   ],
   "sensors": [
