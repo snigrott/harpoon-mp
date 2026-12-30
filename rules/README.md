@@ -85,6 +85,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-090](GR-090-air-to-air-missiles.md) | Air-to-air missiles: hit chances, warning and defense | Implemented; live acceptance pending |
 | [GR-091](GR-091-shipping-traffic.md) | Real shipping traffic from AIS data | Implemented; live acceptance pending |
 | [GR-093](GR-093-turning-and-energy.md) | How aircraft turn, and what it costs in speed and fuel | Implemented; live acceptance pending |
+| [GR-095](GR-095-sea-lanes-and-ranges.md) | Shipping lanes and military ranges on the map and in the Scenario Editor | Implemented; live acceptance pending |
 
 The [punch list](../docs/PUNCHLIST_4.5.md) tracks open work. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the punch list.
 
