@@ -99,6 +99,7 @@ private:
                      EmconModeOrder emconOrder = EmconModeOrder::Preserve,
                      SensorFamily sensorFamily = SensorFamily::None, uint32_t sensorId = 0,
                      EmconMode sensorMode = EmconMode::Passive);
+    void askIdentity(uint64_t targetHandle);
     void setContactAffiliation(uint64_t targetHandle, ContactAffiliation affiliation);
     void handleSnapshot(const SnapshotPacket& snapshot);
     void toggleDebugView();

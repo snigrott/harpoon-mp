@@ -83,6 +83,8 @@
         "radar": { "enum": ["active", "passive", "intermittent"], "description": "EMCON, for every kind of unit." },
         "sonar": { "enum": ["active", "passive", "intermittent"], "description": "EMCON of active sonar, for every kind of unit." },
         "aggressiveness": { "enum": ["cautious", "normal", "press_the_attack"], "description": "Surface ships without anti-ship missiles (GR-075). Cautious: keep away and run when hit. Normal: close to gun or torpedo range and fight until withdraw_below. Press the attack: the same, closer. All ships: cautious and normal ones turn away from missiles, normal and pressing ones go after whoever fired." },
+        "answer_calls": { "enum": ["tell_the_truth", "stay_silent", "lie"], "description": "What a military unit does that is asked by radio who it is (GR-102). It lies only until somebody has fired between the two sides. Civilians always tell the truth." },
+        "ask_aircraft": { "type": "boolean", "description": "Units under the computer ask unknown aircraft who they are (GR-102)." },
         "withdraw_below": { "type": "integer", "minimum": 0, "maximum": 100, "multipleOf": 5, "description": "Percent of hull points left at which a ship withdraws; 0 is never." },
         "weapons_air": {
           "enum": [
@@ -693,6 +695,7 @@
             },
             "description": "For an airliner (GR-099): it appears at its time, and leaves the map where its route ends. Needs altitude_m and a route."
           },
+          "callsign": { "type": "string", "minLength": 1, "maxLength": 23, "description": "How it is called on the radio (GR-102). Without one it gets an invented one." },
           "voyage": {
             "type": "object",
             "additionalProperties": false,

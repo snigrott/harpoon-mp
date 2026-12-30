@@ -71,6 +71,7 @@ add_library(sim_core STATIC
     shared/sim/movement.cpp
     shared/sim/flight.cpp
     shared/sim/civil_flights.cpp
+    shared/sim/hailing.cpp
     shared/sim/air_combat.cpp
     shared/sim/unmanned.cpp
     shared/sim/detection.cpp
@@ -370,6 +371,10 @@ if(BUILD_TESTING)
     target_link_libraries(test_dogfight PRIVATE sim_core)
     target_compile_definitions(test_dogfight PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME dogfight COMMAND test_dogfight)
+    add_executable(test_hailing tests/test_hailing.cpp)
+    target_link_libraries(test_hailing PRIVATE sim_core)
+    target_compile_definitions(test_hailing PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME hailing COMMAND test_hailing)
 
     add_executable(test_air_traffic tests/test_air_traffic.cpp)
     target_link_libraries(test_air_traffic PRIVATE sim_core)

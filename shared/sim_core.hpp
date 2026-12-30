@@ -329,6 +329,20 @@ public:
     double next_patrol_sec = 0.0;
     void take_off(const Stowed& s, const Entity& host);
     void recover_aircraft();
+    // GR-102, sim/hailing.cpp.
+    struct Call { Side side; uint32_t speaker_id, target_id; std::string name; double asked_sec, answer_sec; bool heard = false, done = false; };
+    std::vector<Call> calls;
+    std::map<std::pair<Side, Side>, double> shots; // The first one, by who fired and at whom.
+    std::map<Side, std::string> side_names;
+    game_hailing::Settings hailing;
+    bool may_be_asked(const SideContact& contact) const;
+    const Entity* speaker_for(Side side, uint32_t told, const SideContact& contact) const;
+    void ask_identity(Side side, const CommandPacket& cmd);
+    bool within_voice(const Entity& from, const Entity& to) const;
+    void note_shot(Entity& shooter, const Entity& target);
+    bool knows_of_fight(const Entity& e, Side with) const;
+    void invent_identity(Entity& e) const;
+    void run_calls();
     // GR-099, sim/civil_flights.cpp.
     bool awaits_departure(const Entity& e, const nlohmann::json& unit);
     void run_civil_flights();

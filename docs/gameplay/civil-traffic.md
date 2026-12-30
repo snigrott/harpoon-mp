@@ -58,6 +58,14 @@ None of this is proof. **Identify before you fire.** To tell a merchant from an 
 
 Neutral airliners behave in the same way: they follow the airways from city to city, at an airliner's height and speed. An aircraft that does so is not taken for a missile, and ships of the computer do not fire at it on WRA Free unless it is hostile. An enemy can pass for one too, until somebody identifies it. Turn on **Map > Airways and Airports** to judge for yourself.
 
+**Ask who it is.** Right-click the contact and choose **Ask Who It Is**. The nearest unit calls it by radio, and within half a minute you get an answer or none:
+
+> BOGEY-002 says: "Kittiwake 283, Oslo to London" (not confirmed)
+
+It stays in the contact's report, as what it *says*. **It proves nothing.** An enemy may tell the truth, stay silent or pose as an airliner, as its rules of engagement say; once shots have been fired it no longer lies, and hardly ever answers. Silence proves nothing either: it may be out of reach. Does it fly where and how such a flight would?
+
+Others hear your call. The computer asks your aircraft too. What yours answer is up to you: **Rules of Engagement > When asked who they are**. Ships cannot be asked yet.
+
 ## Exactly how it works
 
-[GR-091](../../rules/GR-091-shipping-traffic.md) real traffic and voyages · [GR-095](../../rules/GR-095-sea-lanes-and-ranges.md) lanes and ranges · [GR-097](../../rules/GR-097-hiding-among-merchants.md) hiding · [GR-099](../../rules/GR-099-airways-and-civil-flights.md) airliners · [GR-021](../../rules/GR-021-visual-detection.md) identifying by eye. Scenario authors: `"hides_in_traffic": true` allows a ship to hide ([reference](../SCENARIO_JSON_REFERENCE.md)).
+[GR-091](../../rules/GR-091-shipping-traffic.md) real traffic and voyages · [GR-095](../../rules/GR-095-sea-lanes-and-ranges.md) lanes and ranges · [GR-097](../../rules/GR-097-hiding-among-merchants.md) hiding · [GR-099](../../rules/GR-099-airways-and-civil-flights.md) airliners · [GR-102](../../rules/GR-102-asking-who-it-is.md) asking who it is · [GR-021](../../rules/GR-021-visual-detection.md) identifying by eye. Scenario authors: `"hides_in_traffic": true` allows a ship to hide ([reference](../SCENARIO_JSON_REFERENCE.md)).

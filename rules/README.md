@@ -94,6 +94,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-099](GR-099-airways-and-civil-flights.md) | Airways, airports and civil flights | Implemented; live acceptance pending |
 | [GR-100](GR-100-propellers-and-rotors.md) | How propeller aircraft and helicopters turn and burn fuel | Implemented; live acceptance pending |
 | [GR-101](GR-101-network-play.md) | Playing over a network: lobby, chat, who commands which unit | Implemented |
+| [GR-102](GR-102-asking-who-it-is.md) | Asking an aircraft by radio who it is | Implemented for aircraft; live acceptance pending |
 
 The [punch list](../docs/PUNCHLIST_4.5.md) tracks open work. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the punch list.
 

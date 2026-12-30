@@ -239,6 +239,15 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         try { dogfights = game_dogfight::load(project_root, dogfight_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/dogfight.json: ") + error.what()); }
         if (!dogfight_problem.empty()) log_event("[WARN] player/dogfight.json not used: %s", dogfight_problem.c_str());
+        std::string hailing_problem;
+        try { hailing = game_hailing::load(project_root, hailing_problem); }
+        catch (const std::exception& error) { throw std::runtime_error(std::string("config/hailing.json: ") + error.what()); }
+        if (!hailing_problem.empty()) log_event("[WARN] player/hailing.json not used: %s", hailing_problem.c_str());
+        calls.clear(); shots.clear(); side_names.clear();
+        if (root.contains("sides") && root.at("sides").is_array())
+            for (const auto& entry : root.at("sides"))
+                for (const auto& [id, side] : {std::pair{"BLUE", Side::Blue}, std::pair{"RED", Side::Red}, std::pair{"NEUTRAL", Side::Neutral}})
+                    if (entry.is_object() && entry.value("id", std::string{}) == id) side_names[side] = entry.value("name", std::string{});
         if (root.contains("sides") && root.at("sides").is_array())
             for (const auto& entry : root.at("sides")) {
                 if (!entry.is_object() || !(entry.contains("doctrine") || entry.contains("rules_of_engagement") ||
@@ -480,6 +489,10 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                     if (place.size() >= sizeof(ent.voyage_from)) throw std::runtime_error("voyage: the name is too long: " + place);
                     std::snprintf(field, sizeof(ent.voyage_from), "%s", place.c_str());
                 }
+            ent.civilian = ship.value("operator_country", std::string{}).starts_with("Civilian");
+            const std::string callsign = unit.value("callsign", ent.civilian ? game_hailing::civil_name(hailing, name) : game_hailing::callsign(hailing.military, name + side_str(ent.side)));
+            if (callsign.empty() || callsign.size() >= sizeof(ent.callsign)) throw std::runtime_error("callsign: 1 to 23 letters: " + name);
+            std::snprintf(ent.callsign, sizeof(ent.callsign), "%s", callsign.c_str());
             ent.land_base = ent.contact_type == "land" && facilities.contains(ship_id);
             const bool based = unit.contains("based_on");
             if (based && ent.contact_type != "air") throw std::runtime_error("only an aircraft can be based_on another unit: " + name);

@@ -7,7 +7,8 @@
     "rounds_missile": 2, "rounds_air": 2, "rounds_surface": 2, "rounds_subsurface": 2,
     "range_air": 85, "range_surface": 85, "range_subsurface": 85,
     "radar": "passive", "sonar": "passive", "radio": "intermittent", "radio_interval": 3, "urgent_reports": true,
-    "withdraw_below": 40, "aggressiveness": "cautious"
+    "withdraw_below": 40, "aggressiveness": "cautious",
+    "answer_calls": "tell_the_truth", "ask_aircraft": true
   },
   "doctrines": [
     { "key": "none", "name": "No special orders", "shape": "anywhere",

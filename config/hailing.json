@@ -1,0 +1,12 @@
+{
+  "_comment": "Calling somebody by radio and asking who it is (GR-102). Read when a game is loaded. To change something, put only that in player/hailing.json: updates leave it alone. Whether a unit answers, and with the truth, is a rule of engagement: answer_calls in doctrines.json.",
+  "farthest_nm": 200,
+  "answer_after_sec": [8, 20],
+  "gives_up_after_sec": 30,
+  "answers_in_a_fight": 0.05,
+  "callsigns": {
+    "_comment": "Invented. The number of a flight comes from its name.",
+    "civil": ["Fjordwing", "Tarnair", "Windrose", "Solvane", "Greyheron", "Kittiwake", "Halvard", "Lodestar", "Peregrin", "Amberline"],
+    "military": ["Anvil", "Lancer", "Hatchet", "Cobalt", "Granite", "Bulldog", "Tempest", "Raven", "Buckler", "Mallet"]
+  }
+}

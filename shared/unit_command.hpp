@@ -27,7 +27,7 @@ public:
     // The unit an order is for, if it is one that belongs to somebody. What a side thinks of a
     // contact and orders for a whole side or mission are everybody's; so are torpedoes under way.
     static uint32_t unit_of(const CommandPacket& order) {
-        const bool shared = order.set_contact_affiliation || order.torpedo_id || order.doctrine_scope == DoctrineScope::Side || order.doctrine_scope == DoctrineScope::Mission;
+        const bool shared = order.set_contact_affiliation || order.ask_identity || order.torpedo_id || order.doctrine_scope == DoctrineScope::Side || order.doctrine_scope == DoctrineScope::Mission;
         return shared ? 0 : order.controlled_id;
     }
     static uint32_t unit_of(const RoutePacket& order) { return order.controlled_id; }

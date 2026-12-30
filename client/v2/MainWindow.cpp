@@ -2570,6 +2570,18 @@ void MainWindow::refreshElevation(const TrackState* own) {
     }
 }
 
+// The answer comes as a message, and stays in the contact's report.
+void MainWindow::askIdentity(uint64_t targetHandle) {
+    if (debugView_ || !connected_ || !peer_ || !targetHandle || !controlledId_) return;
+    CommandPacket command{};
+    command.controlled_id = controlledId_;
+    command.target_heading_deg = static_cast<float>(heading_->value());
+    command.target_speed_kts = static_cast<float>(speed_->value());
+    command.target_contact_handle = targetHandle;
+    command.ask_identity = 1;
+    if (sendPacket(&command, sizeof(command), "The call was not sent")) statusBar()->showMessage("Calling. An answer takes up to half a minute", 4000);
+}
+
 void MainWindow::setContactAffiliation(uint64_t targetHandle, ContactAffiliation affiliation) {
     if (debugView_ || !connected_ || !peer_ || !targetHandle || !controlledId_) return;
     CommandPacket command{};
@@ -3154,6 +3166,10 @@ void MainWindow::refreshInspector() {
     // Never display it; own-unit IDs remain authoritative to their owner.
     if (friendly)
         details += QString("Own-unit ID: %1<br>").arg(static_cast<qulonglong>(track->id));
+    if (track->claim[0]) {
+        const int minutes = static_cast<int>(track->claim_age_sec / 60.0f);
+        details += QString("<b>Says it is: \"%1\"</b> <i>(not confirmed, %2)</i><br>").arg(QString::fromUtf8(track->claim).toHtmlEscaped(), minutes ? QString("%1 min ago").arg(minutes) : QString("just now"));
+    }
     details += QString("Affiliation: %1<br>Status: %2<br>Solution: %3<br>")
                    .arg(affiliation)
                    .arg(track->lost ? QString::fromStdString("CONTACT LOST, " + contact_aging::text(*track).substr(5) + " ago") : QString("CURRENT"))
@@ -3246,6 +3262,7 @@ void MainWindow::refreshInspector() {
             emconSummary == EmconDisplayMode::Unavailable
                 ? QString::fromLatin1(emcon_mode_name(track->radar_emcon))
                 : QString::fromLatin1(emcon_mode_name(static_cast<EmconMode>(emconSummary)));
+        if (track->callsign[0] && track->is_aircraft) details += "Callsign: " + QString::fromUtf8(track->callsign).toHtmlEscaped() + "<br>";
         details += QString("Ship EMCON: %1<br>Radar emission: %2<br>Hull: %3 / %4<br>"
                            "Missile ammunition: %5<br>Secondary ammunition: %6<br>Gun ammunition: %7")
                        .arg(emconText)
@@ -3436,6 +3453,13 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         QAction* engage = menu.addAction("Engage Contact…");
         engage->setEnabled(canCommand());
         connect(engage, &QAction::triggered, this, [this] { allocateWeapons(); });
+        // GR-102. Offered by what the side knows, never by what it is.
+        if (track->platform_domain == PlatformDomain::Air || track->platform_domain == PlatformDomain::Unknown) {
+            QAction* ask = menu.addAction("Ask Who It Is");
+            ask->setToolTip("By radio. Others hear the call too");
+            ask->setEnabled(canCommand() && !track->lost);
+            connect(ask, &QAction::triggered, this, [this, id] { askIdentity(id); });
+        }
         QAction* course = menu.addAction("Set Course Toward Contact");
         course->setEnabled(canCommand() && positional);
         connect(course, &QAction::triggered, this, [this, position] { orderCourseTo(position.x(), position.y()); });
