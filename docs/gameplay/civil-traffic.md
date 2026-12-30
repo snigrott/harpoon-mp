@@ -64,7 +64,7 @@ Neutral airliners behave in the same way: they follow the airways from city to c
 
 It stays in the contact's report, as what it *says*. **It proves nothing.** An enemy may tell the truth, stay silent or pose as an airliner, as its rules of engagement say; once shots have been fired it no longer lies, and hardly ever answers. Silence proves nothing either: it may be out of reach. Does it fly where and how such a flight would?
 
-Others hear your call. The computer asks your aircraft too. What yours answer is up to you: **Rules of Engagement > When asked who they are**. Ships cannot be asked yet.
+Others hear your call. The computer asks your aircraft too. What yours answer is up to you: **Doctrine/ROE > Rules of Engagement > When asked who they are** (with Simple Controls, choose **Game > Advanced Controls** first). Ships cannot be asked yet.
 
 ## Exactly how it works
 
