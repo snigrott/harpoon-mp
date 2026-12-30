@@ -275,9 +275,13 @@ def main():
             else:
                 left_out["in port or at anchor by the coast"] += 1
         else:
-            start_at, _, _, route = voyage(points, classes[classed[ship]]["game_attributes"]["max_speed_kts"])
-            if land.clear([start_at] + [(p["x_nm"], p["y_nm"]) for p in route]):
-                candidates.append((classed[ship], points, farthest / span))
+            fastest = classes[classed[ship]]["game_attributes"]["max_speed_kts"]
+            for part in (1.0, 0.9, 0.8, 0.7, 0.6, 0.5):  # It may wait off the coast instead of entering a fjord.
+                sailed = [p for p in points if p[0] <= points[0][0] + part * span]
+                start_at, _, knots, route = voyage(sailed, fastest)
+                if knots and land.clear([start_at] + [(p["x_nm"], p["y_nm"]) for p in route]):
+                    candidates.append((classed[ship], sailed, farthest / span))
+                    break
             else:
                 left_out["in channels that the game's map does not have"] += 1
     # Not by the number of the ship, so that nothing here leads back to it.
@@ -313,6 +317,8 @@ def main():
     for number, (name, points, speed) in enumerate(chosen):
         record = classes[name]
         (x, y), course, knots, route = voyage(points, record["game_attributes"]["max_speed_kts"]) if speed else (points[0][1:], 90.0, 0.0, [])
+        if route and points[-1][0] < 0.95 * options.hours:
+            route[-1].update(speed_kts=0.0, hold_min=24 * 60)  # Waits for a pilot.
         prefix = "FV" if "Trawler" in name else "MT" if "Tanker" in name else "MV"
         called = next(f"{prefix} {n}" for n in names if not any(f"{p} {n}" in taken for p in ("FV", "MT", "MV")))
         scenario["units"].append({
