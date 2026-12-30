@@ -22,6 +22,7 @@ platform movement calls the SI helper. The eventual authoritative runtime is SI.
 | unit | `ship_id` | Required existing platform catalog integer ID |
 | unit | `name` | Optional display name; otherwise platform name |
 | unit | `side` | BLUE, RED, NEUTRAL; default NEUTRAL |
+| unit | `voyage` | `from` and `to` of a merchant, 23 letters each, shown once it is identified ([GR-091](../rules/GR-091-shipping-traffic.md)) |
 | unit.position | `latitude`, `longitude` | Decimal degrees; both required if geographic |
 | unit.position | `x_nm`, `y_nm` | Preferred flat-map local offsets, signed, both required |
 | unit.position | `x_m`, `y_m` | Alternative signed local offsets in metres, both required |

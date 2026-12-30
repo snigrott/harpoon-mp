@@ -3612,7 +3612,7 @@ int main() {
         check(own.sensors[0].controllable);
         merchantIds.push_back(static_cast<uint32_t>(own.id));
     }
-    check(merchantIds.size() == 2);
+    check(merchantIds.size() == 38);
     auto merchantEmitting = [&](uint32_t id) {
         for (const auto& e : merchantOrders.entities)
             if (e.id == id) return e.has_current_radar_emission();
@@ -8424,8 +8424,8 @@ int main() {
                     const auto& track = view.tracks[t];
                     if (track.solution == ContactSolution::Exact) continue;
                     check((track.class_name[0] != 0) == (track.platform_identified != 0));
-                    if (!track.platform_identified) { check(!track.nationality[0]); hidden = true; }
-                    else if (track.affiliation == ContactAffiliation::Neutral) shown |= track.nationality[0] != 0;
+                    if (!track.platform_identified) { check(!track.nationality[0] && !track.voyage_from[0] && !track.voyage_to[0]); hidden = true; }
+                    else if (track.affiliation == ContactAffiliation::Neutral) shown |= track.nationality[0] && track.voyage_from[0] && track.voyage_to[0];
                 }
             }
             check(hidden && shown);

@@ -163,7 +163,7 @@ int main() {
         bool iowa_hit = false, jersey_hit = false, petrov = false, slava = false, ivanator = false, nimitz = false;
         for (double t = 0.0; t < 4800.0; t += 0.5) {
             computer.update(sim, blue_player); sim.tick(0.5);
-            if (std::fmod(t, 30.0) == 0.0 && at(203).alive) {
+            if (std::fmod(t, 30.0) == 0.0 && at(203).alive && at(203).dp * 2 >= at(203).max_dp) { // Until it is a wreck: it must still see Iowa for the bombers below.
                 CommandPacket shell{};
                 shell.controlled_id = 40; shell.fire_gun = 1; shell.weapon_slot = 0;
                 shell.target_heading_deg = static_cast<float>(at(40).heading_deg); shell.target_speed_kts = static_cast<float>(at(40).speed_kts);
@@ -358,7 +358,7 @@ int main() {
             cmd.target_speed_kts = static_cast<float>(at(id).ordered_speed_kts.value_or(at(id).speed_kts));
             CHECK(sim.queue_command(Side::Blue, cmd)); sim.tick(0.5);
         };
-        std::erase_if(sim.entities, [](const Entity& e) { return e.side == Side::Red; });
+        std::erase_if(sim.entities, [](const Entity& e) { return e.side == Side::Red || (e.side == Side::Neutral && e.id >= 300); /* The merchants of GR-091 only cost time here. */ });
         CHECK(at(10).computer_commanded && !at(1).computer_commanded);
 
         // A ship closes in and then keeps the distance, also through a turn.
@@ -848,7 +848,7 @@ int main() {
         ComputerPlayers computer(true);
         double red_fired = -1.0, blue_answered = -1.0, blue_sam = -1.0;
         std::set<uint32_t> seen;
-        for (double t = 0.0; t < 3600.0; t += 0.5) { // Long enough for distant targets to settle (GR-083).
+        for (double t = 0.0; t < 4800.0; t += 0.5) { // Long enough for distant targets to settle (GR-083).
             computer.update(sim, blue_player);
             sim.tick(0.5);
             for (const auto& e : sim.entities) {

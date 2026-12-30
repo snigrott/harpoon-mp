@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 85;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 86;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -652,6 +652,7 @@ struct TrackState {
     uint8_t mission = 0;        // Own units only.
     char label[32];
     char nationality[24]{}; // Own units, and contacts once identified. Empty when not given.
+    char voyage_from[24]{}, voyage_to[24]{}; // GR-091. The same.
     char symbol[13]{};      // GR-005: MIL-STD-2525 code as far as it is known; empty for the frame alone.
     char class_name[32]{};  // NATO name of the class or type. Own units, and contacts once identified.
     uint32_t catalog_id = 0; // GR-077: database record, for its picture. Sent like class_name.
@@ -894,6 +895,7 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
         if (track.weapon_count > MAX_TRACK_WEAPONS) track.weapon_count = MAX_TRACK_WEAPONS;
         track.label[sizeof(track.label) - 1] = '\0';
         track.nationality[sizeof(track.nationality) - 1] = '\0';
+        track.voyage_from[sizeof(track.voyage_from) - 1] = track.voyage_to[sizeof(track.voyage_to) - 1] = '\0';
         track.class_name[sizeof(track.class_name) - 1] = '\0';
         track.weapon_name[sizeof(track.weapon_name) - 1] = '\0';
         track.alt_weapon_name[sizeof(track.alt_weapon_name) - 1] = '\0';

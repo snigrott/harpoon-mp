@@ -456,6 +456,12 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
             if (nationality.empty() && ent.side == Side::Neutral && !nationalities.empty())
                 nationality = nationalities[static_cast<size_t>(game_random() % nationalities.size())];
             std::snprintf(ent.nationality, sizeof(ent.nationality), "%s", nationality.c_str());
+            if (unit.contains("voyage"))
+                for (const auto& [key, field] : {std::pair{"from", ent.voyage_from}, std::pair{"to", ent.voyage_to}}) {
+                    const std::string place = unit.at("voyage").value(key, std::string{});
+                    if (place.size() >= sizeof(ent.voyage_from)) throw std::runtime_error("voyage: the name is too long: " + place);
+                    std::snprintf(field, sizeof(ent.voyage_from), "%s", place.c_str());
+                }
             ent.land_base = ent.contact_type == "land" && facilities.contains(ship_id);
             const bool based = unit.contains("based_on");
             if (based && ent.contact_type != "air") throw std::runtime_error("only an aircraft can be based_on another unit: " + name);
