@@ -79,6 +79,8 @@ add_library(sim_core STATIC
     shared/doctrine/fight.cpp
     shared/doctrine/identify.cpp
     shared/doctrine/mission.cpp
+    shared/doctrine/blend.cpp
+    shared/sim/skippers.cpp
     shared/sim/contacts.cpp
     shared/sim/comms.cpp
     shared/sim/tactics.cpp
@@ -177,8 +179,8 @@ add_executable(sim_client
 # The database editor as a program of its own; the client opens the same window.
 add_executable(harpoon_database client/v2/database_editor_main.cpp client/v2/DatabaseEditor.hpp client/v2/DatabaseEditor.cpp)
 set_target_properties(harpoon_database PROPERTIES AUTOMOC ON)
-target_include_directories(harpoon_database PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
-target_link_libraries(harpoon_database PRIVATE sim_core Qt6::Widgets)
+target_include_directories(harpoon_database PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2 ${libwebp_SOURCE_DIR}/src)
+target_link_libraries(harpoon_database PRIVATE sim_core webpdecoder Qt6::Widgets)
 set_target_properties(sim_client PROPERTIES AUTOMOC ON)
 target_include_directories(sim_client PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
 target_link_libraries(sim_client PRIVATE sim_core enet Qt6::Widgets)
@@ -396,14 +398,18 @@ if(BUILD_TESTING)
     target_link_libraries(test_scenario_tools PRIVATE sim_core)
     add_test(NAME scenario_tools COMMAND test_scenario_tools)
 
+    add_executable(test_lanes tests/test_lanes.cpp)
+    target_link_libraries(test_lanes PRIVATE sim_core)
+    add_test(NAME lanes COMMAND test_lanes)
+
     add_executable(test_database_catalog tests/test_database_catalog.cpp)
     target_link_libraries(test_database_catalog PRIVATE sim_core)
     target_compile_definitions(test_database_catalog PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME database_catalog COMMAND test_database_catalog)
     add_executable(test_database_editor tests/test_database_editor.cpp client/v2/DatabaseEditor.hpp client/v2/DatabaseEditor.cpp)
     set_target_properties(test_database_editor PROPERTIES AUTOMOC ON)
-    target_include_directories(test_database_editor PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
-    target_link_libraries(test_database_editor PRIVATE sim_core Qt6::Widgets)
+    target_include_directories(test_database_editor PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2 ${libwebp_SOURCE_DIR}/src)
+    target_link_libraries(test_database_editor PRIVATE sim_core webpdecoder Qt6::Widgets)
     target_compile_definitions(test_database_editor PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME database_editor COMMAND test_database_editor)
     if(NOT WIN32)
@@ -456,7 +462,7 @@ if(BUILD_TESTING)
     add_test(NAME picture_file COMMAND test_picture_file)
 
     harpoon_windows_executable(test_connection test_staff_picture test_group_orders test_media_cues test_audio_player test_picture_file test_network_state test_units test_core test_display_history
-        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer test_scenario_tools test_air_operations test_start_game test_play_view test_local_server test_database_catalog test_database_editor)
+        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer test_scenario_tools test_lanes test_air_operations test_start_game test_play_view test_local_server test_database_catalog test_database_editor)
 
     # What a player made must not decide whether the game's tests pass.
     get_property(all_tests DIRECTORY PROPERTY TESTS)

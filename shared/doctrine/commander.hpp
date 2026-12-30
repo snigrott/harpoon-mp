@@ -9,6 +9,7 @@
 #include "../game_firing_arcs.hpp"
 #include "../game_route.hpp"
 #include "../protocol.hpp"
+#include "../sea_use.hpp"
 #include <algorithm>
 #include <functional>
 #include <cmath>
@@ -18,6 +19,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+class Coastline;
 
 // GR-030: commands one side. It is given the same picture as a player's client
 // and answers with the same orders, so it cannot use anything a player in its
@@ -31,6 +34,10 @@ public:
     // GR-082: whether a report of a contact has reached a unit. Without it everybody knows everything.
     using Knows = std::function<bool(uint64_t unit, uint64_t contact)>;
     std::vector<CommandPacket> think(const SnapshotPacket& picture, bool handed_over_only = false, Knows knows = {});
+
+    // GR-097: the chart, and which ships may hide in a shipping lane. Without it nobody does.
+    struct Waters { const SeaUse* use = nullptr; const Coastline* coast = nullptr; std::function<bool(uint64_t)> hides; };
+    void set_waters(Waters waters) { waters_ = std::move(waters); }
 
     bool due(double now) const { return now >= next_think_sec_; }
 
@@ -68,6 +75,15 @@ private:
         unsigned leg = 0; // Counts the points of its beat that it has reached.
         std::string course_reason, fire_reason; // GR-081.
         Strategy orders;  // As last seen, without the rules of engagement.
+        // GR-097.
+        bool fought = false, hiding = false, lane_planned = false, radar_own = false;
+        int dp_seen = -1;
+        uint8_t radar_before = 0;
+        double speed_before = 0.0;
+        std::vector<std::pair<float, float>> lane_points; // Those added to its route.
+        std::vector<SeaUse::Point> beat; // The lane that a patrol sails, or the way to its area.
+        size_t beat_at = 0;
+        bool beat_known = false, beat_travels = false, beat_back = false;
     };
 
     // What has been noticed about a contact that nobody has identified. This only
@@ -103,6 +119,9 @@ private:
     static constexpr double ROUGH_NM = 1.5;              // A position less certain than this is not worth steering for.
     static constexpr double HEARD_SEC = 900.0;           // Keeps going on a bearing it no longer hears.
     static constexpr double FOLLOW_UP_SEC = 3600.0;      // After this long on a bearing it gives up.
+    static constexpr double LANE_LOW_KTS = 10.0, LANE_HIGH_KTS = 15.0; // As merchants sail.
+    static constexpr double FOUND_OUT_NM = 10.0;         // An enemy this close sees what it is.
+    static constexpr double SAME_FIGHT_NM = 60.0;        // Own missiles in the air this near mean a fight.
     static constexpr double STATION_NM = 1.5;            // Near enough to a point of the beat to turn for the next.
 
     double now_ = 0.0, next_think_sec_ = 0.0;
@@ -115,6 +134,17 @@ private:
     std::vector<const TrackState*> own_, contacts_; // Contacts: those that the unit being commanded knows of.
     std::vector<const TrackState*> all_contacts_;
     Knows knows_;
+    Waters waters_;
+    double center_lat_ = 0.0, center_lon_ = 0.0;
+    std::vector<const TrackState*> own_missiles_;
+    SeaUse::Point on_globe(double x, double y) const;
+    std::pair<double, double> on_map(SeaUse::Point p) const;
+    void watch_for_fight(const TrackState& unit, Unit& memory);
+    void silence(const TrackState& unit, Unit& memory, bool quiet);
+    void enter_lane(const TrackState& unit, Unit& memory);
+    void leave_lane(const TrackState& unit, Unit& memory, bool in_danger = false);
+    bool seek_cover(const TrackState& unit, Unit& memory);
+    bool walk_lane(const TrackState& unit, Unit& memory, double speed);
     void listen_to(const TrackState& unit);
     void stream_wire(const TrackState& unit);
     std::vector<const TrackState*> homeward_; // GR-049: aircraft going back to land.

@@ -32,8 +32,11 @@ std::vector<CommandPacket> ComputerCommander::think(const SnapshotPacket& pictur
             memory.station = unit->station; memory.station_deg = unit->station_deg;
         }
         const bool surviving = saves_itself(*unit, memory);
+        if (surviving) { watch_for_fight(*unit, memory); if (memory.fought) leave_lane(*unit, memory, true); } // GR-097.
+        else if (seek_cover(*unit, memory)) continue;
         if (!armed(*unit) && !unit->is_aircraft) { // Supply ships otherwise keep to their course.
             if (!surviving && keep_company(*unit, memory)) continue;
+            if (!surviving && walk_lane(*unit, memory, cruise_speed(memory))) continue;
             if (!surviving && style().supply_ships && game_strategy::bounded(task_)) hold_station(*unit, memory, cruise_speed(memory));
             else if (!surviving && back_on_route(*unit, memory)) go(*unit, unit->ordered_heading_deg, memory.home_speed);
             else if (!surviving) start_route(*unit, std::max(memory.home_speed, 12.0));
@@ -100,6 +103,7 @@ std::vector<CommandPacket> ComputerCommander::hand_over(const SnapshotPacket& pi
         const auto& t = picture.tracks[i];
         const auto found = units_.find(t.id);
         if (t.solution == ContactSolution::Exact && found != units_.end() && found->second.holding) hold_fire(t, false);
+        if (t.solution == ContactSolution::Exact && found != units_.end() && found->second.hiding) silence(t, found->second, false);
     }
     units_.clear(); evidence_.clear(); air_tasks_.clear(); next_think_sec_ = 0.0;
     return std::move(orders_);
@@ -116,14 +120,16 @@ bool ComputerCommander::look(const SnapshotPacket& picture) {
     now_ = picture.sim_time_sec;
     if (now_ < next_think_sec_) return false;
     next_think_sec_ = now_ + THINK_SEC;
-    own_.clear(); contacts_.clear(); all_contacts_.clear(); homeward_.clear(); commanded_ = nullptr;
+    own_.clear(); contacts_.clear(); all_contacts_.clear(); homeward_.clear(); own_missiles_.clear(); commanded_ = nullptr;
     for (size_t i = 0; i < picture.track_count; ++i) {
         const auto& t = picture.tracks[i];
         if (t.solution != ContactSolution::Exact) {
             if (t.platform_domain != PlatformDomain::Land) contacts_.push_back(&t); // GR-052: it has no orders about bases.
-        } else if (!t.is_missile && !t.abandoned && !t.is_base) (t.returning_to ? homeward_ : own_).push_back(&t);
+        } else if (t.is_missile) own_missiles_.push_back(&t);
+        else if (!t.abandoned && !t.is_base) (t.returning_to ? homeward_ : own_).push_back(&t);
     }
     all_contacts_ = contacts_;
+    center_lat_ = picture.map_center_lat; center_lon_ = picture.map_center_lon;
     return true;
 }
 
@@ -159,7 +165,7 @@ void ComputerCommander::take_up(const SnapshotPacket& picture, const TrackState&
     mission_ = unit.mission;
     Strategy plain = task_;
     plain.rules = {}; plain.rules_set = 0;
-    if (!(plain == memory.orders)) { memory.orders = plain; memory.leg = 0; memory.arrived = false; } // New orders: start afresh.
+    if (!(plain == memory.orders)) { memory.orders = plain; memory.leg = 0; memory.arrived = false; memory.beat_known = memory.lane_planned = false; } // New orders: start afresh.
     has_scout_ = std::any_of(own_.begin(), own_.end(), [&](const TrackState* t) { return t->is_aircraft && t->mission == mission_; });
 }
 

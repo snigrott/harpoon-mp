@@ -185,6 +185,8 @@ struct CountermeasureInventoryItem {
     bool is_torpedo_decoy() const { return torpedo_decoy; }
 };
 
+enum class Livelihood : uint8_t { None, Merchant, Fishing };
+
 struct Entity {
     uint32_t id = 0;
     int platform_source_id = 0;
@@ -264,6 +266,8 @@ struct Entity {
     double runs_until_sec = -1.0;            // Saving itself: it waits for nobody.
     bool fire_held = false;           // GR-030: the computer waits for a better shot. Not a rule of engagement.
     bool computer_commanded = false;  // While a player commands the rest of the side.
+    Livelihood livelihood = Livelihood::None; // GR-097: civilian ships.
+    bool hides_in_traffic = false;            // GR-097: the computer may take it through a shipping lane.
     uint32_t ramming_id = 0; // GR-039: always steered by the side's own contact, never by the truth.
     uint32_t joined_id = 0;  // Stuck fast to this vessel after a bow collision.
     bool joined_as_striker = false;

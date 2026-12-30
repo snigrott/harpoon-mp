@@ -24,6 +24,7 @@ platform movement calls the SI helper. The eventual authoritative runtime is SI.
 | unit | `side` | BLUE, RED, NEUTRAL; default NEUTRAL |
 | unit | `group` | 1 to 99: units of a side with the same number are ordered together ([GR-098](../rules/GR-098-groups.md)) |
 | unit | `voyage` | `from` and `to` of a merchant, 23 letters each, shown once it is identified ([GR-091](../rules/GR-091-shipping-traffic.md)) |
+| unit | `hides_in_traffic` | `true`: the computer may take this ship through a shipping lane, among the merchants, until a fight begins ([GR-097](../rules/GR-097-hiding-among-merchants.md)) |
 | unit.position | `latitude`, `longitude` | Decimal degrees; both required if geographic |
 | unit.position | `x_nm`, `y_nm` | Preferred flat-map local offsets, signed, both required |
 | unit.position | `x_m`, `y_m` | Alternative signed local offsets in metres, both required |

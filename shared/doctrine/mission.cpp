@@ -100,7 +100,8 @@ CommandPacket ComputerCommander::follow_order(const TrackState& unit, const Unit
 }
 
 void ComputerCommander::patrol(const TrackState& unit, Unit& memory, double speed) {
-    because(unit, doctrine::Stage::Mission, "carries out its orders");
+    if (walk_lane(unit, memory, speed)) return; // GR-097.
+    because(unit, doctrine::Stage::Mission, memory.hiding ? "hides in a shipping lane" : "carries out its orders");
     if (keep_company(unit, memory)) return;
     if (game_strategy::bounded(task_)) return hold_station(unit, memory, speed);
     if (unit.route_count > 0) return start_route(unit, speed); // It has been told where to go.
@@ -133,6 +134,7 @@ void ComputerCommander::sail(const TrackState& unit, Unit& memory) {
         because(unit, doctrine::Stage::Fight, shadow ? "shadows" : attack && (unit.weapon_range_nm > 0.0f || stopped) ? "attacks" : "keeps its distance from", enemy);
         return go(unit, unmask(unit, memory, *enemy, course_to_range(unit, *enemy, wanted, speed)), speed);
     }
+    if (memory.hiding) return patrol(unit, memory, cruise); // GR-097: a merchant looks at nobody.
     if (const TrackState* contact = most_suspicious(unit, [](const TrackState& c) { return c.platform_domain != PlatformDomain::Subsurface; })) {
         // Let an aircraft look first. Go closer when it could not tell.
         const bool wait = has_scout_ && evidence(*contact).looked_sec < LOOK_SEC;

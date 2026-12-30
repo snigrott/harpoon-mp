@@ -4,6 +4,7 @@
 #include "game_sea_depth.hpp"
 #include "scenario_document.hpp"
 #include "sea_use.hpp"
+#include "sea_way.hpp"
 #include <random>
 
 namespace scenario_shipping {
@@ -27,45 +28,7 @@ struct Chart { // Between the scenario's miles and the globe.
     SeaUse::Point point(double x, double y) const { return {SeaUse::wrapped(lon + x / nm_per_degree), lat + y / 60.0}; }
 };
 
-inline bool clear(const Coastline& coast, SeaUse::Point a, SeaUse::Point b) {
-    // In short pieces: the coastline is made for those.
-    const int pieces = std::max(1, static_cast<int>(std::ceil(SeaUse::miles(a, b) / 20.0)));
-    const double dlon = SeaUse::wrapped(b.lon - a.lon) / pieces, dlat = (b.lat - a.lat) / pieces;
-    for (int i = 0; i < pieces; ++i)
-        if (coast.shore_between(a.lat + i * dlat, a.lon + i * dlon, a.lat + (i + 1) * dlat, a.lon + (i + 1) * dlon)) return false;
-    return true;
-}
-inline bool open_water(const Coastline& coast, SeaUse::Point p, double nm) {
-    if (coast.is_land(p.lat, p.lon)) return false;
-    const double lat = nm / 60.0, lon = lat / std::max(0.05, std::cos(p.lat * 3.14159265358979323846 / 180.0));
-    return !coast.shore_between(p.lat - lat, p.lon - lon, p.lat + lat, p.lon + lon) && !coast.shore_between(p.lat - lat, p.lon + lon, p.lat + lat, p.lon - lon);
-}
-
-// The same way so many miles to the right, as ships pass each other.
-inline std::vector<SeaUse::Point> beside(const std::vector<SeaUse::Point>& way, double nm) {
-    std::vector<SeaUse::Point> result;
-    for (size_t i = 0; i < way.size(); ++i) {
-        const double before = SeaUse::bearing(way[i ? i - 1 : 0], way[i ? i : 1]), after = i + 1 < way.size() ? SeaUse::bearing(way[i], way[i + 1]) : before;
-        const double right = (before + std::remainder(after - before, 360.0) / 2.0 + 90.0) * 3.14159265358979323846 / 180.0;
-        result.push_back({SeaUse::wrapped(way[i].lon + std::sin(right) * nm / 60.0 / std::max(0.05, std::cos(way[i].lat * 3.14159265358979323846 / 180.0))), way[i].lat + std::cos(right) * nm / 60.0});
-    }
-    return result;
-}
-// Fewer points, none of them more than a mile or two off. At most as many as a route may have, without the start.
-inline std::vector<SeaUse::Point> thinned(std::vector<SeaUse::Point> way) {
-    const auto off = [&](size_t i) { // How far the middle one of three lies from the straight way.
-        const double a = SeaUse::bearing(way[i - 1], way[i]), b = SeaUse::bearing(way[i - 1], way[i + 1]);
-        return std::abs(std::sin((a - b) * 3.14159265358979323846 / 180.0)) * SeaUse::miles(way[i - 1], way[i]);
-    };
-    while (way.size() > 2) {
-        size_t least = 1;
-        for (size_t i = 2; i + 1 < way.size(); ++i) if (off(i) < off(least)) least = i;
-        if (off(least) > 0.5) break;
-        way.erase(way.begin() + static_cast<std::ptrdiff_t>(least));
-    }
-    if (way.size() > MAX_ROUTE_POINTS + 1) way.resize(MAX_ROUTE_POINTS + 1);
-    return way;
-}
+using sea_way::clear, sea_way::open_water, sea_way::beside, sea_way::thinned;
 inline void set_way(Json& unit, const Chart& chart, const std::vector<SeaUse::Point>& way, bool repeat = false) {
     for (const char* key : {"route", "route_repeat", "follow"}) unit.erase(key);
     for (size_t i = 1; i < way.size(); ++i) {

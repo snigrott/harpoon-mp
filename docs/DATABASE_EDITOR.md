@@ -25,6 +25,12 @@ Blue values are not saved yet. **Save** (Ctrl+S) writes them; Ctrl+Z and Ctrl+Y 
 
 In the table, Ctrl+C and Ctrl+V copy and paste blocks of cells, also from and to a spreadsheet. One copied value fills all selected cells. Delete empties them.
 
+## Pictures
+
+The **Picture** tab shows the picture that the Contact Report has for the record ([GR-077](../rules/GR-077-battle-sounds-and-contact-pictures.md)) and the path of its file. Type another path or use **Choose...** to take a picture of your own: PNG, JPG or WebP, from anywhere on this computer. **Use Default** gives it up again. A new record can have a picture as soon as it is saved.
+
+A change here is kept at once and is not undone with Ctrl+Z. It does not make the record yours: which record has which picture is in `player/images/index.csv`. The file is not copied, so keep it where it is. Put it in `player/images/` first if you want to pass the folder on. Sensors have no pictures.
+
 ## Ships of a class
 
 Select a ship and choose **Duplicate** (Ctrl+D). Each line becomes a ship of its own with its own file: give each a name, hull number and year. *Year* and *Era* are for finding it. Afterwards each can be changed by itself. *In service year* is the one the damage rules use (GR-027).

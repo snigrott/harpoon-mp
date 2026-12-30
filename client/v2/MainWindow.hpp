@@ -49,6 +49,7 @@ class RulesPanel;
 class OrdersWindow;
 class ScenarioLoader;
 class ScenarioEditor;
+class ContactPicture;
 class DatabaseEditor;
 
 class OrderListWindow;
@@ -281,7 +282,7 @@ private:
     QPushButton* contactEngage_{nullptr};
     QLabel* shipLabel_{nullptr};
     QLabel* inspectorText_{nullptr};
-    QLabel* contactPicture_{nullptr};     // GR-077.
+    ContactPicture* contactPicture_{nullptr}; // GR-077.
     QLabel* contactDescription_{nullptr};
     media::PictureLibrary pictures_;
     media::HullWatch hullWatch_;
