@@ -22,7 +22,8 @@ inline constexpr double FISHING_DEPTH_M = 600.0;
 
 struct Chart { // Between the scenario's miles and the globe.
     double lat, lon, nm_per_degree;
-    explicit Chart(const ScenarioDocument& d) : lat(d.center_lat()), lon(d.center_lon()), nm_per_degree(std::max(0.5, 60.0 * std::cos(d.center_lat() * 3.14159265358979323846 / 180.0))) {}
+    Chart(double latitude, double longitude) : lat(latitude), lon(longitude), nm_per_degree(std::max(0.5, 60.0 * std::cos(latitude * 3.14159265358979323846 / 180.0))) {}
+    explicit Chart(const ScenarioDocument& d) : Chart(d.center_lat(), d.center_lon()) {}
     ScenarioDocument::Place place(SeaUse::Point p) const { return {SeaUse::wrapped(p.lon - lon) * nm_per_degree, (p.lat - lat) * 60.0}; }
     SeaUse::Point point(double x, double y) const { return {SeaUse::wrapped(lon + x / nm_per_degree), lat + y / 60.0}; }
 };

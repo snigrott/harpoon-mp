@@ -563,6 +563,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
             t.doctrine = friendly ? e.doctrine : Doctrine{};
             t.doctrine_own = friendly ? e.doctrine_own : 0;
             t.mission = friendly && !debug_truth ? e.mission : 0;
+            t.group = friendly && !debug_truth ? e.group : 0;
             const std::string display_name = friendly || t.platform_identified
                 ? std::string(e.name)
                 : contact_designators.format(

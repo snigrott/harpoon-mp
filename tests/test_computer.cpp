@@ -262,6 +262,51 @@ int main() {
         CHECK(at(2).station == Station::True && at(2).station_deg == 0.0 && at(2).follow_nm == 4.0);
         CHECK(station(3.0f, 0.0f, Station::AnySide) && at(2).station == Station::AnySide && at(2).following.size() == 1); // Plain following.
     }
+    // GR-098: groups.
+    {
+        Simulation sim;
+        const std::filesystem::path root = HARPOON_SOURCE_DIR;
+        CHECK(sim.load_scenario((root / "scenarios/default.json").string().c_str(), root));
+        std::vector<uint32_t> blue;
+        uint32_t red = 0, base = 0;
+        for (const Entity& e : sim.entities) {
+            if (e.land_base) base = e.side == Side::Blue ? e.id : base;
+            else if (e.side == Side::Blue) blue.push_back(e.id);
+            else if (e.side == Side::Red) red = e.id;
+        }
+        CHECK(blue.size() >= 5 && red && base && !sim.aboard.empty());
+        const auto plane = std::find_if(sim.aboard.begin(), sim.aboard.end(), [](const auto& s) { return s.unit.side == Side::Blue; });
+        CHECK(plane != sim.aboard.end());
+        const auto group = [&](uint32_t id) { for (const Entity& e : sim.entities) if (e.id == id) return int(e.group); return int(plane->unit.id == id ? plane->unit.group : 0); };
+        const auto send = [&](Side side, uint32_t id, GroupOrder order, uint32_t with = 0) {
+            CommandPacket cmd{}; cmd.controlled_id = id; cmd.group_order = order; cmd.group_with = with;
+            CHECK(sim.queue_command(side, cmd)); sim.take_orders(); // At once, also while time stands still.
+        };
+        const auto speed = [&](uint32_t id) { for (const Entity& e : sim.entities) if (e.id == id) return e.ordered_speed_kts; return std::optional<double>{}; };
+        const auto before = speed(blue[0]);
+        send(Side::Blue, blue[0], GroupOrder::Join, blue[0]); CHECK(group(blue[0]) == 1);
+        send(Side::Blue, blue[1], GroupOrder::Join, blue[0]); send(Side::Blue, plane->unit.id, GroupOrder::Join, blue[0]);
+        CHECK(group(blue[1]) == 1 && group(plane->unit.id) == 1 && speed(blue[0]) == before); // Also one on deck; and nothing else changes.
+        send(Side::Blue, blue[2], GroupOrder::Join, blue[3]); CHECK(group(blue[2]) == 2 && group(blue[3]) == 2); // Another one, begun by its first member.
+        send(Side::Blue, red, GroupOrder::Join, blue[0]); send(Side::Blue, base, GroupOrder::Join, blue[0]); send(Side::Red, blue[4], GroupOrder::Join, blue[4]);
+        send(Side::Blue, blue[4], GroupOrder::Join, red); send(Side::Blue, blue[4], GroupOrder::Join, 999999);
+        CHECK(!group(red) && !group(base) && !group(blue[4]));
+        const auto enemy = sim.build_snapshot(Side::Red);
+        CHECK(std::none_of(enemy.tracks.begin(), enemy.tracks.end(), [](const TrackState& t) { return t.group != 0; })); // Not for the enemy.
+        const auto seen = sim.build_snapshot(Side::Blue);
+        CHECK(std::count_if(seen.tracks.begin(), seen.tracks.end(), [](const TrackState& t) { return t.group == 1; }) == 2);
+        send(Side::Blue, blue[3], GroupOrder::Join, blue[0]); CHECK(group(blue[3]) == 1 && group(blue[2]) == 0); // The one left behind is no group.
+        send(Side::Blue, blue[1], GroupOrder::Leave); CHECK(!group(blue[1]) && group(blue[0]) == 1);
+        send(Side::Blue, blue[0], GroupOrder::Split); CHECK(!group(blue[0]) && !group(blue[3]) && !group(plane->unit.id));
+        CommandPacket wrong{}; wrong.controlled_id = blue[0]; wrong.group_order = static_cast<GroupOrder>(9);
+        sim.queue_command(Side::Blue, wrong); sim.take_orders(); CHECK(!group(blue[0]));
+        // From the scenario.
+        nlohmann::json file = nlohmann::json::parse(std::ifstream(root / "scenarios/default.json"));
+        for (auto& u : file["units"]) if (u["unit_id"] == blue[0] || u["unit_id"] == blue[1]) u["group"] = 7;
+        Simulation loaded;
+        CHECK(loaded.load_scenario_json(file, root) && std::count_if(loaded.entities.begin(), loaded.entities.end(), [](const Entity& e) { return e.group == 7; }) == 2);
+        file["units"][0]["group"] = 100; Simulation refused; CHECK(!refused.load_scenario_json(file, root));
+    }
     // GR-089: the guide goes at the pace of its escorts, and another takes over when it is lost.
     {
         using game_follow::recount;

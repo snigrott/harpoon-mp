@@ -89,6 +89,7 @@ inline std::string describe(const CommandPacket& c, const Before& before, const 
         case AirOrder::Refuel: return "Refuel";
         case AirOrder::Patrol: return c.follow_count ? "Air patrol" : "End the air patrol";
     }
+    if (c.group_order != GroupOrder::None) return c.group_order == GroupOrder::Join ? "Join a group" : c.group_order == GroupOrder::Leave ? "Leave its group" : "Split its group";
     if (c.call_up) return "Come up and report";
     if (c.set_contact_affiliation) {
         static const char* const names[] = {"unknown", "friendly", "neutral", "hostile"};
