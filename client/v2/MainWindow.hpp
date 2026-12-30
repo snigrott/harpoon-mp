@@ -14,6 +14,8 @@
 #include "display_history.hpp"
 #include "snapshot_diagnostics.hpp"
 #include "StaffPicture.hpp"
+#include "PlayersPanel.hpp"
+#include "picture_packing.hpp"
 
 #include <optional>
 #include <vector>
@@ -183,6 +185,27 @@ private:
     void sendName();
     void askName();
     void readPlayers(const std::string& text);
+    // GR-101.
+    void readUnits(const std::string& text);
+    void refreshLobby();
+    void lobbyOrder(LobbyAction action, const QString& name = {});
+    void unitRequest(UnitAction action, uint32_t id, const QString& to = {});
+    QString commander(uint64_t unit) const; // Who has it; empty for nobody.
+    QString unitNames(const nlohmann::json& units) const;
+    bool askedInstead(uint32_t unit); // It is a teammate's: the order will only ask for it. Says so.
+    void addCommandItems(QMenu* menu, const TrackState& unit);
+    PlayersPanel* playersPanel_{nullptr};
+    QDockWidget* playersDock_{nullptr};
+    TakeoverRequest* takeover_{nullptr};
+    PlayersPanel::State lobby_;
+    std::map<uint32_t, QString> commanders_;
+    std::map<uint32_t, qint64> refusedUntil_; // Units a teammate keeps for now.
+    QToolBar* lobbyBar_{nullptr};
+    QLabel *lobbyLabel_{nullptr}, *unitPlayer_{nullptr};
+    QPushButton *lobbyReady_{nullptr}, *lobbyGo_{nullptr};
+    QAction *lobbyReadyShown_{nullptr}, *lobbyGoShown_{nullptr};
+    picture_packing::Packer packer_;
+    uint16_t port_{0};
     void refreshTurn();
     void stepTimeRate(int direction);
     bool sendPacket(const void* data, size_t size, const char* failure);
@@ -224,7 +247,7 @@ private:
     QString playerName_; // GR-067: as the server has it.
     std::map<QString, QStringList> players_; // By side.
     uint16_t game_{0};         // As told by the server; pictures of another game are ignored.
-    bool host_player_{false};  // On the server's computer, so allowed to choose the scenario.
+    bool host_player_{false};  // Allowed to choose the scenario.
     bool briefingDue_{false}, showAllDue_{false};
     bool areaDraft_{false};
     uint8_t draftMission_{0};
@@ -280,7 +303,7 @@ private:
     QPlainTextEdit* eventLog_{nullptr};
     QDockWidget* contactDock_{nullptr};
     std::vector<QDockWidget*> upperPanels_{}, lowerPanels_{};
-    static constexpr int LayoutVersion = 2; // Raise it when the set of panels changes.
+    static constexpr int LayoutVersion = 3; // Raise it when the set of panels changes.
     QByteArray mapOnlyState_{};             // The layout to return to; empty when panels are shown.
     QAction* mapOnlyAction_{nullptr};
     QPushButton* contactEngage_{nullptr};

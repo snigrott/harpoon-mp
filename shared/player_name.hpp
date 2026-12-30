@@ -11,9 +11,9 @@ namespace player_name {
 
 inline constexpr size_t MAX_BYTES = 24;
 
-// Names are shown in messages, logs and windows, so anything that could pass for part of
-// those is left out. Letters of all languages stay.
-inline std::string tidy(std::string_view wanted) {
+// Text by a player, without what could hide or turn round what follows, and without the
+// characters in "not_these". Letters of all languages stay.
+inline std::string clean(std::string_view wanted, std::string_view not_these, size_t max_bytes) {
     std::string name;
     for (size_t i = 0; i < wanted.size();) {
         const auto lead = static_cast<unsigned char>(wanted[i]);
@@ -24,18 +24,22 @@ inline std::string tidy(std::string_view wanted) {
         const std::string_view letter = wanted.substr(i, length);
         i += length;
         const auto next = length > 1 ? static_cast<unsigned char>(letter[1]) : 0;
-        if (length == 1 && (lead < 0x20 || lead == 0x7F || std::string_view("[]<>&:\"\\").find(letter[0]) != std::string_view::npos)) continue;
+        if (length == 1 && (lead < 0x20 || lead == 0x7F || not_these.find(letter[0]) != std::string_view::npos)) continue;
         if (length == 2 && lead == 0xC2 && next < 0xA0) continue;               // More control characters.
         if (length == 3 && lead == 0xE2 && (next == 0x80 || next == 0x81)) continue; // Invisible ones, and those that turn the text round.
         if (length == 3 && lead == 0xED && next >= 0xA0) continue;              // Not characters at all.
         if (length == 3 && lead == 0xEF && next == 0xBB) continue;
         if (letter == " " && (name.empty() || name.back() == ' ')) continue;
-        if (name.size() + length > MAX_BYTES) break;
+        if (name.size() + length > max_bytes) break;
         name += letter;
     }
     while (!name.empty() && name.back() == ' ') name.pop_back();
     return name;
 }
+
+// Names are shown in messages, logs and windows, so anything that could pass for part of
+// those is left out.
+inline std::string tidy(std::string_view wanted) { return clean(wanted, "[]<>&:\"\\", MAX_BYTES); }
 
 inline std::string lower(std::string name) {
     for (char& c : name) if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');

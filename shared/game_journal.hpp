@@ -45,7 +45,8 @@ public:
     // Whatever the server needs to go on and the simulation does not know: the last one counts.
     void turn(const nlohmann::json& state) { write({"turn", state}); }
     void read(Side side, uint64_t sequence) { write({"read", static_cast<int>(side), sequence}); }
-    nlohmann::json last_turn;
+    void units(const nlohmann::json& who) { write({"units", who}); } // GR-101: which player has which unit.
+    nlohmann::json last_turn, last_units;
     std::array<uint64_t, 3> last_read{};
     // After each step. With no time passing, only the computer has looked and given its orders.
     void step(const Simulation& sim, double seconds, const std::array<int, 3>& players) {
@@ -106,6 +107,8 @@ public:
                     next_check_ = sim.sim_time + CHECK_SEC;
                 } else if (kind == "turn") {
                     last_turn = entry.at(1);
+                } else if (kind == "units") {
+                    last_units = entry.at(1);
                 } else {
                     const int number_of_side = entry.at(1);
                     if (number_of_side < 0 || number_of_side > 2) throw std::runtime_error("unknown side");

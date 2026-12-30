@@ -1,3 +1,4 @@
+#include "unit_command.hpp"
 #include "../../shared/game_missile_reach.hpp" // Before Qt, whose macros clash with it.
 #include "ClientSettings.hpp"
 #include "MainWindow.hpp"
@@ -204,9 +205,27 @@ void MainWindow::buildInterface() {
     turnBar_->addWidget(turnReady_);
     addToolBar(Qt::TopToolBarArea, turnBar_);
     turnBar_->hide();
+    lobbyBar_ = new QToolBar("Lobby", this); // GR-101. Only before the start and in a pause.
+    lobbyBar_->setObjectName("LobbyBar");
+    lobbyBar_->setMovable(false);
+    lobbyBar_->toggleViewAction()->setVisible(false);
+    lobbyLabel_ = new QLabel(lobbyBar_);
+    lobbyLabel_->setContentsMargins(8, 4, 12, 4);
+    lobbyReady_ = new QPushButton("Ready", lobbyBar_);
+    lobbyReady_->setCheckable(true);
+    lobbyGo_ = new QPushButton(lobbyBar_);
+    for (auto* button : {lobbyReady_, lobbyGo_}) button->setFocusPolicy(Qt::NoFocus);
+    connect(lobbyReady_, &QPushButton::clicked, this, [this](bool on) { lobbyOrder(on ? LobbyAction::Ready : LobbyAction::NotReady); });
+    connect(lobbyGo_, &QPushButton::clicked, this, [this] { lobbyOrder(lobby_.lobby ? LobbyAction::Start : LobbyAction::Resume); });
+    lobbyBar_->addWidget(lobbyLabel_);
+    lobbyReadyShown_ = lobbyBar_->addWidget(lobbyReady_); // In a toolbar only these hide a button.
+    lobbyGoShown_ = lobbyBar_->addWidget(lobbyGo_);
+    addToolBar(Qt::TopToolBarArea, lobbyBar_);
+    lobbyBar_->hide();
     connectMap(plot_);
     connectMap(classic_->unitMap());
     staffPanel_ = new StaffMessagePanel(plot_);
+    takeover_ = new TakeoverRequest(plot_, [this](uint32_t id, bool yes) { unitRequest(yes ? UnitAction::Yes : UnitAction::No, id); });
     connect(staffPanel_, &StaffMessagePanel::showRequested, this, [this](uint64_t id) {
         if (debugView_ || !findTrack(id)) {
             statusBar()->showMessage("That contact is no longer held", 3000);
@@ -268,6 +287,11 @@ void MainWindow::buildInterface() {
     unitCustom_->setToolTip("Settings that Simple Controls do not show. They stay in force. Game > Advanced Controls shows them.");
     unitCustom_->hide();
     facts->addWidget(unitCustom_, 6, 0, 1, 4);
+    unitPlayer_ = new QLabel(header); // GR-101.
+    unitPlayer_->setWordWrap(true);
+    unitPlayer_->setTextFormat(Qt::PlainText);
+    unitPlayer_->hide();
+    facts->addWidget(unitPlayer_, 7, 0, 1, 4);
     facts->setColumnStretch(1, 1);
     facts->setColumnStretch(3, 1);
     cardLayout->addWidget(header);
@@ -513,6 +537,20 @@ void MainWindow::buildInterface() {
     eventLog_->setMaximumBlockCount(1000);
     logDock->setWidget(eventLog_);
 
+    playersDock_ = new QDockWidget("Players", this);
+    playersDock_->setObjectName("PlayersDock");
+    playersPanel_ = new PlayersPanel(playersDock_);
+    playersPanel_->say = [this](const QString& text, bool toAll) {
+        ChatPacket packet{};
+        packet.to_all = toAll ? 1 : 0;
+        const QByteArray bytes = text.toUtf8();
+        std::memcpy(packet.text, bytes.constData(), std::min<size_t>(bytes.size(), sizeof(packet.text) - 1));
+        sendPacket(&packet, sizeof(packet), "Message not sent");
+    };
+    playersPanel_->act = [this](LobbyAction action, const QString& name) { lobbyOrder(action, name); };
+    playersPanel_->chooseScenario = [this] { openLoader(); };
+    playersDock_->setWidget(playersPanel_);
+
     contactDock_ = new QDockWidget("Contact Report", this);
     contactDock_->setObjectName("ContactDock");
     auto* contactPanel = new QWidget(contactDock_);
@@ -543,7 +581,7 @@ void MainWindow::buildInterface() {
     setDockOptions(QMainWindow::AnimatedDocks | QMainWindow::AllowNestedDocks | QMainWindow::AllowTabbedDocks);
     setTabPosition(Qt::AllDockWidgetAreas, QTabWidget::North);
     lowerPanels_ = {contactDock_, commandDock_};
-    upperPanels_ = {unitDock_, logDock};
+    upperPanels_ = {unitDock_, logDock, playersDock_};
     for (auto* group : {&lowerPanels_, &upperPanels_})
         for (QDockWidget* dock : *group)
             connect(dock, &QDockWidget::topLevelChanged, this, [this, dock](bool floating) {
@@ -598,6 +636,12 @@ void MainWindow::buildInterface() {
     command(timeMenu, "Faster", {QKeySequence("]")}, [this] { stepTimeRate(1); });
     command(timeMenu, "Slower", {QKeySequence("[")}, [this] { stepTimeRate(-1); });
     command(gameMenu, "Your Name…", {}, [this] { askName(); });
+    command(gameMenu, "Players and Chat", {QKeySequence("Ctrl+T")}, [this] { showPanel(playersDock_); playersPanel_->write(); });
+    command(gameMenu, "Pause or Go On", {QKeySequence("Pause"), QKeySequence("Ctrl+P")}, [this] {
+        if (lobby_.lobby) statusBar()->showMessage("The game has not started yet", 3000);
+        else if (lobby_.turns && lobby_.paused.isEmpty()) statusBar()->showMessage("A game in turns stands still by itself while the players plan", 4000);
+        else lobbyOrder(lobby_.paused.isEmpty() ? LobbyAction::Pause : LobbyAction::Resume);
+    });
     command(gameMenu, "Ready for the Next Turn", {QKeySequence("Ctrl+Return")}, [this] {
         if (snapshot_.turn == TurnPhase::Planning) setTurnReady(!snapshot_.turn_ready);
         else statusBar()->showMessage(snapshot_.turn == TurnPhase::Live ? "This game is not played in turns" : "Time is running", 3000);
@@ -1178,19 +1222,21 @@ void MainWindow::connectToServer() {
         return;
     }
     ENetAddress address{};
-    const QByteArray hostBytes = host.toUtf8();
+    if (!port_) port_ = network_settings().port;
+    const auto wanted = NetworkSettings::split(host.toStdString(), port_);
+    const QByteArray hostBytes = QByteArray::fromStdString(wanted.host.empty() ? host.toStdString() : wanted.host);
     if (enet_address_set_host(&address, hostBytes.constData()) != 0) {
         connectionLabel_->setText("Could not resolve server: " + host);
         sinceLost_.start();
         return;
     }
-    address.port = 7777;
+    address.port = wanted.port;
     peer_ = enet_host_connect(client_, &address, 2, 0);
     if (!peer_) {
         connectionLabel_->setText("Could not start server connection");
         sinceLost_.start();
     }
-    else connectionLabel_->setText("Connecting to " + host + ":7777…");
+    else connectionLabel_->setText(QString("Connecting to %1:%2…").arg(QString::fromStdString(wanted.host)).arg(wanted.port));
 }
 
 void MainWindow::pollNetwork() {
@@ -1219,6 +1265,12 @@ void MainWindow::pollNetwork() {
             if (packet && enet_peer_send(peer_, 0, packet) != 0) enet_packet_destroy(packet);
             enet_host_flush(client_);
         } else if (event.type == ENET_EVENT_TYPE_RECEIVE) {
+            if (event.packet->dataLength && event.packet->data[0] == static_cast<uint8_t>(PacketType::PackedPicture)) { // GR-101.
+                const auto whole = packer_.unpack(event.packet->data, event.packet->dataLength);
+                enet_packet_destroy(event.packet);
+                event.packet = whole.empty() ? nullptr : enet_packet_create(whole.data(), whole.size(), 0);
+                if (!event.packet) continue;
+            }
             if (event.packet->dataLength == sizeof(JoinResultPacket) &&
                 event.packet->data[0] == static_cast<uint8_t>(PacketType::JoinResult)) {
                 JoinResultPacket reply{};
@@ -1238,7 +1290,7 @@ void MainWindow::pollNetwork() {
                     emit joined();
                 } else if (!connected_) {
                     refused_ = true;
-                    connectionLabel_->setText("Server rejected side selection");
+                    connectionLabel_->setText(reply.result == JoinResultCode::Full ? "The game is full: no more players can join." : "Server rejected side selection");
                     emit refused(connectionLabel_->text());
                 }
             } else if (event.packet->dataLength == sizeof(ServerVersionPacket) &&
@@ -1259,6 +1311,8 @@ void MainWindow::pollNetwork() {
                 readScenarioList(text);
             } else if (std::string text; connected_ && decode_text(event.packet->data, event.packet->dataLength, PacketType::PlayerList, text)) {
                 readPlayers(text);
+            } else if (std::string text; connected_ && decode_text(event.packet->data, event.packet->dataLength, PacketType::UnitCommand, text)) {
+                readUnits(text);
             } else if (std::string text; connected_ && decode_text(event.packet->data, event.packet->dataLength, PacketType::OrderList, text)) {
                 const auto list = nlohmann::json::parse(text, nullptr, false);
                 if (list.is_object() && list.contains("game") && list["game"] == game_ && list.contains("orders")) orderList_->take(list["orders"]);
@@ -1310,8 +1364,13 @@ void MainWindow::pollNetwork() {
                     if (unread) newMessagesDue_ = false;
                     lastEventSequence_ = incoming.sequence;
                     appendEvent(QString::fromUtf8(incoming.text));
-                    if (const auto cue = unread && !debugView_ ? media::event_cue(incoming.text) : std::nullopt) sounds_->play(*cue);
-                    if (auto alert = unread ? staff::alert_from_event(incoming.text) : std::nullopt) {
+                    if (const auto said = chat::read(incoming.text)) {
+                        playersPanel_->add(*said);
+                        const bool seen = playersDock_->isVisible() && !playersDock_->visibleRegion().isEmpty();
+                        if (unread && !seen && QString::fromStdString(said->from) != playerName_)
+                            postAlert({staff::AlertKind::Notice, 0, said->from + ": " + said->text + "\n(Ctrl+T to answer)"});
+                    } else if (const auto cue = unread && !debugView_ ? media::event_cue(incoming.text) : std::nullopt) sounds_->play(*cue);
+                    if (auto alert = unread && !chat::read(incoming.text) ? staff::alert_from_event(incoming.text) : std::nullopt) {
                         // Offer "Show" when the message names a held contact.
                         for (size_t i = 0; i < snapshot_.track_count && !alert->track_id; ++i) {
                             const auto& track = snapshot_.tracks[i];
@@ -1327,6 +1386,9 @@ void MainWindow::pollNetwork() {
         } else if (event.type == ENET_EVENT_TYPE_DISCONNECT) {
             connected_ = false;
             peer_ = nullptr;
+            if (event.data == REMOVED_BY_HOST) {
+                refused_ = true;
+            }
             if (game_) { // To go on with after joining again.
                 lostGame_ = game_;
                 lostControlledId_ = controlledId_;
@@ -1337,14 +1399,17 @@ void MainWindow::pollNetwork() {
             debugViewAvailable_ = false;
             players_.clear();
             playerName_.clear();
+            lobby_ = {};
+            refreshLobby();
             lastEventSequence_ = readUpTo_ = reportedRead_ = 0;
             host_player_ = false;
             game_ = 0;
             resetGame();
             radarEmission_->setText("Disconnected");
             if (!refused_) sinceLost_.start();
-            connectionLabel_->setText(refused_ ? "Disconnected from server" : "Connection lost. Trying again…");
+            connectionLabel_->setText(event.data == REMOVED_BY_HOST ? "Removed from the game by the host" : refused_ ? "Disconnected from server" : "Connection lost. Trying again…");
             refreshWeaponControls();
+            if (event.data == REMOVED_BY_HOST) postAlert({staff::AlertKind::Notice, 0, "The host has removed you from this game."});
         }
     }
 }
@@ -1371,6 +1436,8 @@ void MainWindow::resetGame() {
     hullWatch_.clear(); launchWatch_.clear();
     staffPanel_->clear();
     orderList_->clear();
+    commanders_.clear(); refusedUntil_.clear();
+    takeover_->show(std::vector<TakeoverRequest::Ask>{});
     selectedId_ = controlledId_ = 0;
     group_.clear(); groupSaved_ = false;
     if (formation_) formation_->close();
@@ -1424,7 +1491,7 @@ void MainWindow::readGameInfo(const std::string& text) {
     const uint16_t lost = std::exchange(lostGame_, uint16_t{0});
     const bool resumed = lost && lost == game && word("file") == scenarioFile_;
     const bool begins = game != game_ && !resumed; // Not when the same game only sends its facts again.
-    if (lost) eventLog_->clear(); // The server sends its history again.
+    if (lost) { eventLog_->clear(); playersPanel_->clearChat(); } // The server sends its history again.
     if (resumed) {
         controlledId_ = lostControlledId_;
         plot_->setFollowedId(lostFollowedId_);
@@ -1929,7 +1996,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
 // Not sendPacket(): that waits until the server has let us in.
 void MainWindow::sendName() {
     PlayerNamePacket packet{};
-    const std::string name = player_name::tidy(ClientSettings().value("player/name").toString().toStdString());
+    const std::string name = player_name::tidy(network_settings().player_name);
     std::memcpy(packet.name, name.data(), std::min(name.size(), sizeof(packet.name) - 1));
     ENetPacket* sent = peer_ ? enet_packet_create(&packet, sizeof(packet), ENET_PACKET_FLAG_RELIABLE) : nullptr;
     if (sent && enet_peer_send(peer_, 0, sent) != 0) enet_packet_destroy(sent);
@@ -1938,10 +2005,11 @@ void MainWindow::sendName() {
 void MainWindow::askName() {
     bool accepted = false;
     const QString name = QInputDialog::getText(this, "Your Name", "What the other players see. It is remembered on this computer.",
-        QLineEdit::Normal, ClientSettings().value("player/name").toString(), &accepted);
+        QLineEdit::Normal, QString::fromStdString(network_settings().player_name), &accepted);
     if (!accepted) return;
-    ClientSettings().setValue("player/name", QString::fromStdString(player_name::tidy(name.toStdString())));
-    if (connected_) sendName();
+    if (!NetworkSettings::save(client_root(), {{"player_name", player_name::tidy(name.toStdString())}}))
+        QMessageBox::warning(this, "Your Name", "The name could not be saved in player/network.json. Is there a mistake in that file?");
+    else if (connected_) sendName();
 }
 
 void MainWindow::readPlayers(const std::string& text) {
@@ -1952,8 +2020,110 @@ void MainWindow::readPlayers(const std::string& text) {
     playerName_ = word(list, "you");
     players_.clear();
     for (const auto& player : list["players"]) players_[word(player, "side")] << word(player, "name");
+    lobby_ = PlayersPanel::read(list, player_side_name(side_));
+    host_player_ = lobby_.host || host_player_; // On the server's computer it is allowed too.
+    refreshLobby();
+    refreshUnitCard(controlledId_ ? findTrack(controlledId_) : nullptr);
     connectionLabel_->setText(joinedText());
     refreshVersion();
+}
+
+void MainWindow::refreshLobby() {
+    playersPanel_->show(lobby_);
+    const bool paused = !lobby_.paused.isEmpty();
+    lobbyBar_->setVisible(lobby_.lobby || paused);
+    if (!lobby_.lobby && !paused) return;
+    QStringList missing;
+    for (const auto& player : lobby_.players) {
+        if (!player.ready && !player.host) missing << player.name;
+        if (player.name == lobby_.you) lobbyReady_->setChecked(player.ready);
+    }
+    lobbyLabel_->setText(paused ? "<b>Game paused</b> by " + lobby_.paused.toHtmlEscaped() + "."
+        : "<b>In the lobby.</b> Time stands still until " + QString(lobby_.host ? "you start the game." : "the host starts the game.") +
+            (missing.isEmpty() ? QString() : " Not ready yet: " + missing.join(", ").toHtmlEscaped() + "."));
+    lobbyReadyShown_->setVisible(lobby_.lobby && !lobby_.host);
+    lobbyGoShown_->setVisible(paused || lobby_.host);
+    lobbyGo_->setText(paused ? "Go On" : "Start Game");
+}
+
+void MainWindow::lobbyOrder(LobbyAction action, const QString& name) {
+    LobbyPacket packet{};
+    packet.action = action;
+    const QByteArray bytes = name.toUtf8();
+    std::memcpy(packet.name, bytes.constData(), std::min<size_t>(bytes.size(), sizeof(packet.name) - 1));
+    sendPacket(&packet, sizeof(packet), "No server connection");
+}
+
+void MainWindow::unitRequest(UnitAction action, uint32_t id, const QString& to) {
+    UnitRequestPacket packet{};
+    packet.action = action;
+    packet.id = id;
+    const QByteArray bytes = to.toUtf8();
+    std::memcpy(packet.to, bytes.constData(), std::min<size_t>(bytes.size(), sizeof(packet.to) - 1));
+    sendPacket(&packet, sizeof(packet), "No server connection");
+}
+
+QString MainWindow::commander(uint64_t unit) const {
+    const auto found = commanders_.find(static_cast<uint32_t>(unit));
+    return found == commanders_.end() ? QString() : found->second;
+}
+
+QString MainWindow::unitNames(const nlohmann::json& units) const {
+    QStringList names;
+    for (const auto& id : units) if (id.is_number_unsigned())
+        if (const TrackState* unit = findTrack(id.get<uint64_t>())) names << QString::fromUtf8(unit->label);
+    return names.isEmpty() ? QString("a unit") : names.size() > 4 ? names.mid(0, 3).join(", ") + QString(" and %1 more").arg(names.size() - 3) : names.join(", ");
+}
+
+// The side's own list only: the server tells nobody about the other side's.
+void MainWindow::readUnits(const std::string& text) {
+    const auto all = nlohmann::json::parse(text, nullptr, false);
+    try {
+        std::map<uint32_t, QString> commanders;
+        for (const auto& one : all.at("units")) commanders[one.at(0).get<uint32_t>()] = QString::fromStdString(player_name::tidy(one.at(1).get<std::string>()));
+        std::map<uint32_t, qint64> refused;
+        for (const auto& one : all.at("refused")) if (QString::fromStdString(one.at(0).get<std::string>()) == playerName_)
+            refused[one.at(1).get<uint32_t>()] = QDateTime::currentMSecsSinceEpoch() + static_cast<qint64>(one.at(2).get<double>() * 1000.0);
+        std::vector<TakeoverRequest::Ask> asks;
+        for (const auto& ask : all.at("asks")) if (QString::fromStdString(ask.at("owner").get<std::string>()) == playerName_)
+            asks.push_back({ask.at("id").get<uint32_t>(), QString::fromStdString(player_name::tidy(ask.at("from").get<std::string>())), unitNames(ask.at("units")), ask.at("left").get<double>()});
+        commanders_ = std::move(commanders);
+        refusedUntil_ = std::move(refused);
+        takeover_->show(asks);
+    } catch (const std::exception&) { return; }
+    refreshUnitCard(controlledId_ ? findTrack(controlledId_) : nullptr);
+    refreshUnitList();
+}
+
+bool MainWindow::askedInstead(uint32_t unit) {
+    const QString who = commander(unit);
+    if (who.isEmpty() || who == playerName_ || !lobby_.mates().contains(who)) return false;
+    const auto until = refusedUntil_.find(unit);
+    const qint64 left = until == refusedUntil_.end() ? 0 : until->second - QDateTime::currentMSecsSinceEpoch();
+    const QString text = left > 0 ? QString("%1 keeps this unit. You can ask again in %2 s. The order was not given.").arg(who).arg((left + 999) / 1000)
+        : who + " commands this unit and has been asked for it. Give the order again when you have it.";
+    QTimer::singleShot(0, this, [this, text] { statusBar()->showMessage(text, 6000); }); // After what the order itself says.
+    return true;
+}
+
+void MainWindow::addCommandItems(QMenu* menu, const TrackState& unit) {
+    const QStringList mates = lobby_.mates();
+    if (mates.isEmpty()) return; // Alone on the side, all units are this player's.
+    std::vector<uint32_t> units{static_cast<uint32_t>(unit.id)};
+    for (const TrackState* other : groupUnits()) if (other->id != unit.id) units.push_back(static_cast<uint32_t>(other->id));
+    const auto each = [this, units](UnitAction action, const QString& to = {}) { for (const uint32_t id : units) unitRequest(action, id, to); };
+    const QString who = commander(unit.id);
+    const bool others = !who.isEmpty() && who != playerName_ && mates.contains(who);
+    QMenu* sub = menu->addMenu("Player in Command");
+    sub->addAction(who.isEmpty() ? QString("Nobody yet") : who == playerName_ ? QString("You") : QString(who).replace("&", "&&"))->setEnabled(false);
+    sub->addSeparator();
+    if (who != playerName_) connect(sub->addAction(others ? "Ask for Command" : "Take Command"), &QAction::triggered, this, [this, each, others, id = units.front()] {
+        each(UnitAction::Ask);
+        if (others) askedInstead(id);
+    });
+    if (who == playerName_) connect(sub->addAction("Let Go"), &QAction::triggered, this, [each] { each(UnitAction::Release); });
+    if (!others) for (const QString& mate : mates)
+        connect(sub->addAction("Give to " + QString(mate).replace("&", "&&")), &QAction::triggered, this, [each, mate] { each(UnitAction::Give, mate); });
 }
 
 void MainWindow::setTurnReady(bool ready) {
@@ -1964,7 +2134,7 @@ void MainWindow::setTurnReady(bool ready) {
 
 void MainWindow::refreshTurn() {
     const bool planning = snapshot_.turn == TurnPhase::Planning;
-    turnBar_->setVisible(snapshot_.turn != TurnPhase::Live);
+    turnBar_->setVisible(snapshot_.turn != TurnPhase::Live && !lobby_.lobby);
     if (snapshot_.turn == TurnPhase::Live) return;
     const auto clock = [](double seconds) {
         const auto s = static_cast<long long>(std::max(0.0, seconds));
@@ -1997,6 +2167,7 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
         unitName_->setText("No ship under command");
         unitType_->clear();
         for (QLabel* value : {unitCourse_, unitSpeed_, unitHull_}) value->setText("—");
+        unitPlayer_->hide();
         hullBar_->setValue(0);
         unitWarning_->hide();
         unitLink_->hide();
@@ -2005,6 +2176,10 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
         return;
     }
     unitName_->setText(QString::fromUtf8(own->label));
+    const QString player = commander(own->id);
+    unitPlayer_->setText(player == playerName_ ? "Under your command" : player.isEmpty() ? "No player commands it: your next order takes it"
+        : lobby_.mates().contains(player) ? "Under the command of " + player + ": an order asks for it" : player + " commanded it and has left: your next order takes it");
+    unitPlayer_->setVisible(!lobby_.mates().isEmpty() && !debugView_);
     unitType_->setText(QString("%1, %2 side").arg(own->is_base ? "Air base" : own->is_submarine ? "Submarine" : own->is_aircraft ? "Aircraft" : "Surface ship",
         side_ == Side::Blue ? "Blue" : side_ == Side::Red ? "Red" : "Neutral") +
         (own->class_name[0] ? ", " + QString::fromUtf8(own->class_name) : QString{}) +
@@ -2289,6 +2464,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     for (const TrackState* unit : group)
         if (const auto next = group_orders::for_member(command, newSpeed, *own, *unit, group))
             others += sendPacket(&*next, sizeof(*next), "Order for the group not sent") ? 1 : 0;
+    if (askedInstead(UnitCommand::unit_of(command))) return;
     if (others) statusBar()->showMessage(QString("Order given to %1 units").arg(others + 1), 2500);
     else if (action == 0) statusBar()->showMessage("Ship control updated", 1200);
 }
@@ -2765,6 +2941,7 @@ void MainWindow::setTheme(const Theme& choice) {
     ClientSettings().setValue("theme", choice.key);
     applyMapScheme();
     staffPanel_->refreshTheme();
+    takeover_->refreshTheme();
     // Lists carry their own colors: fill them again.
     weaponTable_->setRowCount(0);
     if (receivedSnapshot_) handleSnapshot(snapshot_);
@@ -3179,6 +3356,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         connect(path, &QAction::triggered, this, [this, torpedo = uint64_t{track->id}] { plotTorpedoPath(torpedo); });
     }
     if (own && !track->is_missile) {
+        addCommandItems(&menu, *track);
         QMenu* movement = menu.addMenu("Course and Speed");
         connect(movement->addAction("Draw Route on Map"), &QAction::triggered, this, [this] { beginPlotCourse(); });
         connect(movement->addAction("Set Course…"), &QAction::triggered, this, [this] { askCourse(); });
@@ -3505,6 +3683,9 @@ bool MainWindow::sendPacket(const void* data, size_t size, const char* failure) 
         return false;
     }
     enet_host_flush(client_);
+    // GR-101: what a teammate commands is asked for instead.
+    if (size == sizeof(CommandPacket)) { CommandPacket order; std::memcpy(&order, data, size); if (order.type == PacketType::CommandOrder) askedInstead(UnitCommand::unit_of(order)); }
+    else if (size == sizeof(RoutePacket)) { RoutePacket order; std::memcpy(&order, data, size); if (order.type == PacketType::Route) askedInstead(UnitCommand::unit_of(order)); }
     return true;
 }
 
@@ -4088,7 +4269,8 @@ void MainWindow::refreshUnitList() {
             bearing = QString::number(line.bearing_deg, 'f', 0) + "°";
             range = QString::number(line.range_nm, 'f', 1);
         }
-        const QString cells[] = {QString::fromStdString(map_contact_short_name(*track)) + (track->group && std::count(groups.begin(), groups.end(), track->group) ? QString(" · G%1").arg(track->group) : QString()), bearing, range,
+        const QString cells[] = {QString::fromStdString(map_contact_short_name(*track)) + (track->group && std::count(groups.begin(), groups.end(), track->group) ? QString(" · G%1").arg(track->group) : QString())
+            + (friendly && lobby_.mates().contains(commander(track->id)) ? " · " + commander(track->id) : QString()), bearing, range,
                                  track->motion_known ? QString::number(track->speed_kts, 'f', 0) : QString("—")};
         QColor color = friendly || track->affiliation == ContactAffiliation::Friendly ? theme::current().listFriendly
             : track->affiliation == ContactAffiliation::Hostile || staff::is_missile_contact(*track) ? theme::current().listHostile
@@ -4158,6 +4340,9 @@ void MainWindow::showKeyboardShortcuts() {
     add(ctrl + "O", "Load a scenario");
     advanced(ctrl + "E", "Scenario editor");
     advanced(ctrl + "Shift+D", "Database editor");
+    heading("Players");
+    add(ctrl + "T", "Players and chat: write to your side or to everyone");
+    add("Pause or " + ctrl + "P", "Pause the game for everybody, or go on");
     heading("Tools");
     add(ctrl + "F", "Measure range and bearing");
     add(ctrl + "B", "Order of battle");

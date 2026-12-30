@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 88;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 89;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 enum class GroupOrder : uint8_t { None = 0, Join = 1, Leave = 2, Split = 3 };
@@ -94,6 +94,11 @@ enum class PacketType : uint8_t {
     PlayerList = 19,  // Text packet: who is in the game. For everybody.
     OrderList = 17, // Text packet: the side's orders that are new or have changed.
     MapEffects = 20,  // GR-073: what a side sees happen. Unreliable.
+    PackedPicture = 21, // GR-101: a picture made smaller (picture_packing.hpp).
+    Chat = 22,        // GR-101, as the rest of these.
+    Lobby = 23,       // Ready, start, pause, remove.
+    UnitRequest = 24, // Who commands which unit.
+    UnitCommand = 25, // Text packet: the same for all of a side.
     ServerVersion = 8, // Sent before JoinResult. Older clients ignore it.
     SideEvent = 4 // Reliable, ordered side-scoped event stream on ENet channel 1
 };
@@ -236,7 +241,33 @@ struct PlayerNamePacket {
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
-enum class JoinResultCode : uint8_t { Accepted, InvalidSide, ProtocolMismatch, AlreadyJoined };
+struct ChatPacket {
+    PacketType type = PacketType::Chat;
+    uint8_t to_all = 0; // Otherwise to the sender's side.
+    char text[288]{};
+    uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
+};
+
+// Start and Remove are for the host. Pause and Resume are for everybody.
+enum class LobbyAction : uint8_t { Ready = 1, NotReady = 2, Start = 3, Pause = 4, Resume = 5, Remove = 6 };
+struct LobbyPacket {
+    PacketType type = PacketType::Lobby;
+    LobbyAction action = LobbyAction::Ready;
+    char name[64]{}; // Whom to remove.
+    uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
+};
+inline constexpr uint32_t REMOVED_BY_HOST = 1; // Goes with the disconnection: do not come back by itself.
+
+enum class UnitAction : uint8_t { Ask = 1, Release = 2, Give = 3, Yes = 4, No = 5 };
+struct UnitRequestPacket {
+    PacketType type = PacketType::UnitRequest;
+    UnitAction action = UnitAction::Ask;
+    uint32_t id = 0; // The unit; for Yes and No the question.
+    char to[64]{};   // For Give.
+    uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
+};
+
+enum class JoinResultCode : uint8_t { Accepted, InvalidSide, ProtocolMismatch, AlreadyJoined, Full };
 struct JoinResultPacket {
     PacketType type = PacketType::JoinResult;
     JoinResultCode result = JoinResultCode::InvalidSide;

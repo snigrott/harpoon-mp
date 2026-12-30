@@ -174,9 +174,13 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
     answer_.setSingleShot(true);
     connect(&answer_, &QTimer::timeout, this, [this] {
         giveUp(tried_.isEmpty() ? "The server on this computer was started but does not answer. A firewall or security program may be blocking it."
-            : QString::fromStdString(start_game::no_answer(tried_.toStdString())));
+            : QString::fromStdString(start_game::no_answer(tried_.toStdString(), NetworkSettings::split(tried_.toStdString(), network_settings().port).port)));
     });
-    connect(&server_, &LocalServer::ready, this, [this] { connectGame(side_, "127.0.0.1"); });
+    connect(&server_, &LocalServer::ready, this, [this] {
+        // Listening on one address only, the server does not hear the usual one.
+        const std::string on = network_settings().listen_on;
+        connectGame(side_, others_->isChecked() && on != "0.0.0.0" ? QString::fromStdString(on) : QStringLiteral("127.0.0.1"));
+    });
     connect(&server_, &LocalServer::failed, this, &StartWindow::giveUp);
     connect(&server_, &LocalServer::ended, this, [this] {
         if (busy_) return giveUp("The server stopped before the game could begin.");
@@ -184,23 +188,27 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
             "If it crashed, details are in " + QDir::toNativeSeparators(QDir::current().filePath("logs/harpoon-crash.log")));
     });
 
+    std::string problem;
+    const NetworkSettings network = network_settings(&problem); // First: it moves older settings.
     const ClientSettings settings;
     wantedSide_ = readSide(settings.value("start/side", "BLUE").toString());
     computer_->setChecked(settings.value("start/computer", true).toBool());
-    others_->setChecked(settings.value("start/others", true).toBool()); // What the player had last time counts more.
+    others_->setChecked(network.open_to_others);
+    lobby_->setChecked(network.wait_in_lobby);
     debug_->setChecked(settings.value("start/debug", false).toBool());
     turns_->setChecked(settings.value("start/turns", false).toBool());
     for (const auto& [box, key, usual] : {std::tuple{turnLength_, "start/turnLength", 30}, {turnDeadline_, "start/turnDeadline", 5}, {turnMissed_, "start/turnMissed", 0}}) {
         const int found = box->findData(settings.value(key, usual).toInt());
         box->setCurrentIndex(found >= 0 ? found : box->findData(usual));
     }
-    name_->setText(settings.value("player/name").toString());
-    host_->setText(settings.value("start/host").toString());
+    name_->setText(QString::fromStdString(network.player_name));
+    host_->setText(QString::fromStdString(network.join_address));
     joinSide_->setCurrentText(settings.value("start/joinSide", "RED").toString());
     restoreGeometry(settings.value("start/geometry").toByteArray());
     readScenarios(settings.value("start/scenario", "tutorial_1_ships.json").toString());
     showPage(settings.value("start/page", 0).toInt() == Join ? Join : NewGame);
     setSimple(play_view::simple(settings));
+    if (!problem.empty()) status_->setText(QString::fromStdString(problem));
     if (root_.empty())
         giveUp("The game's files (scenarios, database and maps) were not found. Start the game from its own folder. You can still join a game on another computer.");
 }
@@ -277,9 +285,13 @@ QWidget* StartWindow::buildNewGame() {
     computer_ = new QCheckBox(right);
     computer_->setToolTip("It takes over 20 seconds after the start, and hands over as soon as a player joins.");
     others_ = new QCheckBox("Players on other computers can join", right);
-    others_->setToolTip("Opens UDP port 7777 of this computer. Anyone who can reach it can join any side, so switch this off on a network you do not trust.");
+    others_->setToolTip(QString("Opens UDP port %1 of this computer. Anyone who can reach it can join any side, so switch this off on a network you do not trust.\n"
+        "The port and more are in player/network.json.").arg(network_settings().port));
+    lobby_ = new QCheckBox("Wait in the lobby until I start the game", right);
+    lobby_->setToolTip("Time stands still while the players join and choose their sides. You start the game in the Players panel.");
+    connect(others_, &QCheckBox::toggled, lobby_, &QWidget::setEnabled);
     debug_ = new QCheckBox("Allow God Mode, a test view that shows everything (Ctrl+Shift+G)", right);
-    for (auto* box : {computer_, others_, debug_}) rightColumn->addWidget(box);
+    for (auto* box : {computer_, others_, lobby_, debug_}) rightColumn->addWidget(box);
     advancedOnly_.push_back(debug_);
     // GR-065. The item data is minutes, or the policy.
     turns_ = new QCheckBox("Play in turns of", right);
@@ -340,7 +352,7 @@ QWidget* StartWindow::buildJoin() {
     form->setFormAlignment(Qt::AlignLeft | Qt::AlignTop);
     form->setLabelAlignment(Qt::AlignLeft);
     host_ = new QLineEdit(page);
-    host_->setPlaceholderText("For example 192.168.1.20");
+    host_->setPlaceholderText("For example 192.168.1.20, or example.org:28150");
     host_->setMinimumWidth(280);
     joinSide_ = new QComboBox(page);
     for (const Side side : SIDES) joinSide_->addItem(player_side_name(side));
@@ -460,7 +472,7 @@ void StartWindow::startGame() {
     if (busy_ || !scenario()) return;
     if (editor_ && editor_->isVisible() && !editor_->close()) return; // Unsaved work.
     if (database_ && database_->isVisible() && !database_->close()) return;
-    const start_game::Choice choice{list_->chosen().toStdString(), side_, computer_->isChecked(), others_->isChecked(),
+    const start_game::Choice choice{list_->chosen().toStdString(), side_, computer_->isChecked(), others_->isChecked(), others_->isChecked() && lobby_->isChecked(),
         debug_->isChecked() && !debug_->isHidden(),
         {turns_->isChecked() ? turnLength_->currentData().toDouble() : 0.0, turnDeadline_->currentData().toDouble(),
          static_cast<DecisionWindows::Missed>(turnMissed_->currentData().toInt())}};
@@ -479,6 +491,7 @@ void StartWindow::startGame() {
 void StartWindow::joinGame() {
     const QString host = host_->text().trimmed();
     if (busy_ || host.isEmpty()) return;
+    if (NetworkSettings::split(host.toStdString(), 1).host.empty()) return giveUp("This address cannot be right. Write for example 192.168.1.20 or example.org:28150.");
     if (editor_ && editor_->isVisible() && !editor_->close()) return;
     save();
     tried_ = host;
@@ -527,14 +540,13 @@ void StartWindow::save() const {
     if (!list_->chosen().isEmpty()) settings.setValue("start/scenario", list_->chosen());
     settings.setValue("start/side", player_side_name(wantedSide_));
     settings.setValue("start/computer", computer_->isChecked());
-    settings.setValue("start/others", others_->isChecked());
     settings.setValue("start/debug", debug_->isChecked());
     settings.setValue("start/turns", turns_->isChecked());
     settings.setValue("start/turnLength", turnLength_->currentData());
     settings.setValue("start/turnDeadline", turnDeadline_->currentData());
     settings.setValue("start/turnMissed", turnMissed_->currentData());
-    settings.setValue("player/name", QString::fromStdString(player_name::tidy(name_->text().toStdString())));
-    settings.setValue("start/host", host_->text().trimmed());
+    if (!root_.empty()) NetworkSettings::save(client_root(), {{"player_name", player_name::tidy(name_->text().toStdString())},
+        {"join_address", host_->text().trimmed().toStdString()}, {"open_to_others", others_->isChecked()}, {"wait_in_lobby", others_->isChecked() && lobby_->isChecked()}});
     settings.setValue("start/joinSide", joinSide_->currentText());
     settings.setValue("start/page", pages_->currentIndex());
     settings.setValue("start/geometry", saveGeometry());

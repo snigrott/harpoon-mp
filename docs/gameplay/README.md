@@ -4,7 +4,7 @@ How the game plays, one page for each subject. To install and start it, or to ru
 
 | Page | What is in it |
 |---|---|
-| [Controls](controls.md) | Mouse, keys, panels, messages, several units and formations, speed of time |
+| [Controls](controls.md) | Mouse, keys, panels, messages, several units and formations, playing with others, speed of time |
 | [The map](map.md) | Labels, rings, symbols, themes, depth, lanes, airways, grid |
 | [Ships and submarines](ships-and-submarines.md) | Speed, turning, routes, heavy seas, grounding, following, ramming, batteries |
 | [Aircraft](aircraft.md) | Launching, fuel, tankers, patrols, carriers, bases, drones |

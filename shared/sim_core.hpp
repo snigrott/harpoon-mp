@@ -176,6 +176,7 @@ public:
 
     order_log::Log player_orders;
 
+    const Entity* own_unit(Side side, uint32_t id); // Null: not one of the side's, or gone.
     SnapshotPacket build_snapshot(Side viewer_side) const {
         return build_snapshot_impl(viewer_side, false);
     }
@@ -669,7 +670,6 @@ private:
     static RadarSignature radar_signature_from_string(const std::string& value);
 
     // ---- Orders: sim/orders.cpp ----
-    const Entity* own_unit(Side side, uint32_t id);
     std::string contact_name(Side side, uint64_t handle);
     void listen(const PendingOrder& order);
     void conclude(const PendingOrder& order);

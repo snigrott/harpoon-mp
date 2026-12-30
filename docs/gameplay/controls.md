@@ -54,6 +54,8 @@ Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. With Simple Controls,
 | ] / [ | Faster / slower time |
 | Ctrl+D, Ctrl+R | Missions, rules of engagement |
 | Ctrl+I | Briefing |
+| Ctrl+T | Players and chat |
+| Pause, Ctrl+P | Pause the game for everybody, or go on |
 | Ctrl+O, Ctrl+E | Load a scenario, scenario editor |
 | Ctrl+Shift+D | Database editor |
 | F9 or Ctrl+9 | Sensors and EMCON, in Unit Status |
@@ -73,6 +75,17 @@ Single keys work while the map has focus: click it or press Esc. Typed courses a
 **Several units at once:** hold Shift and drag a box around your units. Each gets a dashed circle, and course, speed, routes, EMCON, following, missions and rules of engagement then go to all of them. They keep their places: a route runs beside the leader's, and ships go no faster than the slowest. Aircraft among ships keep their own speed. A unit that follows another one of them goes on following. Weapons, chaff and depth stay orders for one unit. **Join Group** (F7) keeps the units together, so that a click on one takes them all; **Split Group** (F8) ends that, and Esc lets go for now. The server keeps groups: they are in saved games, and every player of your side has them ([GR-098](../../rules/GR-098-groups.md)). To send a group along a shipping lane, right-click one of its ships and choose **Course and Speed > Sail the Shipping Lane**.
 
 **Formation:** take command of the guide, select the others with a box and press F4. Drag each to its place, or let **Form a Screen** propose the places by type of ship, and choose **Execute**; they go there and keep station while you steer only the guide. The guide waits for the slowest, and another ship takes over when it is sunk ([GR-089](../../rules/GR-089-formations.md)).
+
+## Playing with others
+
+- **Before the start:** when the host has chosen to wait in the lobby, time stands still. Press **Ready** above the map; the host starts the game.
+- **Players** (Ctrl+T), a tab beside Units and Log, shows who plays, and has the chat. Choose **To my side** or **To everyone**.
+- **Pause** (Ctrl+P) stops a live game for everybody, and any player can go on.
+- **Who commands what:** your first order to a unit makes it yours, and your teammates see your name at it in Units and Unit Status. If you give an order to a teammate's unit, the teammate is asked instead. Without an answer the unit is yours after 20 seconds; then give the order again.
+- When you are asked, choose **Hand Over** or **Keep** in the window over the map. The game goes on meanwhile.
+- Right-click a unit > **Player in Command** to ask for it, let go of it or give it to somebody.
+
+More in [GR-101](../../rules/GR-101-network-play.md); how to run a server in [Network settings](../RUNNING.md#network-settings).
 
 ## Time
 

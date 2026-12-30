@@ -24,12 +24,13 @@ struct Choice {
     Side side = Side::Blue;
     bool computer = true;   // Commands BLUE and RED while they have no player.
     bool others = true;     // Players on other computers may join.
+    bool lobby = false;     // GR-101: time waits until the host starts the game.
     bool debug_view = false;
     DecisionWindows::Options turns; // GR-065. Off: a live game.
 };
 
 inline constexpr const char* READY = "Scenario ready: "; // The server's line once it can be joined.
-inline constexpr const char* PORT_IN_USE = "Failed to create ENet server on UDP port 7777";
+inline constexpr const char* PORT_IN_USE = "Failed to create ENet server on UDP port "; // And its number.
 inline constexpr const char* BAD_SCENARIO = "Failed to load scenario JSON: ";
 
 // The first folder that holds the game's files.
@@ -151,8 +152,9 @@ inline std::vector<std::string> server_arguments(const Choice& choice, const fs:
     const auto path = scenario_files::find(root, choice.file);
     if (!path) return {};
     std::vector<std::string> arguments{"--color=never", "--stop-with-input",
-        choice.others ? "--bind=0.0.0.0" : "--bind=127.0.0.1", // Local play needs no firewall permission.
         choice.computer ? "--computer=on" : "--computer=off", "--data-root=" + scenario_files::utf8(root)};
+    if (!choice.others) arguments.push_back("--bind=127.0.0.1"); // Local play needs no firewall permission. Else network.json says where.
+    if (choice.lobby) arguments.push_back("--lobby");
     if (choice.debug_view) arguments.push_back("--debug-view");
     if (choice.turns.on()) {
         const auto number = [](double value) { char text[32]; std::snprintf(text, sizeof(text), "%.0f", value); return std::string(text); };
@@ -171,8 +173,8 @@ inline bool is_ready(const std::string& output) {
 
 // Why the server stopped before the game began, from what it printed.
 inline std::string failure(const std::string& output) {
-    if (output.find(PORT_IN_USE) != std::string::npos)
-        return "Another game is already running on this computer: UDP port 7777 is in use. Close that game first, or use "
+    if (const auto at = output.find(PORT_IN_USE); at != std::string::npos)
+        return "Another game is already running on this computer: UDP port " + std::to_string(std::atoi(output.c_str() + at + std::string(PORT_IN_USE).size())) + " is in use. Close that game first, or use "
                "\"Join a Game\" with the address 127.0.0.1 to play in it.";
     if (const auto at = output.find(BAD_SCENARIO); at != std::string::npos) {
         const auto from = at + std::string(BAD_SCENARIO).size();
@@ -188,9 +190,9 @@ inline std::string failure(const std::string& output) {
     return "The server stopped before the game could begin." + (last.empty() ? std::string{} : "\nIts last message was: " + last);
 }
 
-inline std::string no_answer(const std::string& host) {
+inline std::string no_answer(const std::string& host, int port) {
     return "There is no answer from " + host + ". Check the address, that the game is running there and open to other computers, "
-           "and that the firewall of that computer lets UDP port 7777 through.";
+           "and that the firewall of that computer lets UDP port " + std::to_string(port) + " through.";
 }
 
 } // namespace start_game
