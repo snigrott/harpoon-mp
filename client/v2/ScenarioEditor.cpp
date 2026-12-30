@@ -1,5 +1,6 @@
 // Before Qt, whose keyword "signals" is a variable in the simulation.
 #include "scenario_document.hpp"
+#include "scenario_shipping.hpp"
 #include "ClientSettings.hpp"
 
 #include "ScenarioEditor.hpp"
@@ -22,11 +23,15 @@
 #include <QHeaderView>
 #include <QInputDialog>
 #include <QKeySequence>
+#include <QLabel>
+#include <QFormLayout>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPlainTextEdit>
+#include <QPushButton>
+#include <QRandomGenerator>
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QSplitter>
@@ -103,6 +108,10 @@ ScenarioEditor::ScenarioEditor(QWidget* parent)
     const ClientSettings settings;
     plot_->setSymbolFill(settings.value("map/symbol_lines", false).toBool() ? SymbolFill::Line : SymbolFill::Filled);
     plot_->setReference(settings.value("map/reference", true).toBool());
+    lanes_ = settings.value("map/editor_sea_lanes", true).toBool();
+    ranges_ = settings.value("map/editor_military_areas", true).toBool();
+    plot_->setSeaLanes(lanes_);
+    plot_->setMilitaryAreas(ranges_);
     if (const int grid = settings.value("map/grid", 0).toInt(); graticule::valid(grid)) plot_->setGrid(grid);
     plot_->setMapStyle(static_cast<MapStyle>(std::clamp(settings.value("map/style", 0).toInt(), 0, 2)));
 
@@ -168,6 +177,7 @@ ScenarioEditor::ScenarioEditor(QWidget* parent)
     redo_ = action("Redo", QKeySequence::Redo, "Redo", [this] { if (document_->redo()) { refreshAll(); changed(); } });
     bar->addSeparator();
     action("Add Unit…", QKeySequence("Ctrl+U"), "Choose a unit, then click where it starts", [this] { chooseNewUnit(false); });
+    if (plot_->seaUse()) action("Add Shipping…", QKeySequence("Ctrl+Shift+U"), "Put merchants on the shipping lanes and fishing boats beside them, in the part of the map you see", [this] { addShipping(); });
     copy_ = action("Copy Unit", QKeySequence("Ctrl+K"), "Copy the selected unit, then click where the copy starts", [this] {
         if (selected_) pick(Pick::CopyUnit, "CLICK THE MAP: where the copy starts. Esc to cancel");
     });
@@ -1049,10 +1059,15 @@ void ScenarioEditor::runChecks() {
     std::vector<ScenarioDocument::Check> found;
     try {
         found = document_->check(dataRoot(), catalog_->platforms);
+        const SeaUse* use = plot_->seaUse();
+        const scenario_shipping::Chart chart(*document_);
         for (const auto& unit : document_->units()) {
             const auto at = document_->place(unit);
             if (ScenarioDocument::domain(unit, catalog_->platforms) != PlatformDomain::Air && ScenarioDocument::domain(unit, catalog_->platforms) != PlatformDomain::Land && plot_->onLand({at.x, at.y}))
                 found.push_back({false, text_of(unit, "name").toStdString() + " starts on land.", unit.value("unit_id", 0u)});
+            if (!use || unit.value("side", std::string("NEUTRAL")) != "NEUTRAL" || ScenarioDocument::domain(unit, catalog_->platforms) != PlatformDomain::Surface) continue;
+            if (const auto* range = use->area_at(chart.point(at.x, at.y), true))
+                found.push_back({false, text_of(unit, "name").toStdString() + " starts in a military range (" + range->name + "), where civilian ships do not belong.", unit.value("unit_id", 0u)});
         }
     } catch (const std::exception& problem) { found.push_back({true, problem.what(), 0}); }
     valid_ = true;
@@ -1349,6 +1364,91 @@ void ScenarioEditor::editUnitRules() {
     refreshUnit();
 }
 
+bool ScenarioEditor::readSea() {
+    if (!plot_->seaUse()) return false;
+    if (coast_) return true;
+    QGuiApplication::setOverrideCursor(Qt::WaitCursor);
+    auto coast = std::make_unique<Coastline>();
+    auto depths = std::make_unique<SeaDepths>();
+    std::string problem, depthProblem;
+    const bool read = coast->load(dataRoot() / "maps" / "regional" / "ne_10m_land.geojson", problem);
+    if (depths->load(dataRoot() / SeaDepths::MAP_FILE, depthProblem)) depths_ = std::move(depths);
+    QGuiApplication::restoreOverrideCursor();
+    if (read) coast_ = std::move(coast);
+    else QMessageBox::warning(this, "Scenario Editor", "The coastline cannot be read.\n\n" + QString::fromStdString(problem));
+    return read;
+}
+
+void ScenarioEditor::addShipping() {
+    QDialog dialog(this);
+    dialog.setWindowTitle("Add Shipping");
+    auto* form = new QFormLayout(&dialog);
+    auto* about = new QLabel("Neutral ships, in the part of the map you see now. Merchants follow the shipping lanes, each with a voyage from port to port. "
+                             "Fishing boats work away from the lanes. Nobody starts in a military range.", &dialog);
+    about->setWordWrap(true);
+    about->setMinimumWidth(360);
+    form->addRow(about);
+    const auto box = [&](const QString& name, int most, int now) {
+        auto* number = new QSpinBox(&dialog);
+        number->setRange(0, most);
+        number->setValue(now);
+        form->addRow(name, number);
+        return number;
+    };
+    auto* merchants = box("Merchants on the lanes", 60, merchants_);
+    auto* boats = box("Fishing boats", 40, boats_);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    buttons->button(QDialogButtonBox::Ok)->setText("Add");
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted || !readSea()) return;
+    merchants_ = merchants->value();
+    boats_ = boats->value();
+    const QRectF shown = plot_->shownNm();
+    if (!shippingSeed_) shippingSeed_ = QRandomGenerator::global()->generate();
+    scenario_shipping::Added added;
+    document_->pause();
+    edit("", [&] {
+        added = scenario_shipping::add(*document_, catalog_->platforms, {*plot_->seaUse(), *coast_, depths_.get()},
+            {shown.left(), shown.top(), shown.right(), shown.bottom(), merchants_, boats_, ++shippingSeed_});
+    });
+    refreshUnits();
+    QString text = QString("Added %1 merchants and %2 fishing boats. Undo takes them away again.").arg(added.merchants).arg(added.fishing);
+    if (added.merchants < merchants_) text += added.merchants ? " There was no room on the lanes for more." : " No shipping lane passes through this part of the map.";
+    if (added.fishing < boats_) text += " There was no room for more boats.";
+    statusBar()->showMessage(text, 12000);
+}
+
+// For a convoy, an escort or a raider: along the nearest lane, either way.
+void ScenarioEditor::addLaneItems(QMenu& menu) {
+    const auto unit = selectedTrack();
+    const SeaUse* use = plot_->seaUse();
+    if (!unit || !use || unit->is_base || (unit->platform_domain != PlatformDomain::Surface && unit->platform_domain != PlatformDomain::Subsurface)) return;
+    const auto* entry = document_->unit(selected_);
+    if (!entry || ScenarioDocument::on_deck(*entry)) return;
+    const auto at = document_->place(*entry);
+    const SeaUse::Point ship = scenario_shipping::Chart(*document_).point(at.x, at.y);
+    const auto lane = use->nearest(ship);
+    if (lane.nm > 100.0) return;
+    auto* sub = menu.addMenu("Sail the Shipping Lane");
+    for (const bool forward : {true, false}) {
+        const auto& line = use->lanes[lane.lane].line;
+        const double course = SeaUse::bearing(line[lane.leg], line[lane.leg + 1]) + (forward ? 0.0 : 180.0);
+        static constexpr const char* Ways[] = {"North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest"};
+        const std::string port = scenario_shipping::leads_to(*use, lane, forward, 1);
+        const QString text = QString(Ways[static_cast<int>(std::lround(course / 45.0)) % 8]) + (port.empty() ? QString() : ", Toward " + QString::fromStdString(port));
+        connect(sub->addAction(text), &QAction::triggered, this, [this, ship, lane, forward] {
+            if (!readSea()) return;
+            const auto way = scenario_shipping::along({*plot_->seaUse(), *coast_, nullptr}, ship, lane, forward, 1);
+            if (way.empty()) { statusBar()->showMessage("There is land between the ship and the lane. Move it closer.", 8000); return; }
+            document_->pause();
+            edit("", [&] { if (auto* unit = document_->unit(selected_)) scenario_shipping::set_way(*unit, scenario_shipping::Chart(*document_), way); });
+            refreshUnit();
+        });
+    }
+}
+
 void ScenarioEditor::showMapMenu(uint64_t id, const QPoint& at) {
     const QPointF world = plot_->worldFromGlobal(at);
     if (id) select(static_cast<uint32_t>(id));
@@ -1359,6 +1459,7 @@ void ScenarioEditor::showMapMenu(uint64_t id, const QPoint& at) {
         connect(menu.addAction("Draw Route"), &QAction::triggered, this, [this] { drawRoute(); });
         if (const auto unit = selectedTrack(); unit && unit->route_count)
             route_editor::addRepeatItem(menu, *unit, [this](const RoutePacket& route) { storeRoute(route); });
+        addLaneItems(menu);
         if (formationAction_->isEnabled()) menu.addAction(formationAction_);
         connect(menu.addAction("Rules of Engagement…"), &QAction::triggered, this, [this] { editUnitRules(); });
         connect(menu.addAction("Copy…"), &QAction::triggered, copy_, &QAction::trigger);
@@ -1366,6 +1467,17 @@ void ScenarioEditor::showMapMenu(uint64_t id, const QPoint& at) {
     } else {
         menu.addSeparator();
         connect(menu.addAction("Show All Units"), &QAction::triggered, this, [this] { plot_->showAllUnits(); });
+        if (plot_->seaUse()) {
+            connect(menu.addAction("Add Shipping…"), &QAction::triggered, this, [this] { addShipping(); });
+            const auto layer = [&](const char* text, const char* key, bool& shown, void (TacticalPlotWidget::*show)(bool)) {
+                QAction* item = menu.addAction(text);
+                item->setCheckable(true);
+                item->setChecked(shown);
+                connect(item, &QAction::toggled, this, [this, key, &shown, show](bool on) { shown = on; (plot_->*show)(on); ClientSettings().setValue(key, on); });
+            };
+            layer("Shipping Lanes", "map/editor_sea_lanes", lanes_, &TacticalPlotWidget::setSeaLanes);
+            layer("Military Ranges and Exercise Areas", "map/editor_military_areas", ranges_, &TacticalPlotWidget::setMilitaryAreas);
+        }
     }
     menu.exec(at);
 }

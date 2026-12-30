@@ -85,6 +85,13 @@ TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
     QString referenceError;
     if (!referenceMap_.load(referencePath, referenceError)) qWarning() << "Place names unavailable:" << referenceError;
 
+    QString usePath = QStringLiteral("maps/regional/sea_use.json");
+#ifdef HARPOON_SOURCE_DIR
+    if (!QFile::exists(usePath)) usePath = QString::fromUtf8(HARPOON_SOURCE_DIR) + '/' + usePath;
+#endif
+    QString useError;
+    if (!seaUse_.load(usePath, useError)) qWarning() << "Shipping lanes and military areas unavailable:" << useError;
+
     QString depthPath = QString::fromLatin1(SeaDepths::MAP_FILE);
 #ifdef HARPOON_SOURCE_DIR
     if (!QFile::exists(depthPath)) depthPath = QString::fromUtf8(HARPOON_SOURCE_DIR) + '/' + depthPath;
@@ -131,6 +138,23 @@ void TacticalPlotWidget::setCadrgLand(bool on) {
     geography_ = overviewMap_ = QPixmap();
     update();
 }
+
+void TacticalPlotWidget::setSeaLanes(bool on) {
+    if (seaLanes_ == on) return;
+    seaLanes_ = on;
+    geography_ = QPixmap();
+    update();
+}
+
+void TacticalPlotWidget::setMilitaryAreas(bool on) {
+    if (militaryAreas_ == on) return;
+    militaryAreas_ = on;
+    geography_ = QPixmap();
+    depthAtNm_ = {1e9, 1e9};
+    update();
+}
+
+QRectF TacticalPlotWidget::shownNm() const { return QRectF(screenToWorld({0.0, 0.0}), screenToWorld({double(width()), double(height())})).normalized(); }
 
 void TacticalPlotWidget::setReference(bool on) {
     if (reference_ == on) return;
@@ -235,6 +259,8 @@ void TacticalPlotWidget::copyDisplay(const TacticalPlotWidget& from) {
     if (mapColorScheme_ != from.mapColorScheme_) setMapColorScheme(from.mapColorScheme_);
     if (cadrgLand_ != from.cadrgLand_) setCadrgLand(from.cadrgLand_);
     setReference(from.reference_);
+    setSeaLanes(from.seaLanes_);
+    setMilitaryAreas(from.militaryAreas_);
     update();
 }
 
@@ -366,6 +392,10 @@ void TacticalPlotWidget::drawGeography(QPainter& p, double lat, double lon) {
         map.setRenderHint(QPainter::Antialiasing, true);
         map.translate(margin, margin);
         bathymetry_.draw(map, area, lat, lon, panNm_, pixelsPerNm_, shownPalette_.depth_bands(mapColorScheme_), depthLines());
+        if (seaLanes_ || militaryAreas_) {
+            const QColor sea(QString::fromStdString(shownPalette_.depth_color(0.0, mapColorScheme_)));
+            seaUse_.draw(map, area, lat, lon, panNm_, pixelsPerNm_, seaLanes_, militaryAreas_, theme::luminance(sea) <= 0.4, sea);
+        }
         drawLand(map, area, lat, lon, panNm_, pixelsPerNm_, reference_);
     }
     p.drawPixmap(QPointF(std::round(shift.x() * ratio) / ratio - margin, std::round(-shift.y() * ratio) / ratio - margin), geography_);
@@ -377,13 +407,20 @@ QString TacticalPlotWidget::depthText() {
     if (!pointerInside_ || overviewRect().contains(cursor_)) return {};
     const SnapshotPacket& shown = debugView_ && haveDebugTruth_ ? debugTruth_ : snapshot_;
     const QPointF at = screenToWorld(cursor_);
-    if (at != depthAtNm_) { depthAtNm_ = at; depthOnLand_ = geographicMap_.isLand(at); }
-    if (depthOnLand_) return {};
-    if (shown.scenario_depth_m > 0.0f) return QStringLiteral("Sea depth %1 m (set by the scenario)").arg(shown.scenario_depth_m, 0, 'f', 0);
     const double lonNm = 60.0 * std::cos(shown.map_center_lat * Pi / 180.0);
+    if (at != depthAtNm_) {
+        depthAtNm_ = at;
+        depthOnLand_ = geographicMap_.isLand(at);
+        areaText_.clear();
+        if (const SeaUse::Shape* there = militaryAreas_ && !depthOnLand_ && seaUse_.data() && lonNm > 1e-6
+                ? seaUse_.data()->area_at({SeaUse::wrapped(shown.map_center_lon + at.x() / lonNm), shown.map_center_lat + at.y() / 60.0}) : nullptr)
+            areaText_ = (there->strong ? QStringLiteral("  |  Military range: %1") : QStringLiteral("  |  Exercise area: %1")).arg(QString::fromStdString(there->name));
+    }
+    if (depthOnLand_) return {};
+    if (shown.scenario_depth_m > 0.0f) return QStringLiteral("Sea depth %1 m (set by the scenario)").arg(shown.scenario_depth_m, 0, 'f', 0) + areaText_;
     if (std::abs(lonNm) < 1e-6) return {};
     const auto band = bathymetry_.at(shown.map_center_lat + at.y() / 60.0, shown.map_center_lon + at.x() / lonNm);
-    return band ? QStringLiteral("Sea depth %1 to %2 m").arg(band->from_m, 0, 'f', 0).arg(band->to_m, 0, 'f', 0) : QString();
+    return band ? QStringLiteral("Sea depth %1 to %2 m").arg(band->from_m, 0, 'f', 0).arg(band->to_m, 0, 'f', 0) + areaText_ : QString();
 }
 
 void TacticalPlotWidget::paintEvent(QPaintEvent*) {
