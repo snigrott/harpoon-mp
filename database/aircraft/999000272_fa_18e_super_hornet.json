@@ -77,7 +77,24 @@
       },
       "runway_m": 1200,
       "carrier_gear": true,
-      "data_quality": "estimated"
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 46.5,
+        "max_load_factor_g": 7.5,
+        "load_kg": 1000,
+        "thrust_each_kn": {
+          "military": 58,
+          "afterburner": 98
+        },
+        "fuel_g_per_kn_s": {
+          "military": 20.5,
+          "afterburner": 49
+        },
+        "estimated": [
+          "load_kg",
+          "fuel_g_per_kn_s.afterburner"
+        ]
+      }
     }
   },
   "sensor_fit": [

@@ -2,9 +2,22 @@
 // Part of class Simulation (sim_core.hpp).
 #include "sim_core.hpp"
 
+// GR-092. Less than this is only a correction; and the share of its g limit down to which a hard turn is worth the speed.
+namespace { constexpr double HARD_TURN_DEG = 5.0, WORTH_BLEEDING = 0.5; }
+
 double Simulation::altitude_of(const Entity& e) { return e.vertical.altitude_m.value_or(0.0); }
 
+// GR-092: an ordinary turn costs no speed. It is made with the throttle setting that the speed needs.
+double Simulation::ordinary_turn_g(const Entity& e) {
+    const auto& p = e.flight.spec.performance;
+    const double altitude = altitude_of(e);
+    const bool afterburner = e.speed_kts > e.flight.spec.bands[game_flight::band_index(altitude)].military + 0.5;
+    const double hills = e.low.where == game_low_flight::Where::Hills ? 1.0 + 0.6 * game_low_flight::HILLS_MANEUVER : p.most_g;
+    return std::min({p.physics.ordinary_g, hills, game_flight::sustained_g(p, afterburner, e.flight.mass_kg(), e.speed_kts, altitude)});
+}
+
 double Simulation::flight_turn_rate(const Entity& e) {
+    if (e.flight.spec.performance.fitted()) return game_flight::free_turn_deg_per_sec(ordinary_turn_g(e), e.speed_kts);
     auto spec = e.flight.spec;
     if (e.low.where == game_low_flight::Where::Hills && !spec.rotary()) spec.maneuver = std::min(spec.maneuver, game_low_flight::HILLS_MANEUVER);
     return game_flight::turn_rate_deg_per_sec(game_flight::load_factor(spec), e.speed_kts);
@@ -15,6 +28,21 @@ double Simulation::turn_radius_nm(const Entity& e) { return game_flight::turn_ra
 // Throwing off a missile (GR-048). A drone needs its link for that.
 bool Simulation::steers_clear(const Entity& e) const { return e.throws_off_missile(sim_time) && (!e.unmanned.fitted || e.unmanned.link); }
 
+// GR-092: as hard as the wing and the airframe allow, on full power. It bleeds speed, down to about
+// where the sustained turn is best; then only as hard as the engines can keep up. Returns its fuel use.
+double Simulation::turn_hard(Entity& e, double dt_sec) {
+    namespace flying = game_flight;
+    const auto& p = e.flight.spec.performance;
+    const double altitude = altitude_of(e), mass = e.flight.mass_kg();
+    const double hardest = flying::hardest_g(p, mass, e.speed_kts, altitude);
+    const double g = hardest >= p.most_g * WORTH_BLEEDING ? hardest : flying::sustained_g(p, true, mass, e.speed_kts, altitude);
+    const double burned = flying::full_power_nm_h(e.flight.spec, true, e.speed_kts, altitude);
+    e.heading_deg = flying::turn_towards(e.heading_deg, *e.ordered_heading_deg, flying::free_turn_deg_per_sec(g, e.speed_kts) * dt_sec);
+    const double change = std::min(flying::speed_change_kts(p, true, g, mass, e.speed_kts, altitude), flying::acceleration_kts(e.flight.spec));
+    e.speed_kts = std::clamp(e.speed_kts + change * dt_sec, std::min(minimum_kts(e), e.speed_kts), std::max(e.speed_kts, speed_limit_kts(e)));
+    return burned;
+}
+
 // GR-049: turning, speed and fuel over time.
 void Simulation::handle_aircraft(Entity& e, double dt_sec) {
     auto& f = e.flight;
@@ -23,11 +51,17 @@ void Simulation::handle_aircraft(Entity& e, double dt_sec) {
     if (f.refuel_from) refuel(e);
     const double most = speed_limit_kts(e), least = std::min(most, minimum_kts(e));
     const double wanted = std::clamp(e.ordered_speed_kts.value_or(e.speed_kts), least, most);
-    const double step = game_flight::acceleration_kts(f.spec) * dt_sec;
-    e.speed_kts += std::clamp(wanted - e.speed_kts, -step, step);
-    if (e.ordered_heading_deg)
-        e.heading_deg = game_flight::turn_towards(e.heading_deg, *e.ordered_heading_deg, flight_turn_rate(e) * dt_sec);
-    f.fuel_nm -= game_flight::burn_per_hour(f.spec, e.speed_kts, altitude_of(e)) * dt_sec / 3600.0;
+    // Who throws off a missile turns as hard as it can.
+    const bool hard = f.spec.performance.fitted() && steers_clear(e) && e.ordered_heading_deg &&
+        std::abs(std::remainder(*e.ordered_heading_deg - e.heading_deg, 360.0)) > HARD_TURN_DEG;
+    if (hard) f.fuel_nm -= turn_hard(e, dt_sec) * dt_sec / 3600.0;
+    else {
+        const double step = game_flight::acceleration_kts(f.spec) * dt_sec;
+        e.speed_kts += std::clamp(wanted - e.speed_kts, -step, step);
+        if (e.ordered_heading_deg)
+            e.heading_deg = game_flight::turn_towards(e.heading_deg, *e.ordered_heading_deg, flight_turn_rate(e) * dt_sec);
+        f.fuel_nm -= game_flight::burn_per_hour(f.spec, e.speed_kts, altitude_of(e)) * dt_sec / 3600.0;
+    }
     if (f.refuel_since_sec >= 0.0) take_fuel(e);
     if (f.tanks > 0 && f.fuel_nm <= f.spec.range_nm) {
         f.tanks = 0;

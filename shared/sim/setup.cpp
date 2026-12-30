@@ -48,6 +48,10 @@ void Simulation::read_air_operations(Entity& e, const nlohmann::json& record, co
         e.missile_countermeasures = game_air_combat::read_countermeasures(attrs); // GR-090.
         const auto& body = record.value("characteristics", nlohmann::json::object());
         if (const double fuel = body.value("fuel_kg", 0.0); fuel > 0.0) e.flight.spec.kg_per_nm = fuel / e.flight.spec.range_nm;
+        if (const auto& flight = attrs.at("flight"); flight.contains("performance")) {
+            try { e.flight.spec.performance = game_flight::read_performance(flight.at("performance"), body, e.flight.spec.minimum_kts, flight_physics); }
+            catch (const std::exception& error) { throw std::runtime_error(std::string(e.name) + ": " + error.what()); }
+        } else log_event("DATA: %s has no wing, thrust and fuel data in its record: it turns by its maneuver rating", e.name);
         if ((e.flight.spec.takes_fuel || e.flight.spec.gives_fuel) && e.flight.spec.kg_per_nm <= 0.0)
             throw std::runtime_error(std::string(e.name) + ": refuelling in the air needs characteristics.fuel_kg");
         if (const uint8_t can = e.flight.spec.gives_fuel) e.flight.gear = can & game_flight::BOOM ? game_flight::BOOM : game_flight::DROGUE;
@@ -219,6 +223,10 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         try { air_combat = game_air_combat::load(project_root, air_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/air_combat.json: ") + error.what()); }
         if (!air_problem.empty()) log_event("[WARN] player/air_combat.json not used: %s", air_problem.c_str());
+        std::string flight_problem;
+        try { flight_physics = game_flight::load_physics(project_root, flight_problem); }
+        catch (const std::exception& error) { throw std::runtime_error(std::string("config/flight.json: ") + error.what()); }
+        if (!flight_problem.empty()) log_event("[WARN] player/flight.json not used: %s", flight_problem.c_str());
         if (root.contains("sides") && root.at("sides").is_array())
             for (const auto& entry : root.at("sides")) {
                 if (!entry.is_object() || !(entry.contains("doctrine") || entry.contains("rules_of_engagement") ||

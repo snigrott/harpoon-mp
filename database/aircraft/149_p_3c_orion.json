@@ -24,7 +24,9 @@
     "max_payload_kg": 9070,
     "engine_model": "T56-A-14",
     "engine_count": 4,
-    "fuel_kg": 28350
+    "fuel_kg": 28350,
+    "wing_area_m2": 120.77,
+    "engine_power_shp_each": 4910
   },
   "game_attributes": {
     "data_link": {

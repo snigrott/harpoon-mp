@@ -46,6 +46,8 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. The ot
 
 ### Aircraft and air combat
 
+- [x] A16. Aircraft turn, slow down and burn fuel by their own wing, thrust, weight and g limit (GR-092). First step to A1.
+- [ ] A17. Find the missing turn and fuel data of 15 aircraft ([list](AIRCRAFT_DATA_GAPS.md))
 - [ ] A1. Dogfights: guns, defensive maneuvers, escape, fuel used (4.1, 9.4). From the real positions, turn rates and speeds of the aircraft, not from the circle and the position throw of the rulebook.
 - [ ] A2. Aircraft maneuver and damage ratings (9.1, 9.2)
 - [x] A3. Air-to-air missiles hit by their rating against the target's maneuver rating, with radar, speed, size and countermeasures (GR-090)
