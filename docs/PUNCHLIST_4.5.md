@@ -158,6 +158,7 @@ For the doctrine and rules-of-engagement work:
 - [ ] C9. Strikes on a list of targets, missions with patrols by turns (players can order them, GR-092), start times for missions
 - [ ] C10. Paths for missiles that the computer or automatic fire launches (GR-047)
 - [ ] C11. Use groups, for example to attack together (GR-098)
+- [ ] C12. Play styles tied to doctrine: sneaky, bold, conservative. **For 2.7**, notes in the [plan](PLAN_2.7.md)
 - [ ] K1 to K3. After an attack from out of sight: what a ship does whose missiles do not reach, aircraft launched to search, a search that widens (GR-030; [plan](PLAN_2.7.md))
 
 ### Playing the game
@@ -190,12 +191,13 @@ For the doctrine and rules-of-engagement work:
 
 - [x] V1. Airliners in our own scenarios: allowed, none needed now (owner, December 30, 2026). The editor adds them (GR-099)
 - [ ] V2. Airliners turn away from a fight (decided: yes)
-- [ ] V3. Right-click a contact and ask who it is: civilians give callsign or tail number, military aircraft answer by doctrine. A module for all kinds of units, aircraft first
+- [ ] V3. Right-click a contact and ask who it is: civilians give callsign or tail number, military aircraft answer by doctrine and may lie until somebody has fired. The computer asks too. A module for all kinds of units, aircraft first
 - [ ] V4. Computer pilots pose as airliners, and the computer sends somebody to look at one that may be false
 - [ ] V5. Airways and aircraft that fit the year of the scenario; with T8
 - [ ] V6. One-way airways and closed airspace
 - [ ] V7. Airports as units (after X1 and X2)
 - [ ] V8. Newer airways than those of 2013, if a free source turns up
+- [ ] V9. IFF, and AIS for ships: civilians always answer, military units by doctrine and state of the conflict, all only within detection
 
 ### Merchant traffic and hiding
 
@@ -204,7 +206,7 @@ For the doctrine and rules-of-engagement work:
 - [ ] T1. The computer suspects ships that are off the lanes or do not fit their voyage, so that RED can catch a player's ship that hides (GR-097)
 - [ ] T2. Switch for hiding in the Scenario Editor
 - [ ] T3. "Random hunt" in the start window
-- [ ] T4. The same for ships and submarines, after V3. Decide: may a warship lie
+- [ ] T4. The same for ships and submarines, after V3. Submerged submarines cannot be called
 - [ ] T5. Decide: pirate hunt, with a mother ship that poses as a fishing boat
 - [ ] T6. An order for a player's own ship to hide in a lane
 - [ ] T7. Missing ranges and lanes; renew the closed areas from NGA (GR-095)
