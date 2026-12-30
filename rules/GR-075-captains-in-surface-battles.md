@@ -15,6 +15,7 @@ A new doctrine setting, **Aggressiveness**, for a side, a mission or a single sh
 | When hit | Runs for 5 minutes, if *Evade* is on | Fights on | Fights on |
 | When a missile comes | Turns away, if *Evade* is on | The same | Ignores it |
 | Withdraws | Below *Withdraw below* | The same | The same |
+| Fired at by somebody it cannot see | Leaves the search to aircraft | Goes where the missiles came from, at 25 kt, once it no longer turns away | The same, at once |
 
 **Cautious is how every ship behaved before, so all other scenarios play as they did.** All distances are PROVISIONAL.
 
@@ -26,11 +27,14 @@ A new doctrine setting, **Aggressiveness**, for a side, a mission or a single sh
 - **Light ships** go straight in while torpedoes are loaded, and back to gun distance while they reload. Automatic fire launches the spreads ([GR-072](GR-072-unguided-torpedoes.md)).
 - It never fights from farther than the rules allow (`range_surface`), and only on Tight or Free.
 
-This applies to ships **without anti-ship missiles, or with none left**. Ships with missiles fight from missile range as before ([GR-030](GR-030-computer-opponent.md)). A distance set by the side's doctrine style comes first.
+This applies to ships **without anti-ship missiles, or with none left**. Ships with missiles use only the last four rows, and fight from missile range as before ([GR-030](GR-030-computer-opponent.md)). A distance set by the side's doctrine style comes first.
 
 ## In the scenarios
 
 Denmark Strait and both nights off Guadalcanal: *Normal* for both sides, and *Withdraw below* 25% instead of 40%.
+
+Norwegian Sea (`default.json`): *Press the attack* for RED since December 30, 2026. RED is there to attack, but had no setting of its own, so Slava
+and Petrov were cautious and ran from the first missile.
 
 ## Limits
 

@@ -121,6 +121,9 @@ bool ComputerCommander::look(const SnapshotPacket& picture) {
     now_ = picture.sim_time_sec;
     if (now_ < next_think_sec_) return false;
     next_think_sec_ = now_ + THINK_SEC;
+    sunk_.clear();
+    for (const auto& marker : picture.sunk) if (marker.affiliation != ContactAffiliation::Friendly) sunk_.push_back(marker.id);
+    std::erase_if(trails_, [&](const Trail& t) { return t.enemy && std::find(sunk_.begin(), sunk_.end(), t.enemy) != sunk_.end(); });
     own_.clear(); contacts_.clear(); all_contacts_.clear(); homeward_.clear(); own_missiles_.clear(); commanded_ = nullptr;
     for (size_t i = 0; i < picture.track_count; ++i) {
         const auto& t = picture.tracks[i];
@@ -166,7 +169,7 @@ void ComputerCommander::take_up(const SnapshotPacket& picture, const TrackState&
     mission_ = unit.mission;
     Strategy plain = task_;
     plain.rules = {}; plain.rules_set = 0;
-    if (!(plain == memory.orders)) { memory.orders = plain; memory.leg = 0; memory.arrived = false; memory.beat_known = memory.lane_planned = false; } // New orders: start afresh.
+    if (!(plain == memory.orders)) { memory.told_of = 0; memory.orders = plain; memory.leg = 0; memory.arrived = false; memory.beat_known = memory.lane_planned = false; } // New orders: start afresh.
     has_scout_ = std::any_of(own_.begin(), own_.end(), [&](const TrackState* t) { return t->is_aircraft && t->mission == mission_; });
 }
 

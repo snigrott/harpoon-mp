@@ -78,7 +78,7 @@ private:
         // GR-097.
         bool fought = false, hiding = false, lane_planned = false, radar_own = false;
         int dp_seen = -1;
-        uint64_t told_of = 0; // The missile of the last attack this unit has heard about.
+        uint64_t told_of = 0; // The first missile of the attack this unit has heard about and answers.
         uint8_t radar_before = 0;
         double speed_before = 0.0;
         std::vector<std::pair<float, float>> lane_points; // Those added to its route.
@@ -120,9 +120,10 @@ private:
     static constexpr double ROUGH_NM = 1.5;              // A position less certain than this is not worth steering for.
     static constexpr double HEARD_SEC = 900.0;           // Keeps going on a bearing it no longer hears.
     static constexpr double FOLLOW_UP_SEC = 3600.0;      // After this long on a bearing it gives up.
-    static constexpr double TRAIL_SEC = 2700.0;          // So long somebody looks for whoever fired at us,
-    static constexpr double TRAIL_NM = 70.0;             // this far out from the ship attacked,
-    static constexpr double TRAIL_DEG = 20.0;            // and this far to each side.
+    static constexpr double ARC_MARGIN_DEG = 5.0;        // More than the change of course that is too small to order.
+    static constexpr double TRAIL_NM = 70.0;             // Somebody looks for whoever fired at us this far out from the ship attacked,
+    static constexpr double TRAIL_DEG = 20.0;            // and this far to each side,
+    static constexpr double TRAIL_AROUND_NM = 15.0;      // or around the place where he was last seen.
     static constexpr double LANE_LOW_KTS = 10.0, LANE_HIGH_KTS = 15.0; // As merchants sail.
     static constexpr double FOUND_OUT_NM = 10.0;         // An enemy this close sees what it is.
     static constexpr double SAME_FIGHT_NM = 60.0;        // Own missiles in the air this near mean a fight.
@@ -317,9 +318,19 @@ private:
 
     void fly(const TrackState& unit, Unit& memory);
 
-    // Missiles have come and nobody knows from whom: the direction they came from, for an aircraft to search.
-    struct Trail { uint64_t missile = 0, scout = 0; double x = 0.0, y = 0.0, bearing_deg = 0.0, since = 0.0, alarm = 0.0; };
-    std::optional<Trail> trail_;
+    // An attack that has to be answered: the direction the missiles came from, and once an enemy ship has been found
+    // there, where it was last. It stands until that ship is seen to sink or the unit gets other orders.
+    struct Trail {
+        uint64_t missile = 0, scout = 0, enemy = 0;
+        double x = 0.0, y = 0.0, bearing_deg = 0.0, alarm = 0.0, seen_x = 0.0, seen_y = 0.0;
+        bool back = false; // The aircraft has been to the end of the line and searches it the other way.
+    };
+    std::vector<Trail> trails_; // One for each fight.
+    std::vector<uint64_t> sunk_; // Enemies known to have gone down.
+    Trail* trail_of(const TrackState& unit, const Unit& memory);
+    const TrackState* enemy_on(Trail& trail, const TrackState& unit);
+    const TrackState* suspect_on(const Trail& trail, const TrackState& unit) const;
+    bool pursue_attacker(const TrackState& unit, Unit& memory);
     void note_attack(const TrackState& unit, Unit& memory);
     bool find_attacker(const TrackState& unit, Unit& memory);
 };
