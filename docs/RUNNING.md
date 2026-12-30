@@ -235,6 +235,8 @@ While a torpedo is on its wire, right-click it and choose **Plot New Path**.
 
 Staff messages report new contacts, missiles, damage, weapon impacts and refused orders without pausing the game. Choose which ones appear, and turn on sound, under **Panels > Staff Messages**. The event log still records every message.
 
+If you play over VNC, which carries no sound, see [Sound over VNC](VNC_SOUND.md).
+
 ## Integrated local session
 
 On Debian/Linux and macOS, the recommended workflow is `./build_and_run.sh`; on Windows it is `.\build_and_run.cmd`. It:

@@ -35,6 +35,7 @@ The script gets the latest `version-2.6`, builds the game afresh in `build/`, ru
 | `--skip-tests` | Leaves out the tests: much faster |
 | `--build-only` | Builds and tests this folder as it is, without updating or starting |
 | `--side=blue` | Plays the default scenario at once as `blue`, `red`, `neutral` or `all`, with the server in the foreground |
+| `--vnc-sound` | Linux: plays the game's sound on the computer from which you use VNC. Off by default; [needs some preparation](VNC_SOUND.md) |
 | `--help` | Shows all of this |
 
 These are for `build_and_run.sh`; [Windows](WINDOWS.md#3-build-and-play) has `-Side blue`. The script stops if you have changed files or are on another branch, so that it never touches your work. Use `--build-only` or the steps below then.
