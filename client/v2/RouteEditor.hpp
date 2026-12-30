@@ -110,11 +110,11 @@ inline bool askOrders(QWidget* parent, const TrackState& unit, int number, Route
     auto* radar = mode("Radar", orders.radar, SensorFamily::Radar);
     auto* sonar = mode("Active sonar", orders.sonar, SensorFamily::Sonar);
 
-    // Weapon control for every kind of target at once; the button has each on its own.
+    // WRA for every kind of target at once; the button has each on its own.
     RouteOrders rules = orders;
     auto* weapons = new QComboBox(&dialog);
     weapons->addItems({"Unchanged", "Hold", "Tight", "Free", "Follow its mission or side", "Different for each target"});
-    weapons->setToolTip("Whom automatic weapons may fire at from here on. Tight: known enemies only. Free: anyone not marked friendly or neutral.");
+    weapons->setToolTip(QString("From here on. ") + game_doctrine::WRA_HELP);
     auto* more = new QPushButton(&dialog);
     const auto showRules = [&] {
         const size_t air = static_cast<size_t>(DoctrineField::WeaponsAir);
@@ -136,7 +136,7 @@ inline bool askOrders(QWidget* parent, const TrackState& unit, int number, Route
         showRules();
     });
     QObject::connect(more, &QPushButton::clicked, &dialog, [&] { askRules(&dialog, number, rules); showRules(); });
-    form->addRow("Weapons", weapons);
+    form->addRow(game_doctrine::WRA_FULL, weapons);
     form->addRow("", more);
 
     auto* hold = new QSpinBox(&dialog);

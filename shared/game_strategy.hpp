@@ -165,7 +165,7 @@ inline std::string explain_rules(const Doctrine& rules, uint32_t rules_set) {
         const auto field = static_cast<DoctrineField>(i);
         if (!(rules_set & doctrine_bit(field))) continue;
         std::string label = game_doctrine::info(field).label;
-        if (std::string(game_doctrine::info(field).group) == "Weapon control") label = "weapons " + std::string(1, static_cast<char>(label[0] + 32)) + label.substr(1);
+        if (std::string(game_doctrine::info(field).group) == game_doctrine::WRA_FULL) label = std::string(game_doctrine::WRA) + " " + std::string(1, static_cast<char>(label[0] + 32)) + label.substr(1);
         else label[0] = static_cast<char>(label[0] + 32);
         text += (text.empty() ? "Comes with its own rules: " : ", ") + label + " " + game_doctrine::text(field, rules[field]);
     }

@@ -46,15 +46,15 @@ int main() {
     const auto contains = [&](const char* option) {
         const auto arguments = server_arguments(choice, root);
         return std::find(arguments.begin(), arguments.end(), option) != arguments.end(); };
-    CHECK(contains("--bind=127.0.0.1") && contains("--computer=on") && contains("--stop-with-input") && !contains("--debug-view"));
+    CHECK(contains("--bind=0.0.0.0") && contains("--computer=on") && contains("--stop-with-input") && !contains("--debug-view"));
     const auto arguments = server_arguments(choice, root);
     CHECK(arguments[arguments.size() - 2] == "--scenario" && fs::equivalent(scenario_files::from_utf8(arguments.back()), root / "scenarios" / "tutorial_2_submarines.json"));
     CHECK(!contains("--turns=0") && !contains("--deadline=5"));
     choice.turns = {10.0, 1440.0, DecisionWindows::Missed::Computer};
     CHECK(contains("--turns=10") && contains("--deadline=1440") && contains("--missed-deadline=computer"));
-    choice.others = choice.debug_view = true;
-    choice.computer = false;
-    CHECK(contains("--bind=0.0.0.0") && contains("--computer=off") && contains("--debug-view"));
+    choice.others = choice.computer = false;
+    choice.debug_view = true;
+    CHECK(contains("--bind=127.0.0.1") && contains("--computer=off") && contains("--debug-view"));
     choice.file = "../README.md";
     CHECK(server_arguments(choice, root).empty());
     CHECK(has(computer_text(Side::Blue), "commands RED") && has(computer_text(Side::Red), "commands BLUE") && has(computer_text(Side::Neutral), "BLUE and RED"));

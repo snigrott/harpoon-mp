@@ -23,7 +23,7 @@ struct Choice {
     std::string file;       // As scenario_files::list() names it.
     Side side = Side::Blue;
     bool computer = true;   // Commands BLUE and RED while they have no player.
-    bool others = false;    // Players on other computers may join.
+    bool others = true;     // Players on other computers may join.
     bool debug_view = false;
     DecisionWindows::Options turns; // GR-065. Off: a live game.
 };

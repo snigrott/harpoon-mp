@@ -8,6 +8,7 @@
 #include <QProxyStyle>
 #include <QString>
 #include <QStringList>
+#include <QStyleOption>
 #include <array>
 #include <cmath>
 #include <optional>
@@ -33,7 +34,8 @@ struct Theme {
 struct MapInks {
     QColor friendly, hostile, unknown, neutral; // Lines, letters and the frames of symbols.
     QColor ringRadar, ringSonar, ringGun, ringWeapon;
-    QColor line, edge;                          // Tools and scale; the edge that sets letters off.
+    QColor line, edge;                          // Tools and scale; the edge or box that sets letters off.
+    QColor warning;                             // A tool that asks for something impossible.
     bool light = false;                         // The chart is light, so these are dark.
 };
 
@@ -48,7 +50,7 @@ inline const std::array<Theme, 3>& all() {
         // Charcoal panels with bright blue accents. Rings: yellow surface radar,
         // green sonar and red weapons.
         {"cmo", "CMO Style", MapColorScheme::Cmo,
-         "#3a3e43", "#2b2f33", "#32363a", "#54585c", "#5f6266", "#4a4e52", "#74787c",
+         "#3a3e43", "#1f2225", "#282b2f", "#54585c", "#5f6266", "#4a4e52", "#74787c",
          "#f2f2f2", "#c8ccd0", "#90959a",
          "#1e9ce4", "#04141e", "#176fa5", "#ff9a9a",
          {70, 185, 255}, {255, 75, 75}, {255, 226, 103}, {80, 220, 128},
@@ -56,7 +58,7 @@ inline const std::array<Theme, 3>& all() {
          "#f0e05a", "#46ff5a", "#e05a5a", "#e05a5a"},
         // The first dark look of version 2.5.
         {"night", "Night", MapColorScheme::Night,
-         "#161f24", "#10171b", "#141c21", "#243138", "#1d282e", "#28343a", "#3a4b53",
+         "#1b262c", "#0b1013", "#11181c", "#243138", "#1d282e", "#28343a", "#3a4b53",
          "#dce5e8", "#9aaab1", "#6f7f87",
          "#7cc7f5", "#0c1a22", "#2f5a74", "#ff7a7a",
          {70, 185, 255}, {255, 75, 75}, {255, 226, 103}, {80, 220, 128},
@@ -89,12 +91,13 @@ inline const Theme& find(const QString& key) {
     return all().front();
 }
 
-// The theme's own colors on a dark sea, dark ones on a light sea.
+// The theme's own colors on a dark sea, dark ones on a light sea. Classic has only dark ones of
+// its own, so on a dark sea it borrows those of the default theme.
 inline MapInks inks(const QColor& sea) {
-    const Theme& t = current();
+    const Theme& t = current().classic ? all().front() : current();
     if (luminance(sea) < 0.5)
-        return {t.friendly, t.hostile, t.unknown, t.neutral, t.ringRadar, t.ringSonar, t.ringGun, t.ringWeapon, Qt::white, QColor(6, 14, 19, 215), false};
-    return {"#000080", "#c00000", "#6b3a00", "#00591c", "#5a5a00", "#007a00", "#a03000", "#c00000", Qt::black, QColor(225, 245, 250, 220), true};
+        return {t.friendly, t.hostile, t.unknown, t.neutral, t.ringRadar, t.ringSonar, t.ringGun, t.ringWeapon, Qt::white, QColor(6, 14, 19, 215), t.warning, false};
+    return {"#000080", "#c00000", "#6b3a00", "#00591c", "#5a5a00", "#007a00", "#a03000", "#c00000", Qt::black, QColor(225, 245, 250, 220), "#a00000", true};
 }
 
 // Fills @name with a color of the current theme.
@@ -144,6 +147,29 @@ public:
             p.drawPolyline(QPolygonF({{12, 12}, {12, 6}, {26, 6}, {26, 20}, {20, 20}}));
         }
         return pixmap;
+    }
+    // Fusion draws the edge of a field a little darker than the panel. On dark panels nobody sees that.
+    void drawPrimitive(PrimitiveElement which, const QStyleOption* option, QPainter* p, const QWidget* widget) const override {
+        QProxyStyle::drawPrimitive(which, option, p, widget);
+        if (which == PE_FrameLineEdit) outline(p, *option);
+    }
+    void drawComplexControl(ComplexControl which, const QStyleOptionComplex* option, QPainter* p, const QWidget* widget) const override {
+        QProxyStyle::drawComplexControl(which, option, p, widget);
+        const auto* spin = qstyleoption_cast<const QStyleOptionSpinBox*>(option);
+        const auto* combo = qstyleoption_cast<const QStyleOptionComboBox*>(option);
+        if ((which == CC_SpinBox && spin && spin->frame) || (which == CC_ComboBox && combo && combo->frame)) outline(p, *option);
+    }
+
+private:
+    static void outline(QPainter* p, const QStyleOption& option) {
+        if (current().classic) return; // It has its bevels.
+        const bool on = option.state & State_Enabled, focus = option.state & State_HasFocus;
+        p->save();
+        p->setRenderHint(QPainter::Antialiasing);
+        p->setBrush(Qt::NoBrush);
+        p->setPen(QPen(!on ? current().border : focus ? current().accent : current().disabled, 1.0));
+        p->drawRoundedRect(QRectF(option.rect).adjusted(0.5, 0.5, -0.5, -0.5), 2.0, 2.0);
+        p->restore();
     }
 };
 
@@ -228,6 +254,7 @@ inline void apply(QApplication& app, const Theme& t) {
         "QDockWidget::title { background: @title; padding: 6px 8px; }"
         "QHeaderView::section { background: @title; color: @text; border: 0;"
         " border-bottom: 1px solid @border; padding: 4px 6px; }"
+        "QPlainTextEdit, QTextEdit { border: 1px solid @disabled; }"
         "QTableWidget { gridline-color: @line; border: 1px solid @line; }"
         "#SectionBar { background: @title; border-bottom: 1px solid @line; }"
         "#SectionToggle { background: transparent; color: @text; border: 0; padding: 6px 4px; font-weight: bold; }"

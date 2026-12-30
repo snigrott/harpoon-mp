@@ -152,6 +152,8 @@ private:
     MapInks inks() const; // Colors that stand out from the chart in use.
     QRectF overviewRect() const;
     void drawToolLine(QPainter& painter, const QPointF& fromNm, const QPointF& toNm, const QString& label) const;
+    void drawToolText(QPainter& p, const QRectF& box, const QString& text, const QColor& ink) const;
+    void drawScale(QPainter& p) const;
     void drawTools(QPainter& painter);
     void drawRoutes(QPainter& painter);
     void drawEffects(QPainter& painter);

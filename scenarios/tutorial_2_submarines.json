@@ -28,7 +28,7 @@
     {
       "id": "BLUE",
       "name": "US Navy",
-      "briefing": "You command the destroyer USS Milius and the submarine USS Annapolis. Kunming is where she was in Tutorial 1. A Chinese diesel submarine is somewhere to the north, near Annapolis. Your weapons are on hold against ships and submarines: nothing leaves until you order it. Your ship shoots down missiles by herself.\n1. Fight Kunming as before.\n2. Meanwhile select Annapolis. She listens in silence and should hear the other submarine within about five minutes.\n3. Fire a Mk 48 torpedo at the submarine contact, and a second about two minutes later.\nTry it again with active sonar: you find her sooner, but she hears you and shoots back.",
+      "briefing": "You command the destroyer USS Milius and the submarine USS Annapolis. Kunming is where she was in Tutorial 1. A Chinese diesel submarine is somewhere to the north, near Annapolis. Your WRA (Weapons Release Authorization) is Hold against ships and submarines: nothing leaves until you order it. Your ship shoots down missiles by herself.\n1. Fight Kunming as before.\n2. Meanwhile select Annapolis. She listens in silence and should hear the other submarine within about five minutes.\n3. Fire a Mk 48 torpedo at the submarine contact, and a second about two minutes later.\nTry it again with active sonar: you find her sooner, but she hears you and shoots back.",
       "relations": {
         "RED": "hostile",
         "NEUTRAL": "neutral"

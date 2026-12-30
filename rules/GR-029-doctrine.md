@@ -13,12 +13,14 @@ and a unit follow them unless given their own, one setting at a time ([GR-044](G
 An order from a player is always carried out if it can be. These settings limit only
 automatic action.
 
-A **preset** sets weapon control, return fire and missile defense together: Do not fire,
+A **preset** sets WRA, return fire and missile defense together: Do not fire,
 Self-defense only (the default), Known enemies, or Anyone not cleared.
 
-## Weapon control
+## Weapons Release Authorization (WRA)
 
-Set separately for aircraft, ships and submarines:
+The client calls it WRA everywhere, always with the words Hold, Tight and Free (2026-12-30). Missile defense has a
+scale of its own, below. In Command: Modern Operations, WRA means rounds and ranges instead; here those are
+*Weapon use*. Set separately for aircraft, ships and submarines:
 
 | Setting | Automatic weapons fire at |
 |---|---|
@@ -90,7 +92,7 @@ first, then the closest.
 "units": [{ "ship_id": 1769, "rules_of_engagement": { "radar_when_attacked": true } }]
 ```
 
-The older name `doctrine` is still read. Weapon control names are `weapons_air`, `weapons_surface` and `weapons_subsurface`.
+The older name `doctrine` is still read. The names for WRA are `weapons_air`, `weapons_surface` and `weapons_subsurface`.
 
 ## For a computer opponent
 
