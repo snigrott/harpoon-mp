@@ -4,7 +4,7 @@
 # Install what is missing, update, build, and launch Harpoon MP with desktop
 # clients. macOS and Debian/Ubuntu/Mint Linux.
 #
-#   ./build_and_run.sh               Get the latest version-2.6 and open the
+#   ./build_and_run.sh               Get the latest version-2.7 and open the
 #                                    start window to choose scenario and side.
 #   ./build_and_run.sh --side=blue   Play the default scenario at once as blue,
 #                                    red, neutral (watch) or all (one window for
@@ -13,6 +13,9 @@
 #                                    take longer to compile than the game.
 #   ./build_and_run.sh --clean       Delete build/ and compile everything again.
 #                                    Without it only what changed is compiled.
+#   ./build_and_run.sh --server-only  Get the latest version and build only the
+#                                    server. Starts and stops nothing: restart
+#                                    your server yourself afterwards.
 #   ./build_and_run.sh --build-only  Build this folder exactly as it is: no
 #                                    update, no launch.
 #   ./build_and_run.sh --vnc-sound   Linux: play the game's sound on the computer
@@ -44,10 +47,11 @@ SERVER_HOST="127.0.0.1"
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$SCRIPT_DIR"
 
-echo "== Harpoon MP 2.6 update/build/run =="
+echo "== Harpoon MP 2.7 update/build/run =="
 echo "Repository: $SCRIPT_DIR"
 
 BUILD_ONLY=0
+SERVER_ONLY=0
 TESTS=OFF
 CLEAN=0
 VNC_SOUND=0
@@ -55,16 +59,22 @@ SIDE=""
 for argument in "$@"; do
     case "$argument" in
         --build-only) BUILD_ONLY=1 ;;
+        --server-only) SERVER_ONLY=1 ;;
         --tests) TESTS=ON ;;
         --skip-tests) TESTS=OFF ;; # The default since December 2026; still accepted.
         --clean) CLEAN=1 ;;
         --vnc-sound) VNC_SOUND=1 ;;
         --side=blue|--side=red|--side=neutral|--side=all) SIDE="${argument#--side=}" ;;
         --side=*) echo "ERROR: Unknown side: ${argument#--side=} (blue, red, neutral or all)" >&2; exit 1 ;;
-        -h|--help) sed -n '4,34p' "$SCRIPT_DIR/build_and_run.sh" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '4,37p' "$SCRIPT_DIR/build_and_run.sh" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "ERROR: Unknown option: $argument (try --help)" >&2; exit 1 ;;
     esac
 done
+
+if [ "$SERVER_ONLY" -eq 1 ] && { [ "$TESTS" = ON ] || [ -n "$SIDE" ]; }; then
+    echo "ERROR: --server-only goes with neither --tests nor --side." >&2
+    exit 1
+fi
 
 case "${HARPOON_JOBS:-1}" in
     *[!0-9]*|0*) echo "ERROR: HARPOON_JOBS must be a number from 1: $HARPOON_JOBS" >&2; exit 1 ;;
@@ -341,7 +351,7 @@ if [ ! -e "$SCRIPT_DIR/.git" ]; then
     echo "This folder is not a git checkout, so it cannot be updated."
     if [ ! -e "$HARPOON_DIR" ]; then
         echo "Downloading Harpoon MP to $HARPOON_DIR"
-        git clone --branch version-2.6 https://github.com/snigrott/harpoon-mp.git "$HARPOON_DIR"
+        git clone --branch version-2.7 https://github.com/snigrott/harpoon-mp.git "$HARPOON_DIR"
     elif [ ! -f "$HARPOON_DIR/build_and_run.sh" ] || [ ! -e "$HARPOON_DIR/.git" ]; then
         echo "ERROR: $HARPOON_DIR exists but is not a Harpoon MP checkout. Set HARPOON_DIR to another folder." >&2
         exit 1
@@ -363,9 +373,9 @@ if [ -z "$BRANCH" ]; then
     echo "ERROR: This checkout is in detached-HEAD state. Switch to a branch first." >&2
     exit 1
 fi
-if [ "$BRANCH" != "version-2.6" ]; then
-    echo "ERROR: Harpoon MP 2.6 builds must run from version-2.6; current branch is $BRANCH." >&2
-    echo "Switch with: git switch version-2.6 && git pull --ff-only origin version-2.6" >&2
+if [ "$BRANCH" != "version-2.7" ]; then
+    echo "ERROR: Harpoon MP 2.7 builds must run from version-2.7; current branch is $BRANCH." >&2
+    echo "Switch with: git switch version-2.7 && git pull --ff-only origin version-2.7" >&2
     exit 1
 fi
 echo "== Updating current branch: $BRANCH =="
@@ -389,6 +399,7 @@ echo
 echo "Revision:"
 git log -1 --oneline
 
+if [ "$SERVER_ONLY" -eq 0 ]; then # A server that people play on goes on while the new one is built.
 echo
 echo "== Stopping previous Harpoon MP instances before build =="
 # A previously attached sim_server owns the ANSI dashboard/status bar. Stop it
@@ -403,6 +414,7 @@ sleep 1
 if [ -t 1 ]; then
     printf '\033[0m\033[2J\033[H'
 fi
+fi # SERVER_ONLY
 
 fi # BUILD_ONLY
 
@@ -466,13 +478,29 @@ if ! cmake -S . -B "$BUILD_DIR" "$@" "-DBUILD_TESTING=$TESTS"; then
 fi
 echo "$SETUP" >"$SETUP_FILE"
 
-# Make's own default is an unlimited number of jobs, which can exhaust memory.
-JOBS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
-# One job for each processor can too: GCC needs up to 1.9 GB for a file that includes
-# sim_core.hpp, and Linux kills it when memory runs out. Allow 2 GB of free memory a job.
+# Make's own default is an unlimited number of jobs, which can exhaust memory. nproc knows how many
+# processors this program may use; a container can have fewer than the computer it is on.
+JOBS=$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
+CGROUP="${HARPOON_CGROUP:-/sys/fs/cgroup}" # Another one only to test this.
+CPU_LIMIT=$(awk '$1 != "max" && $2 > 0 { n = int($1 / $2); print n < 1 ? 1 : n }' "$CGROUP/cpu.max" 2>/dev/null || true)
+[ -z "$CPU_LIMIT" ] || [ "$JOBS" -le "$CPU_LIMIT" ] || JOBS=$CPU_LIMIT
+# One job for each processor can too, and Linux kills the compiler when memory runs out. Measured
+# with GCC: up to 1.4 GB for a file of the game (MainWindow.cpp), 1.9 GB for one of the tests.
+JOB_MB=1600
+[ "$TESTS" = OFF ] || JOB_MB=2048
 MEMORY_MB=$(awk '/^MemAvailable:/ { print int($2 / 1024) }' /proc/meminfo 2>/dev/null || true)
+# In a container that can be the memory of the whole computer. Its own limit is here. What is used
+# only to keep files at hand counts as free.
+LIMIT=$(cat "$CGROUP/memory.max" 2>/dev/null || echo max)
+if [ "$LIMIT" != max ]; then
+    USED=$(cat "$CGROUP/memory.current" 2>/dev/null || echo 0)
+    FILES=$(awk '$1 == "inactive_file" { print $2 }' "$CGROUP/memory.stat" 2>/dev/null || true)
+    LIMIT_MB=$(((LIMIT - USED + ${FILES:-0}) / 1048576))
+    [ "$LIMIT_MB" -ge 0 ] || LIMIT_MB=0
+    if [ -z "$MEMORY_MB" ] || [ "$LIMIT_MB" -lt "$MEMORY_MB" ]; then MEMORY_MB=$LIMIT_MB; fi
+fi
 if [ -n "$MEMORY_MB" ]; then
-    MEMORY_JOBS=$((MEMORY_MB / 2048))
+    MEMORY_JOBS=$((MEMORY_MB / JOB_MB))
     [ "$MEMORY_JOBS" -ge 1 ] || MEMORY_JOBS=1
     [ "$JOBS" -le "$MEMORY_JOBS" ] || JOBS=$MEMORY_JOBS
 fi
@@ -481,10 +509,12 @@ JOBS="${HARPOON_JOBS:-$JOBS}"
 echo
 echo "== Building =="
 echo "Files compiled at a time: $JOBS${MEMORY_MB:+ ($MEMORY_MB MB of memory free)}"
-if [ "${MEMORY_MB:-2048}" -lt 2048 ]; then
+if [ "${MEMORY_MB:-$JOB_MB}" -lt "$JOB_MB" ]; then
     echo "WARNING: Little memory is free. If the compiler is \"Killed\", close other programs and run this again." >&2
 fi
-if ! cmake --build "$BUILD_DIR" --parallel "$JOBS"; then
+set --
+[ "$SERVER_ONLY" -eq 0 ] || set -- --target sim_server
+if ! cmake --build "$BUILD_DIR" --parallel "$JOBS" "$@"; then
     echo "ERROR: The build failed." >&2
     [ "$KEPT" -eq 0 ] || echo "If the reason is not clear, compile everything again: ./build_and_run.sh --clean" >&2
     exit 1
@@ -494,6 +524,14 @@ if [ "$TESTS" = ON ]; then
     echo
     echo "== Running regression tests =="
     ctest --test-dir "$BUILD_DIR" --output-on-failure
+fi
+
+if [ "$SERVER_ONLY" -eq 1 ]; then
+    [ -x "$BUILD_DIR/sim_server" ] || { echo "ERROR: Expected build/sim_server was not produced." >&2; exit 1; }
+    echo
+    echo "The server is built: $BUILD_DIR/sim_server, version $(git log -1 --format=%h 2>/dev/null || echo unknown)."
+    echo "One that is running is still the old one until you restart it. Players need the same version."
+    exit 0
 fi
 
 if [ ! -x "$BUILD_DIR/sim_server" ] || [ ! -x "$BUILD_DIR/sim_client" ]; then

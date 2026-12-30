@@ -3,7 +3,7 @@
 Help is welcome: code, rules, scenarios, database records, tests and bug reports.
 
 1. For anything larger than a fix, [open an issue](https://github.com/snigrott/harpoon-mp/issues) first.
-2. Follow the [development workflow](docs/DEVELOPMENT_WORKFLOW.md): a branch of your own from `version-2.6`, and a pull request back into it. [Building](docs/BUILDING.md) says how to build and test.
+2. Follow the [development workflow](docs/DEVELOPMENT_WORKFLOW.md): a branch of your own from `version-2.7`, and a pull request back into it. [Building](docs/BUILDING.md) says how to build and test.
 3. Read [AGENTS.md](AGENTS.md) for where things belong. A change to a rule changes its page in [`rules/`](rules/README.md) too.
 
 ## License of what you contribute

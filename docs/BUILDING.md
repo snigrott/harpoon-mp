@@ -1,4 +1,4 @@
-# Building Harpoon MP 2.6
+# Building Harpoon MP 2.7
 
 **Only want to play on Windows?** You need not build anything: [download the installer](https://github.com/snigrott/harpoon-mp/releases/download/R2.6/HarpoonMP-2.6-Setup.exe) ([more about it](WINDOWS.md#just-play)).
 
@@ -28,7 +28,7 @@ cd harpoon-mp
 .\build_and_run.cmd
 ```
 
-The script gets the latest `version-2.6`, builds the game in `build/` and opens the [start window](RUNNING.md#start-window). On macOS and Linux it first installs what is missing and may ask for your password.
+The script gets the latest `version-2.7`, builds the game in `build/` and opens the [start window](RUNNING.md#start-window). On macOS and Linux it first installs what is missing and may ask for your password.
 
 Run it again to update and play. It keeps `build/` and compiles only what changed, so that is much faster than the first time. It starts afresh by itself after an update of the compiler, CMake or Qt.
 
@@ -36,6 +36,7 @@ Run it again to update and play. It keeps `build/` and compiles only what change
 |---|---|---|
 | `--tests` | `-Tests` | Builds and runs the tests too. They take much longer to compile than the game |
 | `--clean` | `-Clean` | Deletes `build/` first and compiles everything again |
+| `--server-only` | | Gets the latest version and builds only the server, for a computer without players. Starts and stops nothing: restart your server yourself afterwards |
 | `--build-only` | `-BuildOnly` | Builds this folder as it is, without updating or starting |
 | `--side=blue` | `-Side blue` | Plays the default scenario at once as `blue`, `red`, `neutral` or `all`, with the server in the foreground |
 | `--vnc-sound` | | Linux: plays the game's sound on the computer from which you use VNC. Off by default; [needs some preparation](VNC_SOUND.md) |
@@ -83,7 +84,7 @@ Homebrew has made no packages for Intel Macs since September 2026, no longer run
 
 ## 3. Build by hand
 
-From the `harpoon-mp` folder. To update an existing one first: `git switch version-2.6`, then `git pull --ff-only`. This builds the game without the tests; for those, see [below](#with-the-tests).
+From the `harpoon-mp` folder. To update an existing one first: `git switch version-2.7`, then `git pull --ff-only`. This builds the game without the tests; for those, see [below](#with-the-tests).
 
 **Linux**
 
@@ -106,7 +107,7 @@ cmake -S . -B build -A x64 -DCMAKE_PREFIX_PATH="C:/Qt/6.8.3/msvc2022_64" -DBUILD
 cmake --build build --config Release --parallel
 ```
 
-`--parallel 2`, or `-j 2` in short, compiles fewer files at a time when memory is short.
+`--parallel 2`, or `-j 2` in short, compiles fewer files at a time when memory is short. Ninja by itself uses every processor and does not look at the memory. The largest files of the game take up to 1.4 GB each, so allow 3 GB for two at a time. `--target sim_server` builds only the server.
 
 ### With the tests
 
@@ -153,11 +154,11 @@ With `ccache` (macOS and Linux), unchanged source is not compiled twice in any b
 
 ## 6. Automatic builds and the installer
 
-`Build and test 2.6` on GitHub runs a **Quick check** for every pull request and merge: the `dev` build on Ubuntu 24.04 with all tests. The Debian 13 release build runs as well when a change touches the server, the protocol, the launchers or the build itself, and at night. **Windows and macOS are built only when somebody starts them by hand.** A passed check does not replace trying the game.
+`Build and test 2.7` on GitHub runs a **Quick check** for every pull request and merge: the `dev` build on Ubuntu 24.04 with all tests. The Debian 13 release build runs as well when a change touches the server, the protocol, the launchers or the build itself, and at night. **Windows and macOS are built only when somebody starts them by hand.** A passed check does not replace trying the game.
 
 The [Launchers workflow](https://github.com/snigrott/harpoon-mp/actions/workflows/old-mac.yml), also by hand, runs `build_and_run` itself on fresh Debian, Ubuntu, Linux Mint, macOS and Windows computers, or on those you choose. Use it after a change to the launchers, `CMakeLists.txt` or the packages they install.
 
-The Windows installer is made only on request: run the [Windows installer workflow](https://github.com/snigrott/harpoon-mp/actions/workflows/windows-installer.yml) on `version-2.6` and tick **Replace the installer of the R2.6 release**. It tries the installer on a clean Windows computer before it replaces the download. [Making one yourself](WINDOWS.md#8-make-the-installer) works on macOS and Linux.
+The Windows installer is made only on request: run the [Windows installer workflow](https://github.com/snigrott/harpoon-mp/actions/workflows/windows-installer.yml) on `version-2.7` and tick **Replace the installer of the R2.7 release**. It tries the installer on a clean Windows computer before it replaces the download. [Making one yourself](WINDOWS.md#8-make-the-installer) works on macOS and Linux.
 
 ## 7. When something goes wrong
 
@@ -165,7 +166,7 @@ The Windows installer is made only on request: run the [Windows installer workfl
 |---|---|
 | Errors after changing the compiler, Qt or CMake, or after a big update | `./build_and_run.sh --clean` (Windows: `.\build_and_run.cmd -Clean`), or delete `build/` and build again |
 | `Could not find Qt6` on macOS | Add `-DCMAKE_PREFIX_PATH="$(brew --prefix)"` to the first command |
-| `Killed signal terminated program cc1plus` | Linux ran out of memory. Use `--parallel 2`, or `HARPOON_JOBS=1 ./build_and_run.sh`. The script allows about 2 GB for each file it compiles at a time |
+| `Killed signal terminated program cc1plus` | Linux ran out of memory. Use `--parallel 2`, or `HARPOON_JOBS=1 ./build_and_run.sh`. The script allows 1.6 GB of free memory for each file it compiles at a time, 2 GB with the tests, and counts the limits of a container |
 | ENet, nlohmann/json, miniaudio or libwebp cannot be downloaded | Check that you reach github.com, delete `build/` and try again |
 | `The checkout has local changes` | `git status` shows them. Commit or stash them, or use `--build-only` |
 | A client reports a version mismatch | Update and rebuild both computers |
