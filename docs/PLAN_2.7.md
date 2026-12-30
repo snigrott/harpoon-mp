@@ -2,12 +2,13 @@
 
 **Written:** December 30, 2026, on `version-2.6` after #202. **For:** whoever starts work on 2.7, person or agent.
 
-The owner is about to move to release 2.7. The work below **starts there, not on `version-2.6`**. Until he has opened the 2.7 line, `version-2.6` stays the only branch to work on ([AGENTS.md](../AGENTS.md)). Everything else that is open is in the [punch list](PUNCHLIST_4.5.md); tick things off there, and delete this file when both parts are done.
+The owner is about to move to release 2.7. The work below **starts there, not on `version-2.6`**. Until he has opened the 2.7 line, `version-2.6` stays the only branch to work on ([AGENTS.md](../AGENTS.md)). Everything else that is open is in the [punch list](PUNCHLIST_4.5.md); tick things off there, and delete this file when all parts are done.
 
 | Part | State |
 |---|---|
 | 1. Opening the 2.7 line | Waits for the owner's word |
 | 2. Turrets and tail guns (A19) | Not started. Nobody has it yet: write your branch here when you take it |
+| 3. Interface, left from the readability work (#197): U1 to U6 | Not started. U2, U3 and U4 need the owner's decision first |
 
 ## 1. Opening the 2.7 line
 
@@ -83,6 +84,19 @@ The figures used for the fixed .303 Brownings, themselves estimates: 1,150 round
 ### Done when
 
 Rule page GR-096 (or a new one) says how it works, records and schema have the data with `estimated`, tests cover arc, Hold, running out of rounds and a fight, `python3 tools/sources.py --write` was run, A19 is ticked, and the table above is filled in anew.
+
+## 3. Interface, left from #197
+
+#197 made map labels and entry fields readable, let the Map menu be torn off and gave Hold, Tight and Free the name WRA. Left:
+
+- **U1. Try it on real computers.** Seen only on Ubuntu 24.04 with a plain window manager, not on Linux Mint's own desktop. On a Mac nobody has tried **Map > Open in a Window**; the dashed line does not exist in its menu bar. The Night theme has passed only the contrast test (`tests/test_theme.cpp`).
+- **U2. Words for missile defense (owner).** Its steps are Hold, Defensive and Free. Two of them are also WRA steps and mean something else. Other words on screen would end that. The scenario key `self_defense` and its values are in files, so they must still be read ([GR-029](../rules/GR-029-doctrine.md)).
+- **U3. Tell a choice from a default (owner).** `StartWindow::save` writes every setting, also those nobody touched. Because a saved setting counts more than a default, a new default reaches only new players: whoever started a game before #197 still has "Players on other computers can join" off. Suggested: write only what the player changed. Files that exist already cannot tell the difference, so they stay as they are.
+- **U4. The name WRA (owner, testers).** In Command: Modern Operations it means rounds and ranges, here Hold, Tight and Free. Ask testers who know that game whether it confuses them.
+- **U5. Themes as data.** The map colors of a theme are in `config/map_palette.json`, but those of panels, letters and units are in `client/v2/Theme.hpp`. Moved to a JSON file, a player could change a theme or make one. `test_theme` must then check the file.
+- **U6. Old words.** A few pages still say "weapons Tight" or "Weapons free" instead of WRA: `git grep -nE "[Ww]eapons (Hold|Tight|[Ff]ree)" docs rules`. The state of torn-off menus is not remembered between sessions; decide whether it should be.
+
+Games are open to other computers by default since #197. That makes **P1, passwords for sides**, in the punch list more urgent.
 
 ## Worth knowing from the last weeks
 

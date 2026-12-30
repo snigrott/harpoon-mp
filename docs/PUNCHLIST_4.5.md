@@ -153,13 +153,24 @@ For the doctrine and rules-of-engagement work:
 
 ### Playing the game
 
-- [ ] P1. Passwords for sides. Today anyone who reaches the server can join any side.
+- [ ] P1. Passwords for sides. Today anyone who reaches the server can join any side. More urgent since games are open to other computers by default (#197)
 - [ ] P2. Resume a saved game from the start window; today only by command line
 - [ ] P3. Victory conditions, points or a time limit
 - [ ] P4. Smaller network pictures: about 250 KB each in large battles, several times a second
 - [ ] P5. Turn e-mails: try with a real mail provider; include what they need in the Windows installer
 - [ ] P6. Delete or limit old saved-game files
 - [ ] P7. Decide: NATO names first for weapons too, as for ships and aircraft?
+
+### Interface
+
+**For 2.7**, notes in the [plan](PLAN_2.7.md):
+
+- [ ] U1. Try the readable labels, fields and torn-off menus on Linux Mint, a Mac and in the Night theme
+- [ ] U2. Decide: other words for the steps of missile defense, so that Hold and Free mean only WRA
+- [ ] U3. Save only settings that the player changed, so that new defaults reach everybody else
+- [ ] U4. Ask testers whether the name WRA confuses those who know Command: Modern Operations
+- [ ] U5. Themes in a JSON file that players can change, not in code
+- [ ] U6. Old words for WRA in a few pages; decide whether torn-off menus are remembered
 
 ### Map, units of measure and data
 
