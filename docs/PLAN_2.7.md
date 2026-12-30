@@ -8,14 +8,16 @@ The owner opened the 2.7 line on December 30, 2026, and all work goes there ([AG
 |---|---|
 | 1. Opening the 2.7 line | Done, but for the first R2.7 installer |
 | 2. Turrets and tail guns (A19) | Not started. Nobody has it yet: write your branch here when you take it |
-| 3. Interface, left from the readability work (#197): U1 to U7 | Not started. U2, U3 and U4 need the owner's decision first |
+| 3. Interface, left from the readability work (#197): U1 to U7 | Not started. U2 and U3 are decided; U4 waits for the testers |
 | 4. Latitude and longitude for distances and movement (G1) | Not started. Touches much of the game: agree on a moment with whoever else is working |
-| 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | Not started. T1 first; T4 comes after V3; T5 needs the owner's decision |
+| 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | Not started. After part 10. T5 is dropped for now |
 | 6. Aircraft, air combat and airliners: A20 to A25, V1 to V9 | Not started. A20 after part 2; V1 to V3 and V9 are decided, V2 and V3 can start |
 | 7. The rest of the agreed order: MAD, sonobuoys, infrared, chapters 7 and 9 | Not started |
 | 8. Answering an attack from out of sight: K1 to K3 | Not started |
 | 9. Loose ends: C10, C11, U8, U9, G5, G6, O4 | Not started. Small, each on its own |
 | 10. Play styles and default rules for each side: C12 | Not started, decided. A pull request of its own. False answers by the computer (V3, T4) need it |
+
+**Order, agreed with the owner on December 30, 2026:** V3 (asking who it is), V9 (IFF), C12 (play styles), then V2, T4 and T1, then G1, then A19 and A20, then S1 to S3. Small things fit in between. **Passwords for sides (P1): not yet**, by his decision.
 
 ## 1. Opening the 2.7 line
 
@@ -56,7 +58,7 @@ The figures used for the fixed .303 Brownings, themselves estimates: 1,150 round
 2. **State:** `game_dogfight::State` has one gun, its rounds and its aiming time. A turret needs its own rounds, aiming time and next burst. `restock` in `shared/sim/setup.cpp` must fill them up too.
 3. **Firing:** `mind_gun` in `shared/sim/air_combat.cpp` does the fixed gun: it aims with the nose and fires only while the pilot attacks. Take out what both share (lead, share of hits, damage, messages) and add a function for turrets. It must run for **every** aircraft with turrets, not only one whose pilot fights: today `handle_aircraft` calls `mind_gun` only `if (fights)`.
 4. **Physics that differs from the nose gun:** a shell fired backwards leaves with muzzle velocity **less** the speed of the aircraft, and the target flies towards it. A gunner aims by hand or by motor from a moving mount: give him his own scatter, turning rate and reach in `config/dogfight.json`, not the pilot's 8 thousandths.
-5. **Who is fired at:** decide it in `shared/doctrine/`, never in `sim/`. Hostile aircraft in the arc that somebody aboard sees, nearest first. *Weapons, air* on Hold silences the gunners, except perhaps in self-defense: ask the owner.
+5. **Who is fired at:** decide it in `shared/doctrine/`, never in `sim/`. Hostile aircraft in the arc that somebody aboard sees, nearest first. *Weapons, air* on Hold silences the gunners, except in self-defense: they fire back at whoever attacks their aircraft (decided by the owner on December 30, 2026).
 6. **The attacker's side:** a pilot might choose where to come from, or break off when hit. First see how it plays without.
 
 ### Traps
@@ -79,8 +81,8 @@ Rule page GR-096 (or a new one) says how it works, records and schema have the d
 #197 made map labels and entry fields readable, let the Map menu be torn off and gave Hold, Tight and Free the name WRA. Left:
 
 - **U1. Try it on real computers.** Seen only on Ubuntu 24.04 with a plain window manager, not on Linux Mint's own desktop. On a Mac nobody has tried **Map > Open in a Window**; the dashed line does not exist in its menu bar. The Night theme has passed only the contrast test (`tests/test_theme.cpp`).
-- **U2. Words for missile defense (owner).** Its steps are Hold, Defensive and Free. Two of them are also WRA steps and mean something else. Other words on screen would end that. The scenario key `self_defense` and its values are in files, so they must still be read ([GR-029](../rules/GR-029-doctrine.md)).
-- **U3. Tell a choice from a default (owner).** `StartWindow::save` writes every setting, also those nobody touched. Because a saved setting counts more than a default, a new default reaches only new players: whoever started a game before #197 still has "Players on other computers can join" off. Suggested: write only what the player changed. Files that exist already cannot tell the difference, so they stay as they are.
+- **U2. Words for missile defense.** Decided by the owner on December 30, 2026: **Off, Defensive, Full** instead of Hold, Defensive, Free, because Hold and Free are also WRA steps and mean something else there. Only the words on screen change: the scenario key `self_defense` and its values are in files, so they must still be read ([GR-029](../rules/GR-029-doctrine.md)).
+- **U3. Tell a choice from a default.** `StartWindow::save` writes every setting, also those nobody touched. Because a saved setting counts more than a default, a new default reaches only new players: whoever started a game before #197 still has "Players on other computers can join" off. Decided by the owner on December 30, 2026: write only what the player changed. C12 needs it. Files that exist already cannot tell the difference, so they stay as they are.
 - **U4. The name WRA (owner, testers).** In Command: Modern Operations it means rounds and ranges, here Hold, Tight and Free. Ask testers who know that game whether it confuses them.
 - **U5. Themes as data.** The map colors of a theme are in `config/map_palette.json`, but those of panels, letters and units are in `client/v2/Theme.hpp`. Moved to a JSON file, a player could change a theme or make one. `test_theme` must then check the file.
 - **U6. Old words.** A few pages still say "weapons Tight" or "Weapons free" instead of WRA: `git grep -nE "[Ww]eapons (Hold|Tight|[Ff]ree)" docs rules`. The state of torn-off menus is not remembered between sessions; decide whether it should be.
@@ -145,7 +147,7 @@ The three distances above are right to 1%, the tests that GR-007 lists pass, an 
 - **T2. A switch for hiding in the Scenario Editor.** `hides_in_traffic` can be set only in the file.
 - **T3. "Random hunt" in the start window.** `--random-hunt` exists only on the command line of `sim_server`.
 - **T4. Hailing ships and submarines.** The second step of V3, in the same module: read that first. A merchant answers with its name and voyage; a warship by its doctrine, and it may lie as V3 says. Needs a false voyage for ships that hide. A submerged submarine cannot be called: it hears no radio (owner, December 30, 2026).
-- **T5. Pirate hunt (owner).** A mother ship that poses as a fishing boat until it closes on a merchant. Only merchants' behavior can be copied today, not a fishing boat's. Needs a scenario in the Gulf of Aden.
+- **T5. Pirate hunt.** Dropped for now by the owner on December 30, 2026. The idea: a mother ship that poses as a fishing boat until it closes on a merchant, in the Gulf of Aden.
 - **T6. Player's own ships hide by an order**, as the computer's do. Today **Course and Speed > Sail the Shipping Lane** gives the route, but not the speed or the silent radar, and does not end when a fight begins.
 - **T7. Gaps in the chart.** No ranges for the United Kingdom (not free to use), China, Japan and most of Russia; no lanes in the Danish straits; the lanes in the Persian Gulf and the Black Sea are our estimates. NGA's closed areas are a snapshot of December 29, 2026 and mostly short-lived: load them again with `tools/map_import/generate_sea_use.py` when NGA's site works, or leave them out.
 - **T8. Lanes of today in old wars.** The chart is that of 2026 whatever the date of the scenario, so neutral ships of 1941 would follow it too. Decide by year, or by a key in the scenario.
@@ -229,7 +231,7 @@ How we decide when the rulebook and our engine disagree: real physics and the en
 Since #207 the computer looks for whoever fired at it and fires back ([GR-030](../rules/GR-030-computer-opponent.md), [GR-075](../rules/GR-075-captains-in-surface-battles.md)). Known limits:
 
 - **K1. A ship whose missiles do not reach.** Petrov's SS-N-14 reaches 22 nm at the usual 85%, the Harpoon she is fired at with much farther. She has to
-  close for half an hour under fire. Decide whether she should do that alone, stay with Slava, or screen her.
+  close for half an hour under fire. Decided by the owner on December 30, 2026: she stays with her group instead of closing alone.
 - **K2. No aircraft in the air.** Then only ships search. `launch_aircraft` in `shared/doctrine/air.cpp` sends aircraft up only against an
   enemy that is on the plot. It should also launch one to search after an attack.
 - **K3. Waypoints.** Harpoons sent round by waypoints lead the search the wrong way. That is fair, but a searcher that finds nothing could
@@ -245,7 +247,7 @@ Named as open in a merged pull request or a rule page, but on no list until Dece
 - **U9. Air patrols** ([GR-092](../rules/GR-092-air-patrols.md)): set them up in a scenario, and a sector to search instead of a point.
 - **G5. Credits of 95 pictures** in `database/images`. `CREDITS.csv` says "Not recorded": the owner collected them from public sources. Find author and license, or a picture with a known one. The repository is public.
 - **G6. Kalibr ships in a scenario.** The Buyan-M and the Kilo 636.3 are in none, so no play tester meets them. The 91R, the anti-submarine Kalibr, is missing.
-- **O4. Windows.** The game had stopped compiling with Visual Studio, and nobody knew until #206, because Windows is built only by hand. The installer uses another compiler and has not been built since. The owner wants Windows taken up in 2.7: build it, then decide how often it is checked, for example every night.
+- **O4. Windows.** The R2.6 installer was built, installed and started on Windows on December 30, 2026 (`353ef21`). Left: Visual Studio, with which the game had stopped compiling until #206 and nobody knew, because Windows is built only by hand. The owner wants Windows taken up in 2.7: build it, then decide how often it is checked, for example every night.
 
 ## Worth knowing from the last weeks
 
@@ -274,6 +276,6 @@ Named as open in a merged pull request or a rule page, but on no list until Dece
     - **Everybody knows it.** The style of each side is shown when a game is started and to those who join: in the start window and in the lobby (GR-101).
   - *The default rules today:* one set for all sides, `defaults` in `config/doctrines.json`, for whatever a scenario leaves out. All weapons are on Hold there and `aggressiveness` is Cautious, so a side without rules of its own hardly fights by itself. All our scenarios have rules of their own for their sides or units. To agree with the owner: the values for Normal, side by side with today's.
   - *Traps:* the default scenario presses the attack, so "Normal" must not overwrite what a scenario says: compare `test_computer` and the default scenario before and after. `StartWindow::save` keeps settings nobody touched (U3); saved that way, one game's style would override the next scenario's. The start window must still not show the other side's briefing or units (GR-038): the style only. Old scenarios and saved games without a style count as Normal.
-  - *To ask the owner:* what a scenario says counts more than a default. `default.json` and `norwegian_sea_shipping.json` put all of BLUE's weapons on Hold, so BLUE's player still has to change that by hand, whatever the style. Should those lines go, so that the style decides? In the tutorials Hold is part of the lesson.
+  - *BLUE on Hold:* `default.json` and `norwegian_sea_shipping.json` put all of BLUE's weapons on Hold. Decided by the owner on December 30, 2026: those lines go, so that the style decides. Do it here, not before: today's defaults are Hold too. In the tutorials Hold is part of the lesson and stays.
   - *To settle when building:* who may change the style in a game with several players (proposed: the host, before the start), and whether it can change during a game.
   - *Order:* after V3 and V9, which bring the settings. V3 can be built before it: without a style, the computer does not lie.

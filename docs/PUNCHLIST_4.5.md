@@ -163,10 +163,10 @@ For the doctrine and rules-of-engagement work:
 
 ### Playing the game
 
-- [ ] P1. Passwords for sides. Today anyone who reaches the server can join any side. More urgent since games are open to other computers by default (#197)
+- [ ] P1. Passwords for sides. Today anyone who reaches the server can join any side. **Not yet**, by the owner's decision of December 30, 2026
 - [ ] P2. Resume a saved game from the start window; today only by command line
 - [ ] P3. Victory conditions, points or a time limit
-- [ ] P4. Smaller network pictures: about 250 KB each in large battles, several times a second
+- [x] P4. Smaller network pictures: 390 KB becomes about 9 KB (GR-101)
 - [ ] P5. Turn e-mails: try with a real mail provider; include what they need in the Windows installer
 - [ ] P6. Delete or limit old saved-game files
 - [ ] P7. Decide: NATO names first for weapons too, as for ships and aircraft?
@@ -176,7 +176,7 @@ For the doctrine and rules-of-engagement work:
 **For 2.7**, notes in the [plan](PLAN_2.7.md):
 
 - [ ] U1. Try the readable labels, fields and torn-off menus on Linux Mint, a Mac and in the Night theme
-- [ ] U2. Decide: other words for the steps of missile defense, so that Hold and Free mean only WRA
+- [ ] U2. The steps of missile defense become Off, Defensive and Full on screen
 - [ ] U3. Save only settings that the player changed, so that new defaults reach everybody else
 - [ ] U4. Ask testers whether the name WRA confuses those who know Command: Modern Operations
 - [ ] U5. Themes in a JSON file that players can change, not in code
@@ -207,7 +207,7 @@ For the doctrine and rules-of-engagement work:
 - [ ] T2. Switch for hiding in the Scenario Editor
 - [ ] T3. "Random hunt" in the start window
 - [ ] T4. The same for ships and submarines, after V3. Submerged submarines cannot be called
-- [ ] T5. Decide: pirate hunt, with a mother ship that poses as a fishing boat
+- [ ] T5. Pirate hunt, with a mother ship that poses as a fishing boat. **Dropped for now** (owner, December 30, 2026)
 - [ ] T6. An order for a player's own ship to hide in a lane
 - [ ] T7. Missing ranges and lanes; renew the closed areas from NGA (GR-095)
 - [ ] T8. Lanes that fit the year of the scenario
@@ -227,7 +227,7 @@ For the doctrine and rules-of-engagement work:
 - [ ] O1. Measure and log server load: time for each step, queues, network
 - [ ] O2. Decide how long saved games stay usable. Today a new protocol number ends them.
 - [ ] O3. Guide for running a server: ports, logs, backups
-- [ ] O4. Windows: build it again, make a new installer, decide how often it is checked
+- [ ] O4. Windows: the installer works again; build with Visual Studio too, and decide how often it is checked
 
 ## 5. To be tried by people
 
