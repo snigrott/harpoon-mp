@@ -20,6 +20,15 @@ Borders are Natural Earth's, which shows who holds the ground, not who claims it
 
 To rebuild it, download the six files named in `tools/map_import/generate_reference.py` and run that. License: public domain.
 
+## Shipping lanes and military areas
+
+`regional/sea_use.json` has the shipping lanes of the world, official traffic lanes of Norway and the United States, about 1,000 ports, and
+military ranges and exercise areas of the United States, Norway and 16 countries of the European Union
+([GR-095](../rules/GR-095-sea-lanes-and-ranges.md)). The client draws it and the Scenario Editor places ships by it.
+
+To rebuild it, download the files named in `tools/map_import/generate_sea_use.py` and run that; it takes about four minutes.
+Sources and licenses are in that file, in the data itself and in [SOURCES.md](../SOURCES.md). **Not for navigation.**
+
 ## World sea depths
 
 `depth/world_depth_bands.bin` holds the depth of the sea for the whole world, one value to the

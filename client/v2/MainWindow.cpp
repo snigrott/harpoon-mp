@@ -875,6 +875,19 @@ void MainWindow::buildInterface() {
         plot_->setReference(on);
         ClientSettings().setValue("map/reference", on);
     });
+    const auto layer = [&](const char* text, const char* tip, const char* key, void (TacticalPlotWidget::*show)(bool)) { // GR-095.
+        QAction* item = mapMenu->addAction(text);
+        item->setCheckable(true);
+        item->setToolTip(tip);
+        item->setChecked(settings.value(key, true).toBool());
+        (plot_->*show)(item->isChecked());
+        connect(item, &QAction::toggled, this, [this, key, show](bool on) {
+            (plot_->*show)(on);
+            ClientSettings().setValue(key, on);
+        });
+    };
+    layer("Shipping Lanes", "Where merchant ships usually sail", "map/sea_lanes", &TacticalPlotWidget::setSeaLanes);
+    layer("Military Ranges and Exercise Areas", "Ranges, where civilian ships do not belong, and exercise areas", "map/military_areas", &TacticalPlotWidget::setMilitaryAreas);
     auto* gridMenu = mapMenu->addMenu("Latitude and Longitude Grid");
     auto* gridGroup = new QActionGroup(gridMenu);
     int shownGrid = settings.value("map/grid", graticule::AUTOMATIC).toInt();
