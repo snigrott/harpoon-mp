@@ -6,10 +6,13 @@ The owner is about to move to release 2.7. The work below **starts there, not on
 
 | Part | State |
 |---|---|
-| 1. Opening the 2.7 line | Waits for the owner's word |
+| 1. Opening the 2.7 line | Waits for the owner's word. On December 30, 2026 he said: only when the sessions now at work are done. Until then everything goes into `version-2.6` |
 | 2. Turrets and tail guns (A19) | Not started. Nobody has it yet: write your branch here when you take it |
-| 3. Interface, left from the readability work (#197): U1 to U6 | Not started. U2, U3 and U4 need the owner's decision first |
+| 3. Interface, left from the readability work (#197): U1 to U7 | Not started. U2, U3 and U4 need the owner's decision first |
 | 4. Latitude and longitude for distances and movement (G1) | Not started. Touches much of the game: agree on a moment with whoever else is working |
+| 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | Not started. T1 first; T4 and T5 need the owner's decision |
+| 6. Aircraft, air combat and airliners: A20 to A25, V1 to V8 | Not started. A20 after part 2; V1, V2 and V3 need the owner's decision |
+| 7. The rest of the agreed order: MAD, sonobuoys, infrared, chapters 7 and 9 | Not started |
 
 ## 1. Opening the 2.7 line
 
@@ -30,9 +33,10 @@ The owner is about to move to release 2.7. The work below **starts there, not on
 
 Find them again with `git grep -nE "version-2\.6|\b2\.6\b|R2\.6"`. In `tests/test_network_state.cpp`, `docs/DATABASE_FORMULAS.md`, `tools/harpoon_estimates.py`, `tools/make_sounds.py` and the rule pages it is something else: leave those.
 
-Also ask the owner:
-- whether 2.6 needs a last installer for the testers before the switch;
-- to merge or move the open pull requests, so that none is left behind on 2.6;
+Decided by the owner on December 30, 2026: all open pull requests are merged into 2.6 before the switch, so that none is left behind.
+
+Also ask him:
+- whether 2.6 needs a last installer for the testers before the switch: the one in the release is of December 29 (`4452139`, protocol 85) and cannot join a server built from today's code. The text of the release page still describes the first 2.6;
 - whether the default branch on GitHub changes (it is `version-2.6` now).
 
 ## 2. Turrets and tail guns (A19)
@@ -96,6 +100,7 @@ Rule page GR-096 (or a new one) says how it works, records and schema have the d
 - **U4. The name WRA (owner, testers).** In Command: Modern Operations it means rounds and ranges, here Hold, Tight and Free. Ask testers who know that game whether it confuses them.
 - **U5. Themes as data.** The map colors of a theme are in `config/map_palette.json`, but those of panels, letters and units are in `client/v2/Theme.hpp`. Moved to a JSON file, a player could change a theme or make one. `test_theme` must then check the file.
 - **U6. Old words.** A few pages still say "weapons Tight" or "Weapons free" instead of WRA: `git grep -nE "[Ww]eapons (Hold|Tight|[Ff]ree)" docs rules`. The state of torn-off menus is not remembered between sessions; decide whether it should be.
+- **U7. The handbook in the game.** `docs/gameplay/` is installed with the game, but nothing opens it: add **Help > Player's Handbook**. The files are Markdown, so show them in a `QTextBrowser` or make HTML of them.
 
 Games are open to other computers by default since #197. That makes **P1, passwords for sides**, in the punch list more urgent.
 
@@ -144,10 +149,72 @@ A **local projection** around the fight itself is right for dogfights, torpedoes
 
 The three distances above are right to 1%, the tests that GR-007 lists pass, an aircraft flies the real distance in the right time, old scenarios start with every unit where it was in latitude and longitude, and GR-007, GR-091 and G1 are updated.
 
+## 5. Merchant traffic, lanes and hiding
+
+2.6 has merchants with voyages, lanes and ranges on the map, traffic that keeps to the lanes, and a computer that may hide a ship among it ([GR-091](../rules/GR-091-shipping-traffic.md), [GR-095](../rules/GR-095-sea-lanes-and-ranges.md), [GR-097](../rules/GR-097-hiding-among-merchants.md)). Left:
+
+- **T1. The computer becomes suspicious of a ship that does not behave like a merchant.** Asked for by the owner. Today only players can catch a ship that hides; with this RED catches a player's too. Game logic only, nothing under `client/`.
+  - *What counts:* far from any lane without fishing; lying in open water where there is no field; a course that does not fit the voyage, once the contact is identified; a change of course when somebody comes near. No radar and keeping company count already.
+  - *Where:* `note` and `interest` in `shared/doctrine/identify.cpp`. The chart is there: `waters_`, `on_globe`, `SeaUse::nearest`.
+  - *Traps:* It decides only **whom to look at first**. The contact stays UNKNOWN until it is identified; suspicion alone never permits fire. Use the contact as the side sees it, never the ship itself. Without a chart nothing may change. Fishing boats and supply ships are off the lanes for good reasons, and many places have no lane on the chart: count it as weak evidence. One merchant's radar heard makes a contact unsuspicious for good (`civil_since`); a warship that switches on a navigation radar would get through.
+  - *Done when:* `tests/test_lanes.cpp` shows a hidden ship looked at earlier than without it and ordinary merchants not looked at more often, and `test_computer` still passes. More visits to merchants slow RED down in the default scenario, as #187 showed.
+- **T2. A switch for hiding in the Scenario Editor.** `hides_in_traffic` can be set only in the file.
+- **T3. "Random hunt" in the start window.** `--random-hunt` exists only on the command line of `sim_server`.
+- **T4. Hailing (owner).** Ask a contact for its name and voyage. A merchant answers; a warship is silent or lies. Needs a false voyage for ships that hide, and a button.
+- **T5. Pirate hunt (owner).** A mother ship that poses as a fishing boat until it closes on a merchant. Only merchants' behavior can be copied today, not a fishing boat's. Needs a scenario in the Gulf of Aden.
+- **T6. Player's own ships hide by an order**, as the computer's do. Today **Course and Speed > Sail the Shipping Lane** gives the route, but not the speed or the silent radar, and does not end when a fight begins.
+- **T7. Gaps in the chart.** No ranges for the United Kingdom (not free to use), China, Japan and most of Russia; no lanes in the Danish straits; the lanes in the Persian Gulf and the Black Sea are our estimates. NGA's closed areas are a snapshot of December 29, 2026 and mostly short-lived: load them again with `tools/map_import/generate_sea_use.py` when NGA's site works, or leave them out.
+- **T8. Lanes of today in old wars.** The chart is that of 2026 whatever the date of the scenario, so neutral ships of 1941 would follow it too. Decide by year, or by a key in the scenario.
+- **T9. Traffic outside Norway from recorded data.** `tools/ais/shipping_traffic.py` reads only the Norwegian service. NOAA has data for the United States, 90 to 120 days old.
+
+## 6. Aircraft, air combat and airliners
+
+2.6 has air-to-air missiles, turning by physics, pilots who decide for themselves, guns, surprise, and airliners on real airways ([GR-090](../rules/GR-090-air-to-air-missiles.md), [GR-093](../rules/GR-093-turning-and-energy.md), [GR-094](../rules/GR-094-pilots-at-close-range.md), [GR-096](../rules/GR-096-guns-and-dogfight-missiles.md), [GR-099](../rules/GR-099-airways-and-civil-flights.md), [GR-100](../rules/GR-100-propellers-and-rotors.md)). Nobody has yet tried any of it in play: all six are "live acceptance pending" (L1). What was left out:
+
+### Air combat
+
+- **A20. A damaged aircraft feels it.** One that is hit flies, turns and fights on as before until it is lost. It should slow down, turn worse and go home. Goes with A2 and with the turrets, whose hits otherwise mean nothing until the last one. Damage is in `dogfight.shell_damage`; what missiles do is in `shared/sim/damage.cpp`.
+- **A21. Up and down in a dogfight.** Fights are level: nobody dives for speed or climbs to get rid of it, and the aim of a gun ignores a difference in height. `turn_hard` in `shared/sim/flight.cpp` would need the climb in its energy; `game_flight_performance.hpp` has thrust and drag already.
+- **A22. Wingmen.** Each pilot decides for himself; two do not split up or cover each other. Decision in `shared/doctrine/dogfight.cpp`, which today sees only the number of friends.
+- **A23. Shells left on the unit's page.** Today only in the messages. Needs a field in `TrackState`, so a new protocol number: do it together with another change that needs one.
+- **A24. Gun pods.** The Yak-38 carried them; its record leaves them out. Look up type and rounds first. As a loadout: `gun` is one fixed block of the record today.
+- **A25. What the turning model leaves out.** Fired weapons do not make an aircraft lighter, drop tanks have no drag, swing wings count as spread, movable nozzles (Su-35S) do nothing, the gearbox of a helicopter does not limit it, and all jets share one drag. **To check first:** no published turn rates were found for anything but the F-14. A source for another fighter would show whether the shared drag holds.
+
+### Airliners
+
+- **V1. Airliners in the scenarios (owner).** They can only be added in the Scenario Editor; none of our scenarios has any. The default scenario would be the first. Each contact costs time and distracts: try some 6 to 10 flights, and compare `test_computer`, which takes nearly 4 minutes already.
+- **V2. Do they turn away from a fight (owner)?** Now they fly on through it.
+- **V3. Calling an aircraft (owner).** Ask for its name, or by IFF. Belongs with T4, hailing ships.
+- **V4. The computer uses the disguise, and sees through it.** An enemy at an airliner's speed on an airway passes for one, but no computer pilot does so on purpose. And a contact taken for an airliner is only not fired at: nobody is sent to look at it for that reason. The counterpart of GR-097 and T1. `flown_by` in `shared/air_use.hpp` answers the question.
+- **V5. Airways of today in old wars.** The chart is that of 2013, as the lanes are those of 2026: decide together with T8. **Add Air Traffic** also puts jets into 1941.
+- **V6. One-way airways and closed airspace.** Neither is in the data; flights cross Ukraine, for example.
+- **V7. Airports as units,** so that they can be seen and attacked. Needs X1 and X2 first.
+- **V8. Newer airways.** No free ones were found after 2013. The owner accepted the GPL of the file on December 30, 2026; if that changes, the game runs without it, but then without airports too, because `AirUse::load` reads both files.
+
+### Figures that are only estimates
+
+They are marked in the records and listed in [AIRCRAFT_DATA_GAPS.md](AIRCRAFT_DATA_GAPS.md). Best worth a search: load limits of nearly all aircraft; fuel weight of the Il-38, SH-3H, MQ-8B, Walrus, Ar 196 and Hudson; wing area of the MQ-4C; how far off the nose the AIM-9M and PL-8B lock on (those of the R-73, R-60M and AIM-9X are from forums only); rounds of the F-14A and F/A-18E; the ratings of the PL-12 and the Type 1493 radar.
+
+## 7. The rest of the agreed order
+
+The owner agreed to this order: dogfights, MAD, sonobuoys, infrared, then what is left. Dogfights are done but for the above. Each of the others has its line in the [punch list](PUNCHLIST_4.5.md).
+
+| Next | What to know |
+|---|---|
+| S1. MAD | The records of the helicopters and patrol aircraft name it in their notes; nothing uses it. A new module in `shared/sensors/`, like the other four. GR-084 waits for it |
+| S2. Sonobuoys | The P-3C, Il-38, SH-60B and others carried them. They are sensors that stay where they are and run out. `sonar` already has what a buoy hears; new are the buoys, their number and the radio link to the aircraft ([GR-082](../rules/GR-082-communications.md)) |
+| S3. Infrared | In the catalogue without rules ([GR-021](../rules/GR-021-visual-detection.md)). Clouds and height are there already from the heat seekers |
+| W17, W18, W20, W21 | Rest of chapter 7. For W18 the catalogue needs an anti-radiation missile first |
+| A2, A4, A9, A11, A12, A13, A15 | Rest of chapter 9. A13 changes every air defense battle: on its own, with a comparison before and after. A9 needs an older heat seeker in the catalogue |
+| E4 | Second step of the data links |
+| Chapters 8, 11, 12, 13 and 14 | Not compared with the code yet. Compare first, section by section, and show the owner the differences |
+| Steps 3 and 4 of [GR-081](../rules/GR-081-decisions.md) | One home for all decisions: the page says what is left |
+
+How we decide when the rulebook and our engine disagree: real physics and the engine win (AGENTS.md).
+
 ## Worth knowing from the last weeks
 
 - **Air-to-air combat is one module, civil air traffic another, ships in the lanes a third.** AGENTS.md says which files. Do not mix them.
 - **Rule numbers collide** when several sessions work at once; it happened three times. Before you take one, look at all branches: `for b in $(git branch -r | grep -v HEAD); do git ls-tree --name-only $b rules/; done | sort -u | tail`. GR-100 was the last one used when this was written.
-- **Estimates to replace** when a source turns up: load limits of nearly all aircraft, fuel weight of the Il-38, SH-3H, MQ-8B, Walrus, Ar 196 and Hudson, wing area of the MQ-4C ([list](AIRCRAFT_DATA_GAPS.md)).
 - **Data that ages:** closed sea areas in `maps/regional/sea_use.json` are those of December 29, 2026; the airways are of 2013 ([SOURCES.md](../SOURCES.md)).
 - The whole test suite takes 6 to 8 minutes; `computer` alone nearly 4, since the default scenario has 36 more merchants.

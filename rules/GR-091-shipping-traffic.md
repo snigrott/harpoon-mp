@@ -27,7 +27,7 @@ Warships hide in merchant traffic to slip away or to come home. So it must be wo
 - Merchants go from somewhere to somewhere, steadily, by the direct way, with their navigation radar on. Supply ships and tankers lie at the oil fields; a tanker without a cargo may loiter *for orders*.
 - A contact that shadows somebody, changes course when it is seen, waits in open water where there is no field, or sails without a radar has no such reason.
 
-The voyage of a ship appears in the Contact Report with positive identification, like its nationality ([GR-031](GR-031-neutral-nationality.md)). From then on its course can be held against it. An unidentified contact shows only what it does. The computer already reads radars and company in the same way ([GR-030](GR-030-computer-opponent.md)); it does not yet hide among merchants itself, nor compare voyages.
+The voyage of a ship appears in the Contact Report with positive identification, like its nationality ([GR-031](GR-031-neutral-nationality.md)). From then on its course can be held against it. An unidentified contact shows only what it does. The computer already reads radars and company in the same way ([GR-030](GR-030-computer-opponent.md)); it may also hide a ship among merchants ([GR-097](GR-097-hiding-among-merchants.md)). It does not compare voyages yet (T1 in the [punch list](../docs/PUNCHLIST_4.5.md)).
 
 In a scenario: `"voyage": {"from": "Rotterdam", "to": "Orkanger"}`, at most 23 letters each, for any unit. The Scenario Editor has a field for it.
 
@@ -47,7 +47,7 @@ AIS does not say whether a cargo ship carries containers or bulk, so the length 
 
 - Only Norwegian waters, and for now only from 2026 on. NOAA has recorded data for the United States, 90 to 120 days old; the tool does not read it yet.
 - The raw live feed of the Coastal Administration did not answer in December 2026. Kystdatahuset also shows the last ten minutes, but the tool uses recorded hours because they give routes.
-- After the last point of its route a ship keeps its course, if that is clear of land for 100 nm.
+- After the last point of its route a ship joins a shipping lane that leads its way, or keeps its course where there is none ([GR-097](GR-097-hiding-among-merchants.md)).
 - Ferries and small coastal traffic between the islands are mostly left out, because the map has no room for them.
 - The game map is flat ([GR-007](GR-007-geographic-coordinate-model.md)), so far north ships move a little faster from east to west than in reality.
 

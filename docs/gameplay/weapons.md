@@ -1,0 +1,28 @@
+# Weapons
+
+Torpedoes, missiles and guns, and how to send them where you want.
+
+[All pages of the player's handbook](README.md)
+
+## Where a weapon can fire
+
+Weapons only fire where the ship's structure lets them ([GR-036](../../rules/GR-036-firing-arcs.md)). Their range ring shows the open sectors, and the weapon table says how far to turn, such as `Turn 32° port`.
+
+## Missiles
+
+**Missiles against aircraft** reach farther when the target comes closer, and only half as far when it flies away or when an aircraft fires below 6,600 ft or slower than 330 kt. The Engage window shows the distance for the selected target ([GR-054](../../rules/GR-054-missile-reach.md)).
+
+**Pop-up attack** in the Engage window makes a missile that can do it, such as the Harpoon, climb before its target and dive onto it ([GR-051](../../rules/GR-051-missile-turns-and-pop-up.md)).
+
+## Torpedoes
+
+Some torpedoes have two or three speeds; slower ones run farther and are harder to hear ([GR-040](../../rules/GR-040-two-speed-torpedoes.md)). Choose one in the Engage window. **Search depth** there sends a torpedo above or below the thermal layer ([GR-087](../../rules/GR-087-torpedo-wires-and-searches.md)). While it is still on its wire, right-click the torpedo to change it.
+
+## Weapon paths
+
+**Weapon paths** ([GR-047](../../rules/GR-047-weapon-paths.md)) are optional; choose a target and fire as always to send a weapon straight there. For a Harpoon IC, a YJ-83 or a wire-guided torpedo, the Engage window also has:
+
+- **Path > Plot on Map:** click where the weapon is to turn, then the target. The line turns red and says why when the weapon could not do it. The window comes back with the path; nothing is fired before **Fire**.
+- **Seeker on:** automatic, at a waypoint, or a distance before the target.
+
+While a torpedo is on its wire, right-click it and choose **Plot New Path**.

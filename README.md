@@ -7,7 +7,7 @@
   <a href="https://github.com/snigrott/harpoon-mp/releases/tag/R2.6">What is new</a> ·
   <a href="#play-it">How to install</a> ·
   <a href="#macos-and-linux">macOS and Linux</a> ·
-  <a href="docs/RUNNING.md">Player's guide</a>
+  <a href="docs/gameplay/README.md">Player's handbook</a>
 </p>
 
 Command ships, submarines and aircraft on a real chart of the world. Find the enemy with radar, sonar and by listening for his; decide who may shoot, at what and how; and live with what your units know, not with what is true. Inspired by *Harpoon 97*, with rules that draw on the Admiralty Trilogy Group's *Harpoon V*.
@@ -67,6 +67,7 @@ All work goes into `version-2.6`; see the [development workflow](docs/DEVELOPMEN
 | `database/`, `scenarios/`, `maps/`, `config/` | Data |
 | `tests/`, `.github/workflows/` | Tests and automatic builds |
 
+- **[Player's handbook](docs/gameplay/README.md): how to play, one page for each subject**
 - [Building](docs/BUILDING.md), [on Windows](docs/WINDOWS.md) and [running](docs/RUNNING.md)
 - Optional: [sound over VNC](docs/VNC_SOUND.md)
 - [Rules index](rules/README.md) and [real-time processing order](docs/REALTIME_PROCESSING_ARCHITECTURE.md)

@@ -101,6 +101,6 @@ Both follow its rules of engagement: *Self-defense* and *Evade when attacked*. A
 - How far to the side a heat seeker can be fired is in [GR-096](GR-096-guns-and-dogfight-missiles.md).
 - The figures of the modern radars, missiles and jammers are thin guesses from public claims; each record says how it was made. The PL-12's own radar and the Type 1493 are the weakest.
 - A target that flies into a cloud after the launch is not lost.
-- No dogfights with guns yet, nor missiles that are better or worse in one.
+- Dogfights and guns are in [GR-094](GR-094-pilots-at-close-range.md) and [GR-096](GR-096-guns-and-dogfight-missiles.md). No missile is better or worse in one than its rating says (A9).
 
 Test: `tests/test_air_combat.cpp`.
