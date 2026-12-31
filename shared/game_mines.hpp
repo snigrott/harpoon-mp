@@ -1,0 +1,209 @@
+#pragma once
+// GR-113 (Harpoon V chapter 13): mines and minefields. The rules alone, without a simulation. Their numbers are in
+// config/mines.json (mine_settings.hpp), what each type of mine is in its record, what happens in shared/sim/mines.cpp.
+#include "geo.hpp"
+#include "protocol.hpp"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace game_mines {
+
+inline constexpr double YARDS_IN_NM = 2025.37;
+inline constexpr double TURN_SEC = 180.0;
+inline double nm(double yards) { return yards / YARDS_IN_NM; }
+
+// What sets it off, and who can lay it. Several at once are added up.
+inline constexpr uint8_t CONTACT = 1, MAGNETIC = 2, ACOUSTIC = 4, PRESSURE = 8;
+inline constexpr uint8_t BY_SHIP = 1, BY_SUBMARINE = 2, BY_AIRCRAFT = 4;
+
+struct Type {
+    int id = 0; // Its catalogue record.
+    std::string name;
+    uint8_t fuzes = CONTACT, laid_by = BY_SHIP;
+    bool moored = true;           // Hangs on a cable. The others lie on the bottom.
+    int generation = 1;
+    double max_water_m = 0.0;     // The deepest water it can be laid in.
+    double damage_dp = 0.0;
+    bool contact() const { return fuzes & CONTACT; }
+};
+
+struct Stock { int type = 0; int count = 0; };
+
+enum class Layer : uint8_t { Other, Converted, Rails, Minelayer };
+
+struct Settings {
+    std::array<double, 7> contact{}, influence{}; // By size, A to G: the chance is this over the distance in yards.
+    double acoustic_from_kts = 15.0, pressure_below_kts = 5.0, supertanker_t = 0.0, supertanker = 1.0, scattered = 0.5;
+    std::vector<std::pair<double, double>> damage; // Up to this throw, this share.
+    double shallow_share = 0.3;
+    double least_contact_yd = 50.0, least_influence_yd = 75.0, most_yd = 2000.0, air_least_yd = 100.0, air_most_yd = 600.0, gap_yd = 300.0, least_gap_yd = 200.0, case_depth_m = 5.0;
+    double arms_sec = 360.0, arms_deep_sec = 540.0;
+    std::array<double, 4> per_turn{}; // By Layer.
+    double ship_kts = 20.0, submarine_kts = 5.0, reload_turns = 2.0, highest_m = 300.0, longest_nm = 30.0, margin_nm = 0.15;
+    int ship_sea = 4, submarine_sea = 5;
+    double least_yd(const Type& t) const { return t.contact() ? least_contact_yd : least_influence_yd; }
+};
+
+// Parallel lines from one end to the other, in a box around the middle one.
+struct Field {
+    uint32_t id = 0;
+    Side side = Side::Neutral;
+    Type type;
+    geo::Place from, to;
+    double spacing_yd = 100.0, gap_yd = 300.0, case_depth_m = 5.0;
+    std::vector<int> left;  // Mines in each line that have not gone off.
+    int in_line = 0;        // As many as were laid in each.
+    bool scattered = false; // Dropped by an aircraft.
+    double first_sec = -1.0e9, last_sec = -1.0e9; // When its first and last mines were laid.
+
+    size_t lines() const { return left.size(); }
+    int mines_left() const { int n = 0; for (const int line : left) n += line; return n; }
+    int mines_laid() const { return in_line * static_cast<int>(left.size()); }
+    double length_nm() const { return geo::distance(from, to); }
+    double depth_nm() const { return nm((static_cast<double>(lines()) + 1.0) * gap_yd); }
+    double stretch_nm() const { return depth_nm() / static_cast<double>(std::max<size_t>(1, lines())); } // Between two attacks.
+    double end_nm() const { return nm(spacing_yd) / 2.0; } // The outermost mines reach as far beyond the ends.
+    double depth_of(double water_m) const { return type.moored ? case_depth_m : water_m; } // Of the mine itself.
+};
+
+inline int in_line(double length_nm, double spacing_yd) { return static_cast<int>(std::floor(length_nm * YARDS_IN_NM / spacing_yd + 1.0e-3)) + 1; }
+
+// The part of a way that lies in the field: 0 is its beginning, 1 its end.
+struct Part { double enters = 0.0, leaves = 1.0; };
+inline std::optional<Part> crossing(const Field& f, geo::Place from, geo::Place to, double margin_nm = 0.0) {
+    const double length = f.length_nm(), course = length > 0.0 ? geo::bearing(f.from, f.to) : 0.0;
+    const double half = f.depth_nm() / 2.0 + margin_nm, end = f.end_nm() + margin_nm;
+    if (std::min(geo::distance(from, f.from), geo::distance(to, f.from)) > length + half + end + geo::distance(from, to)) return std::nullopt;
+    const auto a = geo::seen_from(f.from, course, from), b = geo::seen_from(f.from, course, to);
+    Part part;
+    const auto clip = [&](double at, double by, double least, double most) {
+        if (std::abs(by) < 1.0e-12) return at >= least && at <= most;
+        const double one = (least - at) / by, two = (most - at) / by;
+        part.enters = std::max(part.enters, std::min(one, two));
+        part.leaves = std::min(part.leaves, std::max(one, two));
+        return part.enters < part.leaves;
+    };
+    if (!clip(a.ahead, b.ahead - a.ahead, -end, length + end) || !clip(a.right, b.right - a.right, -half, half)) return std::nullopt;
+    return part;
+}
+inline bool inside(const Field& f, geo::Place at, double margin_nm = 0.0) {
+    const double length = f.length_nm(), half = f.depth_nm() / 2.0 + margin_nm, end = f.end_nm() + margin_nm;
+    if (geo::distance(at, f.from) > length + half + end) return false;
+    const auto seen = geo::seen_from(f.from, length > 0.0 ? geo::bearing(f.from, f.to) : 0.0, at);
+    return seen.ahead >= -end && seen.ahead <= length + end && std::abs(seen.right) <= half;
+}
+// The first course of the shortest way round the field to a place, or nothing if the way there is free.
+inline std::optional<double> way_round(const Field& f, geo::Place here, geo::Place there, double margin_nm) {
+    if (!crossing(f, here, there, margin_nm)) return std::nullopt;
+    const double course = f.length_nm() > 0.0 ? geo::bearing(f.from, f.to) : 0.0, wide = 1.5 * margin_nm; // The corners it steers for lie a little further out.
+    std::array<geo::Place, 4> corners; // One after the other round the box.
+    for (size_t i = 0; i < 4; ++i) {
+        const bool far_end = i == 1 || i == 2;
+        const auto end = far_end ? geo::ahead(f.to, course, f.end_nm() + wide) : geo::ahead(f.from, course, -(f.end_nm() + wide));
+        corners[i] = geo::ahead(end, course + (i < 2 ? -90.0 : 90.0), f.depth_nm() / 2.0 + wide);
+    }
+    double shortest = 1.0e9, first = 0.0;
+    for (const bool only_in_sight : {true, false}) {
+        for (size_t i = 0; i < 4; ++i) {
+            if (only_in_sight && crossing(f, here, corners[i], margin_nm)) continue;
+            double onward = geo::distance(corners[i], there);
+            if (crossing(f, corners[i], there, margin_nm)) { // By one of its neighbours too.
+                const auto by = [&](size_t next) { return geo::distance(corners[i], corners[next]) + geo::distance(corners[next], there); };
+                onward = std::min(by((i + 1) % 4), by((i + 3) % 4));
+            }
+            if (const double way = geo::distance(here, corners[i]) + onward; way < shortest) { shortest = way; first = geo::bearing(here, corners[i]); }
+        }
+        if (shortest < 1.0e9) break;
+    }
+    return first;
+}
+// Which line lies nearest to the middle of the stretch that has just been sailed.
+inline size_t line_at(const Field& f, geo::Place middle) {
+    const double length = f.length_nm(), right = geo::seen_from(f.from, length > 0.0 ? geo::bearing(f.from, f.to) : 0.0, middle).right;
+    const double share = (right + f.depth_nm() / 2.0) / f.depth_nm();
+    return static_cast<size_t>(std::clamp(std::floor(share * static_cast<double>(f.lines())), 0.0, static_cast<double>(f.lines()) - 1.0));
+}
+// Mines are laid one after another, and each needs its time.
+inline bool armed(const Settings& s, const Field& f, geo::Place at, double water_m, double now_sec) {
+    const double length = f.length_nm();
+    const double share = length > 0.0 ? std::clamp(geo::distance(f.from, at) / length, 0.0, 1.0) : 1.0;
+    return now_sec >= f.first_sec + share * (f.last_sec - f.first_sec) + (f.depth_of(water_m) > 50.0 ? s.arms_deep_sec : s.arms_sec);
+}
+
+// Harpoon V's bands of depth: periscope, shallow, intermediate, and so on.
+inline int level(double depth_m) { return depth_m <= 25.0 ? 0 : depth_m <= 50.0 ? 1 : depth_m <= 100.0 ? 2 : 3 + static_cast<int>((depth_m - 100.0) / 100.0); }
+
+struct Victim {
+    char size = 'C';
+    bool warship = true;    // Degaussed.
+    bool submerged = false;
+    double depth_m = 0.0, speed_kts = 0.0, displacement_t = 0.0;
+};
+
+// Whether it works in this water. Zero: nobody knows how deep it is.
+inline bool works(const Type& t, double case_depth_m, double water_m) {
+    return water_m <= 0.0 || (water_m <= t.max_water_m && (!t.moored || water_m >= case_depth_m));
+}
+inline bool in_danger(const Field& f, double water_m, const Victim& v) {
+    if (!works(f.type, f.case_depth_m, water_m)) return false;
+    const int mine = level(f.depth_of(water_m));
+    // An influence mine at shallow depth also reaches a boat at periscope depth.
+    if (v.submerged) return mine == level(v.depth_m) || (mine == 1 && level(v.depth_m) == 0 && !f.type.contact());
+    return mine == 0 || (mine == 1 && !f.type.contact() && v.size <= 'C');
+}
+// Of one attack by a full line.
+inline double chance(const Settings& s, const Type& t, double spacing_yd, const Victim& v) {
+    int size = std::clamp(v.size - 'A', 0, 6);
+    if ((t.fuzes & PRESSURE) && v.speed_kts < s.pressure_below_kts && size < 5) ++size;
+    if ((t.fuzes & MAGNETIC) && v.warship) ++size;
+    if ((t.fuzes & ACOUSTIC) && v.speed_kts >= s.acoustic_from_kts) --size;
+    const auto& row = t.contact() ? s.contact : s.influence;
+    const double factor = s.supertanker_t > 0.0 && v.displacement_t >= s.supertanker_t ? s.supertanker : 1.0;
+    return std::min(1.0, row[static_cast<size_t>(std::clamp(size, 0, 6))] * factor / spacing_yd);
+}
+// Share of the full damage. The throw is from 0 up to 1.
+inline double damage_share(const Settings& s, const Field& f, double water_m, const Victim& v, double dice) {
+    if (f.type.contact()) return 1.0;
+    if ((v.submerged ? level(v.depth_m) : 0) < level(f.depth_of(water_m))) return s.shallow_share;
+    for (const auto& [to, share] : s.damage) if (dice < to) return share;
+    return s.damage.empty() ? 1.0 : s.damage.back().second;
+}
+
+// 14.1.7: what the belt takes from a contact mine that goes off against the side.
+inline double through_belt(double belt_cm) { return belt_cm <= 5.0 ? 1.0 : belt_cm <= 10.0 ? 0.9 : belt_cm <= 20.0 ? 0.75 : belt_cm <= 30.0 ? 0.6 : 0.5; }
+// 13.6: chance in percent that the pressure hull of a submarine is opened. rocket_pct: that of an ahead-thrown weapon.
+inline int hull_penetration_pct(const Type& t, char size, double share, int rocket_pct) {
+    if (t.contact()) return std::min(100, 2 * rocket_pct);
+    return share < 0.3 ? 0 : size <= 'B' ? 50 : 80; // Minor damage opens none.
+}
+
+// The fastest at which a ship or boat can keep this distance between its mines.
+inline double laying_kts(const Settings& s, Layer layer, bool submarine, size_t tubes, double spacing_yd) {
+    const double per_turn = submarine ? static_cast<double>(tubes) / (1.0 + s.reload_turns) : s.per_turn[static_cast<size_t>(layer)];
+    return std::min(submarine ? s.submarine_kts : s.ship_kts, nm(per_turn * spacing_yd) * 3600.0 / TURN_SEC);
+}
+
+inline std::string fuze_text(uint8_t fuzes) {
+    std::string text;
+    for (const auto& [bit, word] : {std::pair{CONTACT, "contact"}, std::pair{MAGNETIC, "magnetic"}, std::pair{ACOUSTIC, "acoustic"}, std::pair{PRESSURE, "pressure"}})
+        if (fuzes & bit) text += (text.empty() ? "" : " and ") + std::string(word);
+    return text;
+}
+
+// A unit under orders to lay a line. It sails there and along it as a route.
+struct Laying {
+    int type = 0;     // Zero: none.
+    geo::Place from, to;
+    double spacing_yd = 0.0, most_kts = 0.0;
+    int laid = 0;
+    uint32_t field = 0; // The one it is laying now.
+    bool told_why = false;
+};
+
+} // namespace game_mines

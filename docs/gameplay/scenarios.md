@@ -8,7 +8,7 @@ Choosing one, making one, and what happens in those that come with the game.
 
 **Game > Load Scenario** (Ctrl+O) starts another scenario, or the same one again, for everybody on the server. Choose your side there. Only a player on the server's own computer can do this.
 
-To begin with, play the three tutorials at the top of the list, then **Norwegian Sea**.
+To begin with, play the four tutorials at the top of the list, then **Norwegian Sea**.
 
 ## Making a scenario
 
@@ -27,7 +27,16 @@ There are no victory conditions yet.
 
 ## Scenarios that come with the game
 
-**Tutorials:** three short modern battles in the South China Sea are at the top of the list. Play them as BLUE; each briefing says what to do. USS Milius (Arleigh Burke) and Kunming (Type 052D) start in the same places every time. `tutorial_1_ships.json` has only those two, `tutorial_2_submarines.json` adds a submarine on each side, and `tutorial_3_helicopters.json` a helicopter on each deck. The Chinese submarine uses the Kilo record of Project 877 for a Project 636M, and Kunming's helicopter the Ka-27's for a Ka-28. Both crews are as alert as in any other scenario, so you can lose.
+**Tutorials:** four modern training scenarios are at the top of the list. They share one place, off Kaohsiung at the south end of the Taiwan Strait, and the same three merchants, who come up a shipping lane and turn into the port. Each briefing says what to do.
+
+| File | What is new | Play it as |
+|---|---|---|
+| `tutorial_1_ships.json` | USS Milius (Arleigh Burke) and Kunming (Type 052D), 24 nm apart on opposite sides of the lane. Tell the enemy from the merchants, then fire. Kunming is named after about three minutes. Left alone, the merchants pass between the two | BLUE |
+| `tutorial_2_submarines.json` | A submarine on each side | BLUE to hunt her, then RED to attack the merchants |
+| `tutorial_3_helicopters.json` | A helicopter on each deck | BLUE |
+| `tutorial_4_mines.json` | At night, the harbour is to be closed with mines before the merchants arrive ([Mines](weapons.md#mines)) | RED |
+
+The merchants are neutral. The Chinese submarine uses the Kilo record of Project 877 for a Project 636M, Kunming's helicopter the Ka-27's for a Ka-28, and the frigate of the fourth that of an American Oliver Hazard Perry. The crews are as alert as in any other scenario, so you can lose.
 
 **Busy waters:** `scenarios/norwegian_sea_shipping.json` is the fight west of Norway among 20 merchant ships that sail as real ships did on 28 December 2026, with their turns, speeds and stops. The default scenario has 36 of them. Identify before you fire. Once a merchant is identified, the Contact Report names its voyage, such as Rotterdam to Orkanger, so you can judge whether its course makes sense. `tools/ais/shipping_traffic.py` adds such traffic to any scenario in Norwegian waters ([GR-091](../../rules/GR-091-shipping-traffic.md)).
 

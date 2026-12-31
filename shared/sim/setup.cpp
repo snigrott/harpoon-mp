@@ -68,6 +68,10 @@ void Simulation::read_air_operations(Entity& e, const nlohmann::json& record, co
             e.radar_jammer = {jammer->at("name").get<std::string>(), jammer->at("halves_at_nm").get<double>(), false};
             if (!(e.radar_jammer.halves_at_nm > 0.0)) throw std::runtime_error(std::string(e.name) + ": invalid radar_jammer");
         }
+        if (const double reach = attrs.value("radio_jammer_reach_ratio", 0.0); reach > 0.0) { // GR-124.
+            e.link_jammer.fitted = true;
+            e.link_jammer.reach_ratio = std::min(reach, game_unmanned::MAX_REACH_RATIO);
+        }
         e.chaff_dispenser.full_nm = e.chaff_dispenser.left_nm = attrs.value("chaff_lane_nm", 0.0);
         e.bombsight = strikes::bombsight_named(attrs.value("bombsight", std::string("computing"))); // GR-118.
         if (attrs.contains("gun")) {
@@ -117,6 +121,7 @@ void Simulation::restock(Entity& e) {
     e.dogfight.rounds = full.dogfight.rounds;
     e.dogfight.mounts = full.dogfight.mounts;
     e.buoys = full.buoys;
+    e.mines = full.mines;
     e.countermeasure_inventory = full.countermeasure_inventory;
     e.chaff_count = full.chaff_count;
     e.magazine_expenditures.clear();
@@ -274,6 +279,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         if (!hailing_problem.empty()) log_event("[WARN] player/names.json not used: %s", hailing_problem.c_str());
         mission_tries.clear();
         falling_bombs.clear();
+        held_orders.clear(); holds_orders = false;
         chaff_lanes.clear(); lures.clear(); jammers_on.clear();
         try { jamming_rules = game_jamming::load(project_root, hailing_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/jamming.json: ") + error.what()); }
@@ -357,6 +363,10 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
             game_surface_horizon_scale_nm = environment.at("game_surface_horizon_scale_nm").get<double>();
         if (!std::isfinite(game_surface_horizon_scale_nm) || game_surface_horizon_scale_nm < 0.0)
             throw std::runtime_error("invalid game surface horizon scale");
+        if (const auto holds = environment.find("hold_orders"); holds != environment.end() && !holds->is_null()) { // GR-124.
+            if (!holds->is_boolean()) throw std::runtime_error("environment.hold_orders must be true or false");
+            holds_orders = holds->get<bool>();
+        }
         if (environment.contains("sea_state") && !environment["sea_state"].is_null()) {
             if (!environment["sea_state"].is_number_integer())
                 throw std::runtime_error("sea_state must be a whole number from 0 to 9");
@@ -468,6 +478,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         if (std::filesystem::is_directory(data_root / "facilities")) load_catalog(data_root / "facilities", "facility_id", facilities);
         load_catalog(sensors_dir, "sensor_id", sensors);
         load_catalog(weapons_dir, "weapon_id", weapons);
+        read_mine_records(project_root, weapons); // GR-113.
         std::set<uint32_t> reserved_ids;
         for (const auto& unit : root["units"])
             if (unit.contains("unit_id")) reserved_ids.insert(unit.at("unit_id").get<uint32_t>());
@@ -695,6 +706,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                     tonnes("displacement_full_t"), tonnes("displacement_empty_t"), ent.is_submarine);
             }
             read_air_operations(ent, ship, attrs, unit, starts_aboard);
+            read_mines_aboard(ent, attrs, unit);
             ent.armor = game_armor::read(attrs);
             ent.gunnery_standard = attrs.value("gunnery_standard", ent.gunnery_standard);
             if (ent.gunnery_standard < 4 || ent.gunnery_standard > 6) throw std::runtime_error("invalid gunnery_standard");
@@ -1230,6 +1242,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         for (const Side side : {Side::Blue, Side::Red, Side::Neutral}) name_groups(side); // GR-098.
         give_callsigns();
         read_victory(root);
+        read_minefields(root);
         chart_bases();
         log_event("ENVIRONMENT: scenario-wide game rain=%s | sea state=%d %s visibility=%.0f%% radar duct=%s | terrain screens=%zu",
                   game_sensor_environment.rain.c_str(),

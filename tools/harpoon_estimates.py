@@ -225,6 +225,8 @@ def expected(kind, fact):
             out.update({"game_attributes.armor_piercing.damage_dp": gun_damage(fact["ap_kg"], rate, fact["ap_type"]),
                         "game_attributes.armor_piercing.belt_cm": belt, "game_attributes.armor_piercing.deck_cm": deck})
         return out
+    if kind == "mines":  # As torpedoes, but the same for submarines (GR-113).
+        return {"game_attributes.damage_dp": torpedo_damage(fact["charge_kg"], fact["explosive"], fact["fuze"])[0]}
     if kind == "torpedoes":
         if fact.get("straight"):  # No seeker (GR-072). Settings: yards and knots, slowest first.
             if len(fact["settings"]) == 1:

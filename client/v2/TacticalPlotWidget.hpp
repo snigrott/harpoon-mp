@@ -183,6 +183,7 @@ private:
     void drawTrack(QPainter& painter, const TrackState& track, bool historical);
     void drawSunk(QPainter& p, const SunkMarker& marker);
     void drawBuoys(QPainter& p);
+    void drawMines(QPainter& p);
     void drawLabels(QPainter& painter);
 
     std::vector<MapArea> areas_{};

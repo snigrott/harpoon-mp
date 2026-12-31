@@ -33,7 +33,9 @@ void Simulation::read_victory(const nlohmann::json& scenario) {
                 for (const uint32_t unit : o.units) {
                     const auto found = std::find_if(roster.begin(), roster.end(), [&](const auto& u) { return u.id == unit; });
                     if (found == roster.end()) throw std::runtime_error("objective: there is no unit " + std::to_string(unit));
-                    if ((found->side == side) == (o.goal == game_victory::Goal::Destroy)) throw std::runtime_error("objective: " + found->name + " is on the wrong side for it");
+                    // To protect or to bring in: its own units, or neutral ones. To destroy: anybody but its own.
+                    const bool wrong = o.goal == game_victory::Goal::Destroy ? found->side == side : found->side != side && found->side != Side::Neutral;
+                    if (wrong) throw std::runtime_error("objective: " + found->name + " is on the wrong side for it");
                 }
                 victory.objectives.push_back(o);
             }

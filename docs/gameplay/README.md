@@ -15,6 +15,6 @@ How the game plays, one page for each subject. To install and start it, or to ru
 
 In the game, **Help > Player's Handbook** (Ctrl+?) opens these pages.
 
-**New here?** Play the three tutorials at the top of the list, then **Norwegian Sea**.
+**New here?** Play the four tutorials at the top of the list, then **Norwegian Sea**.
 
 For the exact rule behind something, with its numbers and sources, follow the GR links or open the [rules index](../../rules/README.md).

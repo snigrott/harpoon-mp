@@ -414,6 +414,11 @@
             "notes": { "type": "string" }
           }
         },
+        "radio_jammer_reach_ratio": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "GR-124. Drowns radio and control links of others when it is nearer to the receiver than this many times the distance of the friend it listens to."
+        },
         "chaff_lane_nm": {
           "type": "number",
           "exclusiveMinimum": 0,

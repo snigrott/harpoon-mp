@@ -1,0 +1,33 @@
+{
+  "weapon_id": 999000304,
+  "name": "C-1-1000",
+  "category": "mine",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://digital-commons.usnwc.edu/cgi/viewcontent.cgi?article=1429&context=nwc-review"
+  },
+  "description": "Chinese bottom mine, set off by a ship's magnetism and noise.",
+  "notes": "ESTIMATED (GR-032, GR-113): damage by the formula for torpedoes, from the charge. Warhead 700 kg, fuzes and layers from the Naval War College Review, which gives 6 to 30 m of water; 60 m is from the table in China Maritime Study 3 of the same college (http://www.andrewerickson.com/wp-content/uploads/2017/09/China-Maritime-Study-3_Chinese-Mine-Warfare_Erickson-Goldstein-Murray_200906.pdf), which rates the 1,000 kg mine apart from the 500 kg one. The explosive is not known and is rated as other Chinese ones. The generation is ESTIMATED.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "subsurface"
+    ],
+    "damage_dp": 242,
+    "mine": {
+      "fuzes": [
+        "magnetic",
+        "acoustic"
+      ],
+      "moored": false,
+      "generation": 2,
+      "max_water_m": 60,
+      "laid_by": [
+        "ship",
+        "submarine",
+        "aircraft"
+      ]
+    }
+  }
+}

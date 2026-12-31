@@ -590,6 +590,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     // free-panning/zooming with contact symbols and weapon/sensor range rings.
 
     drawAreas(p);
+    drawMines(p);
     for (const auto& [id, record] : history_.records) {
         if (show_historical_contact(record.current, contactDisplayOptions_)) drawTrack(p, record.track, true);
     }
@@ -1107,6 +1108,35 @@ void TacticalPlotWidget::drawBuoys(QPainter& p) {
         p.drawLine(at + QPointF(0, -3.5), at + QPointF(0, -9.0));
         p.setBrush(Qt::NoBrush);
         if (buoy.kind == BuoyKind::Active) p.drawEllipse(at, 6.0, 6.0);
+    }
+    p.restore();
+}
+
+// GR-113: own minefields: the box, shaded, with the type and what is left of it. Dashed until all of them are armed.
+void TacticalPlotWidget::drawMines(QPainter& p) {
+    if (snapshot_.mines.empty()) return;
+    TrackState own{};
+    own.solution = ContactSolution::Exact; own.affiliation = ContactAffiliation::Friendly;
+    const QColor color = trackColor(own);
+    p.save();
+    for (const auto& field : snapshot_.mines) {
+        const geo::Place from{field.from_lon, field.from_lat}, to{field.to_lon, field.to_lat};
+        const double course = geo::distance(from, to) > 0.0 ? geo::bearing(from, to) : 90.0, half = field.depth_nm / 2.0;
+        QPolygonF box;
+        for (const auto& [end, side] : {std::pair{from, -90.0}, std::pair{to, -90.0}, std::pair{to, 90.0}, std::pair{from, 90.0}}) {
+            const auto corner = geo::ahead(end, course + side, half);
+            box << worldToScreen(corner.lon, corner.lat);
+        }
+        const QRectF around = box.boundingRect();
+        if (!QRectF(rect()).adjusted(-60, -60, 60, 60).intersects(around.adjusted(-1, -1, 1, 1))) continue;
+        QColor shade = color;
+        shade.setAlpha(field.left ? 45 : 15);
+        p.setBrush(QBrush(shade));
+        p.setPen(QPen(color, 1.3, field.armed ? Qt::SolidLine : Qt::DashLine));
+        p.drawPolygon(box);
+        if (std::max(around.width(), around.height()) < 24.0) continue; // Too small on the map for words.
+        p.setPen(color);
+        p.drawText(QPointF(around.right() + 5.0, around.center().y() + 4.0), QString("%1: %2 of %3 mines").arg(QString::fromUtf8(field.name)).arg(field.left).arg(field.laid));
     }
     p.restore();
 }

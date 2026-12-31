@@ -169,7 +169,7 @@ std::vector<HostileAct> assess(Contacts& contacts, const Logs& logs, const std::
             if (held == targets.end()) continue;
             for (const auto& bearing : held->second.esm_observations) {
                 const double heard = bearing.measurement_time_sec >= 0.0 ? bearing.measurement_time_sec : bearing.time_sec;
-                if (bearing.emitter[0] && !bearing.missile_seeker) {
+                if (bearing.emitter[0] && !bearing.missile_seeker && !bearing.radio) {
                     if (bearing.navigation_radar) memory.civil_radar_sec = std::max(memory.civil_radar_sec, heard);
                     else memory.other_radar = true;
                 }

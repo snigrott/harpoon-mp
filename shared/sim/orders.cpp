@@ -574,6 +574,7 @@ void Simulation::take_orders() {
     std::deque<PendingOrder> orders;
     orders.swap(pending_orders);
     for (auto& order : orders) {
+        if (order.id && hold_order(order.side, order.command.torpedo_id || order.command.doctrine_scope == DoctrineScope::Side || order.command.doctrine_scope == DoctrineScope::Mission ? 0u : order.command.controlled_id, order.command, order.id)) continue; // GR-124: orders of players.
         listen(order);
         Entity* ship = apply_order_state(order.side, order.command);
         const bool waits = ship && (order.command.fire_missile || order.command.fire_gun || order.command.deploy_chaff);
@@ -611,6 +612,10 @@ bool Simulation::give_order(Side side, const CommandPacket& cmd) {
 bool Simulation::give_route(Side side, const RoutePacket& route) {
     const Entity* unit = own_unit(side, route.controlled_id);
     const std::string what = route.count == 0 ? "End the route" : (route.append ? "Add " : "Route of ") + std::to_string(route.count) + (route.count == 1 ? " point" : " points");
+    if (unit && holds_orders && cut_off(*unit)) { // GR-124.
+        const uint64_t id = player_orders.add(side, sim_time, unit->name, what);
+        return hold_order(side, route.controlled_id, route, id);
+    }
     return written(side, unit ? unit->name : "?", what, [&] { return order_route(side, route); });
 }
 
@@ -748,6 +753,7 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
     Entity* ship = cmd.controlled_id ? find_by_id(cmd.controlled_id) : find_ship(side);
     if (!ship || !ship->alive || ship->is_missile || ship->side != side) return nullptr;
     if (cmd.drop_buoy != BuoyKind::None) { drop_buoy(*ship, cmd.drop_buoy); return nullptr; }
+    if (cmd.lay_mines) { if (cmd.lay_mines <= 2) order_mines(*ship, cmd); return nullptr; }
     if (cmd.call_up) { if (ship->unmanned.fitted) call_up(*ship); return nullptr; }
     if (ship->unmanned.fitted && !ship->unmanned.link && !cmd.set_contact_affiliation) {
         if (!unattended.contains(side)) tell_damage(*ship, "HELM", "no control link, order not received");

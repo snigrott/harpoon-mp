@@ -33,6 +33,7 @@
 #include "game_dogfight.hpp"
 #include "sensors/detectors.hpp"
 #include "game_sonobuoys.hpp"
+#include "game_mines.hpp"
 #include "naming.hpp"
 #include "strike_settings.hpp"
 #include "game_jamming.hpp"
@@ -290,6 +291,8 @@ struct Entity {
     game_unmanned::Jammer link_jammer;
     game_jamming::RadarJammer radar_jammer; // GR-123.
     game_jamming::Dispenser chaff_dispenser;
+    bool radio_drowned = false;        // GR-124: a jammer near by, heard louder than its friends.
+    double radio_until_sec = -1.0;     // Its last report is on the air until then.
     double next_jammer_sec = 0.0, lures_ready_sec = -1.0;
     double acoustic_signal_until_sec = -1.0; // Calling an underwater vehicle.
     bool vehicle_waits() const { return unmanned.fitted && unmanned.control() != game_unmanned::Control::Direct; }
@@ -354,6 +357,9 @@ struct Entity {
     std::string tactical; // GR-111: its callsign on the nets of its side.
     naming::UnitType unit_type = naming::UnitType::Unknown;
     game_sonobuoys::Rack buoys; // GR-110.
+    std::vector<game_mines::Stock> mines; // GR-113, with the next two.
+    game_mines::Layer mine_layer = game_mines::Layer::Other;
+    game_mines::Laying laying;
     double next_buoy_sec = 0.0, ping_until_sec = -1.0, ping_bearing_deg = 0.0;
     detectors::Fit detectors; // GR-108, GR-109.
     game_dogfight::State dogfight; // GR-094, GR-096.
