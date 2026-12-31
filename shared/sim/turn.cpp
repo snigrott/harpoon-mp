@@ -219,8 +219,7 @@ void Simulation::log_event(const char* fmt, ...) {
                         } catch (...) { entity_id = 0; }
                         const SideContact* observed = contact_for(side, entity_id);
                         const std::string replacement = observed
-                            ? contact_designators.format(observed->contact_type,
-                                                         observed->track_number)
+                            ? name_known(*observed)
                             : "unavailable contact";
                         client_line.replace(at, end - at, replacement);
                     }
@@ -416,8 +415,7 @@ void Simulation::tick(double dt_sec) {
                 // reveal the enemy's true name or internal damage state.
                 const SideContact* target_contact = contact_for(e.side, tgt->id);
                 const std::string designation = target_contact
-                    ? contact_designators.format(target_contact->contact_type,
-                                                 target_contact->track_number)
+                    ? name_known(*target_contact)
                     : "CONTACT-UNKNOWN";
                 char impact_report[384]{};
                 std::snprintf(impact_report, sizeof(impact_report),

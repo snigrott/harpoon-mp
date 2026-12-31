@@ -368,7 +368,7 @@ void Simulation::attack_with_spread(Entity& spread, Entity& target, double run_n
     profile.scattered = true;
     const SideContact* contact = contact_for(spread.side, target.id);
     side_weapon_event(spread.side, "TORPEDO HIT: " + std::to_string(hits) + " x " + spread.name + " vs " +
-        (contact ? contact_designators.format(contact->contact_type, contact->track_number) : target.side == spread.side ? target.name : std::string("a ship")));
+        (contact ? name_known(*contact) : target.side == spread.side ? target.name : std::string("a ship")));
     for (int n = 0; n < hits && target.alive; ++n)
         apply_hull_damage(target, spread.missile_damage_dp, spread.name, impact_source(spread, target));
 }

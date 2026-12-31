@@ -360,8 +360,8 @@ public:
     void note_shot(Entity& shooter, const Entity& target);
     bool knows_of_fight(const Entity& e, Side with) const;
     void invent_identity(Entity& e) const;
-    std::string true_identity(const Entity& e) const;
-    std::string identity_of(Entity& e, bool false_one) const;
+    std::string true_identity(const Entity& e, bool by_voice = false) const;
+    std::string identity_of(Entity& e, bool false_one, bool by_voice = false) const;
     // GR-103, sensors/transponder.cpp.
     std::optional<int> scenario_year;
     double next_signals_sec = 0.0;
@@ -434,6 +434,7 @@ public:
 
     // ---- Contacts: sim/contacts.cpp ----
     std::string reported_name(Side side, uint32_t id) const;
+    std::string name_known(const SideContact& contact) const; // As messages of its side call it.
 
     // ---- Communications: sim/comms.cpp ----
     game_comms::Settings comms;

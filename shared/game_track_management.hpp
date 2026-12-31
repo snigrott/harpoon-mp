@@ -559,6 +559,11 @@ void process(Side viewer_side, const char* side_label,
     const auto settling = [&](ContactKind kind, double range_nm, double axis_deg, uint32_t a, uint32_t b) { return settles ? settles(kind, range_nm, axis_deg, a, b) : Settling{}; };
     using Entity = typename Platforms::value_type;
     // Bearings told by voice show where to look, not where to shoot. What was sure stays so for a minute.
+    // As its side calls it: "SKUNK-001", and "Petrov (SKUNK-001)" once it is identified.
+    const auto named = [&](const SideContact& contact, const auto& target) {
+        const std::string number = contact_designators.format(contact.contact_type, contact.track_number);
+        return contact.platform_identified ? std::string(target.name) + " (" + number + ")" : number;
+    };
     const auto crossed = [&](SideContact& contact, uint32_t a, uint32_t b) {
         if (!linked || linked(a, b)) contact.sure_position_sec = sim_time;
         return sim_time - contact.sure_position_sec <= SURE_FOR_SEC ? FireControlQuality::Positional : FireControlQuality::BearingOnly;
@@ -737,8 +742,7 @@ void process(Side viewer_side, const char* side_label,
         // Retain the latest independent observation from every sonar.
         // A sonar LOB is not an ESM LOB and is never written into ESM custody.
         for (const auto& observation : successful_sonar_observations) {
-            const std::string designation = contact_designators.format(
-                contact.contact_type, contact.track_number);
+            const std::string designation = named(contact, target);
             char client_msg[256]{}, server_msg[384]{};
             std::snprintf(client_msg, sizeof(client_msg),
                 "PASSIVE SONAR [%s]: %s — sensor %d",
@@ -750,7 +754,7 @@ void process(Side viewer_side, const char* side_label,
             log_side_sensor_event(viewer_side, client_msg, server_msg);
         }
         for (const auto& observation : successful_active_sonar_observations) {
-            const std::string designation = contact_designators.format(contact.contact_type, contact.track_number);
+            const std::string designation = named(contact, target);
             char client_msg[256]{}, server_msg[384]{};
             std::snprintf(client_msg, sizeof(client_msg), observation.magnetic ? "MAGNETIC CONTACT [%s]: %s" : "ACTIVE SONAR ECHO [%s]: %s — sensor %d",
                 side_label, designation.c_str(), observation.sensor_id);
@@ -859,8 +863,7 @@ void process(Side viewer_side, const char* side_label,
             // fused contact remains singular; these records explain which
             // physical radars contributed to the observation update.
             for (const auto& observation : successful_radar_observations) {
-                const std::string designation = contact_designators.format(
-                    contact.contact_type, contact.track_number);
+                const std::string designation = named(contact, target);
                 char client_msg[256]{}, server_msg[384]{};
                 std::snprintf(client_msg, sizeof(client_msg),
                     "RADAR OBSERVATION [%s]: %s — sensor %d",

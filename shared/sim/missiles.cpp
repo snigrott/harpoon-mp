@@ -112,7 +112,7 @@ void Simulation::update_sam(Entity& sam, double dt_sec) {
               sam.id, sam.name, target->id, target->name, p * 100.0);
     const SideContact* contact = contact_for(sam.side, target->id);
     side_weapon_event(sam.side, std::string("SAM ") + (hit ? "INTERCEPT: " : "MISS: ") + sam.name + " vs " +
-        (contact ? contact_designators.format(contact->contact_type, contact->track_number) : "contact"));
+        (contact ? name_known(*contact) : "contact"));
     if (!hit) return;
     if (target->is_missile) {
         target->alive = false;

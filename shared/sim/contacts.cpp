@@ -6,7 +6,14 @@
 
 std::string Simulation::reported_name(Side side, uint32_t id) const {
     const SideContact* contact = contact_for(side, id);
-    return contact ? contact_designators.format(contact->contact_type, contact->track_number) : "an unseen target";
+    return contact ? name_known(*contact) : "an unseen target";
+}
+
+// "SKUNK-001", and "Petrov (SKUNK-001)" once it is identified: the map shows the name alone, older messages the number.
+std::string Simulation::name_known(const SideContact& contact) const {
+    const std::string number = contact_designators.format(contact.contact_type, contact.track_number);
+    const Entity* target = contact.platform_identified ? find_by_id(contact.target_id) : nullptr;
+    return target ? std::string(target->name) + " (" + number + ")" : number;
 }
 
 // Block 3B: prepare side-owned reports and fused measurements globally.
@@ -158,7 +165,7 @@ void Simulation::apply_side_knowledge(Side side, const game_side_knowledge::Asse
     for (const auto& act : acts) {
         const auto& contact = contacts.at(act.target_id);
         const std::string message = std::string("AFFILIATION [") + side_str(side) + "]: " +
-            contact_designators.format(contact.contact_type, contact.track_number) + " assessed HOSTILE (" + act.reason + ")";
+            name_known(contact) + " assessed HOSTILE (" + act.reason + ")";
         log_side_sensor_event(side, message.c_str(), (message + " [ENTITY #" + std::to_string(act.target_id) + "]").c_str());
     }
     // GR-029: whoever recognizes a ship also knows whose it is. An attack counts
@@ -184,7 +191,7 @@ void Simulation::apply_side_knowledge(Side side, const game_side_knowledge::Asse
         if (contact.affiliation == label) continue;
         contact.affiliation = label;
         const std::string message = std::string("AFFILIATION [") + side_str(side) + "]: " +
-            contact_designators.format(contact.contact_type, contact.track_number) + " assessed " +
+            name_known(contact) + " assessed " +
             (label == ContactAffiliation::Hostile ? "HOSTILE" : label == ContactAffiliation::Neutral ? "NEUTRAL" : "FRIENDLY") +
             (attacker ? " (attacked us before)" : " (identified)");
         log_side_sensor_event(side, message.c_str(), (message + " [ENTITY #" + std::to_string(id) + "]").c_str());

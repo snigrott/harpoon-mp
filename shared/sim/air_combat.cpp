@@ -89,7 +89,7 @@ bool Simulation::mind_dogfight(Entity& e) {
     if (plan.move != pilot.before.move || plan.opponent != pilot.before.opponent) {
         if (plan.move != pilot.before.move || sim_time - state.told_sec > TELLS_AGAIN_SEC) {
             const auto* contact = contact_for(e.side, plan.opponent);
-            const std::string who = contact ? contact_designators.format(contact->contact_type, contact->track_number) : "an aircraft";
+            const std::string who = contact ? name_known(*contact) : "an aircraft";
             tell_damage(e, "PILOT", (plan.move == game_dogfight::Move::Attack ? "turns to get behind " : plan.move == game_dogfight::Move::Break ? "breaks: behind him is "
                 : pilot.short_of_fuel ? "short of fuel, leaves the fight with " : damaged ? "damaged, leaves the fight with " : is_fighter(e, true) ? "outnumbered, leaves the fight with " : "no missiles left, leaves the fight with ") + who);
             state.told_sec = sim_time;
@@ -153,7 +153,7 @@ void Simulation::mind_gun(Entity& e) {
     const double expected = fired * gunnery::share_of_hits(skill, range, flight, g, area);
     const int hits = gunnery::hits(expected, weapon_roll(e, target->id, 60));
     const auto* contact = contact_for(e.side, target->id);
-    const std::string who = contact ? contact_designators.format(contact->contact_type, contact->track_number) : "an aircraft";
+    const std::string who = contact ? name_known(*contact) : "an aircraft";
     tell_damage(e, "GUN", "fires " + std::to_string(fired) + " rounds at " + who + (hits ? ", hits" : ", misses") + "; " + std::to_string(state.rounds) + " left");
     log_event("GUN: #%u at #%u from %.0f m, %.0f deg off the tail, %.1f g: %.1f hits expected, %d", e.id, target->id, range, off_tail, g, expected, hits);
     if (hits == 0) return;
@@ -218,7 +218,7 @@ void Simulation::mind_gunners(Entity& e) {
         const double expected = fired * gunnery::share_of_hits(aim, n.range_m, n.range_m / mount.gun.muzzle_mps, g, area);
         const int hits = gunnery::hits(expected, weapon_roll(e, target_id, 70 + static_cast<int>(i)));
         const auto* contact = contact_for(e.side, target_id);
-        const std::string who = contact ? contact_designators.format(contact->contact_type, contact->track_number) : "an aircraft";
+        const std::string who = contact ? name_known(*contact) : "an aircraft";
         tell_damage(e, "GUN", mount.gun.name + ": " + std::to_string(fired) + " rounds at " + who + (hits ? ", hits" : ", misses") + "; " + std::to_string(mount.rounds) + " left");
         log_event("GUNNER: #%u %s at #%u from %.0f m, %.1f g: %.1f hits expected, %d", e.id, mount.gun.name.c_str(), target_id, n.range_m, g, expected, hits);
         if (hits) hit_by_shells(*target, hits, mount.gun);

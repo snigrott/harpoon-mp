@@ -238,6 +238,21 @@ void ships() {
         return claim(sim, RED).words;
     };
     CHECK(says(at_sea("tell_the_truth", false)).starts_with("Warship of Redland, callsign "));
+    for (const char* game_word : {"Red", "RED"}) { // Nobody's country: it would give the side away.
+        auto file = at_sea("tell_the_truth", false);
+        for (auto& side : file["sides"]) if (side["id"] == "RED") side["name"] = game_word;
+        CHECK(says(file).starts_with("Warship, callsign "));
+    }
+    { // Messages call a contact by its name once it is identified, and still say which number it had.
+        Simulation sim;
+        load(sim, at_sea("tell_the_truth", false));
+        run(sim, 60);
+        auto& known = sim.blue_contacts.at(RED);
+        known.platform_identified = false;
+        const std::string number = sim.name_known(known);
+        known.platform_identified = true;
+        CHECK(number.find('(') == std::string::npos && sim.name_known(known) == std::string(at(sim, RED).name) + " (" + number + ")");
+    }
     CHECK(says(at_sea("tell_the_truth", false), true).empty() && says(at_sea("stay_silent", false)).empty());
     CHECK(says(at_sea("tell_the_truth", true)).empty()); // It would give itself away.
     const auto lie = says(at_sea("lie", true));
@@ -291,7 +306,7 @@ void aircraft_answer_radar() {
     load(sim, scenario("tell_the_truth", 60.0, NOW));
     run(sim, 30);
     CHECK(signal(sim, FLIGHT).words.ends_with(", Oslo to London") && signal(sim, FLIGHT).civil && claim(sim, FLIGHT).words.empty());
-    CHECK(signal(sim, RED).words.starts_with("Military aircraft of Redland") && !signal(sim, RED).civil);
+    CHECK(signal(sim, RED).words.starts_with("Military aircraft, callsign ") && !signal(sim, RED).civil);
     CHECK(!contact_for(sim, Side::Blue, FLIGHT)->platform_identified && contact_for(sim, Side::Blue, RED)->affiliation == ContactAffiliation::Unknown);
     const auto picture = sim.build_snapshot(Side::Blue);
     int seen = 0;
@@ -339,7 +354,7 @@ void ships_send() {
             const auto& red = signal(sim, RED);
             std::printf("Grom %s, %s: %s\n", hides ? "hides" : "does not hide", says, red.words.empty() ? "nothing" : red.words.c_str());
             if (std::string(says) == "lie") CHECK(red.civil && red.words.starts_with("MV ") && red.words.ends_with(", Bergen to Hull") && !red.words.starts_with("MV Frida"));
-            else CHECK(hides ? red.words.empty() : red.words.starts_with("Warship of Redland") && !red.civil);
+            else CHECK(hides ? red.words.empty() : red.words.starts_with("Warship, callsign ") && red.words.find("Redland") == std::string::npos && !red.civil);
             CHECK(!sim.receives_signal(at(sim, 9), at(sim, SHIP))); // Beyond the horizon.
             at(sim, FLIGHT).damage.power_out = true;
             CHECK(!sim.has_transponder(at(sim, FLIGHT)));

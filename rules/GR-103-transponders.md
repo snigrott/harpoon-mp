@@ -18,6 +18,7 @@ as friend or enemy, and never permits fire.
 | BLUE or RED, *Off* | Nothing |
 
 - The setting is **Transponder (IFF, AIS)** (`transponder`: `on`, `off_in_a_fight`, `off`) in the rules of engagement, for a side, a mission or a unit ([GR-044](GR-044-missions-and-inheritance.md)).
+- **Military units send what they are and a callsign**, such as "Warship, callsign Buckler 48", never a side or a country. Who that is has to be found out. Asked by voice, they name their country if the scenario gives one; "Red" and "Blue" are not countries and are never said (after the first playtest, December 31, 2026).
 - **It tells the same story as the voice.** A unit that is to lie when asked (`answer_calls`: `lie`) sends that lie too: an airliner's flight, or a merchant's name with the voyage of another merchant about. Once it knows of shooting it sends nothing, whatever the setting: nobody lies in a fight.
 - **A ship that hides among merchants** ([GR-097](GR-097-hiding-among-merchants.md)) never sends the truth. Unless it may lie it sends nothing, and that is odd in itself.
 - A supply ship of BLUE or RED sends its own name, not that it is a warship.

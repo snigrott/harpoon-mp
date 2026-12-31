@@ -23,7 +23,7 @@ contact as its claim, with its time.
 | Called | Before the shooting | Once it knows of shooting between the two sides |
 |---|---|---|
 | Civilian | The truth: callsign, tail number or ship's name, and where it comes from and goes to | The same |
-| Military, *Tell the truth* (default) | "Military aircraft of Red, callsign Lancer 21"; also "Warship" or "Submarine" | Silence; the truth once in 20 |
+| Military, *Tell the truth* (default) | "Military aircraft of Norway, callsign Lancer 21"; also "Warship" or "Submarine". Without a country when the scenario names none | Silence; the truth once in 20 |
 | Military, *Stay silent* | Silence | Silence |
 | Military, *Lie* | Aircraft: a flight between two cities that might pass there, on about its course if there is one. Ship: a merchant's name, with the voyage of another merchant about | Silence; the truth once in 20. **Never a lie** |
 

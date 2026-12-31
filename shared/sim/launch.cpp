@@ -399,7 +399,7 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
         }
         ship.sam_cooldown_sec = weapon.reload_sec > 0.0 ? weapon.reload_sec : rules::SAM_LAUNCH_INTERVAL_SEC;
     }
-    const std::string designation = contact_designators.format(contact->contact_type, contact->track_number);
+    const std::string designation = name_known(*contact);
     char where[96]{};
     if (bearing_only) std::snprintf(where, sizeof(where), "down bearing %03.0f", solution.bearing_deg);
     else std::snprintf(where, sizeof(where), "est range %.1f nm", contact_range_nm(ship.side, ship, target));
@@ -651,7 +651,7 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
         std::snprintf(safe, sizeof(safe),
                       "[T+%06.1fs] LAUNCH: [%s] %s fired %s down bearing %03.0f at %s (range unknown; seeker searches from %.0f nm, Ammo left: %d)",
                       sim_time, side_str(ship.side), ship.name, missile.name, solution.bearing_deg,
-                      contact_designators.format(contact->contact_type, contact->track_number).c_str(),
+                      name_known(*contact).c_str(),
                       missile.missile_enable_distance_nm, weapon.quantity);
         queue_side_event(ship.side, safe);
         return true;
@@ -661,7 +661,7 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
               missile.id, missile.name, enemy.id, enemy.name, d, weapon.quantity);
     const SideContact* observed_target = contact_for(ship.side, enemy.id);
     const std::string designation = observed_target
-        ? contact_designators.format(observed_target->contact_type, observed_target->track_number)
+        ? name_known(*observed_target)
         : "CONTACT-UNKNOWN";
     char safe_launch[384]{};
     std::snprintf(safe_launch, sizeof(safe_launch),
