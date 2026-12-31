@@ -165,7 +165,7 @@ For the doctrine and rules-of-engagement work:
 ### Playing the game
 
 - [ ] P1. Passwords for sides. Today anyone who reaches the server can join any side. **Not yet**, by the owner's decision of December 30, 2026
-- [ ] P2. Resume a saved game from the start window; today only by command line
+- [x] P2. Resume a saved game from the start window (GR-063)
 - [ ] P3. Victory conditions, points or a time limit
 - [x] P4. Smaller network pictures: 390 KB becomes about 9 KB (GR-101)
 - [ ] P5. Turn e-mails: try with a real mail provider; include what they need in the Windows installer

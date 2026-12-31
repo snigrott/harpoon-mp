@@ -171,7 +171,7 @@ For games in turns, `python3 tools/turn_mail.py` sends each side its summary of 
 
 `--seed=NUMBER` repeats a game: the same scenario, seed and orders at the same game times give the same result. Without it every game gets its own seed, which the server log shows as `Random seed`. Do not tell it to players during a game. See [GR-062](../rules/GR-062-repeatable-games.md).
 
-`--resume=GAME_FILE` goes on with a game after the server stopped or crashed. The server saves every game in `player/games/`, and its log names the file (`Game file: …`). It keeps the scenario and seed of the game, so do not give those as well. Players join again as usual. The file shows both sides' orders, so keep it from the players. See [GR-063](../rules/GR-063-saved-games.md).
+**Saved Games** in the start window goes on with a game that ran on this computer. For a server of its own, `--resume=GAME_FILE` does the same after it stopped or crashed. The server saves every game in `player/games/`, and its log names the file (`Game file: …`). It keeps the scenario and seed of the game, so do not give those as well. Players join again as usual. The file shows both sides' orders, so keep it from the players. See [GR-063](../rules/GR-063-saved-games.md).
 
 `--stop-with-input` stops the server when its standard input closes. The start window uses it, so that no server is left behind.
 

@@ -11,6 +11,7 @@
 #include <vector>
 
 class MainWindow;
+namespace saved_games { struct Game; } // Its header does not go with the words that Qt defines.
 class QCheckBox;
 class QComboBox;
 class QLabel;
@@ -19,6 +20,7 @@ class QPushButton;
 class QSpinBox;
 class QStackedWidget;
 class QTextBrowser;
+class QTreeWidget;
 class ScenarioEditor;
 class DatabaseEditor;
 class ScenarioList;
@@ -40,6 +42,12 @@ protected:
 private:
     QWidget* buildNewGame();
     QWidget* buildJoin();
+    QWidget* buildSaved(); // GR-063.
+    void readSaved();
+    void showSaved();
+    void resumeGame();
+    void deleteSaved();
+    const saved_games::Game* saved() const;
     void showPage(int page);
     void readScenarios(const QString& wanted);
     const nlohmann::json* scenario() const;
@@ -60,7 +68,7 @@ private:
     void save() const;
     void setSimple(bool simple); // Simple Controls: without the editors and test tools.
 
-    enum Page { NewGame, Join };
+    enum Page { NewGame, Saved, Join };
     std::filesystem::path root_;
     nlohmann::json scenarios_ = nlohmann::json::array();
     Side side_{Side::Blue};       // Shown.
@@ -73,10 +81,16 @@ private:
     ScenarioEditor* editor_{nullptr};
     DatabaseEditor* database_{nullptr};
 
+    std::vector<saved_games::Game> games_;
+    QTreeWidget* savedList_{nullptr};
+    QTextBrowser* savedAbout_{nullptr};
+    QComboBox* savedSide_{nullptr};
+    QCheckBox* savedOthers_{nullptr};
+    QPushButton *resume_{nullptr}, *deleteSaved_{nullptr};
     QStackedWidget* pages_{nullptr};
     std::vector<QWidget*> advancedOnly_{};
     QComboBox* controls_{nullptr};
-    QPushButton* pageButtons_[2]{};
+    QPushButton* pageButtons_[3]{};
     QLineEdit* search_{nullptr};
     ScenarioList* list_{nullptr};
     QTextBrowser* about_{nullptr};

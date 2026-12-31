@@ -23,8 +23,9 @@ LocalServer::LocalServer(QObject* parent) : QObject(parent) {
 
 LocalServer::~LocalServer() { stop(); }
 
-void LocalServer::start(const QString& program, const QStringList& arguments) {
+void LocalServer::start(const QString& program, const QStringList& arguments, const char* ready) {
     stop();
+    readyLine_ = ready ? ready : start_game::READY;
     output_.clear();
     ready_ = stopping_ = false;
     if (!QFileInfo(program).isFile()) {
@@ -50,7 +51,12 @@ void LocalServer::read() {
     const QByteArray more = process_.readAllStandardOutput();
     if (ready_ || stopping_) return;
     output_ += more.toStdString();
-    if (!start_game::is_ready(output_)) return;
+    if (!start_game::is_ready(output_, readyLine_)) {
+        if (more.isEmpty() || readyLine_ != start_game::RESUMED) return;
+        patience_.start(ResumeMs); // Hours of play again: as long as it gets on.
+        if (const auto to = start_game::resumed_to(output_); !to.empty()) emit progress(QString::fromStdString(to));
+        return;
+    }
     ready_ = true;
     output_.clear();
     patience_.stop();
