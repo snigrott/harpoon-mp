@@ -2772,6 +2772,12 @@ uint8_t MainWindow::savedGroup() const {
 
 // Another player of the side may have changed the group, or a unit of it has landed or is lost.
 void MainWindow::refreshGroup() {
+    if (groupNaming_)
+        if (auto* field = groupNaming_->findChild<QLineEdit*>("GroupName"); field && savedGroup() && field->property("server").toString() != groupName(savedGroup())) {
+            field->setText(groupName(savedGroup())); // The suggestion asked for, or a teammate was faster.
+            field->setProperty("server", field->text());
+            field->selectAll();
+        }
     if (group_.empty()) return;
     const uint8_t number = savedGroup();
     auto units = group_orders::saved(snapshot_, number);
@@ -2784,13 +2790,53 @@ void MainWindow::refreshGroup() {
     if (left.size() != group_.size() || std::find(left.begin(), left.end(), controlledId_) == left.end()) setGroup(std::move(left), false);
     // Selected and then joined: from now on it is the saved one.
     if (!units.empty() && units.size() == group_.size() && std::is_permutation(units.begin(), units.end(), group_.begin())) { setGroup(std::move(units), false); groupSaved_ = true; }
+    if (groupSaved_ && std::exchange(groupNew_, false)) nameGroup();
 }
 
-void MainWindow::orderGroup(uint64_t unit, GroupOrder order, uint64_t with) {
+QString MainWindow::groupName(uint8_t number) const {
+    for (size_t i = 0; number && i < snapshot_.track_count; ++i)
+        if (snapshot_.tracks[i].group == number && snapshot_.tracks[i].group_name[0]) return QString::fromUtf8(snapshot_.tracks[i].group_name);
+    return QString("Group %1").arg(number);
+}
+
+// GR-098: the field holds the server's suggestion, or the name it has. Another suggestion comes with a later picture.
+void MainWindow::nameGroup() {
+    const uint8_t number = savedGroup();
+    if (!canCommand() || !number) return void(statusBar()->showMessage("Take command of a unit in a group first", 3000));
+    if (groupNaming_) groupNaming_->close();
+    auto* dialog = new QDialog(this);
+    groupNaming_ = dialog;
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setWindowTitle("Name the Group");
+    auto* column = new QVBoxLayout(dialog);
+    column->addWidget(new QLabel(QString("%1 units").arg(group_orders::saved(snapshot_, number).size()), dialog));
+    auto* field = new QLineEdit(groupName(number), dialog);
+    field->setObjectName("GroupName");
+    field->setMaxLength(23);
+    field->setMinimumWidth(260);
+    field->setProperty("server", field->text());
+    field->selectAll();
+    column->addWidget(field);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, dialog);
+    auto* another = buttons->addButton("Suggest Another", QDialogButtonBox::ActionRole);
+    column->addWidget(buttons);
+    const uint64_t unit = controlledId_;
+    connect(another, &QPushButton::clicked, this, [this, unit] { orderGroup(unit, GroupOrder::Name); });
+    connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
+    connect(buttons, &QDialogButtonBox::accepted, dialog, [this, dialog, field, unit] {
+        const QString name = field->text().trimmed();
+        if (!name.isEmpty() && name != field->property("server").toString()) orderGroup(unit, GroupOrder::Name, 0, name);
+        dialog->accept();
+    });
+    dialog->show();
+}
+
+void MainWindow::orderGroup(uint64_t unit, GroupOrder order, uint64_t with, const QString& name) {
     CommandPacket command{};
     command.controlled_id = static_cast<uint32_t>(unit);
     command.group_order = order;
     command.group_with = static_cast<uint32_t>(with);
+    std::snprintf(command.group_name, sizeof(command.group_name), "%s", name.toUtf8().constData());
     sendPacket(&command, sizeof(command), "Group order not sent");
 }
 
@@ -2809,6 +2855,7 @@ void MainWindow::joinGroup() {
     }
     if (!canCommand()) return;
     groupSaved_ = false; // Until the server has them all together.
+    groupNew_ = true;
     orderGroup(controlledId_, GroupOrder::Join, controlledId_);
     for (const uint64_t id : group_) if (id != controlledId_) orderGroup(id, GroupOrder::Join, controlledId_);
     statusBar()->showMessage(QString("%1 units joined: click one of them to command them all, F8 splits them").arg(group_.size()), 5000);
@@ -2833,7 +2880,7 @@ void MainWindow::splitGroup() {
     if (number) orderGroup(controlledId_, GroupOrder::Split);
     const bool had = number || !group_.empty();
     setGroup({}, false);
-    statusBar()->showMessage(number ? QString("Group %1 split").arg(number) : had ? "Orders go to one unit again" : "This unit is in no group", 3000);
+    statusBar()->showMessage(number ? groupName(number) + " split" : had ? "Orders go to one unit again" : "This unit is in no group", 3000);
 }
 
 void MainWindow::addGroupItems(QMenu* menu) {
@@ -2841,6 +2888,9 @@ void MainWindow::addGroupItems(QMenu* menu) {
     QAction* join = menu->addAction("Join Group");
     join->setEnabled(canCommand());
     connect(join, &QAction::triggered, this, [this] { joinGroup(); });
+    QAction* name = menu->addAction("Name Group…");
+    name->setEnabled(canCommand() && number);
+    connect(name, &QAction::triggered, this, [this] { nameGroup(); });
     QAction* leave = menu->addAction("Leave Group");
     leave->setEnabled(canCommand() && number);
     connect(leave, &QAction::triggered, this, [this] {
@@ -2857,7 +2907,7 @@ void MainWindow::addGroupItems(QMenu* menu) {
             const auto units = group_orders::saved(snapshot_, n);
             const TrackState* first = findTrack(units.front());
             const uint64_t taken = n == number ? controlledId_ : units.front();
-            QAction* take = menu->addAction(QString("Group %1: %2 and %3 more").arg(n).arg(QString::fromUtf8(first->label).replace("&", "&&")).arg(units.size() - 1));
+            QAction* take = menu->addAction(QString("%1: %2 and %3 more").arg(groupName(n).replace("&", "&&")).arg(QString::fromUtf8(first->label).replace("&", "&&")).arg(units.size() - 1));
             take->setCheckable(true);
             take->setChecked(n == number && groupSaved_);
             connect(take, &QAction::triggered, this, [this, taken] { setGroup({}, false); selectContact(taken); });
@@ -4344,7 +4394,7 @@ void MainWindow::refreshUnitList() {
             bearing = QString::number(line.bearing_deg, 'f', 0) + "°";
             range = QString::number(line.range_nm, 'f', 1);
         }
-        const QString cells[] = {QString::fromStdString(map_contact_short_name(*track)) + (track->group && std::count(groups.begin(), groups.end(), track->group) ? QString(" · G%1").arg(track->group) : QString())
+        const QString cells[] = {QString::fromStdString(map_contact_short_name(*track)) + (track->group && std::count(groups.begin(), groups.end(), track->group) ? " · " + (track->group_name[0] ? QString::fromUtf8(track->group_name) : QString("G%1").arg(track->group)) : QString())
             + (friendly && lobby_.mates().contains(commander(track->id)) ? " · " + commander(track->id) : QString()), bearing, range,
                                  track->motion_known ? QString::number(track->speed_kts, 'f', 0) : QString("—")};
         QColor color = friendly || track->affiliation == ContactAffiliation::Friendly ? theme::current().listFriendly

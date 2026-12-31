@@ -50,7 +50,7 @@ Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. With Simple Controls,
 | F2 or Ctrl+2 | Set speed |
 | F3 or Ctrl+3 | Draw a route: click each waypoint, double-click the last; Shift+F3 to type a course |
 | F4 or Ctrl+4 | Formation editor: give other units places around the one under command |
-| F7 or Ctrl+7, F8 or Ctrl+8 | Join the selected units into a group, split it |
+| F7 or Ctrl+7, F8 or Ctrl+8 | Join the selected units into a group and name it (a name is suggested), split it |
 | ] / [ | Faster / slower time |
 | Ctrl+D, Ctrl+R | Missions, rules of engagement |
 | Ctrl+I | Briefing |

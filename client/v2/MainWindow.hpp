@@ -21,7 +21,9 @@
 #include <vector>
 #include <QByteArray>
 #include <QElapsedTimer>
+#include <QDialog>
 #include <QMainWindow>
+#include <QPointer>
 #include "enet_library.hpp"
 #include "public_address.hpp"
 #include <QTimer>
@@ -127,7 +129,9 @@ private:
     bool groupSaved_{false}; // group_ is the saved group of the unit under command and changes with it.
     uint8_t savedGroup() const; // Its number, or zero.
     void refreshGroup();
-    void orderGroup(uint64_t unit, GroupOrder order, uint64_t with = 0);
+    void nameGroup();
+    void orderGroup(uint64_t unit, GroupOrder order, uint64_t with = 0, const QString& name = {});
+    QString groupName(uint8_t number) const;
     void addLaneItems(QMenu* menu, const TrackState& unit);
     std::unique_ptr<Coastline> coast_; // Read when a lane is first asked for.
     ClassicView* classic_{nullptr};
@@ -269,6 +273,8 @@ private:
     ENetHost* client_{nullptr};
     ENetPeer* peer_{nullptr};
     static constexpr qint64 RetryMs = 5000;
+    QPointer<QDialog> groupNaming_; // Its field is a child named GroupName.
+    bool groupNew_ = false;         // Made here just now: ask for a name once the server has it.
     QWidget* handbook_ = nullptr; // Made when it is first opened.
     public_address::Lookup lookup_; // The address behind the name of the server.
     QElapsedTimer sinceLost_{}; // Runs while waiting to connect again.

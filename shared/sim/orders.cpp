@@ -2,6 +2,9 @@
 // Part of class Simulation (sim_core.hpp).
 #include "../geo.hpp"
 #include "sim_core.hpp"
+#include "player_name.hpp"
+#include <cstring>
+#include <string_view>
 
 void Simulation::reject_out_of_action(const Entity& ship, const WeaponInventoryItem& weapon) {
     log_event("LAUNCH REJECTED: [%s] %s %s %s", side_str(ship.side), ship.name, weapon.name.c_str(),
@@ -348,6 +351,14 @@ void Simulation::order_group(Side side, const CommandPacket& cmd) {
     };
     Entity* e = own(cmd.controlled_id);
     if (!e) return;
+    if (cmd.group_order == GroupOrder::Name) {
+        if (!e->group) return;
+        auto& called = group_names[{side, e->group}];
+        const std::string wanted = player_name::clean(std::string_view(cmd.group_name, strnlen(cmd.group_name, sizeof(cmd.group_name))), "", sizeof(cmd.group_name) - 1);
+        if (wanted.empty()) { ++called.tries; called.kind = -1; called.suggested = true; name_groups(side); }
+        else { called.name = wanted; called.suggested = false; }
+        return;
+    }
     uint8_t begun = 0;
     if (cmd.group_order == GroupOrder::Split) {
         if (const uint8_t ends = e->group) all([&](Entity& other) { if (other.group == ends) other.group = 0; });
@@ -361,6 +372,40 @@ void Simulation::order_group(Side side, const CommandPacket& cmd) {
     std::array<int, MAX_GROUPS + 1> count{};
     all([&](const Entity& other) { ++count[other.group]; });
     all([&](Entity& other) { if (count[other.group] == 1 && other.group != begun) other.group = 0; });
+    name_groups(side);
+}
+
+// Every group has a name. While it is put together the game's suggestion follows what is in it; a player's name stays.
+void Simulation::name_groups(Side side) {
+    namespace names = game_group_names;
+    std::map<uint8_t, std::vector<const Entity*>> members;
+    for (const Entity& e : entities) if (e.alive && e.side == side && e.group) members[e.group].push_back(&e);
+    for (const Stowed& s : aboard) if (s.unit.side == side && s.unit.group) members[s.unit.group].push_back(&s.unit);
+    std::erase_if(group_names, [&](const auto& g) { return g.first.first == side && !members.contains(g.first.second); });
+    for (const auto& [number, units] : members) {
+        auto& called = group_names[{side, number}];
+        if (!called.suggested) continue;
+        size_t ships = 0, boats = 0;
+        const Entity* lead = nullptr;
+        std::vector<std::string> countries;
+        for (const Entity* e : units) {
+            if (e->is_submarine) ++boats;
+            else if (!e->flight.fitted()) { ++ships; if (!lead || e->displacement_t > lead->displacement_t) lead = e; }
+            countries.push_back(e->nationality[0] ? std::string(e->nationality) : e->country);
+        }
+        names::Request wanted;
+        wanted.kind = ships == units.size() ? names::Kind::Surface : boats == units.size() ? names::Kind::Submarine : !ships && !boats ? names::Kind::Aircraft : names::Kind::Mixed;
+        if (called.kind == static_cast<int>(wanted.kind)) continue;
+        called.kind = static_cast<int>(wanted.kind);
+        if (const auto orders = missions.find(side); orders != missions.end())
+            for (const auto& m : orders->second) if (m.id == units.front()->mission && m.orders.style.targets == TargetChoice::Submarines) wanted.task = names::Task::AntiSubmarine;
+        wanted.tradition = names::tradition_of(group_words, countries, side, scenario_year.value_or(9999));
+        if (lead) wanted.lead = lead->name;
+        for (const auto& [key, other] : group_names) if (key.first == side && key.second != number) wanted.used.push_back(other.name);
+        if (called.tries) wanted.used.push_back(called.name); // Another one was asked for.
+        wanted.seed = seed() ^ (static_cast<uint64_t>(side) << 40) ^ (static_cast<uint64_t>(number) << 32) ^ called.tries * 0x9E3779B97F4A7C15ull;
+        called.name = names::suggest(group_words, wanted);
+    }
 }
 
 // GR-092. The new number applies to everybody at that place.
@@ -619,7 +664,7 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
         cmd.set_elevation > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 || cmd.ask_identity > 1 || cmd.ram > 1 ||
         cmd.set_follow > 1 || cmd.follow_count > MAX_FOLLOWED || (cmd.set_follow && (!std::isfinite(cmd.follow_nm) || !(cmd.station_deg >= 0.0f && cmd.station_deg < 360.0f))) || static_cast<unsigned>(cmd.station) > 2 || static_cast<unsigned>(cmd.computer_order) > 2 || static_cast<unsigned>(cmd.fire_hold) > 2 ||
         static_cast<unsigned>(cmd.torpedo_speed) > 3 || cmd.set_path > 1 || !game_weapon_path::valid(cmd.path) || static_cast<unsigned>(cmd.link_jammer_order) > 2 || static_cast<unsigned>(cmd.press_on_order) > 2 ||
-        static_cast<unsigned>(cmd.group_order) > 3 || static_cast<unsigned>(cmd.air_order) > 6 || cmd.accept_risk > 1 ||
+        static_cast<unsigned>(cmd.group_order) > 4 || static_cast<unsigned>(cmd.air_order) > 6 || cmd.accept_risk > 1 ||
         static_cast<unsigned>(cmd.mast_order) > 2 || static_cast<unsigned>(cmd.wire_order) > 2 || static_cast<unsigned>(cmd.snorkel_order) > 2 ||
         (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m))) return nullptr;
     if (cmd.doctrine_scope != DoctrineScope::None) { apply_doctrine_order(side, cmd); return nullptr; }

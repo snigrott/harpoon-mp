@@ -183,7 +183,7 @@ For the doctrine and rules-of-engagement work:
 - [ ] U5. Themes in a JSON file that players can change, not in code
 - [ ] U6. Old words for WRA in a few pages; decide whether torn-off menus are remembered
 - [x] U7. Open the player's handbook (`docs/gameplay/`) from the Help menu
-- [ ] U8. Names for groups, and a field for them in the Scenario Editor (GR-098)
+- [x] U8. Names for groups, suggested by the side's conventions, and fields for them in the Scenario Editor (GR-098)
 - [ ] U9. Air patrols in scenarios, and over a sector instead of a point (GR-092)
 
 ### Airliners

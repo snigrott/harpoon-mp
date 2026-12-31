@@ -367,6 +367,13 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
     nationality_ = new QLineEdit(unitForm_);
     nationality_->setMaxLength(23);
     nationality_->setPlaceholderText("Neutral ships get a random one");
+    unitGroup_ = new QSpinBox(unitForm_);
+    unitGroup_->setRange(0, MAX_GROUPS);
+    unitGroup_->setSpecialValueText("None");
+    unitGroup_->setToolTip("Units of a side with the same number are ordered together.");
+    groupName_ = new QLineEdit(unitForm_);
+    groupName_->setMaxLength(23);
+    groupName_->setPlaceholderText("Name; without one the game gives it one");
     from_ = new QLineEdit(unitForm_);
     to_ = new QLineEdit(unitForm_);
     for (auto* place : {from_, to_}) {
@@ -452,6 +459,10 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
     form->addRow(tanksName_, tanks_);
     form->addRow(elevationName_, elevation_);
     form->addRow("Mission", unitMission_);
+    auto* groupRow = new QHBoxLayout;
+    groupRow->addWidget(unitGroup_);
+    groupRow->addWidget(groupName_, 1);
+    form->addRow("Group", groupRow);
     form->addRow("Radar", radar_);
     form->addRow("Sonar", sonar_);
     form->addRow("Route", routeRow);
@@ -473,6 +484,23 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
         });
     connect(nationality_, &QLineEdit::textEdited, this, [this, change](const QString& text) {
         change("nation", [&](Json& u) { if (text.isEmpty()) u.erase("nationality"); else u["nationality"] = text.toStdString(); });
+    });
+    // The name belongs to the group: all its units on that side carry it.
+    connect(unitGroup_, qOverload<int>(&QSpinBox::valueChanged), this, [this, change](int number) {
+        const auto* unit = document_->unit(selected_);
+        if (!unit || unit->value("group", 0) == number) return;
+        std::string name;
+        for (const auto& other : document_->units()) if (number && other.value("group", 0) == number && other.value("side", std::string{}) == unit->value("side", std::string{})) name = other.value("group_name", std::string{});
+        change("group", [&](Json& u) { u.erase("group_name"); if (number) u["group"] = number; else u.erase("group"); if (!name.empty()) u["group_name"] = name; });
+        refreshUnit();
+    });
+    connect(groupName_, &QLineEdit::textEdited, this, [this](const QString& text) {
+        const auto* unit = document_->unit(selected_);
+        if (!unit || !unit->value("group", 0)) return;
+        const int number = unit->value("group", 0);
+        const auto side = unit->value("side", std::string{});
+        edit("groupname" + std::to_string(number) + side, [&] {
+            for (auto& u : document_->units()) if (u.value("group", 0) == number && u.value("side", std::string{}) == side) { if (text.isEmpty()) u.erase("group_name"); else u["group_name"] = text.toStdString(); } });
     });
     connect(unitSide_, qOverload<int>(&QComboBox::activated), this, [this, change](int) {
         const auto* before = document_->unit(selected_);
@@ -905,6 +933,9 @@ void ScenarioEditor::refreshUnit() {
         const auto platform = catalog_->platforms.find((*unit)["ship_id"].get<int>());
         fill(name_, text_of(*unit, "name"));
         fill(nationality_, text_of(*unit, "nationality"));
+        { const QSignalBlocker quiet(unitGroup_); unitGroup_->setValue(unit->value("group", 0)); }
+        fill(groupName_, text_of(*unit, "group_name"));
+        groupName_->setEnabled(unit->value("group", 0) != 0);
         const Json voyage = unit->value("voyage", Json::object());
         fill(from_, text_of(voyage, "from"));
         fill(to_, text_of(voyage, "to"));

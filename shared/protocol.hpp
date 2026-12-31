@@ -69,10 +69,11 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 96;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 97;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
-enum class GroupOrder : uint8_t { None = 0, Join = 1, Leave = 2, Split = 3 };
+// Name: calls the unit's group group_name; without one, the server suggests another.
+enum class GroupOrder : uint8_t { None = 0, Join = 1, Leave = 2, Split = 3, Name = 4 };
 inline constexpr uint8_t MAX_GROUPS = 99;
 
 enum class PacketType : uint8_t {
@@ -480,6 +481,7 @@ struct CommandPacket {
     uint32_t base_id = 0;                // Return and Refuel: where to; zero for the nearest.
     GroupOrder group_order = GroupOrder::None; // GR-098.
     uint32_t group_with = 0;
+    char group_name[24]{};
     uint8_t patrol_count = 0;            // Patrol: aircraft kept up at a time.
     uint8_t accept_risk = 0;             // Launch: in a sea that is too high for it.
     uint8_t by_computer = 0; // Steering it by hand takes a unit back; the computer's own orders do not.
@@ -707,6 +709,7 @@ struct TrackState {
     uint8_t mission = 0;        // Own units only.
     uint8_t has_buoys = 0, buoys_passive = 0, buoys_active = 0; // GR-110. Own aircraft.
     uint8_t group = 0;          // GR-098. Own units only; zero without one.
+    char group_name[24]{};
     char label[32];
     char nationality[24]{}; // Own units, and contacts once identified. Empty when not given.
     char voyage_from[24]{}, voyage_to[24]{}; // GR-091. The same.
@@ -980,7 +983,7 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
         if (track.follow_count > MAX_FOLLOWED) track.follow_count = MAX_FOLLOWED;
         if (track.route_count > MAX_ROUTE_POINTS) track.route_count = MAX_ROUTE_POINTS;
         if (track.weapon_count > MAX_TRACK_WEAPONS) track.weapon_count = MAX_TRACK_WEAPONS;
-        track.label[sizeof(track.label) - 1] = '\0';
+        track.label[sizeof(track.label) - 1] = track.group_name[sizeof(track.group_name) - 1] = '\0';
         track.nationality[sizeof(track.nationality) - 1] = '\0';
         track.voyage_from[sizeof(track.voyage_from) - 1] = track.voyage_to[sizeof(track.voyage_to) - 1] = '\0';
         track.class_name[sizeof(track.class_name) - 1] = '\0';
