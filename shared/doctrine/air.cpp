@@ -59,6 +59,7 @@ bool ComputerCommander::fly_task(const TrackState& unit) {
     const auto entry = air_tasks_.find(unit.id);
     if (entry == air_tasks_.end()) return false;
     AirTask& task = entry->second;
+    if (task.look) return fly_look(unit, task);
     const auto known = std::find_if(contacts_.begin(), contacts_.end(), [&](const TrackState* c) { return c->id == task.target; });
     const TrackState* target = known != contacts_.end() && plotted(**known) && doctrine::current(**known) ? *known : nullptr;
     if (target) { task.seen_sec = now_; task.x_nm = target->x_nm; task.y_nm = target->y_nm; }

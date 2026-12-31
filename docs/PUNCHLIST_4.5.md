@@ -203,7 +203,7 @@ For the doctrine and rules-of-engagement work:
 
 **For 2.7**, notes in the [plan](PLAN_2.7.md):
 
-- [ ] T1. The computer suspects ships that are off the lanes or do not fit their voyage, so that RED can catch a player's ship that hides (GR-097)
+- [x] T1. The computer looks into ships that do not answer, and is suspicious of those that do not behave like merchants. Carriers send somebody (GR-106)
 - [x] T2. Switch for hiding in the Scenario Editor: a rule of engagement now (GR-104)
 - [ ] T3. "Random hunt" in the start window
 - [x] T4. Ask ships who they are by radio, and submarines on the surface (GR-102)

@@ -57,7 +57,7 @@ a `callsign`.
 
 ## Limitations
 
-- The computer draws nothing from silence yet, nor from a voyage that does not fit the course (T1).
+- What the computer makes of silence, and of a voyage that does not fit the course, is in [GR-106](GR-106-finding-out-who-it-is.md).
 - Equipment that answers by itself is [GR-103](GR-103-transponders.md).
 - Nobody takes a bearing on whoever calls (E4), and nobody can tell a voice from another.
 - The times, ranges and chances are our own estimates.

@@ -87,6 +87,7 @@ add_library(sim_core STATIC
     shared/doctrine/survive.cpp
     shared/doctrine/fight.cpp
     shared/doctrine/identify.cpp
+    shared/doctrine/investigate.cpp
     shared/doctrine/mission.cpp
     shared/doctrine/blend.cpp
     shared/sim/skippers.cpp
@@ -384,6 +385,10 @@ if(BUILD_TESTING)
     target_link_libraries(test_civilians PRIVATE sim_core)
     target_compile_definitions(test_civilians PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME civilians COMMAND test_civilians)
+    add_executable(test_investigate tests/test_investigate.cpp)
+    target_link_libraries(test_investigate PRIVATE sim_core)
+    target_compile_definitions(test_investigate PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME investigate COMMAND test_investigate)
 
     add_executable(test_air_traffic tests/test_air_traffic.cpp)
     target_link_libraries(test_air_traffic PRIVATE sim_core)

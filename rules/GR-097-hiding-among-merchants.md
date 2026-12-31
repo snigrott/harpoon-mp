@@ -64,4 +64,4 @@ ferry run or on patrol; and a BLUE frigate with a Seahawk 50 to 70 nm on the oth
 | Tests | `tests/test_lanes.cpp` |
 
 The numbers are provisional. The form of saved games is now 2: games saved before cannot be loaded, because their merchants would sail differently.
-Not done: a player's own ships do not hide by themselves; the computer does not yet suspect a contact for being far from a lane. These are T1 and T6 in the [plan for 2.7](../docs/PLAN_2.7.md).
+Not done: a player's own ships do not hide by themselves (T6 in the [plan for 2.7](../docs/PLAN_2.7.md)). What makes the computer suspicious is in [GR-106](GR-106-finding-out-who-it-is.md).

@@ -27,8 +27,15 @@ void ComputerCommander::note(const TrackState& c) {
     const bool company = std::any_of(contacts_.begin(), contacts_.end(), [&](const TrackState* other) { return in_company(c, *other); });
     e.formation_sec = company ? e.formation_sec + THINK_SEC : 0.0;
     if ((!radar.empty() && !civil_radar(radar)) || (c.signal[0] && c.signal_military) || (c.claim[0] && c.claim_military)) e.suspicion = 1; // GR-103, GR-102.
-    else if (e.civil_since >= 0.0) e.suspicion = -1;
-    else if (c.platform_domain == PlatformDomain::Subsurface || e.silent_sec >= SILENT_SEC || e.formation_sec >= FORMATION_SEC) e.suspicion = 1;
+    else {
+        std::string why;
+        const int signs = odd_signs(c, e, why); // GR-106. It takes two.
+        if (signs >= 2 && !e.by_signs) reasons_.push_back(std::string("DECISION: ") + c.label + " looks suspicious: " + why);
+        if (std::exchange(e.by_signs, signs >= 2) && signs < 2) e.suspicion = 0;
+        if (e.by_signs) e.suspicion = 1;
+        else if (e.civil_since >= 0.0) e.suspicion = signs ? 0 : -1;
+        else if (c.platform_domain == PlatformDomain::Subsurface || e.silent_sec >= SILENT_SEC || e.formation_sec >= FORMATION_SEC) e.suspicion = 1;
+    }
 }
 
 // GR-102: asks somebody nobody knows who it is: an aircraft, or a ship near enough to answer. Not a submarine. Whoever keeps radio silence asks nobody.
@@ -40,9 +47,10 @@ void ComputerCommander::ask_who(const TrackState& unit) {
         if (!flies && c.platform_domain != PlatformDomain::Surface) return false;
         return plotted(c) && doctrine::current(c) && c.affiliation == ContactAffiliation::Unknown && !c.platform_identified &&
             !c.claim[0] && !c.signal[0] && c.motion_known &&
-            distance(unit, c) <= (flies ? ASK_NM : ASK_SHIP_NM) && (asked == asked_.end() || now_ - asked->second >= ASK_AGAIN_SEC); });
+            distance(unit, c) <= (flies ? ASK_NM : ASK_SHIP_NM) && (asked == asked_.end() || now_ - asked->second.last_sec >= (!flies && distance(unit, c) <= ASK_CLOSE_NM ? ASK_CLOSE_SEC : ASK_AGAIN_SEC)); });
     if (!who) return;
-    asked_[who->id] = now_;
+    Asked& asked = asked_.try_emplace(who->id, Asked{now_, now_, unit.id}).first->second;
+    asked.last_sec = now_; asked.by = unit.id;
     CommandPacket order = blank(&unit);
     order.ask_identity = 1;
     order.target_contact_handle = who->id;
@@ -133,8 +141,8 @@ void ComputerCommander::note_attack(const TrackState& unit, Unit& memory) {
             }
             trail->alarm = now_;
         }
-    for (const Trail& trail : trails_)
-        if (std::any_of(contacts_.begin(), contacts_.end(), [&](const TrackState* c) { return c->id == trail.missile; })) memory.told_of = trail.missile;
+    for (const Trail& trail : trails_) // One far away is for others to answer.
+        if (std::hypot(trail.x - unit.x_nm, trail.y - unit.y_nm) <= ANSWERS_NM && std::any_of(contacts_.begin(), contacts_.end(), [&](const TrackState* c) { return c->id == trail.missile; })) memory.told_of = trail.missile;
 }
 
 // The attack this unit answers, if its orders let it look for anybody.
