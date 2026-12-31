@@ -81,8 +81,13 @@ int main() {
             CHECK(platforms.at(record->id()).era == game_era::of(record->data));
             if (game_era::of(record->data) != "WWII") continue;
             if (kind == AIRCRAFT) { ++scouts; CHECK(load(root, record->id()).empty()); continue; } // Wartime aircraft: load the complete platform.
-            ++wartime; // Each has guns and a way to aim them; all but destroyers have armor.
+            ++wartime; // Surface ships have guns and a way to aim them.
             const auto& ship = record->data;
+            if (ship.value("contact_type", std::string{}) == "subsurface") {
+                CHECK(ship.at("game_attributes").at("max_depth_m").get<double>() > 0 && ship.at("game_attributes").at("battery").at("charge_units").get<int>() > 0);
+                CHECK(ship.at("torpedo_tubes").at("groups").size() >= 1 && !ship.at("weapons").empty() && load(root, record->id()).empty());
+                continue;
+            }
             CHECK(ship.at("weapons").size() >= 1 && ship.at("game_attributes").at("gunnery_standard") == 4 && ship.at("game_attributes").contains("armor") == (ship.at("ship_type") != "Destroyer"));
             bool aimed = false;
             for (const auto& s : ship.at("sensors")) aimed |= catalog.find(SENSORS, s.at("sensor_id").get<int>())->data.at("game_attributes").contains("optical_director");

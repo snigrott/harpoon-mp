@@ -1,0 +1,30 @@
+{
+  "weapon_id": 999000573,
+  "name": "Mark XVII contact mine",
+  "category": "mine",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.navweaps.com/Weapons/WAMBR_Mines.php"
+  },
+  "description": "British moored contact mine, representative early-war type.",
+  "notes": "GR-032/113: TNT-equivalent estimate, selected 145 kg early-war charge option. Ship-laid representation; not the identically named acoustic type.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "subsurface"
+    ],
+    "damage_dp": 64,
+    "mine": {
+      "fuzes": [
+        "contact"
+      ],
+      "moored": true,
+      "generation": 1,
+      "max_water_m": 915,
+      "laid_by": [
+        "ship"
+      ]
+    }
+  }
+}

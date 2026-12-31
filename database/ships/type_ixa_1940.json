@@ -1,0 +1,97 @@
+{
+  "ship_id": 999000576,
+  "name": "Type IXA [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "class_name": "Type IXA [1940]",
+  "ship_type": "Diesel-Electric Attack Submarine",
+  "map_symbol": "351101000802",
+  "operator_country": "Germany",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Type_IXA_submarine"
+  },
+  "notes": "Historical class specifications; Mean underwater range from published interval; depth provisional. GR-032 DP formula uses submerged displacement with submarine modifier; GR-037 battery uses half quoted submerged range. Acoustic class and tube reload abstraction provisional. Deck gun and period acoustic sensor omitted pending verified profiles; generic optical periscope only.",
+  "characteristics": {
+    "year_commissioned": 1940,
+    "length_m": 76.5,
+    "beam_m": 6.51,
+    "draft_m": 4.7,
+    "displacement_standard_t": 1032,
+    "displacement_full_t": 1153,
+    "crew": 48,
+    "propulsion": {
+      "name": "Diesel-electric",
+      "shaft_count": 2
+    }
+  },
+  "sensors": [
+    {
+      "sensor_id": 5843,
+      "label": "Generic optical periscope",
+      "quantity": 1,
+      "notes": "Generic visual equipment proxy."
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000225,
+      "label": "G7a",
+      "quantity": 22,
+      "firing_arc": "ALL",
+      "firing_arc_status": "estimated",
+      "mounts": 6,
+      "notes": "Aggregate tube group; bearing restriction not represented per individual tube."
+    }
+  ],
+  "torpedo_tubes": {
+    "groups": [
+      {
+        "count": 6,
+        "weapons": [
+          999000225
+        ]
+      }
+    ],
+    "reloaded_at_once": 2,
+    "notes": "Aggregate historical count; external tube reload limitations not modelled."
+  },
+  "mounts": [
+    {
+      "label": "Torpedo tubes",
+      "quantity": 6,
+      "capacity": 1,
+      "weapons": [
+        {
+          "weapon_id": 999000225,
+          "label": "G7a",
+          "quantity": 22
+        }
+      ]
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 1,
+      "basis": "estimated"
+    },
+    "damage_points": 47,
+    "max_depth_m": 200,
+    "max_speed_kts": 7.7,
+    "surfaced_max_speed_kts": 18.2,
+    "battery": {
+      "charge_units": 36
+    },
+    "acoustic_model": {
+      "passive_noise_class": "quiet",
+      "propulsion_type": "diesel_electric",
+      "anechoic_coating": false,
+      "data_quality": "estimated",
+      "notes": "Early diesel-electric provisional underwater noise."
+    },
+    "game_horizon_category": "low"
+  },
+  "aircraft": [],
+  "contact_type": "subsurface"
+}

@@ -14,7 +14,7 @@
 
 - Test on your own machine, and push when the work is ready, not after each step.
 - A change to this page alone needs no build: put `[skip ci]` in the message of the commit **and** of the merge. Never do that for code, data, or anything that a test reads.
-- Merge `origin/version-2.7` into your branch once, just before the merge.
+- Merge `origin/version-2.7` into your branch once, just before the merge. Then run **all** tests on your own machine, and merge when they pass. Do not wait for GitHub's check, but look at it afterwards and mend what it finds ([AGENTS.md](AGENTS.md#how-a-change-gets-in)).
 
 ## Who is building what
 
@@ -22,21 +22,21 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
+| **ChatGPT — Norway aviation** | Norway 1940 catalogue and scenario (PR #269); no shared engine files | `scenario/norway-aviation` | Catalogue pass complete; CI required before merge. Depth charges await ASW rules. |
 | **ChatGPT — Server modernization** | SM1; server path discovery only | `server-paths` | Claimed December 31, 2026; under way |
-| **Weapons** (Dale's chat "Version 2.7 fixes") | E4. Asked for by the owner | `radio-war` | Under way |
+| **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
-| **Mines** | X4, stage 1. The owner says go (December 31, 2026) | `mines-1`, not there yet | Free to start: nothing blocks it |
+| **Mines** | X4 | None open | Stage 1 is merged (#256, GR-113). Stage 2 is next: known fields, sweeping, hunting |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
 | **Rulebook** (Dale's chat on the rulebook) | **S4**, then **S9**. Next (#250 and #253 are merged): A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | `land-blocks-radar` | S4 under way |
 
-**Numbers in use:** rule pages up to GR-123, of which GR-113 is kept for mines. Take GR-127 next, and add a line here before you use a number:
+**Numbers in use:** rule pages up to GR-124, of which GR-113 is kept for mines. Take GR-127 next, and add a line here before you use a number:
 
 | Rule page | Kept for |
 |---|---|
 | GR-113 | Mines |
 | GR-120 | Land that blocks radar |
 | GR-121 | Infrared scanners of ships |
-| GR-124 | Radio jamming and bearings on radios |
 | GR-125 | The computer attacks bases |
 | GR-126 | Escorts, patrols and tankers of the computer |
 
@@ -48,7 +48,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 ## What comes next
 
-The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, sonobuoys, infrared, chapter 7. Left from the [plan for 2.7](docs/PLAN_2.7.md): **A2, A9, A11, A12, A13, A15, A24, A25** and **E4**. A13 changes every air defense battle, so it goes on its own, with W24. The owner says what is first.
+The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, sonobuoys, infrared, chapter 7. Left from the [plan for 2.7](docs/PLAN_2.7.md): **A2, A9, A11, A12, A13, A15, A24, A25**. A13 changes every air defense battle, so it goes on its own, with W24. The owner says what is first.
 
 ## What remains to be done
 
@@ -125,7 +125,7 @@ Detection, classification and identification change only where they break the ga
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| X4 | Mines: laying, fields, sweeping, damage | 13 | L | Mines | Three stages, see [Mines](#mines-x4) |
+| X4 | Mines. Stage 1 is built: fields, laying, hits (GR-113). Left: known fields, sweeping and hunting (stage 2), the computer and the editor (stage 3) | 13 | L | Mines | See [Mines](#mines-x4) |
 | X5 | Naval gunfire support: spotting, barrages and single targets on land. Bases can be shelled already (GR-069). | 11.4 | M | Rulebook, later |  |
 | X6 | Ports as targets | 11.7 | M |  |  |
 
@@ -135,7 +135,6 @@ Detection, classification and identification change only where they break the ga
 |---|---|---|---|---|---|
 | E2 | Floating, towed and flying decoys; towed torpedo decoys for Soviet and Chinese ships (no public source found) | 12.4, 12.7 | M |  | Towed decoys against torpedoes are built |
 | E3 | Noise jamming against sonar and mobile submarine decoys | 5.4.6.5, 12.5, 12.6.2 | M |  | Decoys against torpedoes are built |
-| E4 | Communications, second step: jamming of ship links, bearings on whoever transmits, held orders for a unit that is cut off (GR-082) |  |  | Weapons |  |
 
 ### Damage
 
@@ -216,6 +215,7 @@ Notes in the [plan for 2.7](docs/PLAN_2.7.md).
 | G4 | Replace estimates marked PROVISIONAL when published figures turn up |  |  |  |  |
 | G5 | Author and license of 95 pictures in `database/images` |  |  |  |  |
 | G6 | A scenario with the Kalibr ships; the 91R anti-submarine missile |  |  |  |  |
+| G7 | Take 15% off the damage points of ships laid down before 1925, as the publisher does (GR-026): Hood, Renown, Repulse, Warspite, Valiant, Resolution, Rodney, Nagato, Kongo, Conte di Cavour, Nagara, Sendai | 14.1 | S |  | **Owner decides:** it changes the balance of the WWII scenarios |
 
 ### Operation
 
@@ -264,8 +264,8 @@ SM9, a final round of tests, is dropped as an item of its own: each item brings 
 | `CMakeLists.txt` | SM8 after #256 and #259. Otherwise only the lines for new files |
 | `client/v2/StartWindow.*`, `LocalServer.*`, `client/v2/main.cpp`, `shared/start_game.hpp` | SM7. SM6 agrees with it how a server is started and stopped |
 | `packaging/windows/play.cpp` | SM5 |
-| `client/v2/MainWindow.*` | Mines (#256) and weapons (#258) for now. SM6 and SM7 add only a menu entry, after those are merged |
-| `docs/RUNNING.md` | Mines (#256) for now. Each SM item changes its own part after that |
+| `client/v2/MainWindow.*` | Free: mines (#256) and weapons (#258) are merged. SM6 and SM7 add only a menu entry |
+| `docs/RUNNING.md` | Free: mines (#256) are merged. Each SM item changes its own part |
 | `.github/workflows/build.yml`, `old-mac.yml` | They start the server and wait for it. Whoever changes what they rely on changes them too, without extra builds |
 | `shared/sim/`, `shared/doctrine/`, `shared/sensors/`, `shared/protocol.hpp` | Not for this work. It takes no rule numbers or catalogue ids either |
 
@@ -295,7 +295,7 @@ Small. Take one along with other work on the same file.
 
 ### Mines (X4)
 
-[docs/PLAN_MINES.md](docs/PLAN_MINES.md) has the rules, the three stages and which files are whose. Stage 1 goes on branch `mines-1`; no such branch was on GitHub on 2026-12-31. Another session is on weapons, strikes and air combat: keep to the file split. The rulebook is not in the repository and must not be added.
+[docs/PLAN_MINES.md](docs/PLAN_MINES.md) has the rules, the three stages and which files are whose. **Stage 1 is built** ([GR-113](rules/GR-113-mines.md)), with the training scenario `tutorial_4_mines.json`. Its numbers were compared with chapter 13 on December 31, 2026. Another session is on weapons, strikes and air combat: keep to the file split. The rulebook is not in the repository and must not be added.
 
 The owner's answers to the three questions at the end of the plan. **They replace the plan's defaults** where the two differ:
 
@@ -325,7 +325,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 10 Submarine warfare | 10.1–10.5 | Torpedo attacks, guided and unguided | W7, W28 |
 | 11 Strikes on land targets | First look | Bases with parts, repair and air defenses; missiles, shells and bombs against them (GR-117, GR-118) | X5, X6 |
 | 12 Electronic warfare | First look | Jammers and decoys of ships and submarines | E2, E3 |
-| 13 Mines | First look | Nothing | X4 |
+| 13 Mines | 13.1–13.7 | Fields, laying, hits (GR-113) | X4, stages 2 and 3 |
 | 14 Damage | First look | Damage, critical hits, fire, flooding, armor, sinking | D1–D5 |
 
 ## To be tried by people
@@ -363,12 +363,13 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 ### Scenarios and catalogue
 
-- Norway 1940 surface scenario expansion (PR #264): 19 source-backed period ship profiles, 15 gun variants and early Seetakt; 28 units, schema and new formula-field checks passed. Carrier aviation added in follow-up: 3 carrier hulls, 5 aircraft profiles, 1 aerial torpedo; 56 scenario units, including two historic airfields and 14 land-based aircraft; 7 additional aircraft profiles and 3 historic facility profiles. Submarines, Norwegian national units and additional aviation remain research work. See [catalogue notes](docs/NORWAY_1940_CATALOG.md).
+- Norway 1940 surface scenario expansion (PR #264): 19 source-backed period ship profiles, 15 gun variants and early Seetakt; 28 units, schema and new formula-field checks passed. Additional carriers, aircraft, submarines and Norwegian vessels remain research work, not claimed. See [catalogue notes](docs/NORWAY_1940_CATALOG.md).
 
 ### Aircraft and air combat
 
 - A16. Aircraft turn, slow down and burn fuel by their own wing, thrust, weight and g limit (GR-093). First step to A1.
 - A17. Turn and fuel data for every aircraft, propellers and helicopters included (GR-100); what is still estimated is in the [list](docs/AIRCRAFT_DATA_GAPS.md)
+- E4. Bearings on radios, jammed radios, and orders that wait for a unit that is cut off (GR-124)
 - E1. Aircraft that jam radars and lay chaff, and chaff that distracts missiles (12.1 to 12.3, GR-123)
 - A4. Bombs (GR-118), and rockets, cluster bombs, retarded bombs and strafing (GR-122)
 - A21 to A23. Climbs and dives in a dogfight, wingmen, and shells left on the unit's page (GR-119)
@@ -484,7 +485,6 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 | Date | Who | What |
 |---|---|---|
-| 2026-12-31 | ChatGPT — Norway aviation | 3 carriers, 12 aircraft profiles, 3 facility records, aerial torpedo; IDs 999000536–554 used, remaining reserved ID released on merge. Scenario 56 units, with Bardufoss and Værnes. Swordfish torpedo mount schema and wake test corrected after CI failure. No engine changes. Furious deck-run launch remains unsupported. |
 | 2026-12-31 | ChatGPT — Norway 1940 | Expanded PR #264 with sourced period surface catalogue and scenario; IDs 999000500–518 and 999000520–535 used; remaining reservation released on merge. No engine changes. |
 | 2026-12-31 | ChatGPT, for the owner | Added the server modernization workstream (SM1–SM9), unclaimed, with dependency gates and file ownership boundaries; no implementation started. |
 | 2026-12-31 | Claude, for Lunhoa | Battle sounds and contact pictures (GR-077), with separate CIWS, Standard, Harpoon and Tomahawk sounds, went into 2.6 and are in 2.7. Added this page. |
@@ -495,5 +495,10 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Dale (weapons session) | Rockets, cluster bombs, retarded bombs and strafing (GR-122). |
 | 2026-12-31 | Claude, for Dale (weapons session) | Jamming aircraft, chaff lanes, distraction chaff (GR-123). |
 | 2026-12-31 | Claude, for Dale (rulebook session) | Reviewed the server plan and wrote in the owner's decisions: shared network settings, saved games win, order of priority, the build without Qt second, SM9 folded into the others. |
+| 2026-12-31 | Claude, for Dale (weapons session) | Radio: bearings, jamming, orders that wait (GR-124). |
 | 2026-12-31 | Claude, for Dale (computer's air war) | The computer attacks and shells bases (GR-125). The mask of the rules of engagement is full now: the next new rule needs wider masks. |
+| 2026-12-31 | Claude, for Lunhoa (mines session) | Mines, stage 1 (X4, GR-113): six mines, fields in scenarios, laying by ships, submarines and aircraft. The training scenarios moved off Kaohsiung, with three merchants on a shipping lane, and a fourth one for mines. Catalogue ids 999000300 to 999000305. |
+| 2026-12-31 | Claude, for Dale (Harpoon sources) | All ship modifiers of the publisher's Damage Point Summary in the formulas, tested against ten published classes (GR-026). No record changed; G7 is new. |
+| 2026-12-31 | Claude, for Lunhoa (mines session) | Recorded the owner's decision: merge when all tests pass on your own machine, without waiting for GitHub's check. |
 
+- Norway aviation follow-up (PR #269): IDs 999000536–999000578 allocated; unused 579–599 released on merge. Historical period carrier, land and maritime aircraft, facilities, four submarine classes, mine and free bombs added; depth-charge runtime omitted pending ASW engine work. Sources and limitations in [catalogue notes](docs/NORWAY_1940_CATALOG.md). No shared engine code changed.

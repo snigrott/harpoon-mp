@@ -1,0 +1,30 @@
+{
+  "weapon_id": 999000301,
+  "name": "Mk 6 mine",
+  "category": "mine",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.navweaps.com/Weapons/WAMUS_Mines.php"
+  },
+  "description": "American moored contact mine, in service from 1917 into the 1980s.",
+  "notes": "ESTIMATED (GR-032, GR-113): damage by the formula for torpedoes, from the charge. Charge 300 lb TNT, 3,000 ft of water and laying by surface ships from NavWeaps. Its antenna, which reaches further than the case, is not modelled. Annex G of America's Navy gives the same damage and depth.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "subsurface"
+    ],
+    "damage_dp": 62,
+    "mine": {
+      "fuzes": [
+        "contact"
+      ],
+      "moored": true,
+      "generation": 1,
+      "max_water_m": 914,
+      "laid_by": [
+        "ship"
+      ]
+    }
+  }
+}

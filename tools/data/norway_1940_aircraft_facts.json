@@ -354,5 +354,290 @@
       "minimum_speed_kts"
     ],
     "notes": "Long-range R-series proxy. Maximum range with auxiliary fuel, represented as one store, not combat radius. Small SC 50 game load not typical heavy centreline bomb; dive-bombing deferred."
+  },
+  {
+    "record": "database/aircraft/999000555_norwegian_gladiator_1940.json",
+    "source": "https://erenow.org/ww/narrow-margin-battle-britain-rise-air-power-1930-1940/21.php",
+    "other_sources": [
+      "https://www.luftfartsmuseum.no/militaere-fly/gloster-gladiator"
+    ],
+    "maximum_speed_kts": 220,
+    "range_nm": 386,
+    "cruise_kts": 182,
+    "wing_area_m2": 30.01,
+    "empty_weight_kg": 1565,
+    "representative_gross_weight_kg": 2155,
+    "power_kw": 619,
+    "fuel_kg": 250,
+    "estimated": [
+      "fuel_kg",
+      "max_load_factor_g",
+      "load_kg",
+      "fuel_g_per_kwh",
+      "full_power_to_m"
+    ],
+    "notes": "Norwegian export fit represented using Mk II proxy; no distinct Mark I performance claimed."
+  },
+  {
+    "record": "database/aircraft/999000556_fokker_cvd_1940.json",
+    "source": "https://www.luftfartsmuseum.no/militaere-fly/fokker-cvd",
+    "other_sources": [],
+    "maximum_speed_kts": 123,
+    "range_nm": 459,
+    "cruise_kts": 92,
+    "wing_area_m2": 39,
+    "empty_weight_kg": 1500,
+    "representative_gross_weight_kg": 2100,
+    "power_kw": 336,
+    "fuel_kg": 280,
+    "estimated": [
+      "fuel_kg",
+      "max_load_factor_g",
+      "load_kg",
+      "fuel_g_per_kwh",
+      "top_speed_at_m",
+      "damage_points",
+      "radar_signature",
+      "maneuver_rating",
+      "runway_m",
+      "minimum_speed_kts",
+      "climb_rate_mps"
+    ],
+    "notes": "Museum source supplies dimensions, maximum mass, power, speed, range and ceiling. Empty weight, wing area and load provisional; armament not modelled pending fit evidence."
+  },
+  {
+    "record": "database/aircraft/999000557_douglas_dt2_1940.json",
+    "source": "https://en.wikipedia.org/wiki/Douglas_DT",
+    "other_sources": [],
+    "maximum_speed_kts": 86,
+    "range_nm": 238,
+    "cruise_kts": 65,
+    "wing_area_m2": 65.7,
+    "empty_weight_kg": 2054,
+    "representative_gross_weight_kg": 3200,
+    "power_kw": 298,
+    "fuel_kg": 500,
+    "estimated": [
+      "fuel_kg",
+      "max_load_factor_g",
+      "load_kg",
+      "fuel_g_per_kwh",
+      "top_speed_at_m",
+      "damage_points",
+      "radar_signature",
+      "maneuver_rating",
+      "runway_m",
+      "minimum_speed_kts",
+      "climb_rate_mps"
+    ],
+    "notes": "Generic DT-2 performance proxy; not placed in scenario, Norwegian aircraft did not see action. Effective water runway estimate, no verified torpedo fit assigned."
+  },
+  {
+    "record": "database/aircraft/999000558_he115n_1940.json",
+    "source": "https://www.jaermuseet.no/flyhistorisk/wp-content/uploads/sites/4/2015/09/Heinkel_He_115.pdf",
+    "other_sources": [
+      "https://en.wikipedia.org/wiki/Heinkel_He_115"
+    ],
+    "maximum_speed_kts": 188,
+    "range_nm": 1134,
+    "cruise_kts": 140,
+    "wing_area_m2": 87.5,
+    "empty_weight_kg": 5390,
+    "representative_gross_weight_kg": 9080,
+    "power_kw": 1260,
+    "fuel_kg": 1800,
+    "estimated": [
+      "fuel_kg",
+      "max_load_factor_g",
+      "load_kg",
+      "fuel_g_per_kwh",
+      "top_speed_at_m",
+      "damage_points",
+      "radar_signature",
+      "maneuver_rating",
+      "runway_m",
+      "minimum_speed_kts",
+      "climb_rate_mps"
+    ],
+    "notes": "Norwegian export variant; museum general He 115 specifications used where N-specific figures are unavailable; effective water runway proxy."
+  },
+  {
+    "record": "database/aircraft/999000559_he115b1_1940.json",
+    "source": "https://asisbiz.com/il2/He-115/He-115.html",
+    "other_sources": [],
+    "maximum_speed_kts": 177,
+    "range_nm": 1134,
+    "cruise_kts": 133,
+    "wing_area_m2": 87.5,
+    "empty_weight_kg": 5290,
+    "representative_gross_weight_kg": 10400,
+    "power_kw": 1412,
+    "fuel_kg": 1800,
+    "estimated": [
+      "fuel_kg",
+      "max_load_factor_g",
+      "load_kg",
+      "fuel_g_per_kwh",
+      "top_speed_at_m",
+      "damage_points",
+      "radar_signature",
+      "maneuver_rating",
+      "runway_m",
+      "minimum_speed_kts",
+      "climb_rate_mps"
+    ],
+    "notes": "Effective water runway proxy; no torpedo assigned because exact fit and engine support require review."
+  },
+  {
+    "record": "database/aircraft/999000560_do18d1_1940.json",
+    "source": "https://www.warbirdsresourcegroup.org/LRG/luftwaffe_dornier_do18.html",
+    "other_sources": [],
+    "maximum_speed_kts": 140,
+    "range_nm": 1890,
+    "cruise_kts": 92,
+    "wing_area_m2": 98,
+    "empty_weight_kg": 5850,
+    "representative_gross_weight_kg": 10000,
+    "power_kw": 894,
+    "fuel_kg": 2900,
+    "estimated": [
+      "fuel_kg",
+      "max_load_factor_g",
+      "load_kg",
+      "fuel_g_per_kwh",
+      "top_speed_at_m",
+      "damage_points",
+      "radar_signature",
+      "maneuver_rating",
+      "runway_m",
+      "minimum_speed_kts",
+      "climb_rate_mps"
+    ],
+    "notes": "Effective water runway proxy; representative D-1 source data."
+  },
+  {
+    "record": "database/aircraft/999000561_fw200c1_1940.json",
+    "source": "https://erenow.org/ww/narrow-margin-battle-britain-rise-air-power-1930-1940/21.php",
+    "other_sources": [],
+    "maximum_speed_kts": 217,
+    "range_nm": 2111,
+    "cruise_kts": 156,
+    "wing_area_m2": 119.8,
+    "empty_weight_kg": 12500,
+    "representative_gross_weight_kg": 22000,
+    "power_kw": 2596,
+    "fuel_kg": 6000,
+    "estimated": [
+      "fuel_kg",
+      "max_load_factor_g",
+      "load_kg",
+      "fuel_g_per_kwh",
+      "top_speed_at_m",
+      "damage_points",
+      "radar_signature",
+      "maneuver_rating",
+      "runway_m",
+      "minimum_speed_kts",
+      "climb_rate_mps"
+    ],
+    "notes": "Early C-1 specifications; empty weight estimated; no later radar or anti-shipping modifications."
+  },
+  {
+    "record": "database/aircraft/999000562_ar196_1940.json",
+    "source": "https://en.wikipedia.org/wiki/Arado_Ar_196",
+    "other_sources": [
+      "https://en.wikipedia.org/wiki/Arado_Ar_196"
+    ],
+    "maximum_speed_kts": 179,
+    "range_nm": 583,
+    "cruise_kts": 134,
+    "wing_area_m2": 28.4,
+    "empty_weight_kg": 2990,
+    "representative_gross_weight_kg": 3720,
+    "power_kw": 782,
+    "fuel_kg": 430,
+    "estimated": [
+      "fuel_kg",
+      "max_load_factor_g",
+      "load_kg",
+      "fuel_g_per_kwh",
+      "top_speed_at_m",
+      "full_power_to_m"
+    ],
+    "notes": "Early 1940 profile, visual only. Later defensive MG 81Z and MG FF/M armament omitted because fit not established."
+  },
+  {
+    "record": "database/aircraft/999000563_hudson_i_1940.json",
+    "source": "https://en.wikipedia.org/wiki/Lockheed_Hudson",
+    "other_sources": [
+      "https://en.wikipedia.org/wiki/Lockheed_Hudson"
+    ],
+    "maximum_speed_kts": 214,
+    "range_nm": 1703,
+    "cruise_kts": 191,
+    "wing_area_m2": 51.2,
+    "empty_weight_kg": 5275,
+    "representative_gross_weight_kg": 7938,
+    "power_kw": 1640,
+    "fuel_kg": 1750,
+    "estimated": [
+      "fuel_kg",
+      "max_load_factor_g",
+      "load_kg",
+      "fuel_g_per_kwh",
+      "full_power_to_m"
+    ],
+    "notes": "Early no-radar configuration; later ammunition counts not certified."
+  },
+  {
+    "record": "database/aircraft/999000564_sunderland_i_1940.json",
+    "source": "https://en.wikipedia.org/wiki/Short_Sunderland",
+    "other_sources": [
+      "https://www.historyofwar.org/articles/weapons_short_sunderland_I.html"
+    ],
+    "maximum_speed_kts": 182,
+    "range_nm": 1547,
+    "cruise_kts": 155,
+    "wing_area_m2": 138.1,
+    "empty_weight_kg": 15649,
+    "representative_gross_weight_kg": 26308,
+    "power_kw": 3176,
+    "fuel_kg": 8350,
+    "estimated": [
+      "max_load_factor_g",
+      "load_kg",
+      "full_power_to_m",
+      "ordinary_turn_g"
+    ],
+    "notes": "Early no-radar configuration; water runway proxy; depth charges not assigned."
+  },
+  {
+    "record": "database/aircraft/999000565_blenheim_iv_1940.json",
+    "source": "https://bombercommandmuseum.ca/bristol-blenheim-mk-iv/",
+    "other_sources": [
+      "https://www.britishaircraft.co.uk/aircraft/bristol/blenheim/38/"
+    ],
+    "maximum_speed_kts": 231,
+    "range_nm": 1269,
+    "cruise_kts": 172,
+    "wing_area_m2": 43.6,
+    "empty_weight_kg": 4441,
+    "representative_gross_weight_kg": 6532,
+    "power_kw": 1350,
+    "fuel_kg": 1100,
+    "estimated": [
+      "fuel_kg",
+      "max_load_factor_g",
+      "load_kg",
+      "fuel_g_per_kwh",
+      "top_speed_at_m",
+      "damage_points",
+      "radar_signature",
+      "maneuver_rating",
+      "runway_m",
+      "minimum_speed_kts",
+      "climb_rate_mps"
+    ],
+    "notes": "Land-based reconnaissance/light bomber; representative early IV profile; no later radar."
   }
 ]

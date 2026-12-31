@@ -1,0 +1,111 @@
+{
+  "aircraft_id": 999000555,
+  "name": "Gladiator I/II [Norway 1940]",
+  "year": 1940,
+  "era": "WWII",
+  "category": "fixed_wing",
+  "role": "fighter",
+  "map_symbol": "01110104",
+  "operator_country": "Norway",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://erenow.org/ww/narrow-margin-battle-britain-rise-air-power-1930-1940/21.php"
+  },
+  "description": "Gladiator II, representative 1940 land-based aviation profile.",
+  "notes": "RAF 263 Squadron; land Mk II, no carrier gear. Range from Mk II comparative specifications. GR-049: DP, agility, signature, maneuver, runway and minimum speed are provisional ratings. GR-100: physical wing, mass, shaft power; fuel, load, g limit, consumption, full-power height estimated. Cruise/climb provisional where not sourced. No radar. 1940 fit: Norwegian export fit represented using Mk II proxy; no distinct Mark I performance claimed.",
+  "characteristics": {
+    "crew": 1,
+    "length_m": 8.36,
+    "wingspan_m": 9.83,
+    "height_m": 3.53,
+    "empty_weight_kg": 1565,
+    "max_takeoff_weight_kg": 2155,
+    "engine_model": "Bristol Mercury VIIIA",
+    "engine_count": 1,
+    "fuel_kg": 250
+  },
+  "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice radio",
+      "basis": "published"
+    },
+    "max_speed_kts": 220,
+    "max_range_nm": 386,
+    "climb_rate_mps": 11.7,
+    "max_altitude_ft": 33000,
+    "damage_points": 3,
+    "agility": 4,
+    "radar_signature": "small",
+    "role": "fighter",
+    "flight": {
+      "engine": "propeller",
+      "size": "small",
+      "maneuver_rating": 3.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 182,
+          "full_military": 220
+        }
+      },
+      "cruise_range_nm": 386,
+      "minimum_speed_kts": 57,
+      "runway_m": 400,
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 30.01,
+        "max_load_factor_g": 6,
+        "load_kg": 220,
+        "power_each_kw": 619,
+        "fuel_g_per_kwh": 315,
+        "top_speed_at_m": 4420,
+        "full_power_to_m": 4420,
+        "estimated": [
+          "fuel_kg",
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kwh",
+          "full_power_to_m"
+        ]
+      }
+    },
+    "gun": {
+      "name": "4 Browning .303",
+      "rounds": 2000,
+      "rounds_per_minute": 4600,
+      "muzzle_velocity_mps": 740,
+      "shell_g": 11.3,
+      "estimated": [
+        "rounds",
+        "rounds_per_minute",
+        "muzzle_velocity_mps",
+        "shell_g"
+      ]
+    }
+  },
+  "references": [
+    {
+      "title": "erenow.org",
+      "url": "https://erenow.org/ww/narrow-margin-battle-britain-rise-air-power-1930-1940/21.php"
+    },
+    {
+      "title": "www.33squadronassociation.co.uk",
+      "url": "https://www.33squadronassociation.co.uk/documents/GlosterGladiator.pdf"
+    },
+    {
+      "title": "airpages.ru",
+      "url": "https://airpages.ru/eng/uk/glad.shtml"
+    },
+    {
+      "title": "www.raf.mod.uk",
+      "url": "https://www.raf.mod.uk/what-we-do/our-history/air-historical-branch/second-world-war-campaign-narratives/campaign-in-norway-april-june-1940/"
+    },
+    {
+      "title": "www.luftfartsmuseum.no",
+      "url": "https://www.luftfartsmuseum.no/militaere-fly/gloster-gladiator"
+    }
+  ],
+  "sensors": [],
+  "weapons": []
+}

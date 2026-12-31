@@ -18,7 +18,7 @@ inline std::string span(double seconds) {
     return std::to_string(s / 60) + " min";
 }
 
-inline Status status(const TrackState& own) {
+inline Status radio_status(const TrackState& own) {
     if (own.unmanned_control == 4) return {State::Lost, "No control link"};
     if (own.unmanned_control) return {State::Good, "Control link"};
     const std::string link = own.link_name[0] ? own.link_name : "Voice and teletype";
@@ -33,11 +33,18 @@ inline Status status(const TrackState& own) {
             else text += own.wire_max_kts > 0.0f ? ". Raise the mast, or stream the wire antenna to receive" : ". Raise the mast";
             return {State::Lost, text};
         }
+        case RadioState::Jammed: return {State::Lost, "Radio jammed: hears nothing" + (own.last_heard_sec < 0.0f ? std::string() : ", last heard " + span(own.last_heard_sec) + " ago")}; // GR-124.
         case RadioState::Reports: break;
     }
     if (own.report_every_sec <= 0.0f) return {State::Good, link + ", reporting all the time"};
     if (own.report_every_sec <= 60.0f) return {State::Good, link + ", reporting every " + span(own.report_every_sec)};
     return {State::Timed, link + ", next report in " + span(own.next_report_sec)};
+}
+
+inline Status status(const TrackState& own) {
+    Status result = radio_status(own);
+    if (own.orders_waiting) result.text += ". " + std::to_string(own.orders_waiting) + (own.orders_waiting == 1 ? " order waits" : " orders wait") + " for it to hear again"; // GR-124.
+    return result;
 }
 
 inline const char* by(uint8_t report_link) { // In the order of game_comms::Link, and the lamp after it.
@@ -63,6 +70,6 @@ inline bool drawn(Lines lines, const TrackState& t, uint64_t selected, uint64_t 
     return t.link_line == LinkLine::Control || t.link_line == LinkLine::Broken
         ? t.id == selected || t.linked_to == selected || t.id == controlled || t.linked_to == controlled : false;
 }
-inline bool marked_cut_off(const TrackState& own) { return !own.is_missile && (own.unmanned_control == 4 || (!own.unmanned_control && own.radio == RadioState::CutOff)); }
+inline bool marked_cut_off(const TrackState& own) { return !own.is_missile && (own.unmanned_control == 4 || (!own.unmanned_control && (own.radio == RadioState::CutOff || own.radio == RadioState::Jammed))); }
 
 } // namespace link_presentation

@@ -29,6 +29,15 @@ inline Settings read_settings(const nlohmann::json& file) {
     s.link_cue_sec = number(file, "link_cue_sec");
     s.attack_reports_sec = number(file, "attack_reports_sec");
     s.wire_stream_sec = number(file, "wire_antenna_stream_sec");
+    { // GR-124.
+        const auto& heard = part(file, "heard_by_others");
+        s.on_air_sec = number(heard, "on_air_sec");
+        for (const Link link : {Link::Voice, Link::Slow, Link::NearRealTime, Link::RealTime}) {
+            const auto& gives = part(heard, name(link));
+            if (!gives.is_boolean()) throw std::runtime_error(std::string("heard_by_others: ") + name(link) + " must be true or false");
+            s.gives_away[static_cast<size_t>(link)] = gives.get<bool>();
+        }
+    }
     for (auto [key, table] : {std::pair{"day", &s.lamp_day}, std::pair{"night", &s.lamp_night}}) {
         const auto& rows = part(part(file, "lamp_range_kyd"), key);
         if (!rows.is_array() || rows.empty()) throw std::runtime_error(std::string("needs a list of lamp ranges by ") + key);

@@ -3,7 +3,7 @@
   "scenario": {
     "id": "norwegian_campaign_1940",
     "title": "Norwegian Campaign, 1940: Northern Waters",
-    "description": "Original counterfactual, campaign-scale encounter inspired by April–June 1940. Participants from different points of the campaign are deliberately combined, including ships not concurrently available; the nominal date, deployment and objectives are fictional, not a specific battle reconstruction. Period-specific surface profiles use sourced facts and Harpoon-MP formula ratings; two generic supply ship profiles remain with radar passive. No full campaign air/land order of battle. See docs/NORWAY_1940_CATALOG.md for sources and remaining gaps. Two Royal Navy carriers with a reduced representative aircraft detachment, not the full historical air groups. Fictional surface encounter shifted east within the Norwegian Sea; two historic land airfields and representative RAF/Luftwaffe detachments are added, not an exact simultaneous roster."
+    "description": "Original counterfactual, campaign-scale encounter inspired by April–June 1940. Participants from different points of the campaign are deliberately combined, including ships not concurrently available; the nominal date, deployment and objectives are fictional, not a specific battle reconstruction. Period-specific surface profiles use sourced facts and Harpoon-MP formula ratings; two generic supply ship profiles remain with radar passive. No full campaign air/land order of battle. See docs/NORWAY_1940_CATALOG.md for sources and remaining gaps. Two Royal Navy carriers with a reduced representative aircraft detachment, not the full historical air groups. Fictional surface encounter shifted east within the Norwegian Sea; two historic land airfields and representative RAF/Luftwaffe detachments are added, not an exact simultaneous roster. Adds representative Norwegian seaplane detachment and emergency strip; remaining aircraft and submarine classes are available in the catalogue, not all deployed."
   },
   "time": {
     "start_time_utc": "1940-05-30T12:00:00Z",
@@ -777,14 +777,22 @@
       "ship_id": 999000552,
       "name": "Bardufoss (RAF)",
       "side": "BLUE",
-      "nationality": "Norway"
+      "nationality": "Norway",
+      "position": {
+        "latitude": 69.05611,
+        "longitude": 18.54028
+      }
     },
     {
       "unit_id": 48,
       "ship_id": 999000553,
       "name": "Værnes (Luftwaffe)",
       "side": "RED",
-      "nationality": "Norway"
+      "nationality": "Norway",
+      "position": {
+        "latitude": 63.4575,
+        "longitude": 10.92417
+      }
     },
     {
       "unit_id": 49,
@@ -903,6 +911,44 @@
       "based_on": 48,
       "aircraft_status": "armed",
       "loadout": "sc50"
+    },
+    {
+      "unit_id": 63,
+      "ship_id": 999000566,
+      "name": "Bodø emergency strip",
+      "side": "BLUE",
+      "nationality": "Norway",
+      "position": {
+        "latitude": 67.2764,
+        "longitude": 14.4167
+      }
+    },
+    {
+      "unit_id": 64,
+      "ship_id": 999000569,
+      "name": "Skattøra seaplane station",
+      "side": "BLUE",
+      "nationality": "Norway",
+      "position": {
+        "latitude": 69.6967,
+        "longitude": 19.0278
+      }
+    },
+    {
+      "unit_id": 65,
+      "ship_id": 999000558,
+      "name": "Norwegian He 115 patrol 1",
+      "side": "BLUE",
+      "based_on": 64,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 66,
+      "ship_id": 999000558,
+      "name": "Norwegian He 115 patrol 2",
+      "side": "BLUE",
+      "based_on": 64,
+      "aircraft_status": "parked"
     }
   ]
 }

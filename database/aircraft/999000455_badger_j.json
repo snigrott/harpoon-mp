@@ -13,7 +13,7 @@
     "url": "https://en.wikipedia.org/wiki/Tupolev_Tu-16"
   },
   "description": "Soviet jamming aircraft on the airframe of the Tu-16 bomber.",
-  "notes": "Wikipedia: sizes, empty weight 37,200 kg, engines of 93.2 kN each, 1,050 km/h, 7,200 km, 12,800 m; escort for strikes. Estimates: fuel, strength of the jammer, length of its chaff lane, all speeds but the highest, load, load limit, fuel use, climb, damage points. Its tail guns and radar are not modelled.",
+  "notes": "Wikipedia: sizes, empty weight 37,200 kg, engines of 93.2 kN each, 1,050 km/h, 7,200 km, 12,800 m; escort for strikes. Estimates: fuel, strength of the jammers against radar and radio, length of its chaff lane, all speeds but the highest, load, load limit, fuel use, climb, damage points. Its tail guns and radar are not modelled.",
   "characteristics": {
     "crew": 7,
     "length_m": 34.8,
@@ -78,6 +78,7 @@
         ]
       }
     },
+    "radio_jammer_reach_ratio": 3,
     "radar_jammer": {
       "name": "SPS jammers",
       "halves_at_nm": 35,

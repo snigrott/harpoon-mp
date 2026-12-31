@@ -1,0 +1,94 @@
+{
+  "aircraft_id": 999000565,
+  "name": "Blenheim IV [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "category": "fixed_wing",
+  "role": "bomber",
+  "map_symbol": "01110110",
+  "operator_country": "United Kingdom",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://bombercommandmuseum.ca/bristol-blenheim-mk-iv/"
+  },
+  "description": "Representative early-war Blenheim IV [1940] profile.",
+  "notes": "Public historical airframe specifications; no later radar. GR-049 and GR-100: game ratings, climb, minimum speed, cruise where not published, fuel, useful load, g limit, consumption, top speed altitude and runway are provisional. Land-based reconnaissance/light bomber; representative early IV profile; no later radar.",
+  "characteristics": {
+    "crew": 3,
+    "length_m": 12.98,
+    "wingspan_m": 17.17,
+    "height_m": 3,
+    "empty_weight_kg": 4441,
+    "max_takeoff_weight_kg": 6532,
+    "engine_model": "Bristol Mercury XV",
+    "engine_count": 2,
+    "fuel_kg": 1100
+  },
+  "game_attributes": {
+    "max_speed_kts": 231,
+    "max_range_nm": 1269,
+    "climb_rate_mps": 5,
+    "max_altitude_ft": 27260,
+    "damage_points": 6,
+    "agility": 2,
+    "radar_signature": "medium",
+    "role": "bomber",
+    "flight": {
+      "engine": "propeller",
+      "size": "medium",
+      "maneuver_rating": 2,
+      "speeds_kts": {
+        "low": {
+          "cruise": 172,
+          "full_military": 231
+        }
+      },
+      "cruise_range_nm": 1269,
+      "minimum_speed_kts": 70,
+      "runway_m": 950,
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 43.6,
+        "max_load_factor_g": 3,
+        "load_kg": 700,
+        "power_each_kw": 675,
+        "fuel_g_per_kwh": 315,
+        "top_speed_at_m": 0,
+        "estimated": [
+          "fuel_kg",
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kwh",
+          "top_speed_at_m"
+        ]
+      }
+    }
+  },
+  "references": [
+    {
+      "title": "bombercommandmuseum.ca",
+      "url": "https://bombercommandmuseum.ca/bristol-blenheim-mk-iv/"
+    },
+    {
+      "title": "www.britishaircraft.co.uk",
+      "url": "https://www.britishaircraft.co.uk/aircraft/bristol/blenheim/38/"
+    }
+  ],
+  "sensors": [],
+  "weapons": [],
+  "loadouts": [
+    {
+      "id": "heavy_gp",
+      "name": "Bombs: 2 GP 500 lb",
+      "notes": "Representative historical general purpose bomb load; not an exact squadron manifest.",
+      "weapons": [
+        {
+          "weapon_id": 999000572,
+          "label": "GP 500 lb",
+          "quantity": 2
+        }
+      ]
+    }
+  ]
+}

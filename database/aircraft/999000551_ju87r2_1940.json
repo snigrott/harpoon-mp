@@ -139,6 +139,18 @@
       "id": "scout",
       "name": "Unarmed reconnaissance",
       "weapons": []
+    },
+    {
+      "id": "heavy_gp",
+      "name": "Bombs: 1 SC 500",
+      "notes": "Representative historical general purpose bomb load; not an exact squadron manifest.",
+      "weapons": [
+        {
+          "weapon_id": 999000571,
+          "label": "SC 500",
+          "quantity": 1
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,76 @@
+{
+  "aircraft_id": 999000556,
+  "name": "Fokker C.V-D [Norway 1940]",
+  "year": 1940,
+  "era": "WWII",
+  "category": "fixed_wing",
+  "role": "maritime_patrol",
+  "map_symbol": "01110110",
+  "operator_country": "Norway",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.luftfartsmuseum.no/militaere-fly/fokker-cvd"
+  },
+  "description": "Representative early-war Fokker C.V-D [Norway 1940] profile.",
+  "notes": "Public historical airframe specifications; no later radar. GR-049 and GR-100: game ratings, climb, minimum speed, cruise where not published, fuel, useful load, g limit, consumption, top speed altitude and runway are provisional. Museum source supplies dimensions, maximum mass, power, speed, range and ceiling. Empty weight, wing area and load provisional; armament not modelled pending fit evidence.",
+  "characteristics": {
+    "crew": 2,
+    "length_m": 9.44,
+    "wingspan_m": 12.48,
+    "height_m": 3.54,
+    "empty_weight_kg": 1500,
+    "max_takeoff_weight_kg": 2100,
+    "engine_model": "Bristol Jupiter",
+    "engine_count": 1,
+    "fuel_kg": 280
+  },
+  "game_attributes": {
+    "max_speed_kts": 123,
+    "max_range_nm": 459,
+    "climb_rate_mps": 4,
+    "max_altitude_ft": 19357,
+    "damage_points": 3,
+    "agility": 2,
+    "radar_signature": "small",
+    "role": "maritime_patrol",
+    "flight": {
+      "engine": "propeller",
+      "size": "small",
+      "maneuver_rating": 2,
+      "speeds_kts": {
+        "low": {
+          "cruise": 92,
+          "full_military": 123
+        }
+      },
+      "cruise_range_nm": 459,
+      "minimum_speed_kts": 45,
+      "runway_m": 350,
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 39,
+        "max_load_factor_g": 3,
+        "load_kg": 230,
+        "power_each_kw": 336,
+        "fuel_g_per_kwh": 315,
+        "top_speed_at_m": 0,
+        "estimated": [
+          "fuel_kg",
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kwh",
+          "top_speed_at_m"
+        ]
+      }
+    }
+  },
+  "references": [
+    {
+      "title": "www.luftfartsmuseum.no",
+      "url": "https://www.luftfartsmuseum.no/militaere-fly/fokker-cvd"
+    }
+  ],
+  "sensors": [],
+  "weapons": []
+}

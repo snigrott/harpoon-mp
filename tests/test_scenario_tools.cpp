@@ -47,7 +47,7 @@ Json scenario(Json orders, Json units) {
     const Json side{{"id", "BLUE"}, {"doctrine", orders}, {"rules_of_engagement", Json::object({{"weapons_surface", "tight"}, {"weapons_air", "hold"}, {"weapons_subsurface", "hold"}, {"aggressiveness", "cautious"}, {"radar", "passive"}})},
         {"relations", {{"RED", "hostile"}, {"NEUTRAL", "neutral"}}}};
     return {{"schema_version", "1.1"}, {"map", {{"center_lat", 61.0}, {"center_lon", 2.0}}}, {"environment", Json::object({{"visibility_percent", 100}})},
-        {"sides", Json::array({side, Json{{"id", "RED"}, {"rules_of_engagement", Json::object({{"radar", "passive"}})}}})}, // Nobody hears a radar unless a test wants it.
+        {"sides", Json::array({side, Json{{"id", "RED"}, {"rules_of_engagement", Json::object({{"radar", "passive"}, {"radio", "passive"}})}}})}, // Nobody hears a radar or radio unless a test wants it.
         {"units", units}};
 }
 // Plays a scenario with the computer on both sides and looks at it every minute.
@@ -718,11 +718,11 @@ int main() {
 
     // The files that come with the game: listed, loadable, and nothing else can be asked for.
     const auto list = scenario_files::list(root);
-    // Players see these nine. Scenarios made for tests belong in tests/scenarios/.
+    // Players see these ten. Scenarios made for tests belong in tests/scenarios/.
     std::vector<std::string> listed;
     for (const auto& entry : list) if (!entry["user"].get<bool>()) listed.push_back(entry["file"]);
-    CHECK(listed.size() == 9 && !scenario_files::find(root, "twoship.json"));
-    CHECK(list[0]["file"] == "tutorial_1_ships.json" && list[1]["file"] == "tutorial_2_submarines.json" && list[2]["file"] == "tutorial_3_helicopters.json");
+    CHECK(listed.size() == 10 && !scenario_files::find(root, "twoship.json"));
+    CHECK(list[0]["file"] == "tutorial_1_ships.json" && list[1]["file"] == "tutorial_2_submarines.json" && list[2]["file"] == "tutorial_3_helicopters.json" && list[3]["file"] == "tutorial_4_mines.json");
     for (const auto& entry : list) {
         CHECK(!entry.contains("error") && !entry["title"].get<std::string>().empty());
         const auto path = scenario_files::find(root, entry["file"]);

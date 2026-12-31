@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 
 #define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "CHECK failed line %d: %s\n", __LINE__, #x); std::exit(1); } } while (0)
 
@@ -23,7 +24,7 @@ Json unit(int id, int ship, const char* side, double x, double y) {
 struct Game {
     Simulation sim;
     Game(int seer, int hearer, double apart, int radio) {
-        const Json file{{"schema_version", "1.1"}, {"map", {{"center_lat", 61.0}, {"center_lon", 2.0}}}, {"environment", Json::object({{"visibility_percent", 100}})}, {"sides", Json::array({Json{{"id", "BLUE"}, {"rules_of_engagement", Json::object({{"radar", "passive"}})}}, Json{{"id", "RED"}, {"rules_of_engagement", Json::object({{"radar", "passive"}})}}})},
+        const Json file{{"schema_version", "1.1"}, {"map", {{"center_lat", 61.0}, {"center_lon", 2.0}}}, {"environment", Json::object({{"visibility_percent", 100}})}, {"sides", Json::array({Json{{"id", "BLUE"}, {"rules_of_engagement", Json::object({{"radar", "passive"}})}}, Json{{"id", "RED"}, {"rules_of_engagement", Json::object({{"radar", "passive"}, {"radio", "passive"}})}}})},
             {"units", Json::array({unit(1, seer, "BLUE", 0, 0), unit(2, hearer, "BLUE", -apart, 0), unit(3, MERCHANT, "RED", 15, 0)})}};
         if (!sim.load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); CHECK(false); }
         rule(1, DoctrineField::Radio, static_cast<uint8_t>(radio));
@@ -92,6 +93,57 @@ void tables() {
     std::filesystem::remove(rules, ignored);
     const Doctrine d{};
     CHECK(d[DoctrineField::Radio] == static_cast<uint8_t>(EmconMode::Intermittent) && d[DoctrineField::RadioInterval] == 3 && d[DoctrineField::UrgentReports] == 1);
+}
+
+// GR-124: a report gives a bearing to who listens; a jammer drowns reports; orders wait.
+void radio_war() {
+    const auto two_sides = [](Json blue, const Json& red, bool hold, const char* radio) {
+        auto sim = std::make_unique<Simulation>();
+        for (const auto& u : red) blue.push_back(u);
+        const Json rules{{"radar", "passive"}, {"radio", radio}, {"radio_interval", 3}};
+        const Json file{{"schema_version", "1.1"}, {"map", {{"center_lat", 61.0}, {"center_lon", 2.0}}}, {"environment", {{"visibility_percent", 10}, {"hold_orders", hold}}},
+            {"sides", Json::array({Json{{"id", "BLUE"}, {"relations", {{"RED", "hostile"}}}, {"rules_of_engagement", rules}}, Json{{"id", "RED"}, {"relations", {{"BLUE", "hostile"}}}, {"rules_of_engagement", rules}}})}, {"units", blue}};
+        if (!sim->load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", sim->load_error.c_str()); CHECK(false); }
+        return sim;
+    };
+    const auto find = [](Simulation& sim, uint32_t id) -> Entity& { for (auto& e : sim.entities) if (e.id == id) return e; CHECK(false); return sim.entities[0]; };
+    // Two BLUE ships talk, 15 nm from a RED one that only listens. Its receivers find them, though no radar is on. In silence they do not.
+    const auto heard = [&](const char* radio) {
+        auto sim = two_sides(Json::array({unit(1, BIDDLE, "BLUE", 0, 0), unit(2, BIDDLE, "BLUE", 0, 12)}), Json::array({unit(3, BURKE, "RED", 15, 0)}), false, radio);
+        for (int i = 0; i < 1800; ++i) {
+            sim->tick(1.0);
+            for (const auto& [id, c] : sim->red_contacts) if (std::string(c.emitter.data()) == "Radio") { CHECK(!c.observed_radar_active); return i; }
+        }
+        return -1;
+    };
+    const int talking = heard("intermittent"), silent = heard("passive");
+    std::printf("heard by its radio after %d s\n", talking);
+    CHECK(talking > 100 && silent == -1);
+
+    // A Prowler 20 nm from one ship, whose friend is 40 nm away: it hears nothing, reads no lamp, and its orders wait.
+    Json prowler = unit(3, 999000453, "RED", 20, 0);
+    prowler["altitude_m"] = 6000; prowler["navigation"]["speed_kts"] = 300.0;
+    auto sim = two_sides(Json::array({unit(1, BIDDLE, "BLUE", 0, 0), unit(2, BIDDLE, "BLUE", -40, 0)}), Json::array({prowler}), true, "intermittent");
+    sim->tick(1.0);
+    CHECK(!find(*sim, 1).radio_drowned && !sim->cut_off(find(*sim, 1)));
+    CommandPacket jam{}; jam.controlled_id = 3; jam.link_jammer_order = SwitchOrder::On; jam.target_speed_kts = 300;
+    sim->queue_command(Side::Red, jam);
+    for (int i = 0; i < 20; ++i) sim->tick(1.0);
+    CHECK(find(*sim, 1).radio_drowned && sim->cut_off(find(*sim, 1)));
+    CommandPacket turn{}; turn.controlled_id = 1; turn.new_course = 1; turn.target_heading_deg = 90; turn.target_speed_kts = 12;
+    CHECK(sim->give_order(Side::Blue, turn));
+    for (int i = 0; i < 20; ++i) sim->tick(1.0);
+    CHECK(sim->held_orders.size() == 1 && find(*sim, 1).ordered_heading_deg.value_or(0.0) != 90.0);
+    const auto view = sim->build_snapshot(Side::Blue);
+    for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == 1)
+        CHECK(view.tracks[i].radio == RadioState::Jammed && view.tracks[i].orders_waiting == 1 && link_presentation::status(view.tracks[i]).text.find("1 order waits") != std::string::npos);
+    jam.link_jammer_order = SwitchOrder::Off; sim->queue_command(Side::Red, jam);
+    for (int i = 0; i < 20; ++i) sim->tick(1.0);
+    CHECK(sim->held_orders.empty() && find(*sim, 1).ordered_heading_deg == 90.0 && !find(*sim, 1).radio_drowned);
+    // The only unit of a side is never cut off.
+    auto alone = two_sides(Json::array({unit(1, SUBMARINE, "BLUE", 0, 0)}), Json::array({unit(3, BIDDLE, "RED", 60, 0)}), true, "intermittent");
+    find(*alone, 1).vertical.domain = OperatingDomain::Submerged; find(*alone, 1).vertical.depth_m = 100;
+    CHECK(!alone->cut_off(find(*alone, 1)));
 }
 
 void silence_and_lamp() {
@@ -227,6 +279,6 @@ int main() {
     player_folder::elsewhere() = std::filesystem::temp_directory_path() / "harpoon_comms_player";
     std::error_code ignored;
     std::filesystem::remove_all(player_folder::elsewhere(), ignored);
-    tables(); silence_and_lamp(); intervals(); kinds_of_link(); submarine_and_orders(); wire_antenna(); display(); commander();
+    tables(); silence_and_lamp(); intervals(); kinds_of_link(); submarine_and_orders(); wire_antenna(); display(); commander(); radio_war();
     std::puts("comms: ok");
 }

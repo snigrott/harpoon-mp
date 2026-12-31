@@ -1,0 +1,76 @@
+{
+  "aircraft_id": 999000559,
+  "name": "He 115 B-1 [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "category": "fixed_wing",
+  "role": "maritime_patrol",
+  "map_symbol": "01110110",
+  "operator_country": "Germany",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://asisbiz.com/il2/He-115/He-115.html"
+  },
+  "description": "Representative early-war He 115 B-1 [1940] profile.",
+  "notes": "Public historical airframe specifications; no later radar. GR-049 and GR-100: game ratings, climb, minimum speed, cruise where not published, fuel, useful load, g limit, consumption, top speed altitude and runway are provisional. Effective water runway proxy; no torpedo assigned because exact fit and engine support require review.",
+  "characteristics": {
+    "crew": 3,
+    "length_m": 17.3,
+    "wingspan_m": 22.2,
+    "height_m": 6.6,
+    "empty_weight_kg": 5290,
+    "max_takeoff_weight_kg": 10400,
+    "engine_model": "BMW 132",
+    "engine_count": 2,
+    "fuel_kg": 1800
+  },
+  "game_attributes": {
+    "max_speed_kts": 177,
+    "max_range_nm": 1134,
+    "climb_rate_mps": 3,
+    "max_altitude_ft": 17060,
+    "damage_points": 6,
+    "agility": 1,
+    "radar_signature": "medium",
+    "role": "maritime_patrol",
+    "flight": {
+      "engine": "propeller",
+      "size": "medium",
+      "maneuver_rating": 1,
+      "speeds_kts": {
+        "low": {
+          "cruise": 133,
+          "full_military": 177
+        }
+      },
+      "cruise_range_nm": 1134,
+      "minimum_speed_kts": 65,
+      "runway_m": 1000,
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 87.5,
+        "max_load_factor_g": 3,
+        "load_kg": 1800,
+        "power_each_kw": 706,
+        "fuel_g_per_kwh": 315,
+        "top_speed_at_m": 0,
+        "estimated": [
+          "fuel_kg",
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kwh",
+          "top_speed_at_m"
+        ]
+      }
+    }
+  },
+  "references": [
+    {
+      "title": "asisbiz.com",
+      "url": "https://asisbiz.com/il2/He-115/He-115.html"
+    }
+  ],
+  "sensors": [],
+  "weapons": []
+}

@@ -37,6 +37,8 @@ struct Settings {
     double bearings_cross_sec = 0.0; // Bearings of two ships must be this close together in time.
     double link_cue_sec = 0.0;       // A fast link helps the operators with a contact as new as this.
     double attack_reports_sec = 0.0; // It goes on calling this long after an attack.
+    double on_air_sec = 25.0;        // GR-124.
+    std::array<bool, 6> gives_away{}; // By Link.
     double wire_stream_sec = 0.0;    // Until a wire antenna is all out.
     std::vector<std::pair<double, double>> lamp_day, lamp_night; // Visibility in per cent, thousands of yards; best first.
 
