@@ -194,7 +194,7 @@ Do not implement asynchronous play by simply making every player order an immedi
 
 ## 7. Current state
 
-The order of a turn as built is in `shared/sim/turn.cpp`. What is built and what is open is in [the punch list](PUNCHLIST_4.5.md).
+The order of a turn as built is in `shared/sim/turn.cpp`. What is built and what is open is in [the handoff page](../HANDOFF.md).
 
 ## 8. Work sequence and dependencies
 
@@ -235,5 +235,5 @@ Do not begin dependent implementation until the current issue's acceptance crite
 
 - One issue per independently testable workstream; use an umbrella issue to track the end-to-end pipeline.
 - Every issue states problem, required work, dependencies, acceptance criteria and validation evidence.
-- Keep this architecture document as the design authority; keep [the punch list](PUNCHLIST_4.5.md) as the detailed fidelity backlog.
+- Keep this architecture document as the design authority; keep [the handoff page](../HANDOFF.md) as the detailed fidelity backlog.
 - Do not mark a work item done because code compiles. Require regression tests, Debian/macOS CI, and live Qt inspection when UI behavior changes.

@@ -34,7 +34,7 @@ The patrol gives no permission to fire: that stays with the rules of engagement.
 ## Limitations
 
 - The place is a point, not a sector to search.
-- The computer does not order patrols yet (punch list C1), and scenario files cannot set them up.
+- The computer does not order patrols yet ([C1](../HANDOFF.md)), and scenario files cannot set them up.
 - PROVISIONAL: the margin of 5 minutes, the 80%, and 3 nm as being there.
 
 Code: `shared/sim/flight.cpp` (`run_air_patrol`), `shared/sim/orders.cpp` (`order_patrol`), `client/v2/AirOperationsWindow.hpp`. Tests: `tests/test_air_operations.cpp`.

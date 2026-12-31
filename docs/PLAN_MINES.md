@@ -81,7 +81,7 @@ Streaming needs 5 knots or less. Mines with two fuzes need both sweeps at once. 
 - [ ] **On the map:** own fields with their outline, shaded, with the type and the number of mines left. The enemy's are not shown. The snapshot already carries small lists of this kind: see `BuoyMark` (GR-110).
 - [ ] **A ship knows its own side's fields** and routes around them: the computer's units too. Otherwise they sail into their own mines.
 - [ ] **A scenario:** a submarine or a destroyer has to close a strait by night before a convoy comes through. Use `objectives` (GR-112): `reach` for the convoy, points for ships sunk. Take a strait with 20 to 60 m of water.
-- [ ] Rule page GR-113, schema of the scenario, player's handbook, tests, PUNCHLIST.
+- [ ] Rule page GR-113, schema of the scenario, player's handbook, tests, HANDOFF.md.
 
 ## Stage 2: known fields, sweeping and hunting (branch `mines-2`, about 1.5 hours)
 

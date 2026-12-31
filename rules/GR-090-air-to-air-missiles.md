@@ -95,7 +95,7 @@ Both follow its rules of engagement: *Self-defense* and *Evade when attacked*. A
 ## Limits
 
 - Missiles fired by ships keep their own chances ([GR-017](GR-017-sam-torpedo-asw-employment.md)). They follow the same table in the rulebook.
-- The weight of weapons does not lower the maneuver rating yet (A6 on the punch list).
+- The weight of weapons does not lower the maneuver rating yet (A6 on the [handoff page](../HANDOFF.md)).
 - All heat seekers in the catalogue can be fired from any side. Older ones, which need the tail of the target, are not in it.
 - Rain and snow do not disturb heat seekers.
 - How far to the side a heat seeker can be fired is in [GR-096](GR-096-guns-and-dogfight-missiles.md).
