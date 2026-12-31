@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 106;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 107;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 // Name: calls the unit's group by name; without one, the server suggests another.

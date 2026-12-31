@@ -136,9 +136,10 @@ bool ComputerCommander::meet_tanker(const TrackState& unit, AirTask& task) {
         return order_home(unit, "finds no tanker, goes home");
     }
     if (task.fuelled) { because(unit, doctrine::Stage::Mission, "waits at the tanker for the others"); if (!unit.follow_count) go(unit, bearing(unit, **tanker), std::max(unit.cruise_kts, unit.minimum_kts)); return true; }
-    if (distance(unit, **tanker) > AT_TANKER_NM) {
+    const geo::Place meet{raid.meet_lon, raid.meet_lat};
+    if (task.at_tanker_sec < 0.0 && (distance(unit, **tanker) > AT_TANKER_NM || geo::distance(unit, meet) > AT_TANKER_NM)) {
         because(unit, doctrine::Stage::Mission, "flies to its tanker");
-        go(unit, bearing(unit, **tanker), std::max(unit.cruise_kts, unit.minimum_kts), std::min<double>(TANKER_HEIGHT_M, unit.max_elevation_m));
+        go(unit, geo::distance(unit, meet) > MEET_NM ? geo::bearing(unit, meet) : bearing(unit, **tanker), std::max(unit.cruise_kts, unit.minimum_kts), std::min<double>(TANKER_HEIGHT_M, unit.max_elevation_m));
         return true;
     }
     if (task.at_tanker_sec < 0.0) task.at_tanker_sec = now_;
