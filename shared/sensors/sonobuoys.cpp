@@ -53,7 +53,7 @@ void Simulation::hear_through_buoys(Side side, const Entity& target, const std::
     if (buoys.empty() || target.land_base || target.vertical.domain == OperatingDomain::Air || (target.is_missile && target.munition.kind != Munition::Torpedo)) return;
     for (auto& b : buoys) {
         if (!b.due || b.side != side) continue;
-        const double range = distance(b, target);
+        const double range = geo::distance(b, target);
         if (range > FARTHEST_NM) continue;
         const bool active = b.type.kind == BuoyKind::Active;
         // It hears as a sonar does that lies still at that depth.

@@ -99,9 +99,10 @@ void without_direction() {
     Simulation sim;
     load(sim, Json::array({unit(1, MAY, "BLUE", 0, 0.3, 210, 500), unit(2, boat, "RED", 0, 0, 12, -60)}));
     auto& may = at(sim, 1);
+    std::erase_if(may.buoys.types, [](const auto& t) { return t.directional; }); // The better ones go first.
     may.esm_receivers.clear(); may.visual_sensors.clear(); may.detectors = {}; may.radars.clear();
     drop(sim, 1, BuoyKind::Passive);
-    CHECK(!sim.buoys[0].type.directional);
+    CHECK(sim.buoys.size() == 1 && !sim.buoys[0].type.directional);
     bool found = false;
     for (int i = 0; i < 1200 && !found; ++i) {
         put(sim, 1, 5, 0); put(sim, 2, 0, 0); at(sim, 2).speed_kts = 12.0;
