@@ -9,6 +9,7 @@
 #include "../game_strategy.hpp"
 #include "../game_firing_arcs.hpp"
 #include "../game_route.hpp"
+#include "../game_sonobuoys.hpp"
 #include "../protocol.hpp"
 #include "../sea_use.hpp"
 #include <algorithm>
@@ -37,7 +38,7 @@ public:
     std::vector<CommandPacket> think(const SnapshotPacket& picture, bool handed_over_only = false, Knows knows = {});
 
     // GR-097: the chart, and which ships may hide in a shipping lane. Without it nobody does.
-    struct Waters { const SeaUse* use = nullptr; const Coastline* coast = nullptr; std::function<bool(uint64_t)> hides; };
+    struct Waters { const SeaUse* use = nullptr; const Coastline* coast = nullptr; std::function<bool(uint64_t)> hides; game_sonobuoys::Habits buoys{}; double highest_drop_m = 0.0; };
     void set_waters(Waters waters) { waters_ = std::move(waters); }
 
     bool due(double now) const { return now >= next_think_sec_; }
@@ -144,6 +145,8 @@ private:
     uint8_t mission_ = 0;
     Strategy task_; // Of the unit being commanded at the moment.
     const TrackState* commanded_ = nullptr; // That unit.
+    std::map<uint64_t, int> most_buoys_; // GR-110: passive ones each aircraft came with.
+    std::vector<BuoyMark> buoys_; // GR-110: the side's own.
     std::map<uint64_t, Unit> units_;
     std::map<uint64_t, Evidence> evidence_;
     std::vector<const TrackState*> own_, contacts_; // Contacts: those that the unit being commanded knows of.
@@ -330,6 +333,7 @@ private:
 
     static game_surface_tactics::Aggressiveness aggressiveness(const TrackState& unit);
     bool fight(const TrackState& unit, const TrackState& enemy);
+    void lay_buoys(const TrackState& unit);
     bool stay_with_group(const TrackState& unit, const TrackState& enemy);
 
     void sail(const TrackState& unit, Unit& memory);

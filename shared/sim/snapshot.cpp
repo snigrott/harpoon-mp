@@ -105,6 +105,9 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
     if (const auto list = missions.find(viewer_side); !debug_truth && list != missions.end()) snap.missions = list->second;
     if (!debug_truth) describe_aboard(viewer_side, snap);
     if (const auto known = sunk.find(viewer_side); !debug_truth && known != sunk.end()) snap.sunk = known->second;
+    for (const auto& b : buoys) if (debug_truth || b.side == viewer_side) // GR-110.
+        snap.buoys.push_back({static_cast<float>(b.lon), static_cast<float>(b.lat), b.type.kind, static_cast<uint8_t>(b.heard_by != 0),
+            static_cast<uint8_t>(b.contact_sec >= 0.0 && sim_time - b.contact_sec <= 60.0), static_cast<float>((b.until_sec - sim_time) / 60.0)});
 
     const std::string& client_event =
         viewer_side == Side::Blue ? blue_client_event_line :
@@ -444,6 +447,11 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
             if (!friendly && persisted_contact) describe_threat(viewer_side, *persisted_contact, t);
             t.dp = static_cast<int16_t>(friendly ? e.dogfight.shell_damage > 0.0 && e.alive ? std::max(1, static_cast<int>(std::ceil(e.dp - e.dogfight.shell_damage))) : e.dp : 0);
             t.max_dp = static_cast<int16_t>(friendly ? e.max_dp : 0);
+            if (friendly && e.buoys.fitted()) {
+                t.has_buoys = 1;
+                t.buoys_passive = static_cast<uint8_t>(std::min(255, e.buoys.left(BuoyKind::Passive)));
+                t.buoys_active = static_cast<uint8_t>(std::min(255, e.buoys.left(BuoyKind::Active)));
+            }
             t.chaff_count = static_cast<uint8_t>(friendly ? e.chaff_count : 0);
             t.chaff_active = (friendly && e.chaff_timer_sec > 0.0) ? 1 : 0;
             t.gun_cooldown_sec = static_cast<uint8_t>(friendly ? std::ceil(e.gun_cooldown_sec) : 0);

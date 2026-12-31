@@ -212,12 +212,13 @@ inline SonarBearingFix select_sonar_bearing_fix(
     std::sort(candidates.begin(), candidates.end(),
         [](const SonarObservation& a, const SonarObservation& b) {
             if (a.observer_id != b.observer_id) return a.observer_id < b.observer_id;
+            if (a.buoy != b.buoy) return a.buoy < b.buoy; // GR-110: each lies in a place of its own.
             if (a.time_sec != b.time_sec) return a.time_sec > b.time_sec;
             return a.bearing_sigma_deg < b.bearing_sigma_deg;
         });
     std::vector<SonarObservation> independent;
     for (const auto& o : candidates)
-        if (independent.empty() || independent.back().observer_id != o.observer_id)
+        if (independent.empty() || independent.back().observer_id != o.observer_id || independent.back().buoy != o.buoy)
             independent.push_back(o);
 
     SonarBearingFix best{};

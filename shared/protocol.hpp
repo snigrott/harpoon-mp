@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 94;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 95;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 enum class GroupOrder : uint8_t { None = 0, Join = 1, Leave = 2, Split = 3 };
@@ -422,6 +422,7 @@ enum class AirOrder : uint8_t { None = 0, Prepare = 1, Launch = 2, StandDown = 3
 // on a bearing from them, measured from their course (Relative) or from north (True).
 enum class Station : uint8_t { AnySide = 0, Relative = 1, True = 2 };
 
+enum class BuoyKind : uint8_t { None = 0, Passive = 1, Active = 2 }; // GR-110.
 struct CommandPacket {
     PacketType type = PacketType::CommandOrder;
     uint32_t controlled_id;     // Friendly platform receiving this command
@@ -463,6 +464,7 @@ struct CommandPacket {
     SwitchOrder press_on_order = SwitchOrder::Preserve; // GR-033: faster than the sea allows, at the risk of damage.
     uint8_t call_up = 0; // GR-043: signal a submerged vehicle to come up and report. Such an order does nothing else.
     uint8_t ask_identity = 0; // GR-102: ask target_contact_handle by radio who it is. Such an order does nothing else.
+    BuoyKind drop_buoy = BuoyKind::None; // GR-110: here and now. Such an order does nothing else.
     uint8_t ram = 0; // GR-039: steer to hit target_contact_handle. A new course or route ends it.
     // GR-045. Keep a distance from these own units (Entity.id) or contacts (handle);
     // none stops following. Such an order does nothing else.
@@ -701,6 +703,7 @@ struct TrackState {
     Doctrine doctrine;          // In effect now. Own units only.
     uint32_t doctrine_own = 0;  // Settings made for this unit; the rest follow its mission, then its side.
     uint8_t mission = 0;        // Own units only.
+    uint8_t has_buoys = 0, buoys_passive = 0, buoys_active = 0; // GR-110. Own aircraft.
     uint8_t group = 0;          // GR-098. Own units only; zero without one.
     char label[32];
     char nationality[24]{}; // Own units, and contacts once identified. Empty when not given.
@@ -741,6 +744,18 @@ struct SunkMarker {
 };
 #pragma pack(pop)
 
+// GR-110. A sonobuoy of the viewer's own side.
+inline constexpr size_t MAX_BUOY_MARKS = 512;
+#pragma pack(push, 1)
+struct BuoyMark {
+    float lon = 0.0f, lat = 0.0f;
+    BuoyKind kind = BuoyKind::Passive;
+    uint8_t received = 0;      // An aircraft receives it.
+    uint8_t contact = 0;       // It has heard something in the last minute.
+    float minutes_left = 0.0f;
+};
+#pragma pack(pop)
+
 // GR-050. One of the viewer's own aircraft on deck or on the ground.
 inline constexpr size_t MAX_AIRCRAFT_ABOARD = 512;
 struct AircraftAboard {
@@ -775,7 +790,8 @@ struct SnapshotWireHeader {
     Strategy side_strategy;
     uint8_t mission_count = 0; // Mission records after the tracks.
     uint16_t aircraft_count = 0; // AircraftAboard records after those.
-    uint16_t sunk_count = 0;     // SunkMarker records at the end.
+    uint16_t sunk_count = 0;     // SunkMarker records after those.
+    uint16_t buoy_count = 0;     // BuoyMark records at the end.
     uint16_t game = 0; // Counts scenarios started by this server; matches GameInfo.
     uint8_t time_rate = 1, time_rate_wanted = 1; // GR-034: now, and asked for by the viewer's side.
     TurnPhase turn = TurnPhase::Live; // GR-065, and the rest of these.
@@ -826,6 +842,7 @@ struct SnapshotPacket : SnapshotWireHeader {
     std::vector<Mission> missions; // GR-044: the viewer's own side's.
     std::vector<AircraftAboard> aircraft; // GR-050: the same.
     std::vector<SunkMarker> sunk; // GR-079: own losses, and enemies seen to go down.
+    std::vector<BuoyMark> buoys; // GR-110: the viewer's own side's.
     // The orders a mission number stands for: the side's own for 0, or one that is gone.
     const Strategy& orders_of(uint8_t mission) const {
         for (const auto& m : missions) if (m.id == mission) return m.orders;
@@ -887,7 +904,7 @@ inline std::vector<uint8_t> encode_snapshot(const SnapshotPacket& snapshot,
         PacketType expected = PacketType::WorldSnapshot) {
     if (snapshot.track_count > MAX_SNAPSHOT_TRACKS ||
         snapshot.track_count > snapshot.tracks.size() ||
-        snapshot.total_visible_tracks < snapshot.track_count || snapshot.missions.size() > MAX_MISSIONS || snapshot.aircraft.size() > MAX_AIRCRAFT_ABOARD || snapshot.sunk.size() > MAX_SUNK_MARKERS ||
+        snapshot.total_visible_tracks < snapshot.track_count || snapshot.missions.size() > MAX_MISSIONS || snapshot.aircraft.size() > MAX_AIRCRAFT_ABOARD || snapshot.sunk.size() > MAX_SUNK_MARKERS || snapshot.buoys.size() > MAX_BUOY_MARKS ||
         !std::isfinite(snapshot.sim_time_sec) || snapshot.sim_time_sec < 0 ||
         !std::isfinite(snapshot.map_center_lat) || snapshot.map_center_lat < -90.0 || snapshot.map_center_lat > 90.0 ||
         !std::isfinite(snapshot.map_center_lon) || snapshot.map_center_lon < -180.0 || snapshot.map_center_lon > 180.0 ||
@@ -899,16 +916,19 @@ inline std::vector<uint8_t> encode_snapshot(const SnapshotPacket& snapshot,
     const size_t missions = snapshot.missions.size() * sizeof(Mission);
     const size_t aircraft = snapshot.aircraft.size() * sizeof(AircraftAboard);
     const size_t sunk = snapshot.sunk.size() * sizeof(SunkMarker);
-    std::vector<uint8_t> bytes(sizeof(SnapshotWireHeader) + payload + missions + aircraft + sunk);
+    const size_t buoys = snapshot.buoys.size() * sizeof(BuoyMark);
+    std::vector<uint8_t> bytes(sizeof(SnapshotWireHeader) + payload + missions + aircraft + sunk + buoys);
     SnapshotWireHeader header = snapshot;
     header.mission_count = static_cast<uint8_t>(snapshot.missions.size());
     header.aircraft_count = static_cast<uint16_t>(snapshot.aircraft.size());
     header.sunk_count = static_cast<uint16_t>(snapshot.sunk.size());
+    header.buoy_count = static_cast<uint16_t>(snapshot.buoys.size());
     std::memcpy(bytes.data(), &header, sizeof(header));
     if (payload) std::memcpy(bytes.data() + sizeof(SnapshotWireHeader), snapshot.tracks.data(), payload);
     if (missions) std::memcpy(bytes.data() + sizeof(SnapshotWireHeader) + payload, snapshot.missions.data(), missions);
     if (aircraft) std::memcpy(bytes.data() + sizeof(SnapshotWireHeader) + payload + missions, snapshot.aircraft.data(), aircraft);
-    if (sunk) std::memcpy(bytes.data() + bytes.size() - sunk, snapshot.sunk.data(), sunk);
+    if (sunk) std::memcpy(bytes.data() + bytes.size() - buoys - sunk, snapshot.sunk.data(), sunk);
+    if (buoys) std::memcpy(bytes.data() + bytes.size() - buoys, snapshot.buoys.data(), buoys);
     return bytes;
 }
 inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& output,
@@ -922,9 +942,9 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
         !std::isfinite(header.sim_time_sec) || header.sim_time_sec < 0 || !std::isfinite(header.turn_left_sec) || !std::isfinite(header.turn_end_sec) ||
         !std::isfinite(header.map_center_lat) || header.map_center_lat < -90.0 || header.map_center_lat > 90.0 ||
         !std::isfinite(header.map_center_lon) || header.map_center_lon < -180.0 || header.map_center_lon > 180.0 ||
-        header.mission_count > MAX_MISSIONS || header.aircraft_count > MAX_AIRCRAFT_ABOARD || header.sunk_count > MAX_SUNK_MARKERS ||
+        header.mission_count > MAX_MISSIONS || header.aircraft_count > MAX_AIRCRAFT_ABOARD || header.sunk_count > MAX_SUNK_MARKERS || header.buoy_count > MAX_BUOY_MARKS ||
         length != sizeof(header) + header.track_count * sizeof(TrackState) + header.mission_count * sizeof(Mission) +
-            header.aircraft_count * sizeof(AircraftAboard) + header.sunk_count * sizeof(SunkMarker)) return false;
+            header.aircraft_count * sizeof(AircraftAboard) + header.sunk_count * sizeof(SunkMarker) + header.buoy_count * sizeof(BuoyMark)) return false;
     SnapshotPacket decoded;
     static_cast<SnapshotWireHeader&>(decoded) = header;
     decoded.tracks.resize(header.track_count);
@@ -938,7 +958,10 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
         header.track_count * sizeof(TrackState) + header.mission_count * sizeof(Mission), header.aircraft_count * sizeof(AircraftAboard));
     decoded.sunk.resize(header.sunk_count);
     if (header.sunk_count) std::memcpy(decoded.sunk.data(), static_cast<const uint8_t*>(data) + length -
-        header.sunk_count * sizeof(SunkMarker), header.sunk_count * sizeof(SunkMarker));
+        header.buoy_count * sizeof(BuoyMark) - header.sunk_count * sizeof(SunkMarker), header.sunk_count * sizeof(SunkMarker));
+    decoded.buoys.resize(header.buoy_count);
+    if (header.buoy_count) std::memcpy(decoded.buoys.data(), static_cast<const uint8_t*>(data) + length - header.buoy_count * sizeof(BuoyMark), header.buoy_count * sizeof(BuoyMark));
+    for (const auto& buoy : decoded.buoys) if (!std::isfinite(buoy.lon) || !std::isfinite(buoy.lat)) return false;
     for (auto& marker : decoded.sunk) {
         if (!std::isfinite(marker.lon) || !std::isfinite(marker.lat)) return false;
         marker.label[sizeof(marker.label) - 1] = marker.symbol[sizeof(marker.symbol) - 1] = '\0';

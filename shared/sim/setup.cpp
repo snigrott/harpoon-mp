@@ -48,6 +48,7 @@ void Simulation::read_air_operations(Entity& e, const nlohmann::json& record, co
     if (e.contact_type == "air" && attrs.contains("flight")) {
         e.flight.spec = game_flight::read(attrs.at("flight"));
         e.detectors = detectors::read_fit(record);
+        e.buoys = game_sonobuoys::read_rack(attrs);
         e.missile_countermeasures = game_air_combat::read_countermeasures(attrs); // GR-090.
         const auto& body = record.value("characteristics", nlohmann::json::object());
         if (const double fuel = body.value("fuel_kg", 0.0); fuel > 0.0) e.flight.spec.kg_per_nm = fuel / e.flight.spec.range_nm;
@@ -103,6 +104,7 @@ void Simulation::restock(Entity& e) {
     e.weapon_inventory = full.weapon_inventory;
     e.dogfight.rounds = full.dogfight.rounds;
     e.dogfight.mounts = full.dogfight.mounts;
+    e.buoys = full.buoys;
     e.countermeasure_inventory = full.countermeasure_inventory;
     e.chaff_count = full.chaff_count;
     e.magazine_expenditures.clear();
@@ -254,6 +256,10 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/detectors.json: ") + error.what()); }
         if (!hailing_problem.empty()) log_event("[WARN] player/detectors.json not used: %s", hailing_problem.c_str());
         magnetic_told.clear();
+        try { const auto all = game_sonobuoys::load(project_root, hailing_problem); buoy_settings = game_sonobuoys::read(all); buoy_habits = game_sonobuoys::read_habits(all); }
+        catch (const std::exception& error) { throw std::runtime_error(std::string("config/sonobuoys.json: ") + error.what()); }
+        if (!hailing_problem.empty()) log_event("[WARN] player/sonobuoys.json not used: %s", hailing_problem.c_str());
+        buoys.clear(); ping_told.clear(); next_buoy = 1;
         try { hailing = game_hailing::load(project_root, hailing_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/hailing.json: ") + error.what()); }
         if (!hailing_problem.empty()) log_event("[WARN] player/hailing.json not used: %s", hailing_problem.c_str());

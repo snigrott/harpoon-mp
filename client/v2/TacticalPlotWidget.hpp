@@ -182,6 +182,7 @@ private:
     QPointF bearingAnchor(const QPointF& origin, const QPointF& end) const;
     void drawTrack(QPainter& painter, const TrackState& track, bool historical);
     void drawSunk(QPainter& p, const SunkMarker& marker);
+    void drawBuoys(QPainter& p);
     void drawLabels(QPainter& painter);
 
     std::vector<MapArea> areas_{};

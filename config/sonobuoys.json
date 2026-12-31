@@ -1,0 +1,12 @@
+{
+  "about": "GR-110: sonobuoys. What each aircraft carries is in its record. Copy to player/sonobuoys.json and keep only what you change.",
+  "radio_nm": 30.0,
+  "highest_drop_m": 3000, "seconds_between_drops": 5,
+  "works_after_sec": 60, "listens_every_sec": 10, "pings_every_sec": 30,
+  "depth_m": 120, "shallow_depth_m": 27,
+  "bearing_error_deg": 8.0, "place_error_nm": 0.1,
+  "computer": {
+    "search_apart_nm": 4.0, "kept_for_a_contact": 0.5,
+    "contact_within_nm": 6.0, "contact_apart_nm": 1.5, "active_within_nm": 1.5
+  }
+}

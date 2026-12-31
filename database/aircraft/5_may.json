@@ -14,7 +14,7 @@
     "url": "https://cmano-db.com/aircraft/5/"
   },
   "description": "Soviet Navy maritime patrol aircraft.",
-  "notes": "Weights, engines and equipment from the CMO record for 1982. Wikipedia: 645 km/h, ferry range 7,500 km, 11,000 m, 13 hours. Estimates: maneuver rating, runway need, minimum speed, cruise and full-power speeds below that. Sonobuoys and the magnetic detector are not modelled. 2026-12-30 flight performance (GR-100): Wing and power from Wikipedia. Fuel is the 30,000 l of the Il-18D, the airliner it comes from; its own was not found. Estimates: load limit, load, fuel use, height of the top speed, usual turn.",
+  "notes": "Weights, engines and equipment from the CMO record for 1982. Wikipedia: 645 km/h, ferry range 7,500 km, 11,000 m, 13 hours. Estimates: maneuver rating, runway need, minimum speed, cruise and full-power speeds below that. 2026-12-30 flight performance (GR-100): Wing and power from Wikipedia. Fuel is the 30,000 l of the Il-18D, the airliner it comes from; its own was not found. Estimates: load limit, load, fuel use, height of the top speed, usual turn. 2026-12-31 sonobuoys (GR-110): all figures are estimates.",
   "characteristics": {
     "crew": 8,
     "length_m": 39.6,
@@ -41,6 +41,11 @@
     "agility": 1,
     "radar_signature": "large",
     "role": "maritime_patrol",
+    "sonobuoys": [
+      {"name": "RGB-1", "kind": "passive", "count": 100, "range_nm": 1.0, "directional": false, "hours": 4, "generation": 3, "estimated": ["count", "range_nm", "hours"]},
+      {"name": "RGB-2", "kind": "passive", "count": 10, "range_nm": 1.2, "directional": true, "hours": 4, "generation": 3, "estimated": ["count", "range_nm", "hours"]},
+      {"name": "RGB-3", "kind": "active", "count": 3, "range_nm": 1.2, "directional": true, "hours": 0.5, "generation": 3, "estimated": ["count", "range_nm", "hours"]}
+    ],
     "flight": {
       "engine": "propeller",
       "size": "large",

@@ -190,7 +190,31 @@ void ComputerCommander::stalk(const TrackState& unit, Unit& memory) {
     patrol(unit, memory, speed);
 }
 
+// GR-110: a pilot drops sonobuoys on his way, without turning for it. While he searches they lie far apart, and some are kept
+// for a contact. Over a submarine they lie close, and one that pings gives the position for an attack.
+void ComputerCommander::lay_buoys(const TrackState& unit) {
+    const auto& habits = waters_.buoys;
+    if (!unit.has_buoys || unit.returning_to || unit.ordered_elevation_m > waters_.highest_drop_m || style().enemy == EnemyAction::Ignore) return;
+    const auto nearest_one = [&](BuoyKind kind) {
+        double nm = std::numeric_limits<double>::infinity();
+        for (const auto& b : buoys_) if (b.kind == kind) nm = std::min(nm, geo::distance(unit, b));
+        return nm;
+    };
+    const auto drop = [&](BuoyKind kind) { CommandPacket order = blank(&unit); order.drop_buoy = kind; orders_.push_back(order); };
+    const TrackState* boat = nearest(unit, [&](const TrackState& c) {
+        return c.platform_domain == PlatformDomain::Subsurface && c.affiliation != ContactAffiliation::Friendly && c.affiliation != ContactAffiliation::Neutral && doctrine::current(c); });
+    if (boat && distance(unit, *boat) <= habits.contact_nm) {
+        if (unit.buoys_active && allowed(unit, true) != WeaponControlStatus::Hold && distance(unit, *boat) <= habits.active_nm && nearest_one(BuoyKind::Active) > habits.contact_apart_nm)
+            return drop(BuoyKind::Active);
+        if (unit.buoys_passive && nearest_one(BuoyKind::Passive) > habits.contact_apart_nm) drop(BuoyKind::Passive);
+        return;
+    }
+    const int full = most_buoys_.try_emplace(unit.id, unit.buoys_passive).first->second;
+    if (unit.buoys_passive > full * habits.kept && nearest_one(BuoyKind::Passive) > habits.search_apart_nm) drop(BuoyKind::Passive);
+}
+
 void ComputerCommander::fly(const TrackState& unit, Unit& memory) {
+    lay_buoys(unit);
     const double speed = std::max(memory.home_speed, 60.0);
     // A torpedo attack needs a low pass over the submarine.
     if (std::any_of(unit.weapons, unit.weapons + unit.weapon_count, [](const WeaponState& w) { return w.weapon_type == 4 && w.ammo > 0; }))

@@ -123,6 +123,7 @@ bool ComputerCommander::look(const SnapshotPacket& picture) {
     now_ = picture.sim_time_sec;
     if (now_ < next_think_sec_) return false;
     next_think_sec_ = now_ + THINK_SEC;
+    buoys_ = picture.buoys;
     sunk_.clear();
     for (const auto& marker : picture.sunk) if (marker.affiliation != ContactAffiliation::Friendly) sunk_.push_back(marker.id);
     std::erase_if(trails_, [&](const Trail& t) { return t.enemy && std::find(sunk_.begin(), sunk_.end(), t.enemy) != sunk_.end(); });

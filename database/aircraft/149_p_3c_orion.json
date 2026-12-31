@@ -13,7 +13,7 @@
     "url": "https://cmano-db.com/aircraft/149/"
   },
   "description": "U.S. Navy maritime patrol aircraft.",
-  "notes": "Weights, engines and equipment from the CMO record for 1986. Wikipedia: cruise 328 kt, patrol 206 kt at 1,500 ft, stall 133 kt, ferry range 4,830 nm, 28,300 ft, 1,950 ft/min. Estimates: maneuver rating, runway need and full-power speeds below high altitude. Sonobuoys and the magnetic detector are not modelled. 2026-12-30 flight performance (GR-100): Power and fuel use of the T56-A-14 from Purdue University. Estimates: load limit, load, height of the top speed, usual turn.",
+  "notes": "Weights, engines and equipment from the CMO record for 1986. Wikipedia: cruise 328 kt, patrol 206 kt at 1,500 ft, stall 133 kt, ferry range 4,830 nm, 28,300 ft, 1,950 ft/min. Estimates: maneuver rating, runway need and full-power speeds below high altitude. 2026-12-30 flight performance (GR-100): Power and fuel use of the T56-A-14 from Purdue University. Estimates: load limit, load, height of the top speed, usual turn. 2026-12-31 sonobuoys (GR-110): 84 in all, as published for the type; how they divide is an estimate. Ranges as in the Seahawk record.",
   "characteristics": {
     "crew": 10,
     "length_m": 35.6,
@@ -49,6 +49,11 @@
       "basis": "estimated",
       "notes": "AN/ALQ-157."
     },
+    "sonobuoys": [
+      {"name": "SSQ-53B DIFAR", "kind": "passive", "count": 44, "range_nm": 1.8, "directional": true, "hours": 4, "generation": 5, "estimated": ["count"]},
+      {"name": "SSQ-77A VLAD", "kind": "passive", "count": 20, "range_nm": 2.6, "directional": true, "hours": 8, "generation": 5, "estimated": ["count"]},
+      {"name": "SSQ-62B DICASS", "kind": "active", "count": 20, "range_nm": 1.8, "directional": true, "hours": 0.5, "generation": 5, "estimated": ["count"]}
+    ],
     "flight": {
       "engine": "propeller",
       "size": "large",

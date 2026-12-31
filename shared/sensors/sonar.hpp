@@ -163,6 +163,7 @@ struct SonarObservation {
     int classification_level = 0; // 1 nature, 2 propulsion, 3 class.
     game_sonar::Nature nature = game_sonar::Nature::Unknown;
     AcousticPropulsionType propulsion = AcousticPropulsionType::Unknown;
+    uint32_t buoy = 0;     // GR-110: the sonobuoy that heard it, for observer_id.
     bool magnetic = false; // GR-108: no echo, but a position like one.
     std::array<char, 48> emitter{}; // Intercepts: the sonar or its band.
 };
