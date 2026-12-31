@@ -27,7 +27,7 @@ Warships hide in merchant traffic to slip away or to come home. So it must be wo
 - Merchants go from somewhere to somewhere, steadily, by the direct way, with their navigation radar on. Supply ships and tankers lie at the oil fields; a tanker without a cargo may loiter *for orders*.
 - A contact that shadows somebody, changes course when it is seen, waits in open water where there is no field, or sails without a radar has no such reason.
 
-The voyage of a ship appears in the Contact Report with positive identification, like its nationality ([GR-031](GR-031-neutral-nationality.md)). From then on its course can be held against it. An unidentified contact shows only what it does. The computer already reads radars and company in the same way ([GR-030](GR-030-computer-opponent.md)); it may also hide a ship among merchants ([GR-097](GR-097-hiding-among-merchants.md)). It does not compare voyages yet (T1 in the [punch list](../docs/PUNCHLIST_4.5.md)).
+The voyage of a ship appears in the Contact Report with positive identification, like its nationality ([GR-031](GR-031-neutral-nationality.md)). From then on its course can be held against it. An unidentified contact shows only what it does. The computer already reads radars and company in the same way ([GR-030](GR-030-computer-opponent.md)); it may also hide a ship among merchants ([GR-097](GR-097-hiding-among-merchants.md)). What it makes of a voyage that does not fit is in [GR-106](GR-106-finding-out-who-it-is.md).
 
 In a scenario: `"voyage": {"from": "Rotterdam", "to": "Orkanger"}`, at most 23 letters each, for any unit. The Scenario Editor has a field for it.
 

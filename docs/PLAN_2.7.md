@@ -10,7 +10,7 @@ The owner opened the 2.7 line on December 30, 2026, and all work goes there ([AG
 | 2. Turrets and tail guns (A19) | Not started. Nobody has it yet: write your branch here when you take it |
 | 3. Interface, left from the readability work (#197): U1 to U7 | U2 and U3 done; U4 waits for the testers |
 | 4. Latitude and longitude for distances and movement (G1) | Not started. Touches much of the game: agree on a moment with whoever else is working |
-| 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | T2 and T4 are done, T1 is next. T5 is dropped for now |
+| 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | T1, T2 and T4 are done. T5 is dropped for now |
 | 6. Aircraft, air combat and airliners: A20 to A25, V1 to V9 | V2, V3 and V9 are done. A20 after part 2 |
 | 7. The rest of the agreed order: MAD, sonobuoys, infrared, chapters 7 and 9 | Not started |
 | 8. Answering an attack from out of sight: K1 to K3 | Not started |
@@ -139,11 +139,7 @@ The three distances above are right to 1%, the tests that GR-007 lists pass, an 
 
 2.6 has merchants with voyages, lanes and ranges on the map, traffic that keeps to the lanes, and a computer that may hide a ship among it ([GR-091](../rules/GR-091-shipping-traffic.md), [GR-095](../rules/GR-095-sea-lanes-and-ranges.md), [GR-097](../rules/GR-097-hiding-among-merchants.md)). Left:
 
-- **T1. The computer becomes suspicious of a ship that does not behave like a merchant.** Asked for by the owner. Today only players can catch a ship that hides; with this RED catches a player's too. Game logic only, nothing under `client/`.
-  - *What counts:* far from any lane without fishing; lying in open water where there is no field; a course that does not fit the voyage, once the contact is identified; a change of course when somebody comes near. No radar and keeping company count already.
-  - *Where:* `note` and `interest` in `shared/doctrine/identify.cpp`. The chart is there: `waters_`, `on_globe`, `SeaUse::nearest`.
-  - *Traps:* It decides only **whom to look at first**. The contact stays UNKNOWN until it is identified; suspicion alone never permits fire. Use the contact as the side sees it, never the ship itself. Without a chart nothing may change. Fishing boats and supply ships are off the lanes for good reasons, and many places have no lane on the chart: count it as weak evidence. One merchant's radar heard makes a contact unsuspicious for good (`civil_since`); a warship that switches on a navigation radar would get through.
-  - *Done when:* `tests/test_lanes.cpp` shows a hidden ship looked at earlier than without it and ordinary merchants not looked at more often, and `test_computer` still passes. More visits to merchants slow RED down in the default scenario, as #187 showed.
+- **T1. The computer becomes suspicious of a ship that does not behave like a merchant.** Done: [GR-106](../rules/GR-106-finding-out-who-it-is.md), with who goes to look, as the owner asked. *Left open:* a ship lying still where there is no field.
 - **T2. A switch for hiding in the Scenario Editor.** Done with C12: it is the rule `hide_among_merchants`, for a side, a mission or a unit.
 - **T3. "Random hunt" in the start window.** `--random-hunt` exists only on the command line of `sim_server`.
 - **T4. Hailing ships and submarines.** Done: [GR-102](../rules/GR-102-asking-who-it-is.md).

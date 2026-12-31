@@ -91,6 +91,10 @@ private:
     // decides who is worth a closer look, never who may be fired on.
     struct Evidence {
         double civil_since = -1.0, silent_sec = 0.0, formation_sec = 0.0, looked_sec = 0.0;
+        // GR-106.
+        double no_ais_sec = 0.0, wrong_way_sec = 0.0, next_chart_sec = 0.0;
+        std::optional<double> course;
+        bool turned_away = false, off_lane = false, by_signs = false;
         int suspicion = 0; // -1 sounds like a merchant, 1 behaves like a warship.
     };
 
@@ -124,10 +128,11 @@ private:
     static constexpr double TRAIL_NM = 70.0;             // Somebody looks for whoever fired at us this far out from the ship attacked,
     static constexpr double TRAIL_DEG = 20.0;            // and this far to each side,
     static constexpr double TRAIL_AROUND_NM = 15.0;      // or around the place where he was last seen.
+    static constexpr double ANSWERS_NM = 120.0;          // Whoever is this near to the ship attacked helps to look.
     static constexpr double LANE_LOW_KTS = 10.0, LANE_HIGH_KTS = 15.0; // As merchants sail.
     static constexpr double FOUND_OUT_NM = 10.0;         // An enemy this close sees what it is.
     static constexpr double SAME_FIGHT_NM = 60.0;        // Own missiles in the air this near mean a fight.
-    static constexpr double ASK_NM = 80.0, ASK_SHIP_NM = 25.0, ASK_AGAIN_SEC = 900.0; // Who are you? Far enough for time to think.
+    static constexpr double ASK_NM = 80.0, ASK_SHIP_NM = 25.0, ASK_AGAIN_SEC = 900.0, ASK_CLOSE_NM = 12.0, ASK_CLOSE_SEC = 120.0; // Who are you? Far enough for time to think.
     static constexpr double ASK_KTS = 700.0;             // Nobody asks what flies like a missile.
     static constexpr double STATION_NM = 1.5;            // Near enough to a point of the beat to turn for the next.
 
@@ -219,8 +224,21 @@ private:
 
     void note(const TrackState& c);
     // GR-102.
-    std::map<uint64_t, double> asked_;
+    struct Asked { double first_sec = 0.0, last_sec = 0.0; uint64_t by = 0; };
+    std::map<uint64_t, Asked> asked_;
     void ask_who(const TrackState& unit);
+    // GR-106 (investigate.cpp): somebody finds out what a contact is. goes: an own ship or aircraft, zero while nobody can.
+    struct Inquiry { double since_sec = 0.0, seen_sec = 0.0; uint64_t goes = 0; bool by_air = false, air_failed = false, for_carrier = false; };
+    std::map<uint64_t, Inquiry> inquiries_;
+    std::map<uint64_t, double> looked_into_; // In vain, and when.
+    static bool is_carrier(const TrackState& unit);
+    bool escorts_carrier(const Unit& memory) const;
+    bool unanswered(const TrackState& c) const;
+    int odd_signs(const TrackState& c, Evidence& e, std::string& why);
+    bool may_go(const SnapshotPacket& picture, const TrackState& unit, const TrackState& c, bool handed_over_only);
+    void investigate(const SnapshotPacket& picture, bool handed_over_only);
+    const Inquiry* inquiry_into(const TrackState& c) const;
+    const TrackState* sent_to(const TrackState& unit) const;
     Evidence evidence(const TrackState& c) const;
 
     int interest(const TrackState& c) const;
@@ -264,11 +282,12 @@ private:
 
     // Aircraft aboard (GR-086)
 
-    struct AirTask { uint64_t target = 0; bool strike = false; double ordered_sec = 0.0, seen_sec = 0.0, x_nm = 0.0, y_nm = 0.0; };
+    struct AirTask { uint64_t target = 0; bool strike = false; double ordered_sec = 0.0, seen_sec = 0.0, x_nm = 0.0, y_nm = 0.0; bool look = false, launched = true; };
     std::map<uint64_t, AirTask> air_tasks_; // By aircraft, from the order to launch until it turns for home.
     double next_air_plan_sec_ = 0.0;
     void launch_aircraft(const SnapshotPacket& picture);
     bool fly_task(const TrackState& unit);
+    bool fly_look(const TrackState& unit, AirTask& task);
 
     // Movement
 

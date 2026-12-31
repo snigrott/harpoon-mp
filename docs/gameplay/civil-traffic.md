@@ -75,7 +75,7 @@ This works for aircraft, for ships some 20 to 30 nm from yours, and for submarin
 
 It stays in the contact's report, as what it *says*. **It proves nothing.** An enemy may tell the truth, stay silent or pose as an airliner or a merchant, as its rules of engagement say; once shots have been fired it no longer lies, and hardly ever answers. Silence proves nothing either: it may be out of reach. Does it go where and how such a flight or ship would?
 
-Others hear your call. The computer asks your aircraft and ships too. What yours answer is up to you: **Doctrine/ROE > Rules of Engagement > When asked who they are** (with Simple Controls, choose **Game > Advanced Controls** first).
+Others hear your call. The computer asks your aircraft and ships too. **If a ship of yours stays silent, expect a visit:** a helicopter, or the ship that asked. A carrier sends an aircraft or an escort ([GR-106](../../rules/GR-106-finding-out-who-it-is.md)). What yours answer is up to you: **Doctrine/ROE > Rules of Engagement > When asked who they are** (with Simple Controls, choose **Game > Advanced Controls** first).
 
 ## Exactly how it works
 

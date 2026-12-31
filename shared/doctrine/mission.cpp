@@ -135,10 +135,18 @@ void ComputerCommander::sail(const TrackState& unit, Unit& memory) {
         return go(unit, unmask(unit, memory, *enemy, course_to_range(unit, *enemy, wanted, speed)), speed);
     }
     if (memory.hiding) return patrol(unit, memory, cruise); // GR-097: a merchant looks at nobody.
-    if (pursue_attacker(unit, memory)) return;
-    if (const TrackState* contact = most_suspicious(unit, [](const TrackState& c) { return c.platform_domain != PlatformDomain::Subsurface; })) {
+    if (is_carrier(unit)) return patrol(unit, memory, cruise); // GR-106: it sends somebody.
+    if (!escorts_carrier(memory) && pursue_attacker(unit, memory)) return;
+    if (const TrackState* contact = sent_to(unit)) {
+        because(unit, doctrine::Stage::Identify, "goes to find out who it is:", contact);
+        return go(unit, course_to_look(unit, memory, *contact, style().inspect_nm, 20.0), 20.0);
+    }
+    if (escorts_carrier(memory)) return patrol(unit, memory, cruise); // One is sent. The others stay with her.
+    if (const TrackState* contact = most_suspicious(unit, [&](const TrackState& c) {
+            const Inquiry* inquiry = inquiry_into(c);
+            return c.platform_domain != PlatformDomain::Subsurface && (!inquiry || inquiry->by_air); })) {
         // Let an aircraft look first. Go closer when it could not tell.
-        const bool wait = has_scout_ && evidence(*contact).looked_sec < LOOK_SEC;
+        const bool wait = (has_scout_ || inquiry_into(*contact)) && evidence(*contact).looked_sec < LOOK_SEC;
         const double speed = 18.0;
         because(unit, doctrine::Stage::Identify, wait ? "waits for an aircraft to look at" : "takes a look at", contact);
         return go(unit, wait ? course_to_range(unit, *contact, UNKNOWN_STANDOFF_NM, speed) : course_to_look(unit, memory, *contact, style().inspect_nm, speed), speed);

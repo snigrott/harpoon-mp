@@ -9,6 +9,7 @@ std::vector<CommandPacket> ComputerCommander::think(const SnapshotPacket& pictur
 
     for (const TrackState* c : contacts_) note(*c);
     investigated_.clear();
+    investigate(picture, handed_over_only);
     guard_homeward(handed_over_only ? std::optional(true) : std::nullopt);
     for (const TrackState* unit : own_) {
         if (handed_over_only && !unit->computer_commanded) {
@@ -107,7 +108,7 @@ std::vector<CommandPacket> ComputerCommander::hand_over(const SnapshotPacket& pi
         if (t.solution == ContactSolution::Exact && found != units_.end() && found->second.holding) hold_fire(t, false);
         if (t.solution == ContactSolution::Exact && found != units_.end() && found->second.hiding) silence(t, found->second, false);
     }
-    units_.clear(); evidence_.clear(); air_tasks_.clear(); next_think_sec_ = 0.0;
+    units_.clear(); evidence_.clear(); air_tasks_.clear(); inquiries_.clear(); looked_into_.clear(); asked_.clear(); next_think_sec_ = 0.0;
     return std::move(orders_);
 }
 
