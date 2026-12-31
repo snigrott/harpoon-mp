@@ -68,6 +68,10 @@ void Simulation::read_air_operations(Entity& e, const nlohmann::json& record, co
             e.radar_jammer = {jammer->at("name").get<std::string>(), jammer->at("halves_at_nm").get<double>(), false};
             if (!(e.radar_jammer.halves_at_nm > 0.0)) throw std::runtime_error(std::string(e.name) + ": invalid radar_jammer");
         }
+        if (const double reach = attrs.value("radio_jammer_reach_ratio", 0.0); reach > 0.0) { // GR-124.
+            e.link_jammer.fitted = true;
+            e.link_jammer.reach_ratio = std::min(reach, game_unmanned::MAX_REACH_RATIO);
+        }
         e.chaff_dispenser.full_nm = e.chaff_dispenser.left_nm = attrs.value("chaff_lane_nm", 0.0);
         e.bombsight = strikes::bombsight_named(attrs.value("bombsight", std::string("computing"))); // GR-118.
         if (attrs.contains("gun")) {
@@ -275,6 +279,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         if (!hailing_problem.empty()) log_event("[WARN] player/names.json not used: %s", hailing_problem.c_str());
         mission_tries.clear();
         falling_bombs.clear();
+        held_orders.clear(); holds_orders = false;
         chaff_lanes.clear(); lures.clear(); jammers_on.clear();
         try { jamming_rules = game_jamming::load(project_root, hailing_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/jamming.json: ") + error.what()); }
@@ -358,6 +363,10 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
             game_surface_horizon_scale_nm = environment.at("game_surface_horizon_scale_nm").get<double>();
         if (!std::isfinite(game_surface_horizon_scale_nm) || game_surface_horizon_scale_nm < 0.0)
             throw std::runtime_error("invalid game surface horizon scale");
+        if (const auto holds = environment.find("hold_orders"); holds != environment.end() && !holds->is_null()) { // GR-124.
+            if (!holds->is_boolean()) throw std::runtime_error("environment.hold_orders must be true or false");
+            holds_orders = holds->get<bool>();
+        }
         if (environment.contains("sea_state") && !environment["sea_state"].is_null()) {
             if (!environment["sea_state"].is_number_integer())
                 throw std::runtime_error("sea_state must be a whole number from 0 to 9");

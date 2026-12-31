@@ -534,7 +534,7 @@ enum class InboundThreat : uint8_t {
 };
 
 // GR-082. Silent: hears everything, says nothing. CutOff: neither. Wire: hears by its wire antenna, cannot send.
-enum class RadioState : uint8_t { Reports = 0, Silent = 1, CutOff = 2, Wire = 3 };
+enum class RadioState : uint8_t { Reports = 0, Silent = 1, CutOff = 2, Wire = 3, Jammed = 4 };
 // Control: a drone or guided weapon and the unit that controls it. Broken: it was one. Net: two units in contact.
 enum class LinkLine : uint8_t { None = 0, Control = 1, Broken = 2, Net = 3 };
 
@@ -625,6 +625,7 @@ struct TrackState {
     uint8_t link_jammer = 0;       // 0 not fitted, 1 off, 2 on.
     uint8_t radar_jammer = 0, chaff_lane = 0; // GR-123: the same. Own units only.
     float chaff_left_nm = 0.0f;
+    uint8_t orders_waiting = 0; // GR-124: until it hears again. Own units only.
     uint8_t joined = 0;          // 1 held by a ship that struck it, 2 it struck and must back off.
     uint8_t routes_finished = 0; // Counts up when the last point is reached; wraps round.
     uint8_t route_loop = 0;

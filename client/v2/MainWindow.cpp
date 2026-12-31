@@ -390,8 +390,8 @@ void MainWindow::buildInterface() {
     snorkel_ = new QCheckBox("Snorkel", statusGroup);
     snorkel_->setToolTip("Runs the diesels at periscope depth to charge the battery, 15 kt or less. It is loud, and radar and lookouts can find the mast.");
     statusForm->addRow(snorkel_);
-    linkJammer_ = new QCheckBox("Jam control links", statusGroup);
-    linkJammer_->setToolTip("Cuts the line-of-sight links of other sides' unmanned vehicles when this unit is near enough to the vehicle or to its ship. Others can take a bearing on it, as on a radar.");
+    linkJammer_ = new QCheckBox("Jam radio and control links", statusGroup);
+    linkJammer_->setToolTip("Drowns the reports that ships and aircraft of other sides wait for, when this unit is much nearer to them than their friends are. Also cuts the line-of-sight links of their unmanned vehicles when this unit is near enough to the vehicle or to its ship. Others can take a bearing on it, as on a radar.");
     statusForm->addRow(linkJammer_);
     radarJammer_ = new QCheckBox("Jam radars", statusGroup); // GR-123.
     radarJammer_->setToolTip("Noise that shortens the range of all hostile radars within its horizon, most of those that look towards it. It hides others behind it. Everybody can take a bearing on it.");
@@ -2426,7 +2426,7 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     }
     if (own->control_link == static_cast<uint8_t>(game_unmanned::Link::Satellite)) warnings << (own->link_jammed ? "Satellite link, line of sight jammed" : "Satellite link");
     if (own->control_link == static_cast<uint8_t>(game_unmanned::Link::Acoustic)) warnings << "Acoustic link: reports one contact at a time";
-    if (own->link_jammer == 2) warnings << "Jamming control links";
+    if (own->link_jammer == 2) warnings << "Jamming radio and control links";
     if (own->radar_jammer == 2) warnings << "JAMMING RADARS";
     if (own->chaff_lane == 2) warnings << "Laying chaff";
     for (uint8_t i = 0; i < own->sensor_count; ++i)
@@ -2686,7 +2686,7 @@ void MainWindow::refreshElevation(const TrackState* own) {
         const QSignalBlocker block(linkJammer_);
         linkJammer_->setChecked(own && own->link_jammer == 2);
     }
-    linkJammer_->setVisible(own && own->link_jammer && (!simple_ || own->link_jammer == 2));
+    linkJammer_->setVisible(own && own->link_jammer && (!simple_ || own->link_jammer == 2 || own->radar_jammer));
     linkJammer_->setEnabled(own && connected_ && !debugView_);
     for (auto [box, state] : {std::pair{radarJammer_, own ? own->radar_jammer : uint8_t{0}}, {chaffLane_, own ? own->chaff_lane : uint8_t{0}}}) {
         const QSignalBlocker block(box);

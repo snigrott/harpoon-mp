@@ -114,7 +114,7 @@ The owner agreed to this order: dogfights, MAD, sonobuoys, infrared, then what i
 | S3. Infrared | Done for aircraft ([GR-109](../rules/GR-109-infrared-sensors.md)). *Left open:* the sets of the J-11B, J-15 and Su-35S, which need a source |
 | W17, W18, W20, W21 | Done ([GR-087](../rules/GR-087-torpedo-wires-and-searches.md), [GR-114](../rules/GR-114-torpedo-tubes.md), [GR-115](../rules/GR-115-anti-radiation-missiles.md), [GR-116](../rules/GR-116-salvo-leader.md)) |
 | A2, A4, A9, A11, A12, A13, A15 | Rest of chapter 9. A13 changes every air defense battle: on its own, with a comparison before and after. A9 needs an older heat seeker in the catalogue |
-| E4 | Second step of the data links |
+| E4 | Second step of the data links: done (GR-124) |
 | Chapters 8, 11, 12, 13 and 14 | Only a first look so far, on December 31, 2026: which sections are built is in the [handoff page](../HANDOFF.md). Compare the tables before building, and show the owner the differences |
 | Steps 3 and 4 of [GR-081](../rules/GR-081-decisions.md) | One home for all decisions: the page says what is left |
 

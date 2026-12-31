@@ -13,7 +13,7 @@
     "url": "https://en.wikipedia.org/wiki/Boeing_EA-18G_Growler"
   },
   "description": "U.S. Navy two-seat jamming aircraft, based on the F/A-18F.",
-  "notes": "Wikipedia: empty weight 15,011 kg, 1,030 kt, 1,275 nm, 50,000 ft, up to five ALQ-99 pods, no gun, usually two AIM-120 and two HARM. Flight data otherwise as for the F/A-18E. Estimates: strength of the jammer, load.",
+  "notes": "Wikipedia: empty weight 15,011 kg, 1,030 kt, 1,275 nm, 50,000 ft, up to five ALQ-99 pods, no gun, usually two AIM-120 and two HARM. Flight data otherwise as for the F/A-18E. Estimates: strength of the jammers against radar and radio, load.",
   "characteristics": {
     "crew": 2,
     "length_m": 18.3,
@@ -97,6 +97,7 @@
         ]
       }
     },
+    "radio_jammer_reach_ratio": 3,
     "radar_jammer": {
       "name": "AN/ALQ-99",
       "halves_at_nm": 55,

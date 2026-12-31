@@ -13,7 +13,7 @@
     "url": "https://en.wikipedia.org/wiki/Northrop_Grumman_EA-6B_Prowler"
   },
   "description": "U.S. Navy four-seat jamming aircraft.",
-  "notes": "Wikipedia: sizes, empty weight 14,134 kg, engines of 46 kN each, 566 kt, cruise 418 kt, 37,600 ft, 2,022 nm with tanks, five ALQ-99 pods and up to four HARM, chaff pod. Fuel as for the A-6E. Estimates: range without tanks, strength of the jammer, length of its chaff lane, load, load limit, fuel use, climb, stall. It has no radar for finding ships in this record.",
+  "notes": "Wikipedia: sizes, empty weight 14,134 kg, engines of 46 kN each, 566 kt, cruise 418 kt, 37,600 ft, 2,022 nm with tanks, five ALQ-99 pods and up to four HARM, chaff pod. Fuel as for the A-6E. Estimates: range without tanks, strength of the jammers against radar and radio, length of its chaff lane, load, load limit, fuel use, climb, stall. It has no radar for finding ships in this record.",
   "characteristics": {
     "crew": 4,
     "length_m": 18.24,
@@ -93,6 +93,7 @@
         ]
       }
     },
+    "radio_jammer_reach_ratio": 3,
     "radar_jammer": {
       "name": "AN/ALQ-99",
       "halves_at_nm": 40,

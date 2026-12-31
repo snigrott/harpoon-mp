@@ -67,6 +67,7 @@ void Simulation::mind_jamming(double dt_sec) {
                 CommandPacket order{};
                 order.jam_radars = doctrine::should_jam(crew) ? SwitchOrder::On : SwitchOrder::Off;
                 order_jamming(e, order);
+                if (e.link_jammer.fitted) e.link_jammer.on = order.jam_radars == SwitchOrder::On; // GR-124.
             }
             if (jams_radars(e)) jammers_on.push_back(e.id);
         }

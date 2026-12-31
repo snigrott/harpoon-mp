@@ -47,7 +47,7 @@ Json scenario(Json orders, Json units) {
     const Json side{{"id", "BLUE"}, {"doctrine", orders}, {"rules_of_engagement", Json::object({{"weapons_surface", "tight"}, {"weapons_air", "hold"}, {"weapons_subsurface", "hold"}, {"aggressiveness", "cautious"}, {"radar", "passive"}})},
         {"relations", {{"RED", "hostile"}, {"NEUTRAL", "neutral"}}}};
     return {{"schema_version", "1.1"}, {"map", {{"center_lat", 61.0}, {"center_lon", 2.0}}}, {"environment", Json::object({{"visibility_percent", 100}})},
-        {"sides", Json::array({side, Json{{"id", "RED"}, {"rules_of_engagement", Json::object({{"radar", "passive"}})}}})}, // Nobody hears a radar unless a test wants it.
+        {"sides", Json::array({side, Json{{"id", "RED"}, {"rules_of_engagement", Json::object({{"radar", "passive"}, {"radio", "passive"}})}}})}, // Nobody hears a radar or radio unless a test wants it.
         {"units", units}};
 }
 // Plays a scenario with the computer on both sides and looks at it every minute.
