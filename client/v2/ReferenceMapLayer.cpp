@@ -86,13 +86,12 @@ QString ReferenceMapLayer::seaAt(double latitude, double longitude) const {
     return sea ? sea->name : QString();
 }
 
-void ReferenceMapLayer::draw(QPainter& painter, const QRectF& viewport, double centerLatitude, double centerLongitude,
-                             const QPointF& panNm, double pixelsPerNm, const QPainterPath& land, const Inks& inks) const {
-    const double lonNm = 60.0 * std::cos(centerLatitude * 3.14159265358979323846 / 180.0);
-    if (!data_ || !std::isfinite(pixelsPerNm) || pixelsPerNm <= 0.0 || lonNm < 1.0e-6) return;
-    const auto x = [&](double delta) { return viewport.center().x() + (delta * lonNm - panNm.x()) * pixelsPerNm; };
-    const auto y = [&](double latitude) { return viewport.center().y() - ((latitude - centerLatitude) * 60.0 - panNm.y()) * pixelsPerNm; };
-    const auto place = [&](const QPointF& at) { return QPointF(x(wrapped(at.x() - centerLongitude)), y(at.y())); };
+void ReferenceMapLayer::draw(QPainter& painter, const MapView& view, const QPainterPath& land, const Inks& inks) const {
+    if (!data_ || !view.usable()) return;
+    const QRectF& viewport = view.area;
+    const double pixelsPerNm = view.middleScale();
+    const auto extent = view.extent();
+    const auto wide_of = [&](const QRectF& bounds) { return bounds.width() * 60.0 * std::cos(bounds.center().y() * globe::Radian) * pixelsPerNm; }; // Pixels.
     // The zoom of a web map with this scale, which Natural Earth's own choices are made for.
     const double zoom = std::log2(pixelsPerNm * 21600.0 / 256.0);
 
@@ -101,12 +100,11 @@ void ReferenceMapLayer::draw(QPainter& painter, const QRectF& viewport, double c
         result.setFillRule(Qt::OddEvenFill);
         for (const Shape& shape : shapes) {
             if (shape.zoom > zoom + sooner || shape.disputed != disputed) continue;
-            const double shift = wrapped(shape.bounds.center().x() - centerLongitude) - shape.bounds.center().x();
-            const QRectF box = QRectF(QPointF(x(shape.bounds.left() + shift), y(shape.bounds.bottom())), QPointF(x(shape.bounds.right() + shift), y(shape.bounds.top())));
-            if (!box.adjusted(-2, -2, 2, 2).intersects(viewport) || std::max(box.width(), box.height()) < 1.5) continue;
+            const QRectF& b = shape.bounds;
+            if (!extent.meets(b.left() - 0.1, b.right() + 0.1, b.top() - 0.1, b.bottom() + 0.1) || std::max(wide_of(b), b.height() * 60.0 * pixelsPerNm) < 1.5) continue;
             QPolygonF line;
             for (const QPointF& at : shape.points) {
-                const QPointF next(x(at.x() + shift), y(at.y()));
+                const QPointF next = view.screen(at.x(), at.y());
                 if (line.isEmpty() || (next - line.back()).manhattanLength() >= 1.0) line.append(next);
             }
             if (shape.points.isClosed()) line.append(line.front());
@@ -140,7 +138,8 @@ void ReferenceMapLayer::draw(QPainter& painter, const QRectF& viewport, double c
     // The largest come first and keep their place.
     for (const Town& town : data_->towns) {
         if (town.zoom > zoom - 0.7) continue;
-        const QPointF at = place(town.at);
+        if (!extent.has(town.at.x(), town.at.y())) continue;
+        const QPointF at = view.screen(town.at.x(), town.at.y());
         if (!viewport.contains(at)) continue;
         const bool large = town.people > 1.0e6;
         font.setBold(large);
@@ -166,9 +165,8 @@ void ReferenceMapLayer::draw(QPainter& painter, const QRectF& viewport, double c
         const double half = QFontMetricsF(font).horizontalAdvance(text) / 2.0, tall = QFontMetricsF(font).ascent();
         if (whole) // All of it in the same water.
             for (const double part : {-1.0, -0.5, 0.0, 0.5, 1.0}) {
-                const double longitude = centerLongitude + ((middle.x() + part * half - viewport.center().x()) / pixelsPerNm + panNm.x()) / lonNm;
-                const double latitude = centerLatitude + (panNm.y() - (middle.y() - viewport.center().y()) / pixelsPerNm) / 60.0;
-                if (const Sea* there = find(latitude, longitude); !there || there->name != sea.name) return false;
+                const auto p = view.place(middle + QPointF(part * half, 0.0));
+                if (const Sea* there = find(p.lat, p.lon); !there || there->name != sea.name) return false;
             }
         const QRectF box(middle.x() - half, middle.y() - tall / 2.0, half * 2.0, tall);
         if (!viewport.intersects(box) || !chart_text::take(taken, box.adjusted(-6, -4, 6, 4))) return false;
@@ -177,22 +175,25 @@ void ReferenceMapLayer::draw(QPainter& painter, const QRectF& viewport, double c
     };
     double step = 64.0;
     while (step * 60.0 * pixelsPerNm > NamesApart) step /= 2.0;
-    const double widest = std::min(180.0, viewport.width() / (2.0 * pixelsPerNm * lonNm)), middle = panNm.x() / lonNm;
-    const double north = std::min(85.0, centerLatitude + (panNm.y() + viewport.height() / (2.0 * pixelsPerNm)) / 60.0);
-    const double south = std::max(-85.0, centerLatitude + (panNm.y() - viewport.height() / (2.0 * pixelsPerNm)) / 60.0);
-    const double stepLon = step * 60.0 / lonNm >= 1.5 ? step * 2.0 : step;
+    const double north = std::min(85.0, extent.north), south = std::max(-85.0, extent.south);
     for (double row = std::floor(south / step); row <= std::ceil(north / step); ++row)
-        for (double column = std::floor((centerLongitude + middle - widest) / stepLon); column <= std::ceil((centerLongitude + middle + widest) / stepLon); ++column)
+    {
+        const double narrow = std::cos(std::clamp((row + 0.5) * step, -80.0, 80.0) * globe::Radian); // Columns as wide as they are high, or up to eight times the step.
+        double stepLon = step;
+        while (stepLon < 180.0 && stepLon * narrow < step * 0.66) stepLon *= 2.0;
+        for (double column = std::floor(extent.west / stepLon); column <= std::ceil(extent.east / stepLon); ++column)
             for (const auto& [dx, dy] : {std::pair{0.5, 0.5}, std::pair{0.35, 0.65}, std::pair{0.65, 0.35}, std::pair{0.3, 0.3}, std::pair{0.7, 0.7}}) {
                 const double longitude = (column + dx) * stepLon, latitude = (row + dy) * step;
                 const Sea* sea = find(latitude, longitude);
-                const QPointF at(x(longitude - centerLongitude), y(latitude));
-                if (sea && viewport.contains(at) && sea->bounds.width() * lonNm * pixelsPerNm > SmallWater && letters(*sea, at, 14.0, 5.0, true)) break;
+                if (!sea) continue;
+                const QPointF at = view.screen(longitude, latitude);
+                if (viewport.contains(at) && wide_of(sea->bounds) > SmallWater && letters(*sea, at, 14.0, 5.0, true)) break;
             }
+    }
     for (const Sea& sea : data_->seas) {
-        const double wide = sea.bounds.width() * lonNm * pixelsPerNm;
+        const double wide = wide_of(sea.bounds);
         if (sea.zoom > zoom || wide > SmallWater || wide < 60.0) continue;
-        const QPointF at = place(sea.bounds.center());
+        const QPointF at = view.screen(sea.bounds.center().x(), sea.bounds.center().y());
         if (viewport.contains(at) && find(sea.bounds.center().y(), sea.bounds.center().x()) == &sea) letters(sea, at, wide > 250.0 ? 10.5 : 8.0, wide > 250.0 ? 2.0 : 0.3, false);
     }
     painter.restore();

@@ -16,13 +16,11 @@ bool AirRouteLayer::load(const QString& path, QString& error) {
     return true;
 }
 
-void AirRouteLayer::draw(QPainter& painter, const QRectF& viewport, double centerLatitude, double centerLongitude, const QPointF& panNm,
-                         double pixelsPerNm, bool dark, const QColor& ground) const {
-    const double lonNm = 60.0 * std::cos(centerLatitude * 3.14159265358979323846 / 180.0);
-    if (!data_ || !std::isfinite(pixelsPerNm) || pixelsPerNm <= 0.0 || lonNm < 1.0e-6) return;
-    const auto place = [&](double lon, double lat) { // "lon" counts from the middle of the map.
-        return QPointF(viewport.center().x() + (lon * lonNm - panNm.x()) * pixelsPerNm, viewport.center().y() - ((lat - centerLatitude) * 60.0 - panNm.y()) * pixelsPerNm);
-    };
+void AirRouteLayer::draw(QPainter& painter, const MapView& view, bool dark, const QColor& ground) const {
+    if (!data_ || !view.usable()) return;
+    const QRectF& viewport = view.area;
+    const double pixelsPerNm = view.middleScale();
+    const auto extent = view.extent();
     const QColor ink = dark ? QColor(126, 200, 196) : QColor(24, 106, 112);
     const auto faint = [&](int alpha) { QColor color = ink; color.setAlpha(alpha); return color; };
     painter.save();
@@ -31,14 +29,17 @@ void AirRouteLayer::draw(QPainter& painter, const QRectF& viewport, double cente
     // High airways, as on an en-route chart; closer in the low ones too, thinner.
     const double across = viewport.width() / pixelsPerNm;
     const auto& ways = data_->airways;
-    const auto spot = [&](uint32_t fix, double nearLon) { const auto& p = ways.fixes[fix].at; return place(nearLon + AirUse::wrapped(p.lon - centerLongitude - nearLon), p.lat); };
+    std::vector<QPointF> spots(ways.fixes.size(), QPointF(std::nan(""), 0.0)); // Worked out when first asked for.
+    const auto spot = [&](uint32_t fix) { if (std::isnan(spots[fix].x())) spots[fix] = view.screen(ways.fixes[fix].at); return spots[fix]; };
     painter.setBrush(Qt::NoBrush);
     QVector<QLineF> high, low;
     const bool showLow = across < 320.0;
     for (const auto& s : ways.segments) {
         if (!(s.level & Airways::High) && !showLow) continue;
-        const double lon = AirUse::wrapped(ways.fixes[s.a].at.lon - centerLongitude);
-        const QLineF line(spot(s.a, lon), spot(s.b, lon));
+        const auto &a = ways.fixes[s.a].at, &b = ways.fixes[s.b].at;
+        const double east = AirUse::wrapped(b.lon - a.lon);
+        if (!extent.meets(a.lon + std::min(0.0, east), a.lon + std::max(0.0, east), std::min(a.lat, b.lat), std::max(a.lat, b.lat))) continue;
+        const QLineF line(spot(s.a), spot(s.b));
         if (QRectF(line.p1(), line.p2()).normalized().adjusted(-1, -1, 1, 1).intersects(viewport)) (s.level & Airways::High ? high : low).append(line);
     }
     // Far out they would cover the map, so they fade.
@@ -59,14 +60,14 @@ void AirRouteLayer::draw(QPainter& painter, const QRectF& viewport, double cente
     std::vector<const AirUse::Airport*> fields;
     for (const auto& a : data_->airports) {
         if (a.traffic < (across > 3000.0 ? 150 : across > 1200.0 ? 40 : across > 500.0 ? 5 : 1) && !(a.military && across < 500.0)) continue;
-        if (viewport.adjusted(-20, -20, 20, 20).contains(place(AirUse::wrapped(a.at.lon - centerLongitude), a.at.lat))) fields.push_back(&a);
+        if (extent.has(a.at.lon, a.at.lat) && viewport.adjusted(-20, -20, 20, 20).contains(view.screen(a.at))) fields.push_back(&a);
     }
     std::stable_sort(fields.begin(), fields.end(), [](const auto* a, const auto* b) { return a->traffic > b->traffic; });
     for (const auto* a : fields) {
-        const QPointF at = place(AirUse::wrapped(a->at.lon - centerLongitude), a->at.lat);
+        const QPointF at = view.screen(a->at);
         painter.setPen(QPen(faint(230), 1.6));
         for (const auto& runway : a->runways) {
-            const double half = std::max(4.0, runway.length_m / 1852.0 / 2.0 * pixelsPerNm), way = runway.heading_deg * 3.14159265358979323846 / 180.0;
+            const double half = std::max(4.0, runway.length_m / 1852.0 / 2.0 * pixelsPerNm), way = (runway.heading_deg + view.map.turned(a->at)) * 3.14159265358979323846 / 180.0;
             const QPointF to(std::sin(way) * half, -std::cos(way) * half);
             painter.drawLine(at - to, at + to);
             if (across > 60.0) break;
@@ -86,7 +87,8 @@ void AirRouteLayer::draw(QPainter& painter, const QRectF& viewport, double cente
             for (const uint32_t i : {s.a, s.b}) {
                 if (drawn[i]) continue;
                 drawn[i] = true;
-                const QPointF at = spot(i, AirUse::wrapped(ways.fixes[i].at.lon - centerLongitude));
+                if (!extent.has(ways.fixes[i].at.lon, ways.fixes[i].at.lat)) continue;
+                const QPointF at = spot(i);
                 if (!viewport.contains(at)) continue;
                 painter.drawPolygon(QPolygonF{at + QPointF(0, -3), at + QPointF(3, 2), at + QPointF(-3, 2)});
                 const QString name = QString::fromStdString(ways.fixes[i].name);

@@ -1,4 +1,5 @@
 #pragma once
+#include "MapView.hpp"
 #include "air_use.hpp"
 #include <QColor>
 #include <QPointF>
@@ -12,8 +13,7 @@ class AirRouteLayer final {
 public:
     bool load(const QString& path, QString& error);
     const AirUse* data() const { return data_.get(); } // Null without a file.
-    void draw(QPainter& painter, const QRectF& viewport, double centerLatitude, double centerLongitude, const QPointF& panNm,
-              double pixelsPerNm, bool dark, const QColor& ground) const;
+    void draw(QPainter& painter, const MapView& view, bool dark, const QColor& ground) const;
     // The airport under a place, else the airway that passes there. Empty where there is nothing.
     QString nameAt(const AirUse::Point& at, double withinNm) const;
 private:

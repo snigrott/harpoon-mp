@@ -46,25 +46,12 @@ const QImage& ElevationMapLayer::tile(int row, int column) const {
     return *it;
 }
 
-void ElevationMapLayer::draw(QPainter& painter, const QRectF& viewport, double centerLatitude, double centerLongitude,
-                             const QPointF& panNm, double pixelsPerNm, const MapPalette::LandTints& tints, const MapPalette::ReliefInks& inks) const {
-    const double lonNm = 60.0 * std::cos(centerLatitude * 3.14159265358979323846 / 180.0);
-    if (!isLoaded() || !std::isfinite(pixelsPerNm) || pixelsPerNm <= 0.0 || lonNm < 1.0e-6) return;
-    const bool detailed = pixelsPerNm >= TileDetailPixelsPerNm;
+void ElevationMapLayer::draw(QPainter& painter, const MapView& view, const MapPalette::LandTints& tints, const MapPalette::ReliefInks& inks) const {
+    if (!isLoaded() || !view.usable()) return;
+    const QRectF& viewport = view.area;
+    const double scale = view.middleScale();
+    const bool detailed = scale >= TileDetailPixelsPerNm;
     const int perDegree = detailed ? 60 : 15, width = 360 * perDegree, height = 180 * perDegree;
-    // Cells of the grid in view; columns run on past the date line and are wrapped below.
-    const double halfX = viewport.width() / (2.0 * pixelsPerNm), halfY = viewport.height() / (2.0 * pixelsPerNm);
-    const auto column = [&](double xNm) { return (centerLongitude + xNm / lonNm + 180.0) * perDegree; };
-    const auto row = [&](double yNm) { return (90.0 - centerLatitude - yNm / 60.0) * perDegree; };
-    const double middle = column(0.0);
-    const int left = static_cast<int>(std::floor(std::max(column(panNm.x() - halfX), middle - width / 2))) - 1;
-    const int right = static_cast<int>(std::ceil(std::min(column(panNm.x() + halfX), middle + width / 2))) + 1;
-    const int top = std::max(0, static_cast<int>(std::floor(row(panNm.y() + halfY))) - 1);
-    const int bottom = std::min(height, static_cast<int>(std::ceil(row(panNm.y() - halfY))) + 1);
-    if (left >= right || top >= bottom) return;
-
-    QImage view(right - left, bottom - top, QImage::Format_Indexed8);
-    if (view.isNull()) return;
     constexpr int Bands = static_cast<int>(std::size(Lower));
     const QColor relief(QString::fromStdString(inks.relief));
     std::vector<QColor> color(Bands), level(Bands);
@@ -79,37 +66,37 @@ void ElevationMapLayer::draw(QPainter& painter, const QRectF& viewport, double c
             colors[i + 1 + Level + shade * Shade] = mixed(level[n], relief, shade * inks.relief_strength).rgb();
         }
     }
-    view.setColorTable(colors);
-    view.fill(0);
-    const int block = detailed ? Tile : width;
-    for (int y = top; y < bottom; ++y)
-        for (int x = left; x < right;) {
-            const int wrapped = ((x % width) + width) % width, within = wrapped % block;
-            const int run = std::min(right - x, block - within);
-            const QImage& source = detailed ? tile(y / Tile, wrapped / Tile) : world_;
-            if (!source.isNull())
-                std::memcpy(view.scanLine(y - top) + (x - left), source.constScanLine(detailed ? y % Tile : y) + within, static_cast<size_t>(run));
-            x += run;
-        }
-
-    const auto screen = [&](double cellX, double cellY) {
-        const double xNm = (cellX / perDegree - 180.0 - centerLongitude) * lonNm;
-        const double yNm = (90.0 - cellY / perDegree - centerLatitude) * 60.0;
-        return QPointF(viewport.center().x() + (xNm - panNm.x()) * pixelsPerNm, viewport.center().y() - (yNm - panNm.y()) * pixelsPerNm);
+    std::vector<const QImage*> sheets(static_cast<size_t>(Columns * 6), nullptr); // Asked for once each.
+    const auto cell = [&](int column, int row) -> uchar {
+        column %= width;
+        if (column < 0) column += width;
+        row = std::clamp(row, 0, height - 1);
+        if (!detailed) return world_.constScanLine(row)[column];
+        const QImage*& sheet = sheets[static_cast<size_t>(row / Tile * Columns + column / Tile)];
+        if (!sheet) sheet = &tile(row / Tile, column / Tile);
+        return sheet->isNull() ? uchar{0} : sheet->constScanLine(row % Tile)[column % Tile];
     };
-    if (pixelsPerNm >= SmoothPixelsPerNm) {
-        const int columns = view.width(), rows = view.height();
+    // The four cells around a place, and how far it is on to the second of each pair.
+    struct Around { uchar cell[4]; float right, lower; };
+    const auto around = [&](double lon, double lat) {
+        const double column = (lon + 180.0) * perDegree - 0.5, row = (90.0 - lat) * perDegree - 0.5;
+        const int left = static_cast<int>(std::floor(column)), upper = static_cast<int>(std::floor(row));
+        return Around{{cell(left, upper), cell(left + 1, upper), cell(left, upper + 1), cell(left + 1, upper + 1)}, static_cast<float>(column - left), static_cast<float>(row - upper)};
+    };
+    const auto mix = [](const Around& a, const auto& value) {
+        return (value(a.cell[0]) * (1.0f - a.right) + value(a.cell[1]) * a.right) * (1.0f - a.lower) + (value(a.cell[2]) * (1.0f - a.right) + value(a.cell[3]) * a.right) * a.lower;
+    };
+    if (scale >= SmoothPixelsPerNm) {
+        const FieldGrid at_screen(view, 0.7 * scale);
+        const int columns = at_screen.columns, rows = at_screen.rows;
         CellField band(columns, rows), shade(columns, rows), flat(columns, rows), known(columns, rows);
-        for (int y = 0; y < rows; ++y) {
-            const uchar* in = view.constScanLine(y);
-            for (int x = 0; x < columns; ++x) {
-                const int number = in[x] & (Level - 1);
-                band.at(x, y) = static_cast<float>(std::max(1, number)) - 1.0f;
-                shade.at(x, y) = static_cast<float>(in[x] / Shade);
-                flat.at(x, y) = !number || (in[x] & Level) ? 1.0f : 0.0f;
-                known.at(x, y) = number ? 1.0f : 0.0f;
-            }
-        }
+        each_place(view, at_screen.middle(), at_screen.apart, columns, rows, [&](int x, int y, double lon, double lat) {
+            const Around a = around(lon, lat);
+            band.at(x, y) = mix(a, [](uchar in) { return static_cast<float>(std::max(1, in & (Level - 1))) - 1.0f; });
+            shade.at(x, y) = mix(a, [](uchar in) { return static_cast<float>(in / Shade); });
+            flat.at(x, y) = mix(a, [](uchar in) { return !(in & (Level - 1)) || (in & Level) ? 1.0f : 0.0f; });
+            known.at(x, y) = mix(a, [](uchar in) { return in & (Level - 1) ? 1.0f : 0.0f; });
+        });
         for (CellField* field : {&band, &flat}) { field->blur(); field->blur(); }
         shade.blur();
         known.blur();
@@ -119,17 +106,15 @@ void ElevationMapLayer::draw(QPainter& painter, const QRectF& viewport, double c
         for (int i = 0; i < Bands; ++i) for (int l = 0; l < LevelSteps; ++l) for (int d = 0; d < ShadeSteps; ++d)
             mixes.push_back(mixed(mixed(color[static_cast<size_t>(i)], level[static_cast<size_t>(i)], l / (LevelSteps - 1.0)), relief,
                                   3.0 * d / (ShadeSteps - 1.0) * inks.relief_strength).rgb());
-        const QPointF origin = screen(left, top), end = screen(right, bottom);
-        const double cellWidth = (end.x() - origin.x()) / columns, cellHeight = (end.y() - origin.y()) / rows;
         QImage picture(viewport.size().toSize(), QImage::Format_ARGB32_Premultiplied);
-        const CellSampler across(picture.width(), columns, (viewport.left() + 0.5 - origin.x()) / cellWidth, 1.0 / cellWidth);
+        const CellSampler across(picture.width(), columns, (viewport.left() + 0.5 - at_screen.corner.x()) / at_screen.apart, 1.0 / at_screen.apart);
         std::vector<float> bandRow, shadeRow, flatRow, knownRow;
         for (int y = 0; y < picture.height(); ++y) {
-            const double cell = (viewport.top() + y + 0.5 - origin.y()) / cellHeight;
-            CellSampler::row(band, cell, bandRow);
-            CellSampler::row(shade, cell, shadeRow);
-            CellSampler::row(flat, cell, flatRow);
-            CellSampler::row(known, cell, knownRow);
+            const double level_row = (viewport.top() + y + 0.5 - at_screen.corner.y()) / at_screen.apart;
+            CellSampler::row(band, level_row, bandRow);
+            CellSampler::row(shade, level_row, shadeRow);
+            CellSampler::row(flat, level_row, flatRow);
+            CellSampler::row(known, level_row, knownRow);
             QRgb* out = reinterpret_cast<QRgb*>(picture.scanLine(y));
             for (int x = 0; x < picture.width(); ++x) {
                 if (across.value(knownRow, x) < 0.02f) { out[x] = 0; continue; }
@@ -141,7 +126,7 @@ void ElevationMapLayer::draw(QPainter& painter, const QRectF& viewport, double c
         }
         painter.save();
         painter.drawImage(viewport.topLeft(), picture);
-        if (!inks.contour.empty() && pixelsPerNm >= ContourPixelsPerNm) {
+        if (!inks.contour.empty() && scale >= ContourPixelsPerNm) {
             const QColor ink(QString::fromStdString(inks.contour));
             QColor line = ink;
             line.setAlphaF(static_cast<float>(inks.contour_strength));
@@ -150,7 +135,7 @@ void ElevationMapLayer::draw(QPainter& painter, const QRectF& viewport, double c
             painter.setFont(font);
             QList<QRectF> taken;
             for (int i = 1; i < Bands; ++i) {
-                const auto lines = band.contour(static_cast<float>(i) - 0.5f, [&](double x, double y) { return screen(left + x, top + y); });
+                const auto lines = band.contour(static_cast<float>(i) - 0.5f, [&](double x, double y) { return at_screen.screen(x, y); });
                 const bool heavy = Lower[i] == 300 || Lower[i] == 1500 || Lower[i] == 2700;
                 painter.setPen(QPen(line, heavy ? 1.2 : 0.7));
                 painter.drawLines(lines);
@@ -163,8 +148,17 @@ void ElevationMapLayer::draw(QPainter& painter, const QRectF& viewport, double c
         painter.restore();
         return;
     }
-    painter.save();
-    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
-    painter.drawImage(QRectF(screen(left, top), screen(right, bottom)), view.convertToFormat(QImage::Format_ARGB32_Premultiplied));
-    painter.restore();
+    QImage picture(viewport.size().toSize(), QImage::Format_ARGB32_Premultiplied);
+    if (picture.isNull()) return;
+    QRgb* pixels = reinterpret_cast<QRgb*>(picture.bits());
+    const auto stride = picture.bytesPerLine() / 4;
+    const QRgb* ink = colors.constData();
+    each_place(view, viewport.topLeft() + QPointF(0.5, 0.5), 1.0, picture.width(), picture.height(), [&](int x, int y, double lon, double lat) {
+        const Around a = around(lon, lat);
+        QRgb& out = pixels[y * stride + x];
+        if (a.cell[0] == a.cell[1] && a.cell[1] == a.cell[2] && a.cell[2] == a.cell[3]) { out = ink[a.cell[0]]; return; }
+        const auto part = [&](int shift) { return static_cast<QRgb>(mix(a, [&](uchar in) { return static_cast<float>(ink[in] >> shift & 255); }) + 0.5f) << shift; }; // Opaque or nothing, so already premultiplied.
+        out = part(24) | part(16) | part(8) | part(0);
+    });
+    painter.drawImage(viewport.topLeft(), picture);
 }

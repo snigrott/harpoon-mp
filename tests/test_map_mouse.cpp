@@ -1,3 +1,4 @@
+#include "geo.hpp"
 #include "miles.hpp"
 #include "TacticalPlotWidget.hpp"
 #include "game_route.hpp"
@@ -243,13 +244,14 @@ int main(int argc, char** argv) {
     CHECK(courses.size() == 2 && activated.size() == 1);
     map.setDebugView(false);
 
-    // Zoomed out the whole world fits, and the map cannot be pushed off it.
+    // Zoomed out, a quarter of the globe to every side fits, and the map cannot be pushed off that.
     picture.map_center_lat = 60.0; picture.map_center_lon = -20.0; map.setWorldState(picture, DisplayHistory{}); map.centerOn({-20.0, 60.0});
     for (int i = 0; i < 60; ++i) map.zoomBy(0.8);
-    CHECK(map.worldFromGlobal(map.mapToGlobal(QPoint(400, 0))).y() > 89.9);       // Beyond the North Pole,
-    CHECK(map.worldFromGlobal(map.mapToGlobal(QPoint(799, 300))).x() != 0.0);    // and all the way round.
+    const auto away = [&](const QPointF& at) { return geo::distance(geo::Place{at.x(), at.y()}, geo::Place{-20.0, 60.0}); };
+    CHECK(std::abs(away(map.worldFromGlobal(map.mapToGlobal(QPoint(400, 0)))) - 5400.0) < 40.0);
+    CHECK(map.worldFromGlobal(map.mapToGlobal(QPoint(400, 0))).x() > 159.0); // Over the pole and down the other side.
     map.panBy(50.0, 50.0);
-    CHECK(std::abs(std::remainder(map.viewCenter().x() - 160.0, 360.0)) < 0.03 && std::abs(map.viewCenter().y() - 90.0) < 0.02);
+    CHECK(std::abs(away(map.viewCenter()) - 5400.0) < 5.0);
     { QPixmap page(map.size()); map.render(&page); }
     // GR-005: a contact known only by direction has an icon on its line, on every side
     // and at any zoom, and it can be clicked.

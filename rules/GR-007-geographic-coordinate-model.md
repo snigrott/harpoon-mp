@@ -1,10 +1,12 @@
 # GR-007 — WGS 84 geographic coordinates and spherical game Earth
 
-Decision: 2026-12-17. Status: approved design; steps 1 and 2 of 3 implemented; the map is still drawn flat ([plan](../docs/PLAN_2.7.md)).
+Decision: 2026-12-17. Status: implemented, all 3 steps ([plan](../docs/PLAN_2.7.md)).
 
 **December 30, 2026:** the owner confirmed great circles on a sphere for everything in the game, for simplicity and speed. Against Vincenty's formula on the ellipsoid that is at most about 0.5% off, which matters over oceans and not at tactical distances. All of it is in `shared/geo.hpp` and `shared/globe.hpp`. There one nautical mile is one minute of arc.
 
 **December 31, 2026:** everything the game knows is in latitude and longitude: units, contacts, routes, aim points, areas, saved games (from protocol 94 on) and what the clients get. Distances, bearings and movement follow great circles. A ship keeps the course it is given; on its way to a waypoint it steers anew as it goes. A missile fired on a bearing flies straight on. Older scenarios in miles still load, with every unit where it was. In the default scenario the carrier groups start further west than before, because the globe had brought them within reach of the battleships.
+
+**The map** is drawn with one projection at every scale and latitude: stereographic, around the middle of the scenario's map (`client/v2/MapView.hpp`). It keeps angles, so a range ring is a true circle on the screen everywhere, and coasts keep their shape in the far north. Three things follow from it, and the drawing takes care of them: away from the middle everything is drawn larger, so each ring and the scale bar use the scale of their own place; true north turns there, so courses and bearings turn with it; the shortest way between two places is a curve. The view reaches a quarter of the globe, 5,400 nm, to every side of the middle, because the far side cannot be drawn. Nothing in the game is measured on this map.
 
 ## Coordinate standard
 - WGS 84 (EPSG:4326) is the horizontal geographic reference. Store authoritative positions in decimal-degree latitude and longitude, using named latitude/longitude fields and double precision; latitude north positive, longitude east positive. GeoJSON RFC 7946 uses longitude, latitude coordinate arrays. Latitude must be finite and within [-90, 90]; canonical longitude is [-180, 180), with wrap handled explicitly.

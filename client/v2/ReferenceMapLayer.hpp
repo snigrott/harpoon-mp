@@ -1,4 +1,5 @@
 #pragma once
+#include "MapView.hpp"
 #include <QColor>
 #include <QPainterPath>
 #include <QPointF>
@@ -16,8 +17,7 @@ public:
     struct Inks { QColor text, text_edge, water, water_text, river, border, urban; };
     bool load(const QString& path, QString& error);
     bool isLoaded() const { return data_ != nullptr; }
-    void draw(QPainter& painter, const QRectF& viewport, double centerLatitude, double centerLongitude,
-              const QPointF& panNm, double pixelsPerNm, const QPainterPath& land, const Inks& inks) const;
+    void draw(QPainter& painter, const MapView& view, const QPainterPath& land, const Inks& inks) const;
     QString seaAt(double latitude, double longitude) const; // Empty on land.
 private:
     struct Town { QString name; double zoom; double people; QPointF at; };

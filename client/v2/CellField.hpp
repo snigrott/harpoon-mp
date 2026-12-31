@@ -1,4 +1,5 @@
 #pragma once
+#include "MapView.hpp"
 #include <QLineF>
 #include <QList>
 #include <QPainter>
@@ -126,3 +127,43 @@ inline bool take(QList<QRectF>& taken, const QRectF& box) {
 }
 
 } // namespace chart_text
+
+// Calls f(column, row, longitude, latitude) for every point of a grid on the screen. The projection is worked out for
+// every 16th; between those it is as good as straight, except close to a pole.
+template <class F> void each_place(const MapView& view, const QPointF& first, double apart, int columns, int rows, const F& f) {
+    constexpr int Block = 16;
+    const int across = columns / Block + 2, down = rows / Block + 2;
+    std::vector<geo::Place> known(static_cast<size_t>(across) * static_cast<size_t>(down));
+    const auto at = [&](int x, int y) -> geo::Place& { return known[static_cast<size_t>(y) * static_cast<size_t>(across) + static_cast<size_t>(x)]; };
+    for (int y = 0; y < down; ++y)
+        for (int x = 0; x < across; ++x) at(x, y) = view.place(first + QPointF(x * Block, y * Block) * apart);
+    for (int by = 0; by * Block < rows; ++by)
+        for (int bx = 0; bx * Block < columns; ++bx) {
+            const geo::Place a = at(bx, by), b = at(bx + 1, by), c = at(bx, by + 1), d = at(bx + 1, by + 1);
+            const double lonB = globe::wrapped(b.lon - a.lon), lonC = globe::wrapped(c.lon - a.lon), lonD = globe::wrapped(d.lon - a.lon);
+            const bool straight = std::max({std::abs(lonB), std::abs(lonC), std::abs(lonD)}) < 4.0 && std::max({std::abs(a.lat), std::abs(b.lat), std::abs(c.lat), std::abs(d.lat)}) < 86.0;
+            const int right = std::min(columns, (bx + 1) * Block), bottom = std::min(rows, (by + 1) * Block);
+            for (int y = by * Block; y < bottom; ++y)
+                for (int x = bx * Block; x < right; ++x) {
+                    if (!straight) { const auto p = view.place(first + QPointF(x, y) * apart); f(x, y, p.lon, p.lat); continue; }
+                    const double u = static_cast<double>(x - bx * Block) / Block, v = static_cast<double>(y - by * Block) / Block;
+                    f(x, y, a.lon + (lonB * u) * (1.0 - v) + (lonC * (1.0 - u) + lonD * u) * v, (a.lat * (1.0 - u) + b.lat * u) * (1.0 - v) + (c.lat * (1.0 - u) + d.lat * u) * v);
+                }
+        }
+}
+
+// Where the points of a field lie on the screen. They stand still on the map while it moves, so that lines keep their shape.
+struct FieldGrid {
+    QPointF corner; // Of the first cell.
+    double apart = 1.0;
+    int columns = 0, rows = 0;
+    FieldGrid(const MapView& view, double pixels) : apart(pixels) {
+        const QPointF zero = view.fromFlat({0.0, 0.0});
+        const auto before = [&](double edge, double from) { return from + (std::floor((edge - from) / apart) - 2.0) * apart; };
+        corner = {before(view.area.left(), zero.x()), before(view.area.top(), zero.y())};
+        columns = static_cast<int>(std::ceil((view.area.right() - corner.x()) / apart)) + 2;
+        rows = static_cast<int>(std::ceil((view.area.bottom() - corner.y()) / apart)) + 2;
+    }
+    QPointF middle() const { return corner + QPointF(apart, apart) / 2.0; } // Of the first cell.
+    QPointF screen(double x, double y) const { return corner + QPointF(x, y) * apart; }
+};

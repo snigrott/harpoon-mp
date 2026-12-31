@@ -1,5 +1,6 @@
 #pragma once
 
+#include "MapView.hpp"
 #include "geo.hpp"
 #include "link_presentation.hpp"
 #include "protocol.hpp"
@@ -147,7 +148,9 @@ protected:
     void wheelEvent(QWheelEvent* event) override;
 
 private:
-    geo::Chart chart() const;
+    MapView view() const;
+    QPolygonF wayOnScreen(const geo::Place& from, const geo::Place& to) const;
+    std::pair<QPointF, double> circleOnScreen(const geo::Place& around, double nm) const;
     QPointF flat(const QPointF& world) const;    // Miles from the middle of the map, where the map is drawn.
     QPointF flatAt(const QPointF& screen) const;
     void centerOnFlat(const QPointF& nm);
@@ -202,7 +205,7 @@ private:
     AirRouteLayer airRouteMap_{};
     bool airRoutes_{false};
     bool cadrgLand_{false}, reference_{true}, seaLanes_{true}, militaryAreas_{true};
-    void drawLand(QPainter& painter, const QRectF& area, double lat, double lon, const QPointF& center, double pixelsPerNm, bool names);
+    void drawLand(QPainter& p, const MapView& view, bool names);
     BathymetryMapLayer::Lines depthLines() const;
     void drawGeography(QPainter& painter, double lat, double lon);
     struct GeographyView {

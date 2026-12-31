@@ -1,4 +1,5 @@
 #include "GeographicMapLayer.hpp"
+#include "MapView.hpp"
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -101,24 +102,38 @@ void GeographicMapLayer::rebuildProjectedPaths() {
     landMaskPathNm_ = QPainterPath{};
     landMaskPathNm_.setFillRule(Qt::OddEvenFill);
     if (!loaded_ || !originValid_) return;
-    // Exactly matches the existing scenario-centered NM display approximation.
-    const double lonScale=60.0*std::cos(centerLatitude_*3.14159265358979323846/180.0);
+    const MapProjection map(centerLatitude_,centerLongitude_);
+    // Land on the far side of the globe turns inside out: its shore is then a ring around everything that is not on it.
+    const QPointF farSide(wrappedLongitudeDelta(centerLongitude_+180.0),-centerLatitude_);
+    const double beyond=MapProjection::FARTHEST*2.0;
+    const QPolygonF everything{QPointF(-beyond,-beyond),QPointF(beyond,-beyond),QPointF(beyond,beyond),QPointF(-beyond,beyond),QPointF(-beyond,-beyond)};
     projected_.reserve(geographicPolygons_.size());
     for (const Polygon& polygon:geographicPolygons_) {
         Projected shape;
+        bool turnedOut=false;
         for (const QVector<QPointF>& ring:polygon.rings) {
-            double previousRaw=ring.front().x();
-            double unwrapped=centerLongitude_+wrappedLongitudeDelta(previousRaw-centerLongitude_);
             QPolygonF points; points.reserve(ring.size());
-            for (const QPointF& point:ring) {
-                unwrapped+=wrappedLongitudeDelta(point.x()-previousRaw); previousRaw=point.x();
-                points.push_back({(unwrapped-centerLongitude_)*lonScale,(point.y()-centerLatitude_)*60.0});
+            for (qsizetype i=0;i<ring.size();++i) {
+                const QPointF& to=ring[i];
+                if (i) { // The data's lines are straight in longitude and latitude; long ones bend here.
+                    const QPointF from=ring[i-1], step(wrappedLongitudeDelta(to.x()-from.x()),to.y()-from.y());
+                    const int parts=std::clamp(static_cast<int>(std::max(std::abs(step.x()),std::abs(step.y()))),1,360);
+                    if (std::abs(to.y())<90.0 || std::abs(from.y())<90.0)
+                        for (int k=1;k<parts;++k) points.push_back(map.flat(from.x()+step.x()*k/parts,from.y()+step.y()*k/parts));
+                }
+                points.push_back(map.flat(to.x(),to.y()));
             }
+            if (QPolygonF(ring).containsPoint(farSide,Qt::OddEvenFill)) turnedOut=!turnedOut;
             landMaskPathNm_.addPolygon(points);
             landMaskPathNm_.closeSubpath();
             shape.ringsNm.push_back(std::move(points));
         }
-        shape.boundsNm=shape.ringsNm.front().boundingRect();
+        if (turnedOut) {
+            landMaskPathNm_.addPolygon(everything);
+            landMaskPathNm_.closeSubpath();
+            shape.ringsNm.push_back(everything);
+        }
+        for (const QPolygonF& ring:shape.ringsNm) shape.boundsNm=shape.boundsNm.united(ring.boundingRect());
         projected_.push_back(std::move(shape));
     }
 }
@@ -139,7 +154,8 @@ void cut(QPolygonF& ring,QPolygonF& scratch,int axis,double limit,bool keepBelow
 }
 }
 
-QPainterPath GeographicMapLayer::visiblePath(const QRectF& viewport,const QPointF& panNm,double pixelsPerNm) const {
+QPainterPath GeographicMapLayer::visiblePath(const MapView& view) const {
+    const QRectF& viewport=view.area; const QPointF& panNm=view.panNm; const double pixelsPerNm=view.pixelsPerNm;
     QPainterPath path; path.setFillRule(Qt::OddEvenFill); // interior rings remain water
     if (!loaded_ || !originValid_ || !std::isfinite(pixelsPerNm) || pixelsPerNm<=0.0) return path;
     constexpr double Margin=8.0;      // Pixels; hides the edges made by cutting.
