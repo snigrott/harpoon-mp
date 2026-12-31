@@ -90,6 +90,7 @@ add_library(sim_core STATIC
     shared/doctrine/commander.cpp
     shared/doctrine/captain.cpp
     shared/doctrine/air.cpp
+    shared/doctrine/air_support.cpp
     shared/doctrine/bases.cpp
     shared/doctrine/dogfight.cpp
     shared/doctrine/survive.cpp

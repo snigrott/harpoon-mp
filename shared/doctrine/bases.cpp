@@ -78,11 +78,6 @@ void ComputerCommander::note_bases(const SnapshotPacket& picture) {
         if (flies) { notes.flew_sec = now_; if (now_ > notes.due(BasePart::Runway) + rules.look_after_sec) notes.at(BasePart::Runway) = 0; }
         if (notes.at(BasePart::Runway) && now_ > notes.due(BasePart::Runway) + rules.runway_again_sec) notes.at(BasePart::Runway) = 0; // Filled again by now.
     }
-    // A raid sets out when nobody is left aboard, or when it has waited long enough.
-    std::erase_if(raids_, [&](const auto& r) { return std::none_of(r.second.strikers.begin(), r.second.strikers.end(), [&](uint64_t id) { return air_tasks_.contains(id); }); });
-    for (auto& [number, raid] : raids_)
-        raid.under_way |= now_ >= raid.go_by_sec || std::none_of(raid.strikers.begin(), raid.strikers.end(), [&](uint64_t id) {
-            return std::find(leaving_.begin(), leaving_.end(), id) != leaving_.end(); });
 }
 
 bool ComputerCommander::base_shoots(const TrackState& base) const {
@@ -94,7 +89,7 @@ bool ComputerCommander::base_shoots(const TrackState& base) const {
 int ComputerCommander::still_wanted(const TrackState& base, BasePart part) const {
     int wanted = waters_.air_war.enough[static_cast<size_t>(part)];
     if (const auto notes = base_notes_.find(base.id); notes != base_notes_.end()) wanted -= notes->second.at(part);
-    for (const auto& [id, task] : air_tasks_) if (task.raid && task.target == base.id && task.part == part) wanted -= task.weapons; // On its way.
+    for (const auto& [id, task] : air_tasks_) if (task.role == AirTask::Role::Strike && task.target == base.id && task.part == part) wanted -= task.weapons; // On its way.
     return wanted;
 }
 
@@ -115,7 +110,7 @@ std::optional<BasePart> ComputerCommander::part_to_attack(const TrackState& base
     for (const BasePart part : parts) if (still_wanted(base, part) > 0) return part;
     // All have had enough. When everything has come down, from the beginning; but other bases come first.
     if (std::any_of(notes.arrive.begin(), notes.arrive.end(), [&](double due) { return due > 0.0 && now_ < due + rules.look_after_sec; }) ||
-        std::any_of(air_tasks_.begin(), air_tasks_.end(), [&](const auto& t) { return t.second.raid && t.second.target == base.id; })) return std::nullopt;
+        std::any_of(air_tasks_.begin(), air_tasks_.end(), [&](const auto& t) { return t.second.role == AirTask::Role::Strike && t.second.target == base.id; })) return std::nullopt;
     for (const BasePart part : parts) notes.at(part) = 0;
     ++notes.rounds;
     return still_wanted(base, parts.front()) > 0 ? std::optional(parts.front()) : std::nullopt;

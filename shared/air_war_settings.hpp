@@ -1,5 +1,5 @@
 #pragma once
-// GR-125: how the computer attacks bases. Values from config/air_war.json, with what player/air_war.json changes.
+// GR-125, GR-126: how the computer attacks bases and what flies with it. Values from config/air_war.json, with what player/air_war.json changes.
 #include "player_folder.hpp"
 #include "protocol.hpp"
 #include <algorithm>
@@ -32,6 +32,12 @@ struct Settings {
     int raid_aircraft = 4;
     double leave_within_min = 15.0, wait_sec = 900.0, bombing_run_nm = 25.0, free_bombs_from_m = 3000.0, light_weapons_from_m = 1000.0, guided_bombs_from_m = 6000.0;
     double shell_every_sec = 30.0, shells_kept = 0.5, detour_nm = 15.0, detour_pressing_nm = 40.0, gun_range = 0.8, off_shore_nm = 2.0, enemy_nm = 40.0;
+    // GR-126.
+    int strikers_for_each_escort = 2, most_escorts = 2, kept_home = 2;
+    double escort_ahead_nm = 8.0, escort_higher_m = 1000.0, escort_turns_nm = 50.0, escort_off_base_nm = 35.0;
+    int fighters_for_two_up = 8;
+    double patrol_nm = 40.0, patrol_turns_nm = 80.0, threat_nm = 250.0, threat_sec = 7200.0, scramble_nm = 150.0;
+    double meet_share = 0.75, meet_off_nm = 120.0, tanker_wait_sec = 2700.0, patrol_tanker_nm = 60.0, ship_fuel_nm = 20.0;
     bool operator==(const Settings&) const = default;
 };
 
@@ -77,6 +83,27 @@ inline Settings read(const nlohmann::json& file) {
     s.gun_range = number(shelling, "range_percent", 10, 100) / 100.0;
     s.off_shore_nm = number(shelling, "off_shore_nm", 0, 100);
     s.enemy_nm = number(shelling, "enemy_nm", 0, 1000);
+    const auto& escorts = file.at("escorts");
+    s.strikers_for_each_escort = static_cast<int>(number(escorts, "strikers_for_each", 1, 100));
+    s.most_escorts = static_cast<int>(number(escorts, "most", 0, 100));
+    s.kept_home = static_cast<int>(number(escorts, "fighters_kept_home", 0, 100));
+    s.escort_ahead_nm = number(escorts, "ahead_nm", 0, 100);
+    s.escort_higher_m = number(escorts, "higher_m", 0, 10000);
+    s.escort_turns_nm = number(escorts, "turn_to_nm", 0, 500);
+    s.escort_off_base_nm = number(escorts, "stay_off_base_nm", 0, 500);
+    const auto& patrols = file.at("patrols");
+    s.fighters_for_two_up = static_cast<int>(number(patrols, "fighters_for_two_up", 1, 1000));
+    s.patrol_nm = number(patrols, "place_nm", 1, 200);
+    s.patrol_turns_nm = number(patrols, "turn_to_nm", 0, 500);
+    s.threat_nm = number(patrols, "threat_nm", 0, 5000);
+    s.threat_sec = number(patrols, "threat_min", 0, 100000) * 60.0;
+    s.scramble_nm = number(patrols, "unknown_within_nm", 0, 5000);
+    const auto& fuel = file.at("fuel");
+    s.meet_share = number(fuel, "meet_after_percent_of_radius", 10, 100) / 100.0;
+    s.meet_off_nm = number(fuel, "meet_off_target_nm", 0, 1000);
+    s.tanker_wait_sec = number(fuel, "wait_at_tanker_min", 1, 1000) * 60.0;
+    s.patrol_tanker_nm = number(fuel, "patrol_to_tanker_nm", 0, 1000);
+    s.ship_fuel_nm = number(fuel, "helicopter_to_ship_nm", 0, 1000);
     return s;
 }
 
