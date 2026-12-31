@@ -2,7 +2,7 @@
 
 Multiplayer naval combat sim: authoritative C++20 server and Qt 6 desktop client, the only client. The game itself lives in `shared/`.
 
-Read [HANDOFF.md](HANDOFF.md) before you start, and add to it before you finish: it carries notes between accounts.
+**Read [HANDOFF.md](HANDOFF.md) before you start.** It says who is building what and what remains to be done, for all sessions and accounts. Claim your item there before you build, and bring it up to date in the pull request that finishes the work.
 
 ## Branch policy (non-negotiable)
 
@@ -22,7 +22,7 @@ Read [HANDOFF.md](HANDOFF.md) before you start, and add to it before you finish:
   ```
 - Install `ccache` (`brew install ccache`, `apt install ccache`). CMake finds it, and unchanged code is then not compiled again, even after `build/` was deleted.
 - Before asking for a merge, merge `origin/version-2.7` into the branch. If both sides changed `shared/protocol.hpp`, raise `NETWORK_PROTOCOL_VERSION` above both.
-- GitHub Actions (`.github/workflows/build.yml`) runs every test once, on the `dev` build. **Merge when that quick check passes.**
+- GitHub Actions (`.github/workflows/build.yml`) runs every test once, on the `dev` build. **Merge when that quick check passes.** A change to `HANDOFF.md` alone needs no build: put `[skip ci]` in the message of its commit and of its merge, and merge at once. Never for anything else.
 - The release build on Linux takes longer. It runs only when needed: for a change to `CMakeLists.txt`, `CMakePresets.json`, `cmake/`, `build.yml`, the launchers, `server/`, the protocol or the code that starts the server and finds the player's folder; for a pull request labelled `full-tests`; every night after a merge; and by hand. **A merge does not wait for it.** Label a change that could behave differently on another system or without optimization, and run it by hand before a release. A nightly failure comes before new work.
 - **Windows is built only when the owner asks** (his decision, 2026-12-29), so that parallel work is not held up. Neither merges nor the nightly run build it; do not start or wait for it otherwise. A Windows problem therefore shows only then: take extra care with paths, `NOMINMAX`-style macros and anything specific to MSVC, and fix what it finds before new work.
 - To give the play testers a new version, when the owner asks: run `windows-installer.yml` by hand on `version-2.7` with `publish` ticked. It builds and tests the installer and replaces the one in the R2.7 release; check that it passed. Never upload it by hand. Until then testers keep the old version, which cannot join a server with another protocol number.

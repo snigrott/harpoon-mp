@@ -7,7 +7,7 @@ This policy applies to every contributor, automated agent, code change, test, ru
 ## Mandatory branch selection
 
 - All new development work MUST start from `version-2.7`.
-- All code, test, schema, scenario, rules, roadmap, punch-list, documentation, and automated generated-data commits MUST target `version-2.7`.
+- All code, test, schema, scenario, rules, roadmap, documentation, and automated generated-data commits MUST target `version-2.7`.
 - Before inspecting or editing files, verify the selected branch and current HEAD:
   ```sh
   git fetch origin
@@ -32,7 +32,7 @@ This policy applies to every contributor, automated agent, code change, test, ru
 ## Required completion discipline
 
 - Keep implementation, tests, and documentation synchronized in the same work package.
-- Update the relevant roadmap/punch-list status when work starts, changes scope, passes tests, or is deferred.
+- Update the status on the [handoff page](../HANDOFF.md) when work starts, changes scope, passes tests, or is deferred.
 - Record the exact commit, tests run, and known limitations when reporting completion.
 - Do not claim a change is implemented until it is merged into `version-2.7` and its relevant tests have passed.
 - New version work must preserve generalized, data-driven mechanics; avoid platform-, ship-, weapon-, or scenario-specific code exceptions.

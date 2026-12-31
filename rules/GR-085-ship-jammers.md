@@ -40,7 +40,7 @@ source has it the other way round. The name is only shown; it changes nothing.
 ## Limitations
 
 - A jammer protects only its own ship. It does not hide the ship from search radars and does nothing for its neighbours (rulebook 12.1 to 12.3, E1 on the
-  [punch list](../docs/PUNCHLIST_4.5.md)).
+  [handoff page](../HANDOFF.md)).
 - It cannot be switched by hand, and no missile homes on it from afar (W18).
 
 Code: `run_jammers` in `shared/sim/close_defence.cpp`, `shared/sensors/radar.hpp`. Tests: `tests/test_close_defence.cpp`.
