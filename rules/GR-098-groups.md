@@ -10,7 +10,8 @@ game, and for every player of the side. The other side is told nothing of it.
 ## For the player
 
 - Select units (Shift and drag, or Shift-click) and choose **Join Group** (F7). They get the lowest free number.
-- A click on one of them takes command of all. The unit list marks them **G1**, and right-click > **Group** lists every group.
+- **The name:** after joining, a field opens with a suggestion in the way of the side. Take it, write another, or press **Suggest Another**; later with right-click > **Group > Name Group**. While nobody has named the group, the suggestion follows what is in it.
+- A click on one of them takes command of all. The unit list shows the name, and right-click > **Group** lists every group.
 - **Leave Group** takes out the unit under command. **Split Group** (F8) ends the group for everybody. Esc only lets go: the group stays.
 - A unit is in one group at most. One unit alone is none.
 - Joining is staff work: it reaches units without a link, takes effect at once also while time stands still, and changes no other order.
@@ -48,11 +49,10 @@ does ([GR-095](GR-095-sea-lanes-and-ranges.md)). The others of its group sail be
 
 ## In a scenario
 
-`"group": 1` on two or more units of a side.
+`"group": 1` on two or more units of a side, and `"group_name": "TG 60.1"` on at least one of them for a name. In the Scenario Editor: **Group** on the page of the unit.
 
 ## Limitations
 
-- Groups have numbers, not names. The Scenario Editor keeps `group` but has no field for it.
 - The computer does not use groups. One attack by several ships is still ordered ship by ship.
 
 Code: `shared/sim/orders.cpp` (`order_group`), `client/v2/GroupOrders.hpp`, `client/v2/LaneMenu.hpp`. Tests: `tests/test_computer.cpp`, `tests/test_group_orders.cpp`.

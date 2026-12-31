@@ -594,6 +594,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
             t.doctrine_own = friendly ? e.doctrine_own : 0;
             t.mission = friendly && !debug_truth ? e.mission : 0;
             t.group = friendly && !debug_truth ? e.group : 0;
+            if (const auto called = t.group ? group_names.find({e.side, t.group}) : group_names.end(); called != group_names.end()) std::snprintf(t.group_name, sizeof(t.group_name), "%s", called->second.name.c_str());
             const std::string display_name = friendly || t.platform_identified
                 ? std::string(e.name)
                 : contact_designators.format(

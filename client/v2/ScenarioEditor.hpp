@@ -138,6 +138,8 @@ private:
     QComboBox* unitSide_{nullptr};
     QComboBox* platform_{nullptr};
     QLineEdit* nationality_{nullptr};
+    QSpinBox* unitGroup_{nullptr};
+    QLineEdit* groupName_{nullptr}; // GR-098.
     QLineEdit *from_{nullptr}, *to_{nullptr}; // GR-091.
     QDoubleSpinBox *course_{nullptr}, *speed_{nullptr}, *elevation_{nullptr};
     QLabel *elevationName_{nullptr}, *place_{nullptr}, *routeText_{nullptr};

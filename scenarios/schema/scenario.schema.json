@@ -693,6 +693,11 @@
             "maximum": 99,
             "description": "Units of a side with the same number are a group at the start: players order them together (GR-098)."
           },
+          "group_name": {
+            "type": "string",
+            "maxLength": 23,
+            "description": "What that group is called; one of its units is enough. Without it the game gives it a name."
+          },
           "flight_plan": {
             "type": "object",
             "additionalProperties": false,

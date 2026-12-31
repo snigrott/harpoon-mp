@@ -478,12 +478,24 @@ int main() {
         send(Side::Blue, blue[0], GroupOrder::Join, blue[0]); CHECK(group(blue[0]) == 1);
         send(Side::Blue, blue[1], GroupOrder::Join, blue[0]); send(Side::Blue, plane->unit.id, GroupOrder::Join, blue[0]);
         CHECK(group(blue[1]) == 1 && group(plane->unit.id) == 1 && speed(blue[0]) == before); // Also one on deck; and nothing else changes.
+        // It has a name at once, in the way of its side. A player can ask for another, or give it one, which then stays.
+        const auto called = [&](uint8_t number) { const auto p = sim.build_snapshot(Side::Blue); for (const auto& t : p.tracks) if (t.group == number) return std::string(t.group_name); return std::string(); };
+        const auto rename = [&](const char* text) {
+            CommandPacket cmd{}; cmd.controlled_id = blue[0]; cmd.group_order = GroupOrder::Name; std::snprintf(cmd.group_name, sizeof(cmd.group_name), "%s", text);
+            CHECK(sim.queue_command(Side::Blue, cmd)); sim.take_orders();
+            return called(1);
+        };
+        const std::string first = called(1), second = rename("");
+        CHECK(!first.empty() && !second.empty() && first != second && first.find("KUG") == std::string::npos);
+        CHECK(rename("  Hunter\n Killers ") == "Hunter Killers");
+        send(Side::Blue, blue[2], GroupOrder::Join, blue[0]); CHECK(called(1) == "Hunter Killers");
+        send(Side::Blue, blue[2], GroupOrder::Leave);
         send(Side::Blue, blue[2], GroupOrder::Join, blue[3]); CHECK(group(blue[2]) == 2 && group(blue[3]) == 2); // Another one, begun by its first member.
         send(Side::Blue, red, GroupOrder::Join, blue[0]); send(Side::Blue, base, GroupOrder::Join, blue[0]); send(Side::Red, blue[4], GroupOrder::Join, blue[4]);
         send(Side::Blue, blue[4], GroupOrder::Join, red); send(Side::Blue, blue[4], GroupOrder::Join, 999999);
         CHECK(!group(red) && !group(base) && !group(blue[4]));
         const auto enemy = sim.build_snapshot(Side::Red);
-        CHECK(std::none_of(enemy.tracks.begin(), enemy.tracks.end(), [](const TrackState& t) { return t.group != 0; })); // Not for the enemy.
+        CHECK(std::none_of(enemy.tracks.begin(), enemy.tracks.end(), [](const TrackState& t) { return t.group != 0 || t.group_name[0]; })); // Not for the enemy.
         const auto seen = sim.build_snapshot(Side::Blue);
         CHECK(std::count_if(seen.tracks.begin(), seen.tracks.end(), [](const TrackState& t) { return t.group == 1; }) == 2);
         send(Side::Blue, blue[3], GroupOrder::Join, blue[0]); CHECK(group(blue[3]) == 1 && group(blue[2]) == 0); // The one left behind is no group.
@@ -493,9 +505,10 @@ int main() {
         sim.queue_command(Side::Blue, wrong); sim.take_orders(); CHECK(!group(blue[0]));
         // From the scenario.
         nlohmann::json file = nlohmann::json::parse(std::ifstream(root / "scenarios/default.json"));
-        for (auto& u : file["units"]) if (u["unit_id"] == blue[0] || u["unit_id"] == blue[1]) u["group"] = 7;
+        for (auto& u : file["units"]) if (u["unit_id"] == blue[0] || u["unit_id"] == blue[1]) u["group"] = 7, u["group_name"] = "TG 60.1";
         Simulation loaded; miles::map = {};
         CHECK(miles::load_json(loaded, file, root) && std::count_if(loaded.entities.begin(), loaded.entities.end(), [](const Entity& e) { return e.group == 7; }) == 2);
+        CHECK(loaded.group_names.at({Side::Blue, 7}).name == "TG 60.1");
         file["units"][0]["group"] = 100; Simulation refused; CHECK(!miles::load_json(refused, file, root));
     }
     // GR-089: the guide goes at the pace of its escorts, and another takes over when it is lost.

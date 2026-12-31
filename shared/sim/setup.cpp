@@ -3,6 +3,7 @@
 #include "../geo.hpp"
 #include "../scenario_places.hpp"
 #include "sim_core.hpp"
+#include "player_name.hpp"
 #include "comms_settings.hpp"
 
 Simulation::Simulation() {
@@ -256,6 +257,10 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/detectors.json: ") + error.what()); }
         if (!hailing_problem.empty()) log_event("[WARN] player/detectors.json not used: %s", hailing_problem.c_str());
         magnetic_told.clear();
+        group_names.clear();
+        try { group_words = game_group_names::load(project_root, hailing_problem); }
+        catch (const std::exception& error) { throw std::runtime_error(std::string("config/group_names.json: ") + error.what()); }
+        if (!hailing_problem.empty()) log_event("[WARN] player/group_names.json not used: %s", hailing_problem.c_str());
         try { const auto all = game_sonobuoys::load(project_root, hailing_problem); buoy_settings = game_sonobuoys::read(all); buoy_habits = game_sonobuoys::read_habits(all); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/sonobuoys.json: ") + error.what()); }
         if (!hailing_problem.empty()) log_event("[WARN] player/sonobuoys.json not used: %s", hailing_problem.c_str());
@@ -506,6 +511,9 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
             const int group = unit.value("group", 0); // GR-098.
             if (group < 0 || group > MAX_GROUPS) throw std::runtime_error("group must be 1 to 99: " + name);
             ent.group = static_cast<uint8_t>(group);
+            if (const std::string called = player_name::clean(unit.value("group_name", std::string{}), "", sizeof(TrackState::group_name) - 1); group && !called.empty())
+                group_names[{ent.side, ent.group}] = {called, false};
+            ent.country = ship.value("operator_country", std::string{});
             if (unit.contains("voyage"))
                 for (const auto& [key, field] : {std::pair{"from", ent.voyage_from}, std::pair{"to", ent.voyage_to}}) {
                     const std::string place = unit.at("voyage").value(key, std::string{});
@@ -1161,6 +1169,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         }
         assign_controllers();
         settle_aircraft();
+        for (const Side side : {Side::Blue, Side::Red, Side::Neutral}) name_groups(side); // GR-098.
         chart_bases();
         log_event("ENVIRONMENT: scenario-wide game rain=%s | sea state=%d %s visibility=%.0f%% radar duct=%s | terrain screens=%zu",
                   game_sensor_environment.rain.c_str(),

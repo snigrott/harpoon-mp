@@ -14,7 +14,7 @@ The owner opened the 2.7 line on December 30, 2026, and all work goes there ([AG
 | 6. Aircraft, air combat and airliners: A20 to A25, V1 to V9 | V2, V3, V9 and A20 are done |
 | 7. The rest of the agreed order: MAD, sonobuoys, infrared, chapters 7 and 9 | The three sensors are done |
 | 8. Answering an attack from out of sight: K1 to K3 | Done |
-| 9. Loose ends: C10, C11, U8, U9, G5, G6, O4 | Not started. Small, each on its own |
+| 9. Loose ends: C10, C11, U8, U9, G5, G6, O4 | U8 is done |
 | 10. Play styles and default rules for each side: C12 | Done ([GR-104](../rules/GR-104-play-styles.md)) |
 
 **Order, agreed with the owner on December 30, 2026:** V3 (asking who it is), V9 (IFF), C12 (play styles), then V2, T4 and T1, then G1, then A19 and A20, then S1 to S3. Small things fit in between. **Passwords for sides (P1): not yet**, by his decision.
@@ -137,7 +137,7 @@ Named as open in a merged pull request or a rule page, but on no list until Dece
 
 - **C10. Paths for missiles that the computer fires**, and for automatic fire ([GR-047](../rules/GR-047-weapon-paths.md)). Both always shoot straight at the target. Decision in `shared/doctrine/`.
 - **C11. The computer uses groups** ([GR-098](../rules/GR-098-groups.md)). An attack by several ships is still ordered ship by ship.
-- **U8. Groups:** names, not only numbers, and a field in the Scenario Editor, which today only keeps what the file says.
+- **U8. Groups:** names and a field in the Scenario Editor: done ([GR-098](../rules/GR-098-groups.md)).
 - **U9. Air patrols** ([GR-092](../rules/GR-092-air-patrols.md)): set them up in a scenario, and a sector to search instead of a point.
 - **G5. Credits of 95 pictures** in `database/images`. `CREDITS.csv` says "Not recorded": the owner collected them from public sources. Find author and license, or a picture with a known one. The repository is public.
 - **G6. Kalibr ships in a scenario.** The Buyan-M and the Kilo 636.3 are in none, so no play tester meets them. The 91R, the anti-submarine Kalibr, is missing.
