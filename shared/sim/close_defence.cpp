@@ -256,7 +256,7 @@ bool Simulation::missile_hits(Entity& missile, const Entity& ship) {
     const int generation = seeker.eccm_generation > 0 ? seeker.eccm_generation
         : seeker.generation > 0 ? seeker.generation : game_countermeasures::DEFAULT_SEEKER;
     const bool decoys = ship.chaff_timer_sec > 0.0;
-    const bool jammer = jammer_works(ship);
+    const bool jammer = jammer_works(ship) && !seeker.home_on_jam; // GR-115: that one it follows.
     const double chance = game_countermeasures::hit_chance(static_cast<int>(ship.radar_signature), generation,
         ship.ecm_generation, jammer, decoys);
     const bool hit = defence_roll(missile) < chance;

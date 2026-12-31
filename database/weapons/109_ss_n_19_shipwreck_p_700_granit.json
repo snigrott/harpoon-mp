@@ -57,6 +57,8 @@
       "notes": "The record identifies autonomous active/passive radar terminal homing. Only the active-radar mode transmits RF; passive radar homing listens and does not radiate. Terminal-acquisition activation is the modeled phase; exact seeker turn-on range/timing is not specified.",
       "seeker_range_nm": 75.0
     },
+    "home_on_jam": true,
+    "salvo_scout": true,
     "radar_signature": "very_small"
   }
 }

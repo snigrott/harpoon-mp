@@ -159,7 +159,7 @@
     },
     "loadouts": {
       "type": "array",
-      "description": "GR-043. Unmanned vehicles: sensors and weapons that can be chosen before launch. A list given here replaces the record's own.",
+      "description": "GR-043, GR-115. Sensors and weapons that a scenario can choose with the unit's loadout. A list given here replaces the record's own.",
       "items": {
         "type": "object",
         "additionalProperties": false,

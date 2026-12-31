@@ -150,5 +150,17 @@
       "quantity": 2,
       "notes": "Representative load."
     }
+  ],
+  "loadouts": [
+    {
+      "id": "kh31p",
+      "name": "Radar hunting: 2 Kh-31P",
+      "notes": "Seen with two over Ukraine in 2025.",
+      "weapons": [
+        { "weapon_id": 999000285, "label": "AS-17A Krypton [Kh-31P]", "quantity": 2 },
+        { "weapon_id": 999000263, "label": "AA-12B Adder [R-77-1]", "quantity": 4 },
+        { "weapon_id": 1896, "label": "AA-11 Archer [R-73]", "quantity": 2 }
+      ]
+    }
   ]
 }

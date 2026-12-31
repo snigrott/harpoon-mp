@@ -261,6 +261,11 @@ public:
     std::string mission_name(Side side);
     std::string callsign_for(const Entity& e, const std::string& wanted);
     void give_callsigns();
+    void steer_to_radar(Entity& missile, double dt_sec); // GR-115.
+    void burst_over_radar(Entity& missile, Entity& target);
+    bool hears_radar(const Entity& missile, const Entity& target) const;
+    void lead_salvos(); // GR-116.
+    void steer_seeker_missile(Entity& missile, double dt_sec);
     void order_tube(Side side, const CommandPacket& cmd); // GR-114.
     std::string tube_refusal(const Entity& ship, const WeaponInventoryItem& weapon) const;
     WeaponInventoryItem* weapon_in_slot(Entity& unit, uint8_t slot);
@@ -808,7 +813,6 @@ private:
     double contact_range_nm(Side viewer_side, const Entity& observer, const Entity& target) const;
 
     // ---- Missiles: sim/missiles.cpp ----
-    void steer_seeker_missile(Entity& missile, double dt_sec);
     bool within_radio_horizon(const Entity& launcher, const Entity& target) const;
     bool steer_by_command(Entity& missile, double dt_sec);
 

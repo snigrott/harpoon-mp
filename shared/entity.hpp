@@ -227,6 +227,9 @@ struct Entity {
     double missile_terminal_speed_kts = 0.0; // Applied with the altitude below when the seeker activates.
     double missile_terminal_altitude_m = 0.0;
     int missile_missed_scans = 0;
+    bool radar_known = false, radar_silent = false; // GR-115: it has heard its radar; which has gone silent since. GR-116: the leader has seen a ship.
+    double warhead_kg = 0.0;
+    bool salvo_scout = false, scouting = false; // GR-116: of a kind that sends one ahead; this is the one.
     uint32_t missile_launcher_id = 0;
     uint32_t fired_at_id = 0; // For reports only; guidance never uses it.
     MunitionProfile munition;        // GR-017

@@ -1,0 +1,57 @@
+{
+  "weapon_id": 999000285,
+  "name": "AS-17A Krypton [Kh-31P]",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Kh-31"
+  },
+  "description": "Supersonic anti-radiation missile.",
+  "notes": "Range 15 to 110 km, average speed 600 to 700 m/s and a warhead of 87 kg: esp.fsvts.gov.ru/catalog/779.en.html. ESTIMATED: height of flight, and damage by the formula of GR-026.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 8,
+    "max_range_nm": 59,
+    "speed_kts": 1260,
+    "flight_altitude_m": 12000,
+    "damage_dp": 29,
+    "guidance": "Passive radar homing",
+    "role": "anti_ship",
+    "warhead": {
+      "weight_kg": 87
+    },
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "bearing_only",
+      "bearing_only_launch": true,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "passive_radar"
+      ],
+      "confidence": "medium",
+      "notes": "Homes on the radar that it was fired at. The target has to transmit when it is launched (GR-115)."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "passive_anti_radiation",
+        "inertial"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "seeker_generation": 3,
+      "confidence": "medium",
+      "notes": "Listens only. The generation is estimated."
+    },
+    "sea_skimmer_capable": false,
+    "rail_launched": true,
+    "radar_signature": "very_small"
+  }
+}
