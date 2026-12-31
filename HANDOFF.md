@@ -14,7 +14,7 @@
 
 - Test on your own machine, and push when the work is ready, not after each step.
 - A change to this page alone needs no build: put `[skip ci]` in the message of the commit **and** of the merge. Never do that for code, data, or anything that a test reads.
-- Merge `origin/version-2.7` into your branch once, just before the merge.
+- Merge `origin/version-2.7` into your branch once, just before the merge. Then run **all** tests on your own machine, and merge when they pass. Do not wait for GitHub's check, but look at it afterwards and mend what it finds ([AGENTS.md](AGENTS.md#how-a-change-gets-in)).
 
 ## Who is building what
 
@@ -497,3 +497,4 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Dale (weapons session) | Radio: bearings, jamming, orders that wait (GR-124). |
 | 2026-12-31 | Claude, for Dale (computer's air war) | The computer attacks and shells bases (GR-125). The mask of the rules of engagement is full now: the next new rule needs wider masks. |
 | 2026-12-31 | Claude, for Lunhoa (mines session) | Mines, stage 1 (X4, GR-113): six mines, fields in scenarios, laying by ships, submarines and aircraft. The training scenarios moved off Kaohsiung, with three merchants on a shipping lane, and a fourth one for mines. Catalogue ids 999000300 to 999000305. |
+| 2026-12-31 | Claude, for Lunhoa (mines session) | Recorded the owner's decision: merge when all tests pass on your own machine, without waiting for GitHub's check. |
