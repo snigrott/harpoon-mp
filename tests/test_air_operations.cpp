@@ -1,4 +1,5 @@
 // GR-049 flight and fuel, GR-050 aircraft aboard, GR-051 missile flight, GR-052 bases.
+#include "miles.hpp"
 #include "sim_core.hpp"
 #include "doctrine/commander.hpp"
 #include <cmath>
@@ -27,14 +28,14 @@ Json parked(int id, int record, const char* side, int host, const char* status =
 }
 Json scenario(Json units, int sea_state = 1) {
     return {{"schema_version", "1.1"}, {"scenario", {{"id", "test"}, {"title", "Test"}}}, {"environment", {{"sea_state", sea_state}}},
-        {"map", {{"center_lat", 45.0}, {"center_lon", -30.0}}},
+        {"map", {{"center_lat", 0.0}, {"center_lon", 0.0}}},
         {"sides", Json::array({ {{"id", "BLUE"}, {"relations", {{"RED", "hostile"}}}, {"rules_of_engagement", {{"weapons_air", "hold"}, {"weapons_surface", "hold"}, {"self_defense", "hold"}}}},
                                 {{"id", "RED"}, {"relations", {{"BLUE", "hostile"}}}, {"rules_of_engagement", {{"weapons_air", "hold"}, {"weapons_surface", "hold"}, {"self_defense", "hold"}}}} })},
         {"units", std::move(units)}};
 }
 struct Game {
     Simulation sim;
-    explicit Game(const Json& file) { if (!sim.load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); } }
+    explicit Game(const Json& file) { if (!miles::load_json(sim, file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); } }
     Entity* find(uint32_t id) { for (auto& e : sim.entities) if (e.id == id) return &e; return nullptr; }
     Entity& at(uint32_t id) { Entity* e = find(id); CHECK(e); return *e; }
     Simulation::Stowed& aboard(uint32_t id) { auto* s = sim.find_aboard(id); CHECK(s); return *s; }
@@ -53,8 +54,8 @@ struct Game {
     bool said(const char* text) const { for (const auto& line : sim.event_log) if (line.find(text) != std::string::npos) return true; return false; }
 };
 bool refused(const Json& file, const char* why) {
-    Simulation sim;
-    if (sim.load_scenario_json(file, root)) return false;
+    Simulation sim; miles::map = {};
+    if (miles::load_json(sim, file, root)) return false;
     if (sim.load_error.find(why) == std::string::npos) std::fprintf(stderr, "refused, but: %s\n", sim.load_error.c_str());
     return sim.load_error.find(why) != std::string::npos;
 }
@@ -207,7 +208,7 @@ void following() {
     g.run(600.0);
     for (int i = 0; i < 60; ++i) {
         g.run(20.0);
-        CHECK(std::hypot(g.at(1).x_nm - g.at(2).x_nm, g.at(1).y_nm - g.at(2).y_nm) < 6.0 && g.at(1).speed_kts > 100.0);
+        CHECK(geo::distance(g.at(1), g.at(2)) < 6.0 && g.at(1).speed_kts > 100.0);
     }
 }
 
@@ -238,7 +239,7 @@ void on_the_ground() {
     g.run(60.0);
     CHECK(g.find(2));
     // Left alone it circles near its base, then lands, and is refuelled and armed anew.
-    CHECK(std::hypot(g.at(3).x_nm, g.at(3).y_nm) < 25.0);
+    CHECK(std::hypot(east(g.at(3).lon), north(g.at(3).lat)) < 25.0);
     g.at(3).weapon_inventory.front().quantity = 0;
     g.air(Side::Blue, 3, AirOrder::Return);
     CHECK(g.at(3).flight.returning_to == 1);
@@ -443,7 +444,7 @@ void hovering() {
         auto& c = f.sim.blue_contacts[2];
         c.target_id = 2; c.public_handle = 77; c.contact_type = "air"; c.classified = true; c.affiliation = ContactAffiliation::Hostile;
         c.kind = ContactKind::ActiveRadar; c.fcs_quality = FireControlQuality::Positional; c.motion_known = true;
-        c.estimated_x_nm = 12; c.uncertainty_major_nm = c.uncertainty_minor_nm = 0.2; c.last_update_sec = c.last_evidence_sec = f.sim.sim_time;
+        to_east(c.estimated_lon) = 12; c.uncertainty_major_nm = c.uncertainty_minor_nm = 0.2; c.last_update_sec = c.last_evidence_sec = f.sim.sim_time;
         f.at(2).vertical.ordered_elevation_m = 15.0; f.at(2).ordered_speed_kts = 0.0; f.at(2).doctrine[DoctrineField::AutoChaff] = 0;
         auto& ship = f.at(1);
         const auto weapon = std::find_if(ship.weapon_inventory.begin(), ship.weapon_inventory.end(), [](const auto& w) { return w.name.find("Harpoon") != std::string::npos; });
@@ -487,7 +488,7 @@ void shipped_heights() {
         g.sim.tick(0.25);
         const double altitude = g.at(1).vertical.altitude_m.value();
         highest = std::max(highest, altitude);
-        CHECK(g.at(1).alive && altitude >= g.sim.ground_at({g.at(1).x_nm, 0}).to_m);
+        CHECK(g.at(1).alive && altitude >= g.sim.ground_at(geo::place(g.at(1))).to_m);
     }
     CHECK(highest > 1500.0);
 }
@@ -502,10 +503,10 @@ void nothing_to_guide_on() {
         g.send(Side::Blue, on);
         auto& ship = g.at(1);
         auto& plane = g.at(2);
-        plane.y_nm = claimed_nm < 0.0 ? 15.0 : 150.0;
+        to_north(plane.lat) = claimed_nm < 0.0 ? 15.0 : 150.0;
         auto& c = g.sim.blue_contacts[2];
         c.target_id = 2; c.contact_type = "air"; c.classified = true; c.kind = ContactKind::PassiveFix; c.fcs_quality = FireControlQuality::Positional;
-        c.estimated_x_nm = 0.0; c.estimated_y_nm = 15.0; c.last_update_sec = c.last_evidence_sec = g.sim.sim_time; c.affiliation = ContactAffiliation::Hostile;
+        to_east(c.estimated_lon) = 0.0; to_north(c.estimated_lat) = 15.0; c.last_update_sec = c.last_evidence_sec = g.sim.sim_time; c.affiliation = ContactAffiliation::Hostile;
         for (const auto& w : ship.weapon_inventory)
             if (w.role == "surface_to_air") return g.sim.gr017_refusal(ship, plane, w, Munition::Sam, false);
         return std::string("no missile");
@@ -556,7 +557,7 @@ void refuelling() {
         g.air(Side::Blue, 1, AirOrder::Refuel); // The nearest: a ship it could not land on.
         CHECK(g.at(1).flight.refuel_from == 2);
         for (int i = 0; i < 2400 && g.at(1).flight.refuel_since_sec < 0.0; ++i) g.sim.tick(0.25);
-        CHECK(g.at(1).flight.refuel_since_sec > 0.0 && std::hypot(g.at(1).x_nm - g.at(2).x_nm, g.at(1).y_nm - g.at(2).y_nm) < 0.12);
+        CHECK(g.at(1).flight.refuel_since_sec > 0.0 && geo::distance(g.at(1), g.at(2)) < 0.12);
         g.air(Side::Blue, 4, AirOrder::Refuel, false, 2); // One at a time.
         const double before = g.at(1).flight.fuel_nm;
         g.run(445.0);
@@ -601,7 +602,7 @@ void tankers() {
         Game g(file(fighter, gear));
         if (circling) {
             RoutePacket route{};
-            route.controlled_id = 2; route.count = 1; route.x_nm[0] = 20; route.y_nm[0] = 0; route.orders[0].hold_min = 600;
+            route.controlled_id = 2; route.count = 1; to_east(route.lon[0]) = 20; to_north(route.lat[0]) = 0; route.orders[0].hold_min = 600;
             CHECK(g.sim.order_route(Side::Blue, route));
         }
         g.air(Side::Blue, 1, AirOrder::Refuel);
@@ -735,8 +736,8 @@ void carriers() {
     Game usual(file(Json::array({}), 0, 10, {{"wind_from_deg", 90}}, 4));
     CHECK(usual.sim.wind_kts == air::usual_wind_kts(4));
     // The example scenario loads and flies.
-    Simulation two;
-    CHECK(two.load_scenario((root / "tests/scenarios/two_carriers.json").string().c_str(), root));
+    Simulation two; miles::map = {};
+    CHECK(miles::load(two, (root / "tests/scenarios/two_carriers.json").string().c_str(), root));
 }
 
 // GR-018: a missile starts at the height of whatever launches it.
@@ -857,7 +858,7 @@ void guidance() {
 
     // No missile flies farther than its range, and none is fired by itself at a target that will be gone.
     SideContact contact;
-    contact.estimated_x_nm = 0; contact.estimated_y_nm = 58; contact.motion_known = true; contact.estimated_speed_kts = 30;
+    to_east(contact.estimated_lon) = 0; to_north(contact.estimated_lat) = 58; contact.motion_known = true; contact.estimated_speed_kts = 30;
     Entity ship{};
     contact.estimated_heading_deg = 180; CHECK(Simulation::gets_there(ship, contact, 500, 60));
     contact.estimated_heading_deg = 0; CHECK(!Simulation::gets_there(ship, contact, 500, 60));
@@ -878,11 +879,11 @@ void missiles() {
         contact.target_id = 2; contact.public_handle = 77; contact.contact_type = "surface"; contact.classified = true;
         contact.affiliation = ContactAffiliation::Hostile;
         contact.kind = ContactKind::ActiveRadar; contact.fcs_quality = FireControlQuality::Positional;
-        contact.estimated_x_nm = g.at(2).x_nm; contact.estimated_y_nm = g.at(2).y_nm; contact.uncertainty_major_nm = contact.uncertainty_minor_nm = 0.2;
+        to_east(contact.estimated_lon) = east(g.at(2).lon); to_north(contact.estimated_lat) = north(g.at(2).lat); contact.uncertainty_major_nm = contact.uncertainty_minor_nm = 0.2;
         contact.last_update_sec = contact.last_evidence_sec = g.sim.sim_time;
         CommandPacket c{};
         c.controlled_id = 1; c.fire_missile = 1; c.weapon_slot = slot(g); c.target_contact_handle = 77;
-        for (const auto& [x, y] : legs) { c.path.x_nm[c.path.count] = x; c.path.y_nm[c.path.count++] = y; }
+        for (const auto& [x, y] : legs) { to_east(c.path.lon[c.path.count]) = x; to_north(c.path.lat[c.path.count++]) = y; }
         c.path.popup = popup;
         g.send(Side::Blue, c);
     };
@@ -895,8 +896,8 @@ void missiles() {
     bool hit = false;
     const int before = g.at(2).dp;
     for (int i = 0; i < 8000 && (m = missile_of(g.sim)); ++i) {
-        nearest_one = std::min(nearest_one, std::hypot(m->x_nm - 15, m->y_nm - 15));
-        nearest_two = std::min(nearest_two, std::hypot(m->x_nm - 30, m->y_nm - 12));
+        nearest_one = std::min(nearest_one, std::hypot(east(m->lon) - 15, north(m->lat) - 15));
+        nearest_two = std::min(nearest_two, std::hypot(east(m->lon) - 30, north(m->lat) - 12));
         highest = std::max(highest, m->vertical.altitude_m.value_or(0.0));
         if (!m->missile_launch.path.empty()) { CHECK(!m->radar_active); most_turn = std::max(most_turn, std::abs(std::remainder(m->heading_deg - last, 360.0))); }
         last = m->heading_deg;
@@ -922,7 +923,7 @@ void bases() {
     g.run(60.0);
     // On everybody's map from the start, exactly and with its name, and never a contact to hunt for.
     const auto& contact = g.sim.red_contacts.at(1);
-    CHECK(contact.contact_type == "land" && contact.platform_identified && contact.affiliation == ContactAffiliation::Hostile && contact.estimated_x_nm == 0.0);
+    CHECK(contact.contact_type == "land" && contact.platform_identified && contact.affiliation == ContactAffiliation::Hostile && std::abs(east(contact.estimated_lon) - 0.0) < 1e-4);
     const auto view = g.sim.build_snapshot(Side::Red);
     const TrackState* seen = nullptr;
     for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].platform_domain == PlatformDomain::Land) seen = &view.tracks[i];
@@ -932,7 +933,7 @@ void bases() {
     for (const auto& c : red.think(view)) CHECK(c.target_contact_handle != seen->id || !c.fire_missile);
     g.steer(Side::Blue, 1, 90.0f, 20.0f);
     g.run(60.0);
-    CHECK(g.at(1).x_nm == 0.0 && g.at(1).speed_kts == 0.0);
+    CHECK(std::abs(east(g.at(1).lon) - 0.0) < 1e-4 && g.at(1).speed_kts == 0.0);
     // Half destroyed it stops flying; the rest destroys it.
     CHECK(!g.at(1).radars.empty());
     for (int i = 0; i < 8; ++i) g.sim.apply_hull_damage(g.at(1), 20, "test", {game_critical_hits::Cause::Missile, 20.0});
@@ -991,7 +992,7 @@ void land_attack_path() {
         }
     // Five points: over the base on the way, and back at it from the far side.
     const float xs[]{20, 40, 60, 60, 50}, ys[]{10, 0, 0, 12, 12};
-    for (int i = 0; i < 5; ++i) { c.path.x_nm[i] = xs[i]; c.path.y_nm[i] = ys[i]; }
+    for (int i = 0; i < 5; ++i) { to_east(c.path.lon[i]) = xs[i]; to_north(c.path.lat[i]) = ys[i]; }
     c.path.count = 5;
     const int before = g.at(2).dp;
     g.send(Side::Blue, c);
@@ -1003,7 +1004,7 @@ void land_attack_path() {
     double nearest[]{99, 99, 99, 99, 99}, last = 0.0;
     for (int n = 0; n < 9000 && flying(); ++n) {
         const auto* m = flying();
-        for (int i = 0; i < 5; ++i) nearest[i] = std::min(nearest[i], std::hypot(m->x_nm - xs[i], m->y_nm - ys[i]));
+        for (int i = 0; i < 5; ++i) nearest[i] = std::min(nearest[i], std::hypot(east(m->lon) - xs[i], north(m->lat) - ys[i]));
         if (!m->missile_launch.path.empty()) CHECK(g.at(2).dp == before); // Over the base, but not there yet.
         last = m->heading_deg;
         g.sim.tick(0.1);
@@ -1031,7 +1032,7 @@ void kalibr() {
         return 0u;
     };
     WeaponPath zigzag;
-    for (int i = 0; i < 15; ++i) { zigzag.x_nm[i] = 5.0f * static_cast<float>(i + 1); zigzag.y_nm[i] = i % 2 ? 0.0f : 3.0f; }
+    for (int i = 0; i < 15; ++i) { to_east(zigzag.lon[i]) = 5.0f * static_cast<float>(i + 1); to_north(zigzag.lat[i]) = i % 2 ? 0.0f : 3.0f; }
     zigzag.count = 15;
     CHECK(game_weapon_path::valid(zigzag));
     { // At a base: all fifteen points, shown to its own side with the target as the sixteenth.
@@ -1043,7 +1044,7 @@ void kalibr() {
         CHECK(id && g.at(id).missile_launch.path.size() == 15);
         const auto view = g.sim.build_snapshot(Side::Blue);
         bool shown = false;
-        for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == id) shown = view.tracks[i].route_count == MAX_ROUTE_POINTS && view.tracks[i].route_x_nm[15] == 90.0f;
+        for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == id) shown = view.tracks[i].route_count == MAX_ROUTE_POINTS && std::abs(east(view.tracks[i].route_lon[15]) - 90.0f) < 1e-4;
         CHECK(shown);
         for (int i = 0; i < 15000 && g.find(id) && g.at(id).alive; ++i) g.sim.tick(0.1);
         CHECK(g.at(2).dp == before - 50);
@@ -1093,8 +1094,8 @@ void iowa_1943() {
 // GR-076: floatplanes have no runway in their record. They leave their ship, look and come back to her.
 void floatplanes() {
     for (const auto& [side, plane, ship] : {std::tuple{Side::Blue, 20u, 5u}, std::tuple{Side::Red, 27u, 4u}}) {
-        Simulation sim;
-        CHECK(sim.load_scenario((root / "scenarios/denmark_strait_1941.json").string().c_str(), root));
+        Simulation sim; miles::map = {};
+        CHECK(miles::load(sim, (root / "scenarios/denmark_strait_1941.json").string().c_str(), root));
         std::erase_if(sim.entities, [side = side](const Entity& e) { return e.side != side; }); // Nobody to fight.
         const auto run = [&](double minutes) { for (double t = 0.0; t < minutes * 60.0; t += 0.5) sim.tick(0.5); };
         const auto flying = [&, id = plane] { return std::any_of(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id && e.alive; }); };
@@ -1160,9 +1161,9 @@ void air_patrol() {
     // How many are there, and how many are up at all.
     const auto there = [](Game& g, uint32_t guide_id, double nm, double deg) {
         const Entity& guide = g.at(guide_id);
-        const auto place = game_follow::station({guide.x_nm, guide.y_nm, 0.0, 0.0, guide.heading_deg}, nm, deg, true);
+        const auto place = game_follow::station({guide.lon, guide.lat, 0.0, 0.0, guide.heading_deg}, nm, deg, true);
         return std::count_if(g.sim.entities.begin(), g.sim.entities.end(), [&](const Entity& e) {
-            return e.alive && e.patrol && !e.flight.returning_to && std::hypot(e.x_nm - place.x_nm, e.y_nm - place.y_nm) < 6.0; });
+            return e.alive && e.patrol && !e.flight.returning_to && geo::distance(e, place) < 6.0; });
     };
     struct Case { int record, host; bool base; int planes, count; double nm; };
     for (const Case& c : {Case{SEAHAWK, PERRY, false, 2, 1, 15.0}, Case{EAGLE, KEFLAVIK, true, 4, 1, 40.0}, Case{EAGLE, KEFLAVIK, true, 8, 2, 40.0}}) {

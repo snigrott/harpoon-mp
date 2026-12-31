@@ -179,12 +179,11 @@ std::string Simulation::describe_record(const PlatformContactRecord& record) con
         if (!truth && o.emitter[0] && text.find(o.emitter.data()) == std::string::npos) text += std::string(" with ") + o.emitter.data();
     }
     const auto sonar = [&](const auto& list) { for (const auto& o : list) if (o.kind != SonarObservationKind::Presence)
-        take(o.time_sec, o.measured_bearing_deg, o.kind == SonarObservationKind::BearingRange || o.kind == SonarObservationKind::ActiveEcho ? o.measured_range_nm : -1.0, o.observer_x_nm, o.observer_y_nm); };
+        take(o.time_sec, o.measured_bearing_deg, o.kind == SonarObservationKind::BearingRange || o.kind == SonarObservationKind::ActiveEcho ? o.measured_range_nm : -1.0, o.observer_lon, o.observer_lat); };
     sonar(record.sonar_observations); sonar(record.active_sonar_observations);
-    for (const auto& o : record.radar_observations) take(o.time_sec, o.measured_bearing_deg, o.measured_range_nm, o.observer_x_nm, o.observer_y_nm);
-    for (const auto& o : record.visual_observations) take(o.time_sec, o.measured_bearing_deg, o.measured_range_nm, o.observer_x_nm, o.observer_y_nm);
+    for (const auto& o : record.radar_observations) take(o.time_sec, o.measured_bearing_deg, o.measured_range_nm, o.observer_lon, o.observer_lat);
+    for (const auto& o : record.visual_observations) take(o.time_sec, o.measured_bearing_deg, o.measured_range_nm, o.observer_lon, o.observer_lat);
     if (newest < 0.0) return text + ", no bearing";
-    const auto from = chart().point({x, y});
     const auto angle = [](double value, char plus, char minus, int width) {
         const int tenths = static_cast<int>(std::lround(std::abs(value) * 600.0));
         char out[32]; std::snprintf(out, sizeof(out), "%0*d-%04.1f%c", width, tenths / 600, tenths % 600 / 10.0, value < 0.0 ? minus : plus);
@@ -193,8 +192,8 @@ std::string Simulation::describe_record(const PlatformContactRecord& record) con
     char where[96];
     if (range >= 0.0) std::snprintf(where, sizeof(where), ", last bearing %03.0f at %.1f nm from ", std::fmod(std::round(bearing), 360.0), range);
     else std::snprintf(where, sizeof(where), ", last bearing %03.0f from ", std::fmod(std::round(bearing), 360.0));
-    return text + where + angle(from.lat, 'N', 'S', 2) + " " +
-        angle(from.lon, 'E', 'W', 3);
+    return text + where + angle(y, 'N', 'S', 2) + " " +
+        angle(x, 'E', 'W', 3);
 }
 
 void Simulation::mind_unmanned(Entity& e) {
@@ -207,7 +206,7 @@ void Simulation::mind_unmanned(Entity& e) {
         if (link && u.link && checked.via != u.via)
             tell_damage(e, "HELM", std::string("now controlled ") + game_unmanned::link_name(checked.via));
         u.via = checked.via; u.jammed = checked.jammed;
-        if (link) if (const Entity* controller = find_by_id(u.controller_id)) { u.home_x = controller->x_nm; u.home_y = controller->y_nm; }
+        if (link) if (const Entity* controller = find_by_id(u.controller_id)) { u.home_x = controller->lon; u.home_y = controller->lat; }
         if (u.link && !link) {
             if (u.direct && !e.is_submarine) e.route.clear(); // Losing touch is normal under water.
             u.direct = false; u.direct_at_sec = -1.0; u.waiting.reset();
@@ -253,7 +252,7 @@ void Simulation::assign_controllers() {
             if (!u.fitted || (u.controller_id != 0) != named) continue;
             if (u.shore) {
                 if (named) throw std::runtime_error(std::string(e.name) + ": is flown from ashore and takes no controller_id");
-                u.direct = true; u.home_x = e.x_nm; u.home_y = e.y_nm;
+                u.direct = true; u.home_x = e.lon; u.home_y = e.lat;
                 continue;
             }
             const Entity* best = nullptr;
@@ -267,7 +266,7 @@ void Simulation::assign_controllers() {
                 throw std::runtime_error(std::string(best->name) + ": can control at most four unmanned vehicles");
             u.controller_id = best->id;
             u.direct = minded[best->id] == 1; // The operator starts with the first.
-            u.home_x = best->x_nm; u.home_y = best->y_nm;
+            u.home_x = best->lon; u.home_y = best->lat;
         }
     for (auto& e : entities) if (e.unmanned.fitted) {
         e.unmanned.via = check_link(e).via;

@@ -35,19 +35,17 @@ public:
                 continue;
             }
             const auto rendered = motion.position(t, frame_ms);
-            out << std::setprecision(3)
-                << " rx=(" << t.x_nm << "," << t.y_nm << ")"
+            out << std::setprecision(5)
+                << " rx=(" << t.lon << "," << t.lat << ")"
                 << " plot=(" << rendered.x << "," << rendered.y << ")"
-                << " display_gap=" << std::hypot(rendered.x - t.x_nm, rendered.y - t.y_nm);
+                << " display_gap=" << geo::distance(rendered, t);
             if (const auto old = previous_.find(t.id); old != previous_.end()) {
-                out << " rx_step=" << std::hypot(t.x_nm - old->second.rx.x,
-                                                t.y_nm - old->second.rx.y)
-                    << " plot_step=" << std::hypot(rendered.x - old->second.plot.x,
-                                                  rendered.y - old->second.plot.y);
+                out << " rx_step=" << geo::distance(old->second.rx, t)
+                    << " plot_step=" << geo::distance(old->second.plot, rendered);
             } else {
                 out << " rx_step=unavailable plot_step=unavailable";
             }
-            next[t.id] = {{t.x_nm, t.y_nm}, rendered};
+            next[t.id] = {{t.lon, t.lat}, rendered};
         }
         previous_ = std::move(next);
         last_ms_ = frame_ms;

@@ -4,7 +4,6 @@
 #include "geo.hpp"
 #include "game_hailing.hpp"
 #include "scenario_shipping.hpp"
-#include <numbers>
 
 namespace scenario_hunt {
 
@@ -40,16 +39,15 @@ inline ScenarioDocument make(const std::map<int, scenario_files::Platform>& cata
         ScenarioDocument d = ScenarioDocument::blank(doctrines);
         d.section("map")["center_lat"] = std::round(lane.at.lat * 1000.0) / 1000.0;
         d.section("map")["center_lon"] = std::round(lane.at.lon * 1000.0) / 1000.0;
-        const scenario_shipping::Chart chart(d);
+        const geo::Place center{d.center_lon(), d.center_lat()};
         const auto& line = sea.use.lanes[lane.lane].line;
         const double course = SeaUse::bearing(line[lane.leg], line[lane.leg + 1]) + (dice() & 1u ? 180.0 : 0.0);
         // A place so far along the lane and to the side of it.
         const auto beside = [&](double ahead, double side) {
-            const double a = course * std::numbers::pi / 180.0;
-            return ScenarioDocument::Place{std::sin(a) * ahead + std::cos(a) * side, std::cos(a) * ahead - std::sin(a) * side};
+            return geo::moved(center, geo::along(course, ahead) + geo::along(course + 90.0, side));
         };
-        const auto wet = [&](ScenarioDocument::Place p, double nm) { const auto at = chart.point(p.x, p.y); return scenario_shipping::open_water(sea.coast, at, nm) && !sea.use.area_at(at, true); };
-        const auto free = [&](ScenarioDocument::Place a, ScenarioDocument::Place b) { return scenario_shipping::clear(sea.coast, chart.point(a.x, a.y), chart.point(b.x, b.y)); };
+        const auto wet = [&](ScenarioDocument::Place p, double nm) { return scenario_shipping::open_water(sea.coast, p, nm) && !sea.use.area_at(p, true); };
+        const auto free = [&](ScenarioDocument::Place a, ScenarioDocument::Place b) { return scenario_shipping::clear(sea.coast, a, b); };
 
         const double side = chance(8.0, 16.0) * (dice() & 1u ? 1.0 : -1.0);
         const auto start = beside(task == Task::Patrol ? chance(-15.0, 15.0) : chance(-75.0, -45.0), side);
@@ -58,14 +56,14 @@ inline ScenarioDocument make(const std::map<int, scenario_files::Platform>& cata
         if (!wet(start, 6.0) || !wet(hunter, 5.0) || (task != Task::Patrol && (!wet(goal, 4.0) || !free(start, goal)))) continue;
 
         // Only where hiding is possible at all; whether it does is another matter.
-        if (task != Task::Patrol && sea_way::through_lane(sea.use, &sea.coast, chart.point(start.x, start.y), chart.point(goal.x, goal.y)).empty()) continue;
+        if (task != Task::Patrol && sea_way::through_lane(sea.use, &sea.coast, start, goal).empty()) continue;
 
         const char* const raiders[] = {"Krivak I", "Jiangkai II", "Luyang III", "Buyan-M"};
         const auto& raider = platform(raiders[dice() % std::size(raiders)]);
         const bool hides = dice() % 4 != 0;
-        const auto point = [](ScenarioDocument::Place p, const RouteOrders& orders = {}) { return game_route::write<Json>(static_cast<float>(p.x), static_cast<float>(p.y), orders); };
+        const auto point = [](ScenarioDocument::Place p, const RouteOrders& orders = {}) { return game_route::write<Json>(p.lon, p.lat, orders); };
         const auto put = [&](const scenario_files::Platform& kind, const char* name, const char* of, ScenarioDocument::Place at, double knots) -> uint32_t {
-            const uint32_t id = d.add(kind, of, at.x, at.y);
+            const uint32_t id = d.add(kind, of, at);
             auto& unit = *d.unit(id);
             unit["name"] = name;
             ScenarioDocument::set_speed(unit, std::min(knots, kind.max_speed_kts));
@@ -78,11 +76,10 @@ inline ScenarioDocument make(const std::map<int, scenario_files::Platform>& cata
             const uint32_t guide = put(platform("Generic Coastal Cargo Ship"), "Sokol", "RED", start, 12.0);
             auto& unit = *d.unit(guide);
             unit["route"].push_back(point(goal, stop));
-            ScenarioDocument::set_course(unit, std::round(SeaUse::bearing(chart.point(start.x, start.y), chart.point(goal.x, goal.y))));
+            ScenarioDocument::set_course(unit, std::round(SeaUse::bearing(start, goal)));
             if (hides) unit["hides_in_traffic"] = true;
             for (const auto& [kind, name, nm] : {std::tuple{&platform("Generic Product Tanker"), "Iskra", 2.0}, std::tuple{&raider, "Grom", 4.0}}) {
-                const auto [x, y] = geo::ahead(start, course + 180.0, nm);
-                auto& other = *d.unit(put(*kind, name, "RED", {x, y}, 12.0));
+                auto& other = *d.unit(put(*kind, name, "RED", geo::ahead(start, course + 180.0, nm), 12.0));
                 ScenarioDocument::set_course(other, std::fmod(std::round(course) + 360.0, 360.0));
                 other["follow"] = {{"units", Json::array({guide})}, {"distance_nm", nm}};
             }
@@ -93,7 +90,7 @@ inline ScenarioDocument make(const std::map<int, scenario_files::Platform>& cata
             unit["route"].push_back(point(goal));
             unit["route"].push_back(point(start));
             unit["route_repeat"] = true;
-            ScenarioDocument::set_course(unit, std::round(SeaUse::bearing(chart.point(start.x, start.y), chart.point(goal.x, goal.y))));
+            ScenarioDocument::set_course(unit, std::round(SeaUse::bearing(start, goal)));
             if (hides) unit["hides_in_traffic"] = true;
             told = "A RED warship carries supplies back and forth between two places near here. Find it.";
             d.side("RED")["briefing"] = "Grom carries supplies between two anchorages. Do not be noticed.";
@@ -104,7 +101,7 @@ inline ScenarioDocument make(const std::map<int, scenario_files::Platform>& cata
             game_strategy::set_text(mission.name, "Patrol the lane");
             mission.orders.style = known->style;
             const auto middle = beside(0.0, side * 0.4);
-            mission.orders.x_nm = static_cast<float>(std::round(middle.x)); mission.orders.y_nm = static_cast<float>(std::round(middle.y));
+            geo::put(mission.orders, middle);
             mission.orders.radius_nm = 35.0f; mission.orders.pursuit_nm = 15.0f;
             const std::string name = d.set_mission("RED", "", mission);
             auto& unit = *d.unit(put(raider, "Grom", "RED", start, 12.0));
@@ -118,7 +115,7 @@ inline ScenarioDocument make(const std::map<int, scenario_files::Platform>& cata
         // GR-103: a ship that hides sends a merchant's name, or the only one without would be it.
         if (hides) d.set_rule(d.side("RED"), DoctrineField::AnswerCalls, static_cast<uint8_t>(game_hailing::Answer::Lie));
         const uint32_t frigate = put(platform("FFG 7 Oliver Hazard Perry"), "USS Carter Hall", "BLUE", hunter, 14.0);
-        ScenarioDocument::set_course(*d.unit(frigate), std::round(SeaUse::bearing(chart.point(hunter.x, hunter.y), {chart.map.lon, chart.map.lat})));
+        ScenarioDocument::set_course(*d.unit(frigate), std::round(SeaUse::bearing(hunter, center)));
         d.add_aboard(platform("SH-60B Seahawk"), "BLUE", frigate);
         for (auto& unit : d.units()) if (ScenarioDocument::on_deck(unit)) unit["name"] = "Hall Seahawk";
         d.side("BLUE")["briefing"] = told + " It may sail in the shipping lane like everybody else, but it is not one of them: look for a ship without a radar or an AIS signal, for ships that keep company, "

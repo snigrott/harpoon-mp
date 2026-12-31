@@ -149,8 +149,8 @@ struct SonarObservation {
     int sensor_id = 0;
     double time_sec = 0.0;
     SonarObservationKind kind = SonarObservationKind::Presence;
-    double observer_x_nm = 0.0;
-    double observer_y_nm = 0.0;
+    double observer_lon = 0.0;
+    double observer_lat = 0.0;
     double measured_bearing_deg = 0.0;
     double measured_range_nm = 0.0;
     double bearing_sigma_deg = 0.0;
@@ -468,8 +468,8 @@ std::optional<SonarObservation> detect_passive(
     observation.kind = sonar.can_range_passively
         ? SonarObservationKind::BearingRange
         : SonarObservationKind::Bearing;
-    observation.observer_x_nm = sensor.x_nm;
-    observation.observer_y_nm = sensor.y_nm;
+    observation.observer_lon = sensor.lon;
+    observation.observer_lat = sensor.lat;
     observation.measured_bearing_deg = std::fmod(
         sensor_common::true_bearing_deg(sensor, target) + bearing_error + 360.0, 360.0);
     observation.bearing_sigma_deg = sonar.bearing_error_deg;
@@ -552,7 +552,7 @@ std::optional<SonarObservation> detect_active(
     SonarObservation observation{};
     observation.observer_id = sensor.id; observation.sensor_id = sonar.sensor_id;
     observation.time_sec = sim_time; observation.kind = SonarObservationKind::ActiveEcho;
-    observation.observer_x_nm = sensor.x_nm; observation.observer_y_nm = sensor.y_nm;
+    observation.observer_lon = sensor.lon; observation.observer_lat = sensor.lat;
     observation.measured_bearing_deg = std::fmod(sensor_common::true_bearing_deg(sensor, target) +
         (static_cast<int>(key % 5u) - 2) * sonar.bearing_error_deg * 0.5 + 360.0, 360.0);
     observation.bearing_sigma_deg = sonar.bearing_error_deg;
@@ -590,8 +590,8 @@ std::optional<SonarObservation> detect_intercept(
     observation.sensor_id = receiver.sensor_id;
     observation.time_sec = sim_time;
     observation.kind = SonarObservationKind::AcousticIntercept;
-    observation.observer_x_nm = sensor.x_nm;
-    observation.observer_y_nm = sensor.y_nm;
+    observation.observer_lon = sensor.lon;
+    observation.observer_lat = sensor.lat;
     // The error drifts slowly, as for ESM, so waiting does not average it away.
     observation.measured_bearing_deg = game_esm::measure(sensor_common::true_bearing_deg(sensor, target),
         receiver.bearing_error_deg, sensor.id * 65537u ^ static_cast<uint32_t>(receiver.sensor_id), scan_time);

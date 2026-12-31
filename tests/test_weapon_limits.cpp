@@ -1,4 +1,5 @@
 // GR-088: heavy seas, friendly ships beside a low target, and land that draws seekers.
+#include "miles.hpp"
 #include "sim_core.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -18,7 +19,7 @@ Json unit(int id, int ship, const char* side, double x, double y) {
 void load(Simulation& sim, Json units) {
     const Json file{{"schema_version", "1.1"}, {"map", {{"center_lat", 0.0}, {"center_lon", 0.0}}}, {"environment", {{"sea_state", 1}}}, {"units", std::move(units)}};
     sim.use_seed(1);
-    if (!sim.load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
+    if (!miles::load_json(sim, file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
 }
 WeaponInventoryItem& weapon(Entity& ship, const char* name) {
     for (auto& w : ship.weapon_inventory) if (w.name.find(name) != std::string::npos) return w;
@@ -40,7 +41,7 @@ void settings() {
 }
 
 void seas() {
-    Simulation sim;
+    Simulation sim; miles::map = {};
     load(sim, Json::array({unit(1, PERRY, "BLUE", 0, 0), unit(2, BURKE, "BLUE", 5, 0), unit(3, id_of("nanuchka_iii_project_1234_1_osa_ma.json"), "RED", 50, 0),
         unit(4, id_of("krivak_i_project_1135.json"), "RED", 60, 0)}));
     const auto stops = [&](size_t ship, const char* name, int sea) { sim.sea_state = sea; return sim.sea_stops(sim.entities[ship], weapon(sim.entities[ship], name)); };
@@ -53,21 +54,21 @@ void seas() {
 }
 
 void beside_friends() {
-    Simulation sim;
+    Simulation sim; miles::map = {};
     load(sim, Json::array({unit(1, BURKE, "BLUE", 0, 0), unit(2, PERRY, "BLUE", 0.5, 10), unit(3, PERRY, "RED", 0, 60)}));
     Entity target{};
     target.id = 900; target.side = Side::Red; target.is_missile = true; target.vertical.domain = OperatingDomain::Air;
-    target.x_nm = 0; target.y_nm = 15; target.vertical.altitude_m = 10;
+    to_east(target.lon) = 0; to_north(target.lat) = 15; target.vertical.altitude_m = 10;
     auto& sam = weapon(sim.entities[0], "SM-2");
     const auto beside = [&] { return sim.friendly_beside(sim.entities[0], sam, target) != nullptr; };
     CHECK(beside());
     target.vertical.altitude_m = 100; CHECK(!beside());
-    target.vertical.altitude_m = 10; target.x_nm = -1; CHECK(!beside()); // Seven degrees apart.
-    target.x_nm = 0; sim.entities[1].side = Side::Red; CHECK(!beside());
+    target.vertical.altitude_m = 10; to_east(target.lon) = -1; CHECK(!beside()); // Seven degrees apart.
+    to_east(target.lon) = 0; sim.entities[1].side = Side::Red; CHECK(!beside());
 }
 
 void near_land() {
-    Simulation sim;
+    Simulation sim; miles::map = {};
     load(sim, Json::array({unit(1, BURKE, "BLUE", 0, 0), unit(2, PERRY, "RED", 0, 30)}));
     // A small island four miles beyond the target.
     const auto file = std::filesystem::temp_directory_path() / "harpoon_island.geojson";
@@ -80,7 +81,7 @@ void near_land() {
     std::filesystem::remove(file);
     auto& harpoon = weapon(sim.entities[0], "Harpoon");
     auto seeker = game_missile_guidance::seeker_from_catalogue(harpoon.catalogue_attributes, harpoon.max_range_nm);
-    const auto drawn = [&](double x, double y, double heading, double target_y) { return sim.land_draws(seeker, {x, y}, heading, {0, target_y}); };
+    const auto drawn = [&](double x, double y, double heading, double target_y) { return sim.land_draws(seeker, miles::at(x, y), heading, miles::at(0, target_y)); };
     CHECK(!drawn(0, 20, 0, 30)); // No coastline known.
     sim.coastline = island;
     CHECK(drawn(0, 20, 0, 30));
@@ -90,16 +91,16 @@ void near_land() {
 
     // In flight: the missile is lost. One that comes from the land is not.
     for (const bool behind : {true, false}) {
-        Simulation game;
+        Simulation game; miles::map = {};
         load(game, Json::array({unit(1, BURKE, "BLUE", 0, 0), unit(2, PERRY, "RED", 0, 30)}));
         game.coastline = island;
         Entity m{};
         m.id = 900; m.is_missile = true; m.side = Side::Blue; m.missile_launcher_id = 1; m.speed_kts = 500; m.fuel_remaining_nm = 40;
         m.vertical.domain = OperatingDomain::Air; m.vertical.altitude_m = 15;
-        m.x_nm = 0; m.y_nm = behind ? 20 : 33.5; m.heading_deg = behind ? 0 : 180;
+        to_east(m.lon) = 0; to_north(m.lat) = behind ? 20 : 33.5; m.heading_deg = behind ? 0 : 180;
         m.missile_seeker = game_missile_guidance::seeker_from_catalogue(harpoon.catalogue_attributes, harpoon.max_range_nm);
         m.missile_seeker_emitting = true; m.missile_guidance = MissileGuidance::Search;
-        m.missile_launch.origin_x_nm = m.x_nm; m.missile_launch.origin_y_nm = m.y_nm; m.missile_launch.aim_y_nm = 30; m.missile_launch.bearing_deg = m.heading_deg;
+        to_east(m.missile_launch.origin_lon) = east(m.lon); to_north(m.missile_launch.origin_lat) = north(m.lat); to_north(m.missile_launch.aim_lat) = 30; m.missile_launch.bearing_deg = m.heading_deg;
         game.entities.push_back(m);
         bool locked = false;
         for (int i = 0; i < 30 && !locked; ++i) {

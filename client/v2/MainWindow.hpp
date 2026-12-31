@@ -171,7 +171,7 @@ private:
     int mapScheme_{-1}; // A MapColorScheme, or -1 to follow the theme.
     QElapsedTimer lastOrder_;
     void beginPlotCourse();
-    void addWaypoint(double xNm, double yNm);
+    void addWaypoint(double lon, double lat);
     void clearRoute();
     void sendRoute(const RoutePacket& route);
     void sendGroupRoute(const RoutePacket& route);
@@ -211,7 +211,7 @@ private:
     void refreshTurn();
     void stepTimeRate(int direction);
     bool sendPacket(const void* data, size_t size, const char* failure);
-    void orderCourseTo(double xNm, double yNm);
+    void orderCourseTo(double lon, double lat);
     void askCourse();
     void askSpeed();
     void centerOnSelected();

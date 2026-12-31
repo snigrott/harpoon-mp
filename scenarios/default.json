@@ -32,7 +32,7 @@
     {
       "id": "BLUE",
       "name": "Blue",
-      "briefing": "Three things happen at once. Press Ctrl+D for your missions.\n\n1. West of Norway: Smitty, Ivanator and Columbia meet a RED cruiser and frigate. Their WRA (Weapons Release Authorization) is Tight: they fire by themselves at contacts known to be hostile. Press Ctrl+R to hold their fire.\n\n2. The Nimitz group, 350 miles further north, has orders to find and sink the Kiev group. The computer sails it with weapons tight. Give one of its ships a course and she is yours. The aircraft on deck wait for you: press F6 to launch the Intruders, which carry Harpoon.\n\n3. Iowa is off Andoya, in gun range of the RED air base there. The guns fire at a base only when you order it: select Iowa, then double-click the base. The battleship New Jersey, sailing for RED, is on her way and arrives in gun range after about half an hour. Iowa has 16 Harpoon and 32 Tomahawk. The TASM version is for ships; the TLAM-C is for bases and only fires when you order it. At New Jersey she fires guns, Harpoon and TASM by herself. New Jersey has Harpoon too, but no TASM. She keeps it for 20 miles unless you attack her first; then she answers at once. Your Seasprite is ready on deck: press F6. Once RED knows where Iowa is, expect Backfire bombers from the Kola peninsula: missile defense is on for all your ships unless you hold it.",
+      "briefing": "Three things happen at once. Press Ctrl+D for your missions.\n\n1. West of Norway: Smitty, Ivanator and Columbia meet a RED cruiser and frigate. Their WRA (Weapons Release Authorization) is Tight: they fire by themselves at contacts known to be hostile. Press Ctrl+R to hold their fire.\n\n2. The Nimitz group, almost 400 miles further north, has orders to find and sink the Kiev group. The computer sails it with weapons tight. Give one of its ships a course and she is yours. The aircraft on deck wait for you: press F6 to launch the Intruders, which carry Harpoon.\n\n3. Iowa is off Andoya, in gun range of the RED air base there. The guns fire at a base only when you order it: select Iowa, then double-click the base. The battleship New Jersey, sailing for RED, is on her way and arrives in gun range after about half an hour. Iowa has 16 Harpoon and 32 Tomahawk. The TASM version is for ships; the TLAM-C is for bases and only fires when you order it. At New Jersey she fires guns, Harpoon and TASM by herself. New Jersey has Harpoon too, but no TASM. She keeps it for 20 miles unless you attack her first; then she answers at once. Your Seasprite is ready on deck: press F6. Once RED knows where Iowa is, expect Backfire bombers from the Kola peninsula: missile defense is on for all your ships unless you hold it.",
       "relations": {
         "RED": "hostile",
         "NEUTRAL": "neutral"
@@ -46,8 +46,8 @@
           "name": "Find and sink the Kiev group",
           "strategy": "surface_patrol",
           "point": {
-            "x_nm": -15,
-            "y_nm": 440
+            "latitude": 68.6042,
+            "longitude": -1.3439
           },
           "radius_nm": 110,
           "pursuit_nm": 60,
@@ -62,8 +62,8 @@
           "name": "Scout for the Nimitz group",
           "strategy": "surface_patrol",
           "point": {
-            "x_nm": 10,
-            "y_nm": 480
+            "latitude": 69.2522,
+            "longitude": -0.1057
           },
           "radius_nm": 40,
           "pursuit_nm": 60,
@@ -85,8 +85,8 @@
             "keep_nm": 8
           },
           "point": {
-            "x_nm": 376,
-            "y_nm": 488
+            "latitude": 69.4173,
+            "longitude": 15.8186
           },
           "radius_nm": 15,
           "pursuit_nm": 10,
@@ -125,8 +125,8 @@
           "name": "Find and sink the Nimitz group",
           "strategy": "surface_patrol",
           "point": {
-            "x_nm": -15,
-            "y_nm": 440
+            "latitude": 68.6042,
+            "longitude": -1.3439
           },
           "radius_nm": 110,
           "pursuit_nm": 60,
@@ -141,8 +141,8 @@
           "name": "Scout for the Kiev group",
           "strategy": "surface_patrol",
           "point": {
-            "x_nm": -42,
-            "y_nm": 398
+            "latitude": 67.9147,
+            "longitude": -2.6021
           },
           "radius_nm": 40,
           "pursuit_nm": 60,
@@ -164,8 +164,8 @@
             "keep_nm": 8
           },
           "point": {
-            "x_nm": 376,
-            "y_nm": 488
+            "latitude": 69.4173,
+            "longitude": 15.8186
           },
           "radius_nm": 15,
           "pursuit_nm": 10,
@@ -932,8 +932,8 @@
       "name": "USS Nimitz",
       "side": "BLUE",
       "position": {
-        "x_nm": -60,
-        "y_nm": 370
+        "latitude": 67.45,
+        "longitude": -3.4
       },
       "navigation": {
         "course_deg": 30,
@@ -950,8 +950,8 @@
       "name": "USS Biddle",
       "side": "BLUE",
       "position": {
-        "x_nm": -56,
-        "y_nm": 376
+        "latitude": 67.5499,
+        "longitude": -3.2254
       },
       "navigation": {
         "course_deg": 30,
@@ -976,8 +976,8 @@
       "name": "USS Doyle",
       "side": "BLUE",
       "position": {
-        "x_nm": -66,
-        "y_nm": 373
+        "latitude": 67.4998,
+        "longitude": -3.6613
       },
       "navigation": {
         "course_deg": 30,
@@ -999,8 +999,8 @@
       "name": "USS Clark",
       "side": "BLUE",
       "position": {
-        "x_nm": -54,
-        "y_nm": 368
+        "latitude": 67.4165,
+        "longitude": -3.1396
       },
       "navigation": {
         "course_deg": 30,
@@ -1022,8 +1022,8 @@
       "name": "USS Miami",
       "side": "BLUE",
       "position": {
-        "x_nm": -48,
-        "y_nm": 390
+        "latitude": 67.7825,
+        "longitude": -2.8711
       },
       "navigation": {
         "course_deg": 30,
@@ -1040,8 +1040,8 @@
       "name": "Nimitz Tomcat 1",
       "side": "BLUE",
       "position": {
-        "x_nm": -45,
-        "y_nm": 396
+        "latitude": 67.882,
+        "longitude": -2.736
       },
       "navigation": {
         "course_deg": 30,
@@ -1063,8 +1063,8 @@
       "name": "Kiev",
       "side": "RED",
       "position": {
-        "x_nm": 30,
-        "y_nm": 510
+        "latitude": 69.7306,
+        "longitude": 0.9323
       },
       "navigation": {
         "course_deg": 210,
@@ -1081,8 +1081,8 @@
       "name": "Otlichny",
       "side": "RED",
       "position": {
-        "x_nm": 26,
-        "y_nm": 504
+        "latitude": 69.6305,
+        "longitude": 0.7407
       },
       "navigation": {
         "course_deg": 210,
@@ -1104,8 +1104,8 @@
       "name": "Udaloy",
       "side": "RED",
       "position": {
-        "x_nm": 36,
-        "y_nm": 507
+        "latitude": 69.6804,
+        "longitude": 1.2202
       },
       "navigation": {
         "course_deg": 210,
@@ -1130,8 +1130,8 @@
       "name": "Bodry",
       "side": "RED",
       "position": {
-        "x_nm": 24,
-        "y_nm": 512
+        "latitude": 69.7637,
+        "longitude": 0.6432
       },
       "navigation": {
         "course_deg": 210,
@@ -1153,8 +1153,8 @@
       "name": "K-524",
       "side": "RED",
       "position": {
-        "x_nm": 18,
-        "y_nm": 490
+        "latitude": 69.3964,
+        "longitude": 0.3639
       },
       "navigation": {
         "course_deg": 210,
@@ -1171,8 +1171,8 @@
       "name": "Kiev Helix 1",
       "side": "RED",
       "position": {
-        "x_nm": 20,
-        "y_nm": 493
+        "latitude": 69.4467,
+        "longitude": 0.4575
       },
       "navigation": {
         "course_deg": 210,
@@ -1194,8 +1194,8 @@
       "name": "USS Iowa",
       "side": "BLUE",
       "position": {
-        "x_nm": 373,
-        "y_nm": 484
+        "latitude": 69.3507,
+        "longitude": 15.6764
       },
       "navigation": {
         "course_deg": 30,
@@ -1210,8 +1210,8 @@
       "name": "New Jersey",
       "side": "RED",
       "position": {
-        "x_nm": 386,
-        "y_nm": 507
+        "latitude": 69.733,
+        "longitude": 16.3019
       },
       "navigation": {
         "course_deg": 215,

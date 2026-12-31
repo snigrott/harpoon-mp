@@ -1,6 +1,7 @@
 #pragma once
 // GR-095, GR-097: ways over the sea. Shared by the Scenario Editor, the merchants at sea and a ship that hides among them.
 #include "game_coastline.hpp"
+#include "geo.hpp"
 #include "protocol.hpp"
 #include "sea_use.hpp"
 #include <vector>
@@ -26,8 +27,8 @@ inline std::vector<SeaUse::Point> beside(const std::vector<SeaUse::Point>& way, 
     std::vector<SeaUse::Point> result;
     for (size_t i = 0; i < way.size(); ++i) {
         const double before = SeaUse::bearing(way[i ? i - 1 : 0], way[i ? i : 1]), after = i + 1 < way.size() ? SeaUse::bearing(way[i], way[i + 1]) : before;
-        const double right = (before + std::remainder(after - before, 360.0) / 2.0 + 90.0) * 3.14159265358979323846 / 180.0;
-        result.push_back({SeaUse::wrapped(way[i].lon + std::sin(right) * nm / 60.0 / std::max(0.05, std::cos(way[i].lat * 3.14159265358979323846 / 180.0))), way[i].lat + std::cos(right) * nm / 60.0});
+        const double right = before + std::remainder(after - before, 360.0) / 2.0 + 90.0;
+        result.push_back(geo::ahead(way[i], right, nm));
     }
     return result;
 }

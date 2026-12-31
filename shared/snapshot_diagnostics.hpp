@@ -42,8 +42,8 @@ inline std::string snapshot_picture_summary(const SnapshotPacket& snapshot) {
             << "/" << static_cast<unsigned>(t.esm_bearing_count);
         // A bearing-only placeholder is not a published position.
         if (!t.is_missile && is_positional_display_solution(t.solution)) {
-            out << std::fixed << std::setprecision(3)
-                << " pos=(" << t.x_nm << "," << t.y_nm << ")";
+            out << std::fixed << std::setprecision(5)
+                << " pos=(" << t.lon << "," << t.lat << ")";
         } else if (!t.is_missile) {
             out << " pos=unavailable";
         }
@@ -52,8 +52,8 @@ inline std::string snapshot_picture_summary(const SnapshotPacket& snapshot) {
                 << " solution_age=" << t.solution_age_sec << "s";
         }
         if (t.is_missile && t.solution == ContactSolution::Exact) {
-            out << std::fixed << std::setprecision(2)
-                << " pos=(" << t.x_nm << "," << t.y_nm << ")"
+            out << std::fixed << std::setprecision(4)
+                << " pos=(" << t.lon << "," << t.lat << ")"
                 << std::setprecision(1) << " speed=" << t.speed_kts << "kt";
             if (std::isfinite(t.missile_estimated_impact_sec) &&
                 t.missile_estimated_impact_sec >= 0.0f)

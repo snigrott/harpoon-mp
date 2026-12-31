@@ -1,3 +1,4 @@
+#include "miles.hpp"
 #include "sim_core.hpp"
 #include "contact_presentation.hpp"
 #include "range_presentation.hpp"
@@ -36,7 +37,7 @@ int main() {
     // Server lineage diagnostics are read-only and side-scoped. They show
     // only a platform name after the side's PID flag is already established.
     {
-        Simulation lineage;
+        Simulation lineage; miles::map = {};
         Entity target{};
         target.id = 42;
         std::snprintf(target.name, sizeof(target.name), "Sink Me");
@@ -166,7 +167,7 @@ int main() {
         check(local.contact_type == "torpedo");
     }
 
-    Simulation s;
+    Simulation s; miles::map = {};
     Entity e{}; e.side = Side::Blue; e.id = 1;
     s.entities.push_back(e);
     auto* original = &s.entities.front();
@@ -191,12 +192,12 @@ int main() {
         const auto summary = snapshot_picture_summary(picture);
         check(summary.find("radar=unavailable") != std::string::npos);
         picture.tracks[0].is_missile = 1;
-        picture.tracks[0].x_nm = 12.25f;
-        picture.tracks[0].y_nm = -3.5f;
+        to_east(picture.tracks[0].lon) = 12.25f;
+        to_north(picture.tracks[0].lat) = -3.5f;
         picture.tracks[0].speed_kts = 600.0f;
         picture.tracks[0].missile_estimated_impact_sec = 42.5f;
         const auto missileSummary = snapshot_picture_summary(picture);
-        check(missileSummary.find("pos=(12.25,-3.50)") != std::string::npos);
+        check(missileSummary.find("pos=(0.2042,-0.0583)") != std::string::npos);
         check(missileSummary.find("speed=600.0kt") != std::string::npos);
         check(missileSummary.find("impact=42.5s") != std::string::npos);
     }
@@ -204,22 +205,22 @@ int main() {
     // Friendly missile snapshots publish a side-safe straight-line impact
     // estimate for diagnostics; foreign snapshots do not expose that truth.
     {
-        Simulation etaSimulation;
+        Simulation etaSimulation; miles::map = {};
         Entity missile{};
         missile.id = 800;
         missile.side = Side::Blue;
         missile.is_missile = true;
         missile.alive = true;
-        missile.x_nm = 0.0;
-        missile.y_nm = 0.0;
+        to_east(missile.lon) = 0.0;
+        to_north(missile.lat) = 0.0;
         missile.speed_kts = 600.0;
         missile.target_id = 801;
         Entity target{};
         target.id = 801;
         target.side = Side::Neutral;
         target.alive = true;
-        target.x_nm = 10.0;
-        target.y_nm = 0.0;
+        to_east(target.lon) = 10.0;
+        to_north(target.lat) = 0.0;
         etaSimulation.entities = {missile, target};
         const auto etaPicture = etaSimulation.build_snapshot(Side::Blue);
         const auto missileTrack = std::find_if(etaPicture.tracks.begin(), etaPicture.tracks.end(),
@@ -437,7 +438,7 @@ int main() {
         observer.radar_active = true;
         target.id = 602;
         target.side = Side::Red;
-        target.x_nm = 0.25;
+        to_east(target.lon) = 0.25;
         target.radar_active = true;
         target.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Loud;
         target.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Large;
@@ -689,10 +690,10 @@ int main() {
         report.radar_sources = {{&b, &br, 1.0, 0.5}, {&a, &ar, 1.0, 0.5}};
         RadarObservation oa{}, ob{};
         oa.observer_id = a.id; oa.sensor_id = ar.sensor_id;
-        oa.observer_x_nm = 2.0; oa.measured_range_nm = 1.0;
+        to_east(oa.observer_lon) = 2.0; oa.measured_range_nm = 1.0;
         oa.measured_bearing_deg = 0.0; oa.time_sec = 200.0;
         ob = oa; ob.observer_id = b.id; ob.sensor_id = br.sensor_id;
-        ob.observer_x_nm = 4.0;
+        to_east(ob.observer_lon) = 4.0;
         report.fresh.radar = {oa, ob};
         // Step 5: only time/geometry-compatible LOBs may be attached to the
         // radar plot. Both observations remain in platform evidence, but the
@@ -720,7 +721,7 @@ int main() {
         other.contact_type = "unknown";
         std::map<uint32_t, SideContact> tracks;
         auto& old = tracks[target.id];
-        old.estimated_x_nm = 50.0;
+        to_east(old.estimated_lon) = 50.0;
         old.last_evidence_sec = 20.0; // Exactly at retention boundary.
         old.affiliation = ContactAffiliation::Neutral;
         old.affiliation_manually_assigned = true;
@@ -733,16 +734,16 @@ int main() {
         check(shared.targets.size() == 1);
         const auto& update = shared.targets.front();
         check(update.primary && update.primary->observer->id == a.id);
-        check(std::abs(update.radar.x - 3.0) < 1e-9);
-        check(std::abs(update.radar.y - 1.0) < 1e-9);
+        check(std::abs(east(update.radar.x) - 3.0) < 1e-6);
+        check(std::abs(north(update.radar.y) - 1.0) < 1e-6);
         check(update.radar_esm.candidates == 2);
         check(update.radar_esm.matched == 1);
         check(update.radar_esm.qualified());
         check(update.esm.count == 1);
         check(update.esm.first.receiver_sensor_id == compatible.receiver_sensor_id);
-        check(update.radar.primary_x == 2.0 && update.radar.primary_range == 1.0);
+        check(std::abs(east(update.radar.primary_x) - 2.0) < 1e-6 && update.radar.primary_range == 1.0);
         check(update.retained_radar.size() == 3);
-        check(old.estimated_x_nm == 50.0 && old.radar_observations.size() == 1);
+        check(std::abs(east(old.estimated_lon) - 50.0) < 1e-3 && old.radar_observations.size() == 1);
         check(!old.classified && !old.platform_identified);
         check(!game_side_knowledge::assess(custody.at(Side::Red)).at(target.id).classified);
         check(shared.knowledge.at(target.id).contact_type == "surface");
@@ -750,7 +751,7 @@ int main() {
         game_side_knowledge::apply(shared.knowledge, tracks);
         check(old.classified && old.platform_identified && old.contact_type == "surface");
         check(old.affiliation == ContactAffiliation::Neutral && old.affiliation_manually_assigned);
-        check(old.estimated_x_nm == 50.0 && tracks.size() == 1);
+        check(std::abs(east(old.estimated_lon) - 50.0) < 1e-3 && tracks.size() == 1);
         check(later.contact_type == "air" && !earlier.platform_identified);
         const auto expired = game_side_knowledge::prepare(reports, custody.at(Side::Blue),
             tracks, platforms, 201.0, 180.0);
@@ -838,26 +839,26 @@ int main() {
         SideContact filter_test{};
         filter_test.kind = ContactKind::ActiveRadar;
         filter_test.track_state_sec = 1.0;
-        filter_test.estimated_x_nm = 0.0;
-        filter_test.estimated_y_nm = 0.0;
+        to_east(filter_test.estimated_lon) = 0.0;
+        to_north(filter_test.estimated_lat) = 0.0;
         filter_test.uncertainty_major_nm = 1.0;
         filter_test.uncertainty_minor_nm = 1.0;
         // Equal prior and measurement variance: meet in the middle.
         game_track_management::correct_position(
-            filter_test, 3.0, 0.0, 1.0, 2.0);
-        check(std::abs(filter_test.estimated_x_nm - 1.5) < 1e-6);
+            filter_test, miles::at(3.0, 0.0).lon, 0.0, 1.0, 2.0);
+        check(std::abs(east(filter_test.estimated_lon) - 1.5) < 1e-6);
         // A far outlier means the prediction was wrong, so follow it.
         SideContact manoeuvre_test = filter_test;
         game_track_management::correct_position(
-            manoeuvre_test, 30.0, 0.0, 1.0, 7.0);
-        check(manoeuvre_test.estimated_x_nm > 25.0);
+            manoeuvre_test, miles::at(30.0, 0.0).lon, 0.0, 1.0, 7.0);
+        check(east(manoeuvre_test.estimated_lon) > 25.0);
         check(manoeuvre_test.velocity_x > 0.0);
         // A bearing-only plot anchor is not a position: start afresh from it.
         SideContact anchor_test = filter_test;
         anchor_test.kind = ContactKind::SonarBearing;
         game_track_management::correct_position(
-            anchor_test, 30.0, 0.0, 1.0, 7.0);
-        check(anchor_test.estimated_x_nm == 30.0 && !anchor_test.motion_known);
+            anchor_test, miles::at(30.0, 0.0).lon, 0.0, 1.0, 7.0);
+        check(std::abs(east(anchor_test.estimated_lon) - 30.0) < 1e-6 && !anchor_test.motion_known);
         check(filter_test.track_state_sec == 2.0);
         check(filter_test.uncertainty_major_nm < 1.0);
 
@@ -897,9 +898,9 @@ int main() {
         Entity observer_a{}, observer_b{}, target{};
         observer_a.id = 911; observer_a.side = Side::Blue;
         observer_b.id = 912; observer_b.side = Side::Blue;
-        observer_b.y_nm = 10.0;
+        to_north(observer_b.lat) = 10.0;
         target.id = 913; target.side = Side::Red; target.contact_type = "surface";
-        target.x_nm = 20.0; target.y_nm = 0.0;
+        to_east(target.lon) = 20.0; to_north(target.lat) = 0.0;
         RadarSensorRuntime radar{};
         radar.sensor_id = 5; radar.surface_search = true;
         std::deque<Entity> platforms{observer_a, observer_b, target};
@@ -927,7 +928,7 @@ int main() {
         report.fresh.radar = {radar_obs};
         game_esm::Bearing first{};
         first.observer = observer_a.id;
-        first.x = observer_a.x_nm; first.y = observer_a.y_nm;
+        first.x = east(observer_a.lon); first.y = north(observer_a.lat);
         first.degrees = 85.0; first.error = 1.0;
         first.nominal = 30.0; first.limit = 50.0;
         first.time_sec = 6.0; first.measurement_time_sec = 6.0;
@@ -936,7 +937,7 @@ int main() {
         // geometric fix cut, triggering the six-second held-fix debounce.
         game_esm::Bearing second = first;
         second.observer = observer_b.id;
-        second.x = observer_b.x_nm; second.y = observer_b.y_nm;
+        second.x = east(observer_b.lon); second.y = north(observer_b.lat);
         second.degrees = 88.0; second.limit = 80.0;
         second.receiver_sensor_id = 12;
         report.fresh.esm = {first, second};
@@ -955,7 +956,7 @@ int main() {
 
     // Publish actual side-owned quality, not an inference from the radar symbol.
     {
-        Simulation publication;
+        Simulation publication; miles::map = {};
         Entity observer{}, target{};
         observer.id = 601; observer.side = Side::Blue;
         target.id = 602; target.side = Side::Red;
@@ -983,7 +984,7 @@ int main() {
 
     // Acceptance trace is server-only and does not manufacture evidence.
     {
-        Simulation trace;
+        Simulation trace; miles::map = {};
         trace.trace_contact_pipeline = true;
         Entity blue{}, red{};
         blue.id = 1; blue.side = Side::Blue;
@@ -1004,8 +1005,8 @@ int main() {
     SideContact publishOnly{};
     publishOnly.target_id = 999;
     publishOnly.public_handle = 12345;
-    publishOnly.estimated_x_nm = 12.5;
-    publishOnly.estimated_y_nm = -3.25;
+    to_east(publishOnly.estimated_lon) = 12.5;
+    to_north(publishOnly.estimated_lat) = -3.25;
     publishOnly.last_update_sec = 7.0;
     publishOnly.track_state_sec = 7.0;
     s.blue_contacts[publishOnly.target_id] = publishOnly;
@@ -1015,8 +1016,8 @@ int main() {
     (void)s.build_snapshot(Side::Blue);
     const auto& afterPublish = s.blue_contacts.at(publishOnly.target_id);
     check(s.sim_time == timeBeforePublish);
-    check(afterPublish.estimated_x_nm == beforePublish.estimated_x_nm);
-    check(afterPublish.estimated_y_nm == beforePublish.estimated_y_nm);
+    check(east(afterPublish.estimated_lon) == east(beforePublish.estimated_lon));
+    check(north(afterPublish.estimated_lat) == north(beforePublish.estimated_lat));
     check(afterPublish.last_update_sec == beforePublish.last_update_sec);
     check(afterPublish.track_state_sec == beforePublish.track_state_sec);
     check(afterPublish.kind == beforePublish.kind);
@@ -1024,7 +1025,7 @@ int main() {
     // #13: a real-time tick is an ordered sequence, not immediate network
     // mutation. Use a synthetic moving observer and range boundary so this
     // test proves movement-before-observation without catalog dependencies.
-    Simulation ordered;
+    Simulation ordered; miles::map = {};
     Entity moving{};
     moving.id = 101;
     moving.side = Side::Blue;
@@ -1036,7 +1037,7 @@ int main() {
     Entity object{};
     object.id = 102;
     object.side = Side::Red;
-    object.x_nm = 1.005;
+    to_east(object.lon) = 1.005;
     ordered.entities.push_back(moving);
     ordered.entities.push_back(object);
 
@@ -1077,7 +1078,7 @@ int main() {
     check(ordered.last_contact_phases == expectedContactPhases);
     check(ordered.last_tick_phases == expectedPhases);
     check(ordered.entities.front().heading_deg == 90.0);
-    check(std::abs(ordered.entities.front().x_nm - 0.01) < 1e-9);
+    check(std::abs(east(ordered.entities.front().lon) - 0.01) < 1e-9);
     check(ordered.blue_contacts.count(object.id) == 1);
     check(ordered.blue_contacts.at(object.id).last_update_sec == 1.0);
     size_t rejected = ordered.event_log.size(), acquired = ordered.event_log.size();
@@ -1090,7 +1091,7 @@ int main() {
     check(rejected < acquired && acquired < ordered.event_log.size());
     const size_t oldEventCount = ordered.event_log.size();
     ordered.tick(1.0);
-    check(std::abs(ordered.entities.front().x_nm - 0.02) < 1e-9);
+    check(std::abs(east(ordered.entities.front().lon) - 0.02) < 1e-9);
     check(ordered.last_tick_phases == expectedPhases);
     check(ordered.last_contact_phases == expectedContactPhases);
     for (size_t i = oldEventCount; i < ordered.event_log.size(); ++i)
@@ -1098,7 +1099,7 @@ int main() {
 
     // #7: commanded mode and actual emission are independent game state.
     {
-        Simulation emcon;
+        Simulation emcon; miles::map = {};
         Entity emitter{};
         emitter.id = 150;
         emitter.side = Side::Blue;
@@ -1153,7 +1154,7 @@ int main() {
 
     // #7: generic observation cadence, capability gating, and independently
     // configured gameplay limits. No real equipment characteristics are used.
-    Simulation scheduled;
+    Simulation scheduled; miles::map = {};
     Entity scanObserver{};
     scanObserver.id = 201;
     scanObserver.side = Side::Blue;
@@ -1175,12 +1176,12 @@ int main() {
     Entity scanObject{};
     scanObject.id = 202;
     scanObject.side = Side::Red;
-    scanObject.x_nm = 3.0;
+    to_east(scanObject.lon) = 3.0;
     scheduled.entities.push_back(scanObserver);
     scheduled.entities.push_back(scanObject);
     scheduled.tick(1.0);
     check(scheduled.blue_contacts.empty()); // Wrong-domain radar cannot acquire.
-    scheduled.entities[1].x_nm = 1.0;
+    to_east(scheduled.entities[1].lon) = 1.0;
     scheduled.tick(1.0);
     check(scheduled.blue_contacts.empty()); // Between scans.
     scheduled.tick(4.0);
@@ -1217,10 +1218,10 @@ int main() {
     scheduled.tick(3.0);
     check(initialScan.previous_radar_update_sec == 16.0);
 
-    Simulation visibility;
+    Simulation visibility; miles::map = {};
     visibility.game_radar_visibility_limit_nm = 0.5;
     visibility.entities.push_back(scanObserver);
-    scanObject.x_nm = 1.0;
+    to_east(scanObject.lon) = 1.0;
     visibility.entities.push_back(scanObject);
     visibility.tick(1.0);
     check(visibility.blue_contacts.empty());
@@ -1232,7 +1233,7 @@ int main() {
     visibility.tick(5.0);
     check(visibility.blue_contacts.count(202) == 1);
     // A fire-control-only or unspecified-role sensor cannot initiate searches.
-    Simulation directedOnly;
+    Simulation directedOnly; miles::map = {};
     scanObserver.radars.clear();
     scan.surface_search = false;
     scanObserver.radars.push_back(scan);
@@ -1244,7 +1245,7 @@ int main() {
     // Multiple radars on one platform make independent detection attempts.
     // Successful observations remain sensor-specific while the target still
     // owns exactly one fused side contact.
-    Simulation multiRadar;
+    Simulation multiRadar; miles::map = {};
     Entity multiRadarObserver = scanObserver;
     multiRadarObserver.id = 211;
     multiRadarObserver.radar_active = true;
@@ -1259,7 +1260,7 @@ int main() {
     multiRadarObserver.radars = {surfaceA, surfaceB};
     Entity multiRadarTarget = scanObject;
     multiRadarTarget.id = 212;
-    multiRadarTarget.x_nm = 2.0;
+    to_east(multiRadarTarget.lon) = 2.0;
     multiRadar.entities = {multiRadarObserver, multiRadarTarget};
     multiRadar.tick(1.0);
     check(multiRadar.blue_contacts.size() == 1);
@@ -1287,7 +1288,7 @@ int main() {
 
     // One radar can be out of range while another succeeds on the same target. Reversing
     // iteration order must not change either sensor's independent result.
-    Simulation partialSuccess;
+    Simulation partialSuccess; miles::map = {};
     Entity partialObserver = multiRadarObserver;
     RadarSensorRuntime marginalRadar = surfaceA;
     marginalRadar.sensor_id = 62;
@@ -1298,12 +1299,12 @@ int main() {
     partialObserver.radars = {marginalRadar, strongRadar};
     Entity partialTarget = multiRadarTarget;
     partialTarget.id = 215;
-    partialTarget.x_nm = 2.0;
+    to_east(partialTarget.lon) = 2.0;
     partialSuccess.entities = {partialObserver, partialTarget};
     partialSuccess.tick(1.0);
     check(partialSuccess.blue_contacts.at(215).radar_observations.size() == 1);
     check(partialSuccess.blue_contacts.at(215).radar_observations.front().sensor_id == 61);
-    Simulation reverseOrder;
+    Simulation reverseOrder; miles::map = {};
     std::reverse(partialObserver.radars.begin(), partialObserver.radars.end());
     reverseOrder.entities = {partialObserver, partialTarget};
     reverseOrder.tick(1.0);
@@ -1325,7 +1326,7 @@ int main() {
 
     // Independent scan cadences retain each sensor's own track history. When
     // one radar is removed, the other continues the same side-owned contact.
-    Simulation staggeredRadars;
+    Simulation staggeredRadars; miles::map = {};
     Entity staggeredObserver = multiRadarObserver;
     RadarSensorRuntime slowA = surfaceA;
     slowA.sensor_id = 41;
@@ -1336,14 +1337,14 @@ int main() {
     staggeredObserver.radars = {slowA, slowB};
     Entity staggeredTarget = multiRadarTarget;
     staggeredTarget.id = 213;
-    staggeredTarget.x_nm = 2.0;
+    to_east(staggeredTarget.lon) = 2.0;
     staggeredRadars.entities = {staggeredObserver, staggeredTarget};
     staggeredRadars.tick(1.0);
-    staggeredRadars.entities[1].x_nm += 0.02;
+    to_east(staggeredRadars.entities[1].lon) += 0.02;
     staggeredRadars.tick(2.0);
     check(staggeredRadars.blue_contacts.at(213).radar_sensor_tracks.size() == 2);
     staggeredRadars.entities[0].radars.erase(staggeredRadars.entities[0].radars.begin());
-    staggeredRadars.entities[1].x_nm += 0.02;
+    to_east(staggeredRadars.entities[1].lon) += 0.02;
     staggeredRadars.tick(1.0);
     check(staggeredRadars.blue_contacts.size() == 1);
     check(staggeredRadars.blue_contacts.at(213).radar_sensor_tracks.size() == 2);
@@ -1351,7 +1352,7 @@ int main() {
 
     // Mixed search fits use only the matching domain envelope. A very long
     // surface-search envelope cannot leak into an air-search detection.
-    Simulation mixedSearch;
+    Simulation mixedSearch; miles::map = {};
     Entity mixedObserver = multiRadarObserver;
     RadarSensorRuntime surfaceOnly = surfaceA;
     surfaceOnly.sensor_id = 51;
@@ -1367,7 +1368,7 @@ int main() {
     airTarget.id = 214;
     airTarget.contact_type = "air";
     airTarget.vertical.domain = OperatingDomain::Air;
-    airTarget.x_nm = 2.0;
+    to_east(airTarget.lon) = 2.0;
     mixedSearch.entities = {mixedObserver, airTarget};
     mixedSearch.tick(1.0);
     check(mixedSearch.blue_contacts.count(214) == 1);
@@ -1378,7 +1379,7 @@ int main() {
     // target. It is not a radar platform and does not need to radiate; the
     // sensor's air-search envelope, target signature, environment and normal
     // deterministic probability roll govern acquisition.
-    Simulation missileBodyRadar;
+    Simulation missileBodyRadar; miles::map = {};
     Entity missileObserver = mixedObserver;
     missileObserver.id = 2160;
     missileObserver.emcon_mode = EmconMode::Active;
@@ -1392,7 +1393,7 @@ int main() {
     radarDetectedMissile.contact_type = "unknown_missile";
     radarDetectedMissile.vertical.domain = OperatingDomain::Air;
     radarDetectedMissile.radar_signature = RadarSignature::VerySmall;
-    radarDetectedMissile.x_nm = 1.0;
+    to_east(radarDetectedMissile.lon) = 1.0;
     radarDetectedMissile.radar_active = false;
     radarDetectedMissile.missile_seeker_emitting = false;
     // Keep this synthetic contact alive through the complete tick so the
@@ -1433,21 +1434,21 @@ int main() {
     // A surface-search-only radar cannot borrow its larger surface envelope
     // to detect the airborne missile; the air-search radar above is the sole
     // contributor despite the surface sensor's 200 nm configured range.
-    Simulation missileWrongDomain;
+    Simulation missileWrongDomain; miles::map = {};
     Entity wrongDomainObserver = missileObserver;
     wrongDomainObserver.radars = {surfaceOnly};
     missileWrongDomain.entities = {wrongDomainObserver, radarDetectedMissile};
     missileWrongDomain.tick(1.0);
     check(missileWrongDomain.blue_contacts.empty());
 
-    Simulation multiTarget;
+    Simulation multiTarget; miles::map = {};
     scanObserver.radars.clear();
     scan.surface_search = true;
     scanObserver.radars.push_back(scan);
-    scanObject.x_nm = 1.0;
+    to_east(scanObject.lon) = 1.0;
     Entity secondObject = scanObject;
     secondObject.id = 203;
-    secondObject.y_nm = 0.5;
+    to_north(secondObject.lat) = 0.5;
     multiTarget.entities.push_back(scanObserver);
     multiTarget.entities.push_back(scanObject);
     multiTarget.entities.push_back(secondObject);
@@ -1466,7 +1467,7 @@ int main() {
     // Real-time tick jitter must not change a due scan's deterministic roll.
     // Both simulations observe the same scheduled boundary (6 s) even though
     // one processes it exactly at 6 s and the other on a 0.1 s-late tick.
-    Simulation tickJitterExact, tickJitterLate;
+    Simulation tickJitterExact, tickJitterLate; miles::map = {};
     Entity jitterObserver{};
     jitterObserver.id = 221;
     jitterObserver.side = Side::Blue;
@@ -1623,25 +1624,25 @@ int main() {
 
     // #7: categorical surface horizon. Use only synthetic game categories,
     // not equipment measurements. Detection must still obey scan cadence.
-    Simulation horizon;
+    Simulation horizon; miles::map = {};
     horizon.game_surface_horizon_scale_nm = 1.0;
     Entity horizonObserver = scanObserver;
     horizonObserver.game_horizon_category = GameHorizonCategory::Standard;
     for (auto& value : horizonObserver.radars.front().surface_detection_nm) value = 10.0;
     Entity horizonObject = scanObject;
     horizonObject.game_horizon_category = GameHorizonCategory::Standard;
-    horizonObject.x_nm = 2.1;
+    to_east(horizonObject.lon) = 2.1;
     horizon.entities.push_back(horizonObserver);
     horizon.entities.push_back(horizonObject);
     horizon.tick(1.0);
     check(horizon.blue_contacts.empty());
-    horizon.entities[1].x_nm = 2.0; // Exactly at the synthetic boundary.
+    to_east(horizon.entities[1].lon) = 2.0; // Exactly at the synthetic boundary.
     horizon.tick(1.0);
     check(horizon.blue_contacts.empty());
     horizon.tick(4.0);
     check(horizon.blue_contacts.count(horizonObject.id) == 1);
     const auto horizonHandle = horizon.blue_contacts.at(horizonObject.id).public_handle;
-    horizon.entities[1].x_nm = 2.1;
+    to_east(horizon.entities[1].lon) = 2.1;
     horizon.tick(5.0);
     check(horizon.blue_contacts.at(horizonObject.id).last_update_sec == 6.0);
     // Both game categories contribute; the other gates still apply.
@@ -1667,10 +1668,10 @@ int main() {
 
     // Runtime gating uses operating state, not contact_type. A submerged
     // synthetic target cannot produce fresh electromagnetic observations.
-    Simulation verticalGate;
+    Simulation verticalGate; miles::map = {};
     Entity verticalObserver = scanObserver;
     Entity verticalTarget = scanObject;
-    verticalTarget.x_nm = 1.0;
+    to_east(verticalTarget.lon) = 1.0;
     verticalTarget.vertical.domain = OperatingDomain::Submerged;
     verticalGate.entities = {verticalObserver, verticalTarget};
     verticalGate.tick(1.0);
@@ -1686,14 +1687,14 @@ int main() {
 
     // A legacy airborne entity without a scenario altitude keeps its old
     // search envelope until an explicit altitude is available.
-    Simulation horizonAir;
+    Simulation horizonAir; miles::map = {};
     horizonAir.game_surface_horizon_scale_nm = 1.0;
     horizonObserver.radars.front().surface_search = false;
     horizonObserver.radars.front().air_search = true;
     for (auto& value : horizonObserver.radars.front().air_detection_nm) value = 10.0;
     horizonObject.contact_type = "air";
     horizonObject.vertical.domain = OperatingDomain::Air;
-    horizonObject.x_nm = 3.0;
+    to_east(horizonObject.lon) = 3.0;
     horizonAir.entities.push_back(horizonObserver);
     horizonAir.entities.push_back(horizonObject);
     horizonAir.tick(1.0);
@@ -1702,8 +1703,8 @@ int main() {
     // GR-004: fictional weather and map screens independently restrict
     // observations, without changing the sensor schedule or contact lifetime.
     const nlohmann::json screenJson = {
-        {"min_x_nm", 1.0}, {"max_x_nm", 2.0},
-        {"min_y_nm", -1.0}, {"max_y_nm", 1.0},
+        {"min_longitude", miles::at(1.0, 0.0).lon}, {"max_longitude", miles::at(2.0, 0.0).lon},
+        {"min_latitude", miles::at(0.0, -1.0).lat}, {"max_latitude", miles::at(0.0, 1.0).lat},
         {"radar_scale", 0.0}, {"esm_scale", 0.0}
     };
     auto environmentConfigFor = [&](const char* rain, const nlohmann::json& screens) {
@@ -1716,21 +1717,21 @@ int main() {
         check(condition.rain == expected);
     }
     const auto screened = GameSensorEnvironment::parse(environmentConfigFor("none", screens));
-    check(screened.terrain_factors(0, 0, 3, 0, true).radar == 0.0);
-    check(screened.terrain_factors(3, 0, 0, 0, true).esm == 0.0);
-    check(screened.terrain_factors(0, 1, 3, 1, true).radar == 0.0); // Inclusive edge.
-    check(screened.terrain_factors(0, 2, 3, 2, true).radar == 1.0);
-    check(screened.terrain_factors(0, 0, 3, 0, false).radar == 1.0);
+    check(screened.terrain_factors(miles::at(0, 0), miles::at(3, 0), true).radar == 0.0);
+    check(screened.terrain_factors(miles::at(3, 0), miles::at(0, 0), true).esm == 0.0);
+    check(screened.terrain_factors(miles::at(0, 1), miles::at(3, 1), true).radar == 0.0); // Inclusive edge.
+    check(screened.terrain_factors(miles::at(0, 2), miles::at(3, 2), true).radar == 1.0);
+    check(screened.terrain_factors(miles::at(0, 0), miles::at(3, 0), false).radar == 1.0);
     auto partial = screenJson;
     partial["radar_scale"] = 0.5;
     partial["esm_scale"] = 0.8;
     const auto overlapping = GameSensorEnvironment::parse(
         environmentConfigFor("light", nlohmann::json::array({partial, partial})));
-    check(overlapping.terrain_factors(0, 0, 3, 0, true).radar == 0.5);
+    check(overlapping.terrain_factors(miles::at(0, 0), miles::at(3, 0), true).radar == 0.5);
 
     // A partial terrain screen reduces the eligible envelope; clearing that
     // path restores the radar's opportunity without changing its scan model.
-    Simulation terrainEligibility;
+    Simulation terrainEligibility; miles::map = {};
     Entity terrainObserver{};
     terrainObserver.id = 411;
     terrainObserver.side = Side::Blue;
@@ -1744,7 +1745,7 @@ int main() {
     Entity terrainTarget{};
     terrainTarget.id = 412;
     terrainTarget.side = Side::Red;
-    terrainTarget.x_nm = 3.0;
+    to_east(terrainTarget.lon) = 3.0;
     terrainEligibility.entities = {terrainObserver, terrainTarget};
     auto partialTerrainScreen = screenJson;
     partialTerrainScreen["radar_scale"] = 0.5;
@@ -1769,7 +1770,7 @@ int main() {
     badScreen["esm_scale"] = 1.1;
     check(rejectsEnvironment(environmentConfigFor("none", nlohmann::json::array({badScreen}))));
     badScreen = screenJson;
-    badScreen["max_x_nm"] = 0;
+    badScreen["max_longitude"] = 0;
     check(rejectsEnvironment(environmentConfigFor("none", nlohmann::json::array({badScreen}))));
     check(rejectsEnvironment(environmentConfigFor("none", nlohmann::json::object())));
 
@@ -1777,7 +1778,7 @@ int main() {
     // A passive receiver can detect an emitting target; it cannot detect one
     // after that target stops transmitting.
     {
-        Simulation passiveReceiver;
+        Simulation passiveReceiver; miles::map = {};
         Entity receiver{};
         receiver.id = 399;
         receiver.side = Side::Blue;
@@ -1788,7 +1789,7 @@ int main() {
         Entity emitter{};
         emitter.id = 400;
         emitter.side = Side::Red;
-        emitter.x_nm = 2.0;
+        to_east(emitter.lon) = 2.0;
         emitter.emcon_mode = EmconMode::Active;
         emitter.radar_active = true;
         passiveReceiver.entities.push_back(receiver);
@@ -1802,7 +1803,7 @@ int main() {
         check(passiveReceiver.blue_contacts.at(emitter.id).esm_live_bearing_count == 0);
     }
 
-    Simulation gameWeather;
+    Simulation gameWeather; miles::map = {};
     Entity weatherObserver{};
     weatherObserver.id = 401;
     weatherObserver.side = Side::Blue;
@@ -1820,13 +1821,13 @@ int main() {
     Entity weatherTarget{};
     weatherTarget.id = 402;
     weatherTarget.side = Side::Red;
-    weatherTarget.x_nm = 3;
+    to_east(weatherTarget.lon) = 3;
     weatherTarget.emcon_mode = EmconMode::Active;
     weatherTarget.radar_active = true;
     gameWeather.entities.push_back(weatherObserver);
     gameWeather.entities.push_back(weatherTarget);
 
-    Simulation heavyRain;
+    Simulation heavyRain; miles::map = {};
     heavyRain.entities = gameWeather.entities;
     heavyRain.game_sensor_environment = GameSensorEnvironment::parse({{"rain", "heavy"}});
     heavyRain.tick(1.0);
@@ -1834,7 +1835,7 @@ int main() {
           heavyRain.blue_contacts.at(402).radar_observations.empty());
 
     // A third-generation radar resists the same rain completely.
-    Simulation rainDegradedButDetected;
+    Simulation rainDegradedButDetected; miles::map = {};
     Entity rainObserver = weatherObserver;
     rainObserver.radars.front().generation = 3;
     rainDegradedButDetected.entities = {rainObserver, weatherTarget};
@@ -1880,8 +1881,8 @@ int main() {
     // Scenario loading is data-driven. Tests must not require particular
     // coordinates, affiliations, platform names, force counts, or doctrine
     // from the repository's default scenario.
-    Simulation scenario;
-    if (!scenario.load_scenario(HARPOON_TEST_DATABASE))
+    Simulation scenario; miles::map = {};
+    if (!miles::load(scenario, HARPOON_TEST_DATABASE))
         std::fprintf(stderr, "scenario load error: %s\n", scenario.load_error.c_str());
     check(!scenario.load_error.size());
     check(!scenario.entities.empty());
@@ -1917,12 +1918,12 @@ int main() {
     check(scenario.game_surface_horizon_scale_nm ==
           (scale == environmentConfig.end() || scale->is_null() ? 0.0 : scale->get<double>()));
 
-    Simulation categoryFixture;
+    Simulation categoryFixture; miles::map = {};
     const auto projectRoot = std::filesystem::path(HARPOON_TEST_DATABASE).parent_path().parent_path();
     // GR-013 Step 2: target acoustic properties load independently of
     // sonar ranges; unknown anechoic fit remains explicitly unknown.
-    Simulation sonarAcoustic;
-    const bool sonarScenarioLoaded = sonarAcoustic.load_scenario((projectRoot / "tests" / "scenarios" / "twoship_sonar.json").string().c_str());
+    Simulation sonarAcoustic; miles::map = {};
+    const bool sonarScenarioLoaded = miles::load(sonarAcoustic, (projectRoot / "tests" / "scenarios" / "twoship_sonar.json").string().c_str());
     if (!sonarScenarioLoaded) std::fprintf(stderr, "sonar scenario load error: %s\n", sonarAcoustic.load_error.c_str());
     check(sonarScenarioLoaded);
     check(sonarAcoustic.entities.size() == 2);
@@ -1982,7 +1983,7 @@ int main() {
 
     // GR-013 Step 5: active transmission and echo are separate from passive sonar.
     {
-        Simulation activeSonar;
+        Simulation activeSonar; miles::map = {};
         Entity listener{};
         listener.id = 8891; listener.side = Side::Blue; listener.contact_type = "surface";
         SonarSensorRuntime array{};
@@ -1992,7 +1993,7 @@ int main() {
         Entity target{};
         target.id = 8892; target.side = Side::Red; target.contact_type = "surface";
         target.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Large;
-        target.y_nm = 1.0;
+        to_north(target.lat) = 1.0;
         activeSonar.entities = {listener, target}; activeSonar.tick(1.0);
         check(activeSonar.active_sonar_emissions.size() == 1);
         check(activeSonar.active_sonar_emissions.front().emitter_id == listener.id);
@@ -2011,14 +2012,14 @@ int main() {
         check(localEcho.created_sec == activeSonar.sim_time && localEcho.last_evidence_sec == activeSonar.sim_time);
         Entity unknown = target; unknown.id = 8893;
         unknown.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Unknown;
-        Simulation noStrength; noStrength.entities = {listener, unknown}; noStrength.tick(1.0);
+        Simulation noStrength; miles::map = {}; noStrength.entities = {listener, unknown}; noStrength.tick(1.0);
         check(noStrength.blue_contacts.count(unknown.id) == 0);
     }
 
     // GR-013 Step 3: each passive sonar independently evaluates target noise,
     // creates its own bearing observation, and contributes to one side contact.
     {
-        Simulation passiveSonar;
+        Simulation passiveSonar; miles::map = {};
         Entity listener{};
         listener.id = 8801;
         listener.side = Side::Blue;
@@ -2041,7 +2042,7 @@ int main() {
         noisyTarget.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Noisy;
         noisyTarget.acoustic_data_quality = AcousticDataQuality::Estimated;
         noisyTarget.speed_kts = 10.0;
-        noisyTarget.x_nm = 5.0;
+        to_east(noisyTarget.lon) = 5.0;
         passiveSonar.entities = {listener, noisyTarget};
         passiveSonar.tick(1.0);
         check(passiveSonar.blue_contacts.count(noisyTarget.id) == 1);
@@ -2056,7 +2057,7 @@ int main() {
         check(sonarCustody.sonar_observations.size() == 2);
         check(sonarCustody.esm_observations.empty());
         check(sonarContact.motion_known == false);
-        check(passiveSonar.blue_contacts.at(noisyTarget.id).estimated_x_nm != noisyTarget.x_nm);
+        check(east(passiveSonar.blue_contacts.at(noisyTarget.id).estimated_lon) != east(noisyTarget.lon));
 
         // The slower array is not rescanned before its own cadence is due.
         passiveSonar.tick(4.0);
@@ -2065,7 +2066,7 @@ int main() {
         Entity unknownTarget = noisyTarget;
         unknownTarget.id = 8803;
         unknownTarget.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Unknown;
-        Simulation unknownSignature;
+        Simulation unknownSignature; miles::map = {};
         unknownSignature.entities = {listener, unknownTarget};
         unknownSignature.tick(1.0);
         check(unknownSignature.blue_contacts.count(unknownTarget.id) == 0);
@@ -2080,7 +2081,7 @@ int main() {
     // targets (aircraft and missiles) are never passive-sonar noise sources
     // or active-echo targets, even when the array declares surface_search.
     {
-        Simulation acousticAir;
+        Simulation acousticAir; miles::map = {};
         Entity listener{};
         listener.id = 8801;
         listener.side = Side::Blue;
@@ -2101,7 +2102,7 @@ int main() {
         aircraft.contact_type = "air";
         aircraft.vertical.domain = OperatingDomain::Air;
         aircraft.vertical.altitude_m = 1000.0;
-        aircraft.x_nm = 5.0;
+        to_east(aircraft.lon) = 5.0;
         aircraft.speed_kts = 300.0;
         aircraft.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Loud;
         aircraft.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Large;
@@ -2127,20 +2128,20 @@ int main() {
     {
         SonarObservation a{};
         a.observer_id = 9101; a.sensor_id = 91; a.time_sec = 100.0;
-        a.kind = SonarObservationKind::Bearing; a.observer_x_nm = 0.0;
-        a.observer_y_nm = 0.0; a.measured_bearing_deg = 90.0;
+        a.kind = SonarObservationKind::Bearing; to_east(a.observer_lon) = 0.0;
+        to_north(a.observer_lat) = 0.0; a.measured_bearing_deg = 90.0;
         a.bearing_sigma_deg = 1.0; a.sharing_eligible = true;
         SonarObservation b = a;
         b.observer_id = 9102; b.sensor_id = 92;
-        b.observer_x_nm = 10.0; b.observer_y_nm = -10.0;
+        to_east(b.observer_lon) = 10.0; to_north(b.observer_lat) = -10.0;
         b.measured_bearing_deg = 0.0;
         SonarObservation samePlatform = b;
         samePlatform.observer_id = 9101; samePlatform.sensor_id = 93;
         check(!Simulation::select_sonar_bearing_fix({a, samePlatform}, 100.0).valid);
         const auto fix = Simulation::select_sonar_bearing_fix({a, b}, 100.0);
         check(fix.valid);
-        check(std::abs(fix.x_nm - 10.0) < 1e-6);
-        check(std::abs(fix.y_nm) < 1e-6);
+        check(std::abs(east(fix.lon) - 10.0) < 1e-6);
+        check(std::abs(north(fix.lat)) < 1e-6);
         check(fix.first.observer_id != fix.second.observer_id);
         check(fix.uncertainty_major_nm > 0.0);
         SonarObservation stale = b; stale.time_sec = 60.0;
@@ -2154,8 +2155,8 @@ int main() {
     // Public CMO DB3000 values in Slava's catalog record must flow through
     // the ordinary loader and snapshot path. This dedicated fixture keeps the
     // playable default scenario free to change independently of the test.
-    Simulation slavaCatalog;
-    check(slavaCatalog.load_scenario((projectRoot / "tests" / "slava_cmo_catalog.json").string().c_str()));
+    Simulation slavaCatalog; miles::map = {};
+    check(miles::load(slavaCatalog, (projectRoot / "tests" / "slava_cmo_catalog.json").string().c_str()));
     check(slavaCatalog.entities.size() == 1);
     const auto& slava = slavaCatalog.entities.front();
     // The fixture now selects catalog record 593, not the retired 87.
@@ -2211,29 +2212,29 @@ int main() {
 
     // Fixed legacy and SI fixtures are equivalent independently of edits to
     // the playable default scenario.
-    Simulation legacyUnits;
-    check(legacyUnits.load_scenario((projectRoot / "tests" / "legacy_default_scenario.json").string().c_str()));
-    Simulation metricUnits;
-    check(metricUnits.load_scenario((projectRoot / "tests" / "si_default_scenario.json").string().c_str()));
+    Simulation legacyUnits; miles::map = {};
+    check(miles::load(legacyUnits, (projectRoot / "tests" / "legacy_default_scenario.json").string().c_str()));
+    Simulation metricUnits; miles::map = {};
+    check(miles::load(metricUnits, (projectRoot / "tests" / "si_default_scenario.json").string().c_str()));
     check(metricUnits.entities.size() == legacyUnits.entities.size());
     for (size_t i = 0; i < legacyUnits.entities.size(); ++i) {
         const auto& a = legacyUnits.entities[i];
         const auto& b = metricUnits.entities[i];
         check(a.id == b.id);
-        check(std::abs(a.x_nm - b.x_nm) < 1e-10);
-        check(std::abs(a.y_nm - b.y_nm) < 1e-10);
+        check(std::abs(east(a.lon) - east(b.lon)) < 1e-10);
+        check(std::abs(north(a.lat) - north(b.lat)) < 1e-10);
         check(std::abs(a.speed_kts - b.speed_kts) < 1e-10);
     }
     check(metricUnits.game_surface_horizon_scale_nm == legacyUnits.game_surface_horizon_scale_nm);
-    Simulation identityFixture;
-    check(identityFixture.load_scenario((projectRoot / "tests" / "scenario_ids.json").string().c_str()));
+    Simulation identityFixture; miles::map = {};
+    check(miles::load(identityFixture, (projectRoot / "tests" / "scenario_ids.json").string().c_str()));
     check(identityFixture.entities.size() == 3);
     check(identityFixture.entities[0].id == 2);
     check(identityFixture.entities[1].id == 1);
     check(identityFixture.entities[2].id == 3);
     check(identityFixture.next_id == 4);
     const auto categoryFixturePath = projectRoot / "tests" / "horizon_categories.json";
-    check(categoryFixture.load_scenario(categoryFixturePath.string().c_str()));
+    check(miles::load(categoryFixture, categoryFixturePath.string().c_str()));
     check(categoryFixture.entities.size() == 3);
     check(categoryFixture.entities[0].game_horizon_category == GameHorizonCategory::Low);
     check(categoryFixture.entities[1].game_horizon_category == GameHorizonCategory::High);
@@ -2252,11 +2253,11 @@ int main() {
           resolve_game_horizon_category(categoryShipConfig.at("game_attributes"), nlohmann::json::object()));
 
     const auto environmentFixturePath = projectRoot / "tests" / "environment_conditions.json";
-    Simulation environmentFixture;
-    check(environmentFixture.load_scenario(environmentFixturePath.string().c_str()));
+    Simulation environmentFixture; miles::map = {};
+    check(miles::load(environmentFixture, environmentFixturePath.string().c_str()));
     check(environmentFixture.game_sensor_environment.rain == "moderate");
     check(environmentFixture.game_sensor_environment.terrain_screens.size() == 1);
-    check(environmentFixture.load_scenario(categoryFixturePath.string().c_str()));
+    check(miles::load(environmentFixture, categoryFixturePath.string().c_str()));
     check(environmentFixture.game_sensor_environment.rain == "none");
     check(environmentFixture.game_sensor_environment.terrain_screens.empty());
 
@@ -2467,7 +2468,7 @@ int main() {
     // authoritative coordinates, affiliation, platform type, or motion. A
     // second continuous observation from a contributing radar establishes
     // positional quality immediately; no elapsed-time threshold is used.
-    Simulation radarTrackScenario;
+    Simulation radarTrackScenario; miles::map = {};
     Entity radarObserver{};
     radarObserver.id = 1;
     radarObserver.side = Side::Blue;
@@ -2484,8 +2485,8 @@ int main() {
     radarTarget.id = 2;
     radarTarget.side = Side::Red;
     radarTarget.alive = true;
-    radarTarget.x_nm = 20.0;
-    radarTarget.y_nm = 0.0;
+    to_east(radarTarget.lon) = 20.0;
+    to_north(radarTarget.lat) = 0.0;
     radarTarget.heading_deg = 90.0;
     radarTarget.speed_kts = 18.0;
     std::snprintf(radarTarget.name, sizeof(radarTarget.name), "Hidden Target Name");
@@ -2499,7 +2500,7 @@ int main() {
     // Radar 102 establishes the first LOB. On the next phase, radar 101
     // becomes active and wins primary selection, but radar 102's continuing
     // observation must still promote the shared contact to positional.
-    Simulation multiRadarContinuity;
+    Simulation multiRadarContinuity; miles::map = {};
     Entity continuingRadar = radarObserver;
     continuingRadar.id = 102;
     continuingRadar.radars.front().scan_interval_sec = 1.0;
@@ -2567,18 +2568,18 @@ int main() {
     // The same neutral entity receives independent random public handles
     // for BLUE and RED. Neither handle is an Entity.id, and reconnecting to
     // the same side reuses that side's existing handle.
-    Simulation crossSidePrivacy;
+    Simulation crossSidePrivacy; miles::map = {};
     Entity blueObserver = radarObserver;
     blueObserver.id = 31;
     Entity redObserver = radarObserver;
     redObserver.id = 32;
     redObserver.side = Side::Red;
-    redObserver.y_nm = 10.0;
+    to_north(redObserver.lat) = 10.0;
     Entity neutralContact = radarTarget;
     neutralContact.id = 33;
     neutralContact.side = Side::Neutral;
-    neutralContact.x_nm = 20.0;
-    neutralContact.y_nm = 5.0;
+    to_east(neutralContact.lon) = 20.0;
+    to_north(neutralContact.lat) = 5.0;
     crossSidePrivacy.entities.push_back(blueObserver);
     crossSidePrivacy.entities.push_back(redObserver);
     crossSidePrivacy.entities.push_back(neutralContact);
@@ -2680,8 +2681,7 @@ int main() {
     const TrackState* identifiedTrack = findRadarTrack(identifiedSnapshot);
     check(identifiedTrack != nullptr && std::string(identifiedTrack->label) == "Hidden Target Name");
     radarTrackScenario.blue_contacts.at(radarTarget.id).platform_identified = false;
-    check(std::hypot(initialRadarTrack->x_nm - radarTarget.x_nm,
-                     initialRadarTrack->y_nm - radarTarget.y_nm) > 0.01);
+    check(geo::distance(*initialRadarTrack, radarTarget) > 0.01);
     // The second continuous observation from the radar establishes
     // positional quality immediately, independent of elapsed track age.
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
@@ -2776,7 +2776,7 @@ int main() {
     // or silently promote it to HOSTILE without side-owned sensor evidence.
     // The same radar observation must not expose an enemy ship or missile.
     for (bool actualMissile : {false, true}) {
-        Simulation classificationScenario;
+        Simulation classificationScenario; miles::map = {};
         Entity observer = radarObserver;
         // Synthetic air envelope tests privacy independently of catalog data.
         observer.radars.front().air_search = true;
@@ -2813,7 +2813,7 @@ int main() {
     // Issue #4: passive-only information must never create a firing range from
     // one bearing. A valid two-receiver fix may establish positional FCS, but
     // losing the second receiver must not instantly erase the prior fix.
-    Simulation passiveScenario;
+    Simulation passiveScenario; miles::map = {};
     Entity esmOne{};
     esmOne.id = 11;
     esmOne.side = Side::Blue;
@@ -2824,15 +2824,15 @@ int main() {
     esmOne.data_sent_sec = 0.0; // The link was up before the first look.
     Entity esmTwo = esmOne;
     esmTwo.id = 12;
-    esmTwo.y_nm = 10.0;
+    to_north(esmTwo.lat) = 10.0;
     Entity emitter{};
     emitter.id = 13;
     emitter.side = Side::Red;
     emitter.alive = true;
     emitter.emcon_mode = EmconMode::Active;
     emitter.radar_active = true;
-    emitter.x_nm = 20.0;
-    emitter.y_nm = 5.0;
+    to_east(emitter.lon) = 20.0;
+    to_north(emitter.lat) = 5.0;
     emitter.speed_kts = 0.0;
     passiveScenario.entities.push_back(esmOne);
     passiveScenario.entities.push_back(esmTwo);
@@ -2873,21 +2873,21 @@ int main() {
     // geometry rejection must not flap PASSIVE FIX ESTABLISHED / FIX NO
     // LONGER VALID every observation phase. Hold the last accepted fix for
     // six seconds; persistent invalid geometry then demotes normally.
-    Simulation jitterHold;
+    Simulation jitterHold; miles::map = {};
     jitterHold.entities = {esmOne, esmTwo, emitter};
     jitterHold.tick(1.0);
     const auto& jitterContact = jitterHold.blue_contacts.at(emitter.id);
     check(jitterContact.kind == ContactKind::PassiveFix);
-    const double jitterX = jitterContact.estimated_x_nm;
+    const double jitterX = east(jitterContact.estimated_lon);
     const double jitterFixTime = jitterContact.last_update_sec;
     const size_t jitterEvents = jitterHold.events_for_side(Side::Blue).size();
-    jitterHold.entities[1].x_nm = 0.1;
-    jitterHold.entities[1].y_nm = 0.0; // two current LOBs, unusably shallow cut
+    to_east(jitterHold.entities[1].lon) = 0.1;
+    to_north(jitterHold.entities[1].lat) = 0.0; // two current LOBs, unusably shallow cut
     for (int second = 0; second < 6; ++second) {
         jitterHold.tick(1.0);
         check(jitterContact.kind == ContactKind::PassiveFix);
         check(jitterContact.esm_live_bearing_count == 2);
-        check(jitterContact.estimated_x_nm == jitterX);
+        check(std::abs(east(jitterContact.estimated_lon) - jitterX) < 1e-3);
         check(jitterContact.last_update_sec == jitterFixTime);
         check(jitterContact.last_evidence_sec == jitterHold.sim_time);
         check(jitterHold.events_for_side(Side::Blue).size() == jitterEvents);
@@ -2913,8 +2913,8 @@ int main() {
         if (track.id != passiveScenario.blue_contacts.at(emitter.id).public_handle) continue;
         check(esm_presentation_state(track) == EsmPresentationState::FixHeld);
         check(track.esm_bearing2_deg == 0.0f);
-        check(track.esm_bearing2_origin_x_nm == 0.0f);
-        check(track.esm_bearing2_origin_y_nm == 0.0f);
+        check(std::abs(east(track.esm_bearing2_origin_lon) - 0.0f) < 1e-3);
+        check(std::abs(north(track.esm_bearing2_origin_lat) - 0.0f) < 1e-3);
         check(contact_visible(track, true, false, false));
         foundHeld = true;
     }
@@ -2938,7 +2938,7 @@ int main() {
     // A fresh bearing keeps contact identity alive but cannot refresh an old
     // positional estimate. After the existing hold window, fall back to the
     // current bearing without issuing a new contact number or handle.
-    Simulation heldIdentity;
+    Simulation heldIdentity; miles::map = {};
     heldIdentity.entities.push_back(esmOne);
     heldIdentity.entities.push_back(esmTwo);
     heldIdentity.entities.push_back(emitter);
@@ -2972,7 +2972,7 @@ int main() {
     // Regression: two current, valid ESM LOBs remain a positional solution
     // even when an active radar also observes the same contact. A stale
     // stored pair of LOBs must not grant the same quality.
-    Simulation fusionScenario;
+    Simulation fusionScenario; miles::map = {};
     Entity fusionRadar = esmOne;
     RadarSensorRuntime fusionSensor{};
     fusionSensor.surface_search = true;
@@ -3020,21 +3020,21 @@ int main() {
     // GR-011. A close, parallel pair must not hide a usable third observer.
     Entity parallel = esmOne;
     parallel.id = 14;
-    parallel.x_nm = 0.5;
-    Simulation trio;
+    to_east(parallel.lon) = 0.5;
+    Simulation trio; miles::map = {};
     trio.entities = {esmOne, parallel, esmTwo, emitter};
     trio.tick(1.0);
     const auto selected = trio.blue_contacts.at(emitter.id);
     check(selected.kind == ContactKind::PassiveFix);
     check(selected.esm_sensor1_id == esmTwo.id || selected.esm_sensor2_id == esmTwo.id);
-    check(std::hypot(selected.estimated_x_nm - emitter.x_nm, selected.estimated_y_nm - emitter.y_nm) > 1e-6);
+    check(geo::distance(geo::estimated(selected), emitter) > 1e-6);
     check(selected.uncertainty_major_nm >= selected.uncertainty_minor_nm);
     check(!selected.platform_identified && selected.affiliation == ContactAffiliation::Unknown);
-    Simulation reversed;
+    Simulation reversed; miles::map = {};
     reversed.entities = {emitter, esmTwo, parallel, esmOne};
     reversed.tick(1.0);
     const auto& repeat = reversed.blue_contacts.at(emitter.id);
-    check(repeat.estimated_x_nm == selected.estimated_x_nm && repeat.estimated_y_nm == selected.estimated_y_nm);
+    check(east(repeat.estimated_lon) == east(selected.estimated_lon) && north(repeat.estimated_lat) == north(selected.estimated_lat));
     check(repeat.esm_sensor1_id == selected.esm_sensor1_id && repeat.esm_sensor2_id == selected.esm_sensor2_id);
     // N-receiver fusion: the engine must evaluate every eligible source,
     // while protocol v6 publishes only the best selected pair. Removing a
@@ -3044,9 +3044,9 @@ int main() {
     // Deliberately place a second independent north/south baseline receiver.
     // Whichever member of the initially selected pair is removed, at least
     // one alternate pair remains geometrically usable.
-    fourth.x_nm = 10.0;
-    fourth.y_nm = -10.0;
-    Simulation multi;
+    to_east(fourth.lon) = 10.0;
+    to_north(fourth.lat) = -10.0;
+    Simulation multi; miles::map = {};
     multi.entities = {esmOne, parallel, esmTwo, fourth, emitter};
     multi.tick(1.0);
     const auto& multiContact = multi.blue_contacts.at(emitter.id);
@@ -3069,10 +3069,10 @@ int main() {
     // Selector metadata reports all eligible fusion sources, not merely the
     // two contributors carried by protocol v6.
     std::vector<game_esm::Bearing> manyRays{
-        {21, 0, 0, 45, 1, 100, 100, true, 5},
-        {22, 0, 10, 135, 1, 100, 100, true, 5},
-        {23, -10, 0, 60, 1, 100, 100, true, 5},
-        {24, 10, 0, 300, 1, 100, 100, true, 5}};
+        {21, miles::at(0, 0).lon, 0, 45, 1, 100, 100, true, 5},
+        {22, miles::at(0, 0).lon, miles::at(0, 10).lat, 135, 1, 100, 100, true, 5},
+        {23, miles::at(-10, 0).lon, miles::at(0, 0).lat, 60, 1, 100, 100, true, 5},
+        {24, miles::at(10, 0).lon, miles::at(0, 0).lat, 300, 1, 100, 100, true, 5}};
     const auto manySolution = game_esm::select(manyRays, 5);
     auto samePlatformReceivers = manyRays;
     for (auto& bearing : samePlatformReceivers) {
@@ -3127,7 +3127,7 @@ int main() {
     check(!trio.blue_contacts.contains(emitter.id));
 
     std::vector<game_esm::Bearing> rays{
-        {1, 0, 0, 90, 1, 100, 4}, {2, 5, -5, 0, 1, 100, 100}};
+        {1, 0, 0, 90, 1, 100, 4}, {2, miles::at(5, 0).lon, miles::at(0, -5).lat, 0, 1, 100, 100}};
     check(game_esm::select(rays).count == 1); // Short receiver cannot borrow reach.
     rays[0].limit = 5;
     check(game_esm::select(rays).count == 2);
@@ -3155,14 +3155,14 @@ int main() {
     try { (void)game_esm::generation("guess"); }
     catch (const std::runtime_error&) { invalidReceiver = true; }
     check(invalidReceiver);
-    Simulation intercept;
+    Simulation intercept; miles::map = {};
     intercept.game_surface_horizon_scale_nm = 10;
     intercept.entities = {esmOne, emitter};
     auto& listener = intercept.entities[0];
     auto& source = intercept.entities[1];
     source.platform_source_id = 123;
-    source.y_nm = 0;
-    source.x_nm = 5.0;
+    to_north(source.lat) = 0;
+    to_east(source.lon) = 5.0;
     intercept.tick(1.0);
     check(intercept.blue_contacts.empty()); // no fitted transmitter
     source.radars.emplace_back();
@@ -3175,17 +3175,17 @@ int main() {
     check(report.esm_live_bearing_count == 1 && report.kind == ContactKind::EsmLob);
     listener.esm_generation = Generation::Standard;
     source.radars.emplace_back(); // strongest emitting profile wins
-    source.x_nm = 24.0; // 1.2 x 20 nm surface horizon
+    to_east(source.lon) = 24.0; // 1.2 x 20 nm surface horizon
     intercept.tick(1.0);
     check(report.esm_live_bearing_count == 1);
-    source.x_nm = 24.01;
+    to_east(source.lon) = 24.01;
     intercept.tick(1.0);
     check(report.esm_live_bearing_count == 0);
-    source.x_nm = 38.1; // (1.2 + 0.7) x 20 nm
+    to_east(source.lon) = 38.1; // (1.2 + 0.7) x 20 nm
     source.radars.back().emission = Emission::LongRangeAirSearch;
     intercept.tick(1.0);
     check(report.esm_live_bearing_count == 0);
-    source.x_nm = 37.9;
+    to_east(source.lon) = 37.9;
     intercept.tick(1.0);
     check(report.esm_live_bearing_count == 1);
     source.radar_damaged = true;
@@ -3200,7 +3200,7 @@ int main() {
     check(std::abs(game_esm::horizon_factor(Generation::Standard) - 1.20) < 1e-9);
     check(std::abs(game_esm::horizon_factor(Generation::Sixth) - 1.60) < 1e-9);
     check(std::abs(game_esm::horizon_factor(Generation::Enhanced) - 1.30) < 1e-9);
-    Simulation generationRange;
+    Simulation generationRange; miles::map = {};
     generationRange.game_surface_horizon_scale_nm = 10.0;
     Entity generationListener = esmOne;
     generationListener.id = 21;
@@ -3211,8 +3211,8 @@ int main() {
     generationEmitter.platform_source_id = 123;
     generationEmitter.emcon_mode = EmconMode::Active;
     generationEmitter.radar_active = true;
-    generationEmitter.x_nm = 23.0;
-    generationEmitter.y_nm = 0.0;
+    to_east(generationEmitter.lon) = 23.0;
+    to_north(generationEmitter.lat) = 0.0;
     generationEmitter.radars.emplace_back();
     generationEmitter.radars.back().emission = Emission::Standard;
     generationRange.entities = {generationListener, generationEmitter};
@@ -3221,7 +3221,7 @@ int main() {
     generationRange.entities[0].esm_generation = Generation::Standard;
     generationRange.tick(1.0);
     check(generationRange.blue_contacts.at(generationEmitter.id).esm_live_bearing_count == 1);
-    generationRange.entities[1].x_nm = 25.0;
+    to_east(generationRange.entities[1].lon) = 25.0;
     generationRange.entities[0].esm_generation = Generation::Enhanced;
     // Detection is probabilistic at the extended envelope. Advance independent
     // receiver scans until the deterministic per-scan roll produces a hit.
@@ -3238,7 +3238,7 @@ int main() {
     // Every fitted receiver is evaluated independently against the phase's
     // active-emitter list. The short receiver is out of range; the long one
     // contributes the single platform bearing with its own sensor identity.
-    Simulation individualReceivers;
+    Simulation individualReceivers; miles::map = {};
     Entity multiReceiver = esmOne;
     multiReceiver.id = 31;
     multiReceiver.esm_receivers.clear();
@@ -3259,8 +3259,8 @@ int main() {
     activeEmitter.radars.clear();
     activeEmitter.radars.emplace_back();
     activeEmitter.radars.back().emission = Emission::Standard;
-    activeEmitter.x_nm = 20.0;
-    activeEmitter.y_nm = 0.0;
+    to_east(activeEmitter.lon) = 20.0;
+    to_north(activeEmitter.lat) = 0.0;
     individualReceivers.entities = {multiReceiver, activeEmitter};
     individualReceivers.tick(1.0);
     check(individualReceivers.blue_contacts.at(activeEmitter.id).esm_live_bearing_count == 1);
@@ -3272,7 +3272,7 @@ int main() {
 
     // ESM cadence is receiver-owned rather than tick-owned. A receiver that
     // is between observation boundaries must not refresh its evidence time.
-    Simulation esmCadence;
+    Simulation esmCadence; miles::map = {};
     Entity cadenceReceiver = multiReceiver;
     cadenceReceiver.id = 33;
     cadenceReceiver.esm_receivers = {longReceiver};
@@ -3293,7 +3293,7 @@ int main() {
     // Between scheduled ESM scans, retained evidence remains current rather
     // than being interpreted as an emission loss. A failed due scan is the
     // point at which the live bearing is allowed to disappear.
-    Simulation esmHoldBetweenScans;
+    Simulation esmHoldBetweenScans; miles::map = {};
     Entity holdReceiver = cadenceReceiver;
     holdReceiver.id = 36;
     holdReceiver.esm_receivers.front().scan_interval_sec = 3.0;
@@ -3334,7 +3334,7 @@ int main() {
 
     // SONAR uses the same independent scheduling architecture even before
     // detailed acoustic detection/fusion is enabled.
-    Simulation sonarCadence;
+    Simulation sonarCadence; miles::map = {};
     Entity sonarObserver{};
     sonarObserver.id = 35;
     sonarObserver.side = Side::Blue;
@@ -3356,7 +3356,7 @@ int main() {
     // Sonar EMCON is per physical array and independent of radar EMCON.
     // Passive-capable arrays keep listening in active/intermittent modes;
     // active-only arrays transmit only when their own mode permits it.
-    Simulation sonarModes;
+    Simulation sonarModes; miles::map = {};
     Entity sonarPlatform{};
     sonarPlatform.id = 38;
     sonarPlatform.side = Side::Blue;
@@ -3401,7 +3401,7 @@ int main() {
     check(sonarModes.entities[0].emcon_mode == EmconMode::Passive);
 
     // Radar EMCON is independently controllable per physical transmitter.
-    Simulation radarModes;
+    Simulation radarModes; miles::map = {};
     Entity radarPlatform{};
     radarPlatform.id = 39;
     radarPlatform.side = Side::Blue;
@@ -3439,7 +3439,7 @@ int main() {
     check(radarModes.entities[0].emcon_mode == EmconMode::Passive);
 
     // Operator EMCON commands address one physical sensor by stable ID.
-    Simulation sensorOrders;
+    Simulation sensorOrders; miles::map = {};
     Entity sensorShip{};
     sensorShip.id = 390;
     sensorShip.side = Side::Blue;
@@ -3477,7 +3477,7 @@ int main() {
 
     // Issue #18: ship-level EMCON replaces applicable individual modes while
     // preserving passive-only receivers, scan cadence and other ships.
-    Simulation shipEmcon;
+    Simulation shipEmcon; miles::map = {};
     auto makeEmconShip = [](uint32_t id, Side side) {
         Entity ship{}; ship.id = id; ship.side = side;
         ship.emcon_mode = EmconMode::Passive;
@@ -3597,8 +3597,8 @@ int main() {
     // Exercise the actual merchant catalog, including IDs that cannot fit
     // in uint16_t. Use the exact ID published by the side snapshot, as the
     // client does, to issue independent neutral sensor orders.
-    Simulation merchantOrders;
-    check(merchantOrders.load_scenario(HARPOON_TEST_DATABASE));
+    Simulation merchantOrders; miles::map = {};
+    check(miles::load(merchantOrders, HARPOON_TEST_DATABASE));
     const auto merchantPicture = merchantOrders.build_snapshot(Side::Neutral);
     std::vector<uint32_t> merchantIds;
     for (size_t i = 0; i < merchantPicture.track_count; ++i) {
@@ -3655,16 +3655,16 @@ int main() {
     // Each observing platform owns a separate custody log. Detection by the
     // second ship contributes to the fused side picture without fabricating a
     // local detection record for the first ship (or vice versa).
-    Simulation platformCustody;
+    Simulation platformCustody; miles::map = {};
     Entity custodyA = multiReceiver;
     custodyA.id = 44; // This pair hears the emitter in its first Tactical Turn.
-    custodyA.x_nm = -10.0;
+    to_east(custodyA.lon) = -10.0;
     Entity custodyB = multiReceiver;
     custodyB.id = 42;
-    custodyB.x_nm = 10.0;
+    to_east(custodyB.lon) = 10.0;
     Entity custodyTarget = activeEmitter;
     custodyTarget.id = 43;
-    custodyTarget.x_nm = 20.0;
+    to_east(custodyTarget.lon) = 20.0;
     custodyTarget.emcon_mode = EmconMode::Active;
     custodyTarget.radar_active = true;
     platformCustody.entities = {custodyA, custodyB, custodyTarget};
@@ -3694,7 +3694,7 @@ int main() {
     individualReceivers.entities[1].radar_active = false;
     individualReceivers.tick(1.0);
     check(individualReceivers.blue_contacts.at(activeEmitter.id).last_evidence_sec == 1.0);
-    Simulation basic;
+    Simulation basic; miles::map = {};
     basic.entities = {esmOne, esmTwo, emitter};
     basic.entities[0].esm_generation = Generation::Basic;
     basic.tick(1.0);
@@ -3703,15 +3703,15 @@ int main() {
     basic.tick(1.0);
     check(basic.blue_contacts.at(emitter.id).kind == ContactKind::PassiveFix);
 
-    Simulation cadence;
+    Simulation cadence; miles::map = {};
     cadence.entities = {fusionRadar, esmTwo, emitter};
     cadence.tick(1.0);
     const auto& primary = cadence.blue_contacts.at(emitter.id);
-    const double firstX = primary.estimated_x_nm;
+    const double firstX = east(primary.estimated_lon);
     for (int i = 0; i < 4; ++i) {
         cadence.tick(1.0);
         check(primary.kind == ContactKind::ActiveRadar && primary.last_update_sec == 1.0);
-        check(primary.estimated_x_nm == firstX && primary.esm_live_bearing_count == 2);
+        check(std::abs(east(primary.estimated_lon) - firstX) < 1e-3 && primary.esm_live_bearing_count == 2);
         check(primary.last_evidence_sec == cadence.sim_time);
     }
     for (double& r : cadence.entities[0].radars[0].surface_detection_nm) r = 0;
@@ -3733,7 +3733,7 @@ int main() {
 
     // Expiry still emits a side-local loss event if the underlying entity
     // has been removed. No authoritative identity is sent to the client.
-    Simulation removedContact;
+    Simulation removedContact; miles::map = {};
     removedContact.entities.push_back(esmOne);
     removedContact.entities.push_back(emitter);
     removedContact.tick(1.0);
@@ -3752,7 +3752,7 @@ int main() {
     // The client event stream must be complete, ordered, side-isolated and
     // bounded. The server diagnostic stream remains authoritative and may
     // include hidden truth; no such text is forwarded to opponents.
-    Simulation eventScenario;
+    Simulation eventScenario; miles::map = {};
     eventScenario.log_side_sensor_event(
         Side::Blue, "BLUE: CONTACT-001 acquired", "TRUE: hidden red name");
     eventScenario.log_side_sensor_event(
@@ -3896,7 +3896,7 @@ int main() {
         missile.is_missile = true;
         missile.alive = true;
         missile.vertical.domain = OperatingDomain::Air;
-        missile.x_nm = 10.0;
+        to_east(missile.lon) = 10.0;
         missile.missile_seeker_emitting = true;
         check(!missile.radar_active);
 
@@ -3952,7 +3952,7 @@ int main() {
         // families goes through the ordinary Simulation sensor phase. The
         // side track keeps the radar position and only the geometrically
         // compatible seeker LOB; no missile-specific tracker is invoked.
-        Simulation correlatedMissile;
+        Simulation correlatedMissile; miles::map = {};
         Entity combinedObserver = observer;
         combinedObserver.emcon_mode = EmconMode::Active;
         combinedObserver.radar_active = true;
@@ -3988,7 +3988,7 @@ int main() {
 
     // Bearing-only sonar evidence never replaces a held active-echo position.
     {
-        Simulation echoes;
+        Simulation echoes; miles::map = {};
         Entity listener{};
         listener.id = 9950; listener.side = Side::Blue;
         SonarSensorRuntime array{};
@@ -3998,7 +3998,7 @@ int main() {
         array.operating_mode = EmconMode::Active;
         listener.sonars = {array};
         Entity target{};
-        target.id = 9951; target.side = Side::Red; target.x_nm = 30.0; target.speed_kts = 5.0;
+        target.id = 9951; target.side = Side::Red; to_east(target.lon) = 30.0; target.speed_kts = 5.0;
         target.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Noisy;
         target.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Medium;
         echoes.entities = {listener, target};
@@ -4011,8 +4011,7 @@ int main() {
             located = located || it->second.kind == ContactKind::ActiveSonarEcho;
             if (!located) continue;
             check(it->second.kind == ContactKind::ActiveSonarEcho);
-            check(std::hypot(it->second.estimated_x_nm - echoes.entities[1].x_nm,
-                             it->second.estimated_y_nm - echoes.entities[1].y_nm) < 3.0);
+            check(geo::distance(geo::estimated(it->second), echoes.entities[1]) < 3.0);
             const auto& c = it->second;
             if (c.last_evidence_sec == echoes.sim_time && c.last_update_sec < echoes.sim_time)
                 ++bearing_only_scans;
@@ -4022,7 +4021,7 @@ int main() {
 
     // Established radar tracks are predicted, so a fast target does not trail.
     {
-        Simulation fast;
+        Simulation fast; miles::map = {};
         Entity observer{};
         observer.id = 9960; observer.side = Side::Blue; observer.emcon_mode = EmconMode::Active;
         RadarSensorRuntime radar{};
@@ -4031,17 +4030,16 @@ int main() {
         observer.radars = {radar};
         Entity target{};
         target.id = 9961; target.side = Side::Red; target.vertical.domain = OperatingDomain::Air;
-        target.x_nm = 60.0; target.heading_deg = 270.0; target.speed_kts = 1500.0;
+        to_east(target.lon) = 60.0; target.heading_deg = 270.0; target.speed_kts = 1500.0;
         fast.entities = {observer, target};
         double between_x = 0.0;
         for (int i = 0; i < 1000; ++i) {
             fast.tick(0.1);
             const auto it = fast.blue_contacts.find(target.id);
             if (i < 300 || it == fast.blue_contacts.end()) continue;
-            check(std::hypot(it->second.estimated_x_nm - fast.entities[1].x_nm,
-                             it->second.estimated_y_nm - fast.entities[1].y_nm) < 1.0);
-            if (i > 300) check(it->second.estimated_x_nm != between_x); // Advances every tick.
-            between_x = it->second.estimated_x_nm;
+            check(geo::distance(geo::estimated(it->second), fast.entities[1]) < 1.0);
+            if (i > 300) check(east(it->second.estimated_lon) != between_x); // Advances every tick.
+            between_x = east(it->second.estimated_lon);
         }
         check(fast.blue_contacts.count(target.id) == 1);
     }
@@ -4049,17 +4047,17 @@ int main() {
     // Two ESM ships on a steady emitter: the fix does not flap, held
     // bearings are applied once, and real silence still ends it at once.
     {
-        Simulation esm;
+        Simulation esm; miles::map = {};
         auto listener = [](uint32_t id, double x) {
             Entity e{};
-            e.id = id; e.side = Side::Blue; e.x_nm = x;
+            e.id = id; e.side = Side::Blue; to_east(e.lon) = x;
             ESMReceiverRuntime receiver{};
             receiver.sensor_id = 106; receiver.nominal_range_nm = 30.0;
             e.esm_receivers = {receiver};
             return e;
         };
         Entity emitter{};
-        emitter.id = 9972; emitter.side = Side::Red; emitter.y_nm = 25.0;
+        emitter.id = 9972; emitter.side = Side::Red; to_north(emitter.lat) = 25.0;
         emitter.emcon_mode = EmconMode::Active;
         esm.entities = {listener(9970, -10.0), listener(9971, 10.0), emitter};
         for (int i = 0; i < 3000; ++i) {
@@ -4068,7 +4066,7 @@ int main() {
             const auto& c = esm.blue_contacts.at(emitter.id);
             check(c.kind == ContactKind::PassiveFix && c.esm_live_bearing_count == 2);
             check(c.uncertainty_major_nm > 0.06); // Held geometry adds no accuracy.
-            check(std::hypot(c.estimated_x_nm, c.estimated_y_nm - 25.0) < 3.0 * c.uncertainty_major_nm);
+            check(std::hypot(east(c.estimated_lon), north(c.estimated_lat) - 25.0) < 3.0 * c.uncertainty_major_nm);
         }
         esm.entities[2].emcon_mode = EmconMode::Passive;
         esm.tick(1.0);
@@ -4078,10 +4076,10 @@ int main() {
     // An active echo is used even while two ESM bearings are held, and the
     // published kind does not alternate between the two sources.
     {
-        Simulation both;
+        Simulation both; miles::map = {};
         auto listener = [](uint32_t id, double x) {
             Entity e{};
-            e.id = id; e.side = Side::Blue; e.x_nm = x;
+            e.id = id; e.side = Side::Blue; to_east(e.lon) = x;
             ESMReceiverRuntime receiver{};
             receiver.sensor_id = 97; receiver.nominal_range_nm = 40.0;
             receiver.scan_interval_sec = 20.0;
@@ -4095,7 +4093,7 @@ int main() {
         array.operating_mode = EmconMode::Active;
         pinger.sonars = {array};
         Entity emitter{};
-        emitter.id = 9982; emitter.side = Side::Red; emitter.y_nm = 15.0;
+        emitter.id = 9982; emitter.side = Side::Red; to_north(emitter.lat) = 15.0;
         emitter.speed_kts = 25.0; emitter.heading_deg = 90.0;
         emitter.emcon_mode = EmconMode::Active;
         emitter.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Large;
@@ -4126,7 +4124,7 @@ int main() {
     // A sonar bearing is published as its own line of bearing. It never
     // borrows ESM provenance, and expiry of old ESM bearings leaves it intact.
     {
-        Simulation sonar_only;
+        Simulation sonar_only; miles::map = {};
         Entity listener{};
         listener.id = 9985; listener.side = Side::Blue;
         ESMReceiverRuntime receiver{};
@@ -4137,7 +4135,7 @@ int main() {
         array.surface_search = true; array.scan_interval_sec = 5.0;
         listener.sonars = {array};
         Entity target{};
-        target.id = 9986; target.side = Side::Red; target.x_nm = 15.0;
+        target.id = 9986; target.side = Side::Red; to_east(target.lon) = 15.0;
         target.emcon_mode = EmconMode::Active;
         target.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Loud;
         sonar_only.entities = {listener, target};
@@ -4164,7 +4162,7 @@ int main() {
     // Radar errors vary between scans, average out, and are reproducible.
     {
         Entity observer{}, target{};
-        observer.id = 9990; target.id = 9991; target.x_nm = 20.0;
+        observer.id = 9990; target.id = 9991; to_east(target.lon) = 20.0;
         observer.radar_active = true;
         RadarSensorRuntime radar{};
         radar.sensor_id = 99; radar.surface_search = true;
@@ -4197,7 +4195,7 @@ int main() {
     // An acoustic intercept receiver hears a ping beyond the sonar's own reach.
     // It gives a bearing on an emitter, never range, domain or identity.
     {
-        Simulation intercept;
+        Simulation intercept; miles::map = {};
         Entity listener{};
         listener.id = 9700; listener.side = Side::Blue;
         SonarSensorRuntime receiver{};
@@ -4206,7 +4204,7 @@ int main() {
         receiver.scan_interval_sec = 5.0;
         listener.sonars = {receiver};
         Entity pinger{};
-        pinger.id = 9701; pinger.side = Side::Red; pinger.x_nm = 12.0;
+        pinger.id = 9701; pinger.side = Side::Red; to_east(pinger.lon) = 12.0;
         SonarSensorRuntime active{};
         active.sensor_id = 61; active.active_capable = true; active.active_range_nm = 8.0;
         active.surface_search = true; active.operating_mode = EmconMode::Passive;
@@ -4227,7 +4225,7 @@ int main() {
         check(intercept.contact_progress()[0].evidence == "intercept");
         // Beyond twice the sonar's reach there is nothing to hear.
         Simulation far = Simulation{};
-        intercept.entities[1].x_nm = 14.0;
+        to_east(intercept.entities[1].lon) = 14.0;
         intercept.entities[1].sonars[0].active_range_nm = 6.0;
         far.entities = intercept.entities;
         for (int i = 0; i < 60; ++i) far.tick(1.0);
@@ -4238,12 +4236,12 @@ int main() {
     // affiliation stays with the operator (GR-016).
     {
         const auto lookout_at = [](double target_x, OperatingDomain domain, bool missile = false) {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             Entity watcher{};
             watcher.id = 9710; watcher.side = Side::Blue;
             watcher.visual_sensors = {VisualSensorRuntime{}};
             Entity target{};
-            target.id = 9711; target.side = Side::Red; target.x_nm = target_x;
+            target.id = 9711; target.side = Side::Red; to_east(target.lon) = target_x;
             target.vertical.domain = domain;
             target.is_submarine = domain == OperatingDomain::Submerged;
             target.is_missile = missile;
@@ -4261,7 +4259,7 @@ int main() {
         const auto& c = far.blue_contacts.at(9711);
         check(c.kind == ContactKind::VisualSighting && c.contact_type == "surface");
         check(!c.platform_identified && c.affiliation == ContactAffiliation::Unknown);
-        check(std::hypot(c.estimated_x_nm - 14.0, c.estimated_y_nm) < 5.0);
+        check(std::hypot(east(c.estimated_lon) - 14.0, north(c.estimated_lat)) < 5.0);
         check(far.contact_progress()[0].text ==
               "CONTACT 01 > SKUNK 01 > not identified (UNKNOWN)");
         const auto before = far.build_snapshot(Side::Blue);
@@ -4270,7 +4268,7 @@ int main() {
         for (const auto& event : far.events_for_side(Side::Blue))
             check(event.text.find("Neverskink") == std::string::npos);
         // Close in: identified, still not assigned to a side.
-        far.entities[1].x_nm = 3.0;
+        to_east(far.entities[1].lon) = 3.0;
         run(far, 400);
         check(c.platform_identified && c.affiliation == ContactAffiliation::Unknown);
         check(far.contact_progress()[0].text ==
@@ -4280,7 +4278,7 @@ int main() {
             announced += event.text.find("IDENTIFIED [BLUE]: SKUNK-001 is SS Neverskink") != std::string::npos;
         check(announced == 1);
         // Identification survives the target opening the range again.
-        far.entities[1].x_nm = 14.0;
+        to_east(far.entities[1].lon) = 14.0;
         run(far, 60);
         check(c.platform_identified);
 
@@ -4350,15 +4348,15 @@ int main() {
         check(!sight::identified_from_air(4.0, 19.2, false) && sight::identified_from_air(2.0, 19.2, false));
         check(!sight::identified_from_air(2.0, 1.5, true)); // Not what it cannot see.
         for (const bool night : {false, true}) for (const uint32_t ship_id : {5u, 3u}) for (const double nm : {0.5, 4.0}) for (const uint32_t helicopter_id : {100u, 101u, 102u, 103u}) {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             const std::filesystem::path root = HARPOON_SOURCE_DIR;
-            check(sim.load_scenario((root / "scenarios/default.json").string().c_str(), root));
+            check(miles::load(sim, (root / "scenarios/default.json").string().c_str(), root));
             sim.sighting.night = night;
             if (night) sim.sighting.visibility_percent = 30.0;
             Entity helicopter, ship;
             for (const auto& e : sim.entities) { if (e.id == 7) helicopter = e; if (e.id == ship_id) ship = e; }
             helicopter.id = helicopter_id; helicopter.side = Side::Blue;
-            helicopter.x_nm = helicopter.y_nm = ship.y_nm = 0.0; ship.x_nm = nm;
+            to_east(helicopter.lon) = to_north(helicopter.lat) = to_north(ship.lat) = 0.0; to_east(ship.lon) = nm;
             for (Entity* e : {&helicopter, &ship}) { e->speed_kts = 0.0; e->ordered_speed_kts = 0.0; e->route.clear(); }
             ship.weapon_inventory.clear();
             sim.entities = {helicopter, ship};
@@ -4407,11 +4405,11 @@ int main() {
             int seen = 0;
             constexpr int trials = 300;
             for (int i = 0; i < trials; ++i) {
-                Simulation sim;
+                Simulation sim; miles::map = {};
                 Entity watcher{}, target{};
                 watcher.id = 20000 + 2 * i; watcher.side = Side::Blue;
                 watcher.visual_sensors = {VisualSensorRuntime{}};
-                target.id = watcher.id + 1; target.side = Side::Red; target.x_nm = x; target.speed_kts = 0.0;
+                target.id = watcher.id + 1; target.side = Side::Red; to_east(target.lon) = x; target.speed_kts = 0.0;
                 target.radar_signature = RadarSignature::Large;
                 adjust(sim, watcher, target);
                 sim.entities = {watcher, target};
@@ -4449,13 +4447,13 @@ int main() {
         // At night nobody can name a ship without night vision; contact is then
         // kept for as long as the target stays in sight.
         for (const bool low_light : {false, true}) {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             sim.sighting.night = true; sim.sighting.moon_lit = 1.0;
             Entity watcher{}, target{};
             watcher.id = 21000; watcher.side = Side::Blue;
             watcher.visual_sensors = {VisualSensorRuntime{}};
             watcher.visual_sensors[0].night_vision = low_light;
-            target.id = 21001; target.side = Side::Red; target.x_nm = 3.0;
+            target.id = 21001; target.side = Side::Red; to_east(target.lon) = 3.0;
             target.radar_signature = RadarSignature::Large;
             sim.entities = {watcher, target};
             for (int i = 0; i < 1800; ++i) {
@@ -4470,9 +4468,9 @@ int main() {
     // receivers are recognized, and every crewed platform has a lookout.
     {
         const std::filesystem::path root(HARPOON_SOURCE_DIR);
-        Simulation loaded;
+        Simulation loaded; miles::map = {};
         const auto scenario = root / "scenarios" / "default.json";
-        check(loaded.load_scenario(scenario.string().c_str()));
+        check(miles::load(loaded, scenario.string().c_str()));
         int hf_only = 0, intercept_receivers = 0, optics = 0;
         for (const auto& entity : loaded.entities) {
             check(!entity.visual_sensors.empty() && entity.visual_sensors[0].lookout);
@@ -4483,7 +4481,7 @@ int main() {
         }
         check(hf_only == 1 && intercept_receivers == 2 && optics == 3);
 
-        Simulation listening;
+        Simulation listening; miles::map = {};
         Entity listener{};
         listener.id = 9720; listener.side = Side::Blue;
         ESMReceiverRuntime receiver{};
@@ -4491,7 +4489,7 @@ int main() {
         receiver.radar_band = false;
         listener.esm_receivers = {receiver};
         Entity emitter{};
-        emitter.id = 9721; emitter.side = Side::Red; emitter.x_nm = 5.0;
+        emitter.id = 9721; emitter.side = Side::Red; to_east(emitter.lon) = 5.0;
         emitter.emcon_mode = EmconMode::Active;
         listening.entities = {listener, emitter};
         for (int i = 0; i < 60; ++i) listening.tick(1.0);
@@ -4551,14 +4549,14 @@ int main() {
 
     // GR-018 through player orders: limits, masts, and privacy.
     {
-        Simulation dive;
+        Simulation dive; miles::map = {};
         Entity boat{};
         boat.id = 9800; boat.side = Side::Blue; boat.is_submarine = true;
         boat.max_speed_kts = 30.0; boat.speed_kts = 10.0;
         boat.vertical.domain = OperatingDomain::Submerged; boat.vertical.depth_m = 60.0;
         boat.vertical_limits = game_vertical_motion::submarine_limits(300.0);
         Entity watcher{};
-        watcher.id = 9801; watcher.side = Side::Red; watcher.x_nm = 3.0;
+        watcher.id = 9801; watcher.side = Side::Red; to_east(watcher.lon) = 3.0;
         watcher.visual_sensors = {VisualSensorRuntime{}};
         dive.entities = {boat, watcher};
         const auto order = [&](std::optional<float> elevation, MastOrder mast, uint32_t id = 9800) {
@@ -4634,7 +4632,7 @@ int main() {
         check(alt::generation_from_text("unknown") == 3);
 
         const auto look = [&](double altitude, double range, int sea, bool air, bool surface, bool height) {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             sim.game_surface_horizon_scale_nm = 8.8;
             sim.sea_state = sea;
             Entity ship{};
@@ -4647,7 +4645,7 @@ int main() {
             for (auto& value : radar.surface_detection_nm) value = 50.0;
             ship.radars = {radar};
             Entity plane{};
-            plane.id = 9901; plane.side = Side::Red; plane.x_nm = range;
+            plane.id = 9901; plane.side = Side::Red; to_east(plane.lon) = range;
             plane.contact_type = "air";
             plane.vertical.domain = OperatingDomain::Air; plane.vertical.altitude_m = altitude;
             sim.entities = {ship, plane};
@@ -4681,7 +4679,7 @@ int main() {
 
         // A mast is a stealthy target, and disappears above sea state 4.
         for (const int sea : {4, 5}) {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             sim.sea_state = sea;
             Entity ship{};
             ship.id = 9910; ship.side = Side::Blue; ship.radar_active = true;
@@ -4692,7 +4690,7 @@ int main() {
             radar.surface_detection_nm[4] = 5.0;
             ship.radars = {radar};
             Entity boat{};
-            boat.id = 9911; boat.side = Side::Red; boat.is_submarine = true; boat.x_nm = 4.0;
+            boat.id = 9911; boat.side = Side::Red; boat.is_submarine = true; to_east(boat.lon) = 4.0;
             boat.vertical.domain = OperatingDomain::Periscope;
             boat.vertical.em_mast_deployed = true;
             boat.vertical.mast_exposed_sec = 180.0;
@@ -4722,7 +4720,7 @@ int main() {
         using game_esm::Emission; using game_esm::Generation;
         const auto heard = [](double range, double horizon, double duct, Generation generation, Emission emission) {
             Entity observer{}, target{};
-            observer.id = 1; target.id = 2; target.x_nm = range;
+            observer.id = 1; target.id = 2; to_east(target.lon) = range;
             ESMReceiverRuntime receiver{};
             receiver.sensor_id = 5; receiver.nominal_range_nm = 500.0; receiver.generation = generation;
             receiver.scan_due = true;
@@ -4752,7 +4750,7 @@ int main() {
             GameDetectionEnvironment air{OperatingDomain::Surface, OperatingDomain::Surface, true, 1.0, 1.0, 20.0};
             const auto pair = game_sensor_availability::evaluate_pair(air, false);
             Entity observer{}, target{};
-            observer.id = 1; target.x_nm = 5.0;
+            observer.id = 1; to_east(target.lon) = 5.0;
             ESMReceiverRuntime receiver{};
             receiver.sensor_id = 5; receiver.nominal_range_nm = 500.0; receiver.scan_due = true;
             int hits = 0, changes = 0;
@@ -4798,7 +4796,7 @@ int main() {
 
         // Whole-simulation checks: clutter, ducts, arcs, formations and masts.
         const auto seen = [](const nlohmann::json& air, double range, int sea, auto adjust) {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             sim.game_surface_horizon_scale_nm = 8.8;
             sim.game_horizon_catalog = GameHorizonCatalog{};
             sim.sea_state = sea;
@@ -4810,7 +4808,7 @@ int main() {
             for (auto& value : radar.surface_detection_nm) value = 40.0;
             ship.radars = {radar};
             Entity target{};
-            target.id = 9951; target.side = Side::Red; target.x_nm = range;
+            target.id = 9951; target.side = Side::Red; to_east(target.lon) = range;
             adjust(ship, target);
             sim.entities = {ship, target};
             sim.tick(1.0);
@@ -4823,7 +4821,7 @@ int main() {
         check(!seen({{"rain", "none"}}, 15.0, 9, plain));           // 18 - 5 = 13: a tenth of 40 nm.
         check(!seen({{"rain", "torrential"}}, 15.0, 0, plain));      // 11 - 5 = 6: 14 nm.
         const auto coast = [](double x) { return nlohmann::json{{"terrain_screens", {{
-            {"min_x_nm", x}, {"max_x_nm", x + 1}, {"min_y_nm", -5.0}, {"max_y_nm", 5.0},
+            {"min_longitude", miles::at(x, 0.0).lon}, {"max_longitude", miles::at(x + 1, 0.0).lon}, {"min_latitude", miles::at(0.0, -5.0).lat}, {"max_latitude", miles::at(0.0, 5.0).lat},
             {"radar_scale", 1.0}, {"esm_scale", 1.0}, {"land_clutter", "mountains"}}}}}; };
         check(!seen(coast(16.0), 15.0, 0, plain));  // Hidden against mountains: 14 - 5 = 9, 8 nm.
         check(seen(coast(-9.0), 15.0, 0, plain));   // Land on another bearing does not matter.
@@ -4832,13 +4830,13 @@ int main() {
 
         // The emitter's name and the bearing error reach the owner's picture only.
         {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             Entity listener{}, target{};
             listener.id = 9970; listener.side = Side::Blue;
             ESMReceiverRuntime receiver{};
             receiver.sensor_id = 106; receiver.nominal_range_nm = 100.0; receiver.bearing_error_deg = 13.0;
             listener.esm_receivers = {receiver};
-            target.id = 9972; target.side = Side::Red; target.x_nm = 10.0;
+            target.id = 9972; target.side = Side::Red; to_east(target.lon) = 10.0;
             target.radar_active = true; target.emcon_mode = EmconMode::Active;
             RadarSensorRuntime radar{};
             radar.sensor_id = 92; radar.surface_search = true;
@@ -4864,8 +4862,8 @@ int main() {
 
         // The Jumpstart's own figures, from the ships of its example.
         {
-            Simulation sim;
-            check(sim.load_scenario((std::filesystem::path(HARPOON_SOURCE_DIR) / "tests" / "scenarios" / "guardian.json").string().c_str()));
+            Simulation sim; miles::map = {};
+            check(miles::load(sim, (std::filesystem::path(HARPOON_SOURCE_DIR) / "tests" / "scenarios" / "guardian.json").string().c_str()));
             const auto named = [&](const char* name) -> Entity& {
                 for (auto& e : sim.entities) if (std::string(e.name).find(name) != std::string::npos) return e;
                 check(false); return sim.entities[0];
@@ -4881,7 +4879,7 @@ int main() {
             check(pair(biddle, doyle).ducted_horizon_nm == 0.0);
             Entity flyer{};
             flyer.id = 4000; flyer.is_missile = true; flyer.vertical.domain = OperatingDomain::Air; flyer.vertical.altitude_m = 4.0;
-            flyer.x_nm = rassvet.x_nm + 10.0; flyer.y_nm = rassvet.y_nm;
+            to_east(flyer.lon) = east(rassvet.lon) + 10.0; to_north(flyer.lat) = north(rassvet.lat);
             check(near_to(pair(rassvet, flyer).ducted_horizon_nm, 60.0) && near_to(pair(doyle, flyer).ducted_horizon_nm, 60.0));
             const auto reach = [&](const Entity& ship, const char* radar, size_t signature) {
                 return radar_sensor::reach_in(set(ship, radar), signature, true, pair(ship, flyer)); };
@@ -4918,7 +4916,7 @@ int main() {
 
         // Three aircraft in company look one size larger; nine look two larger.
         for (const int count : {1, 3, 9}) {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             Entity ship{};
             ship.id = 9960; ship.side = Side::Blue; ship.radar_active = true; ship.emcon_mode = EmconMode::Active;
             RadarSensorRuntime radar{};
@@ -4929,7 +4927,7 @@ int main() {
             sim.entities = {ship};
             for (int i = 0; i < count; ++i) {
                 Entity plane{};
-                plane.id = 9961 + i; plane.side = Side::Red; plane.x_nm = 40.0; plane.contact_type = "air";
+                plane.id = 9961 + i; plane.side = Side::Red; to_east(plane.lon) = 40.0; plane.contact_type = "air";
                 plane.radar_signature = RadarSignature::VerySmall;
                 plane.vertical.domain = OperatingDomain::Air; plane.vertical.altitude_m = 5000.0;
                 sim.entities.push_back(plane);
@@ -4978,7 +4976,7 @@ int main() {
 
         // End to end: the same boat is heard above the layer and hidden below it.
         const auto heard = [&](double depth, SonarArrayType array, B band) {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             sim.thermal_layer = L::Moderate;
             Entity ship{};
             ship.id = 9920; ship.side = Side::Blue;
@@ -4987,7 +4985,7 @@ int main() {
             sonar.passive_range_nm = 10.0; sonar.array_type = array; sonar.band = band;
             ship.sonars = {sonar};
             Entity boat{};
-            boat.id = 9921; boat.side = Side::Red; boat.is_submarine = true; boat.x_nm = 10.0;
+            boat.id = 9921; boat.side = Side::Red; boat.is_submarine = true; to_east(boat.lon) = 10.0;
             boat.speed_kts = 6.0; boat.heading_deg = 0.0;
             boat.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Quiet;
             boat.vertical.depth_m = depth;
@@ -5002,7 +5000,7 @@ int main() {
         check(heard(150.0, SonarArrayType::VariableDepth, B::MF));
 
         // Going deeper stops cavitation at the same speed.
-        Simulation dive;
+        Simulation dive; miles::map = {};
         Entity boat{};
         boat.id = 9930; boat.side = Side::Blue; boat.is_submarine = true;
         boat.max_speed_kts = 30.0; boat.speed_kts = 23.0;
@@ -5046,15 +5044,15 @@ int main() {
         ship.id = 2; ship.radar_signature = RadarSignature::Medium;
         GameDetectionEnvironment rough{OperatingDomain::Air, OperatingDomain::Surface, true, 1.0, 1.0, 100.0};
         rough.sea_state = 4;
-        ship.x_nm = 9.9; check(mg::seeker_look(missile, ship, rough, 0.0).has_value());
-        ship.x_nm = 10.1; check(!mg::seeker_look(missile, ship, rough, 0.0).has_value());
+        to_east(ship.lon) = 9.9; check(mg::seeker_look(missile, ship, rough, 0.0).has_value());
+        to_east(ship.lon) = 10.1; check(!mg::seeker_look(missile, ship, rough, 0.0).has_value());
     }
     { // GR-025: SAMs against sea-skimmers, and torpedoes across the layer.
         namespace we = game_weapon_employment;
         const auto near = [](double a, double b) { return std::abs(a - b) < 1e-9; };
         check(near(we::sam_hit_probability(0.7, 4, 560, true), 0.7) && near(we::sam_hit_probability(0.7, 4, 560, false, true), 0.5));
         check(near(we::sam_hit_probability(0.7, 4, 560, false), 0.3) && near(we::sam_hit_probability(0.7, 60, 560, false), 0.7));
-        Simulation sim;
+        Simulation sim; miles::map = {};
         sim.thermal_layer = ThermalLayer::Moderate; // 50 m.
         const auto depth_of = [&](std::vector<std::string> domains, bool submarine) {
             MunitionProfile torpedo{}; torpedo.target_domains = std::move(domains);
@@ -5065,9 +5063,9 @@ int main() {
         // It dives below the layer, then hears a boat there at full range and
         // one above at half range.
         const auto acquired_at = [&](double boat_depth, double x) {
-            Simulation run; run.thermal_layer = ThermalLayer::Moderate;
+            Simulation run; miles::map = {}; run.thermal_layer = ThermalLayer::Moderate;
             Entity boat{}; boat.id = 2; boat.side = Side::Red; boat.is_submarine = true; boat.dp = boat.max_dp = 100;
-            boat.vertical.domain = OperatingDomain::Submerged; boat.vertical.depth_m = boat_depth; boat.x_nm = x;
+            boat.vertical.domain = OperatingDomain::Submerged; boat.vertical.depth_m = boat_depth; to_east(boat.lon) = x;
             Entity torpedo{}; torpedo.id = 3; torpedo.side = Side::Blue; torpedo.is_missile = true; torpedo.heading_deg = 90.0;
             torpedo.speed_kts = 0.01; torpedo.fuel_remaining_nm = 5.0;
             torpedo.vertical.domain = OperatingDomain::Submerged; torpedo.vertical.depth_m = 60.0;
@@ -5087,9 +5085,9 @@ int main() {
     // GR-018 with GR-017: SAM height limits and climb, torpedo depth.
     {
         for (const double height : {2000.0, 8000.0}) {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             Entity ship{}; ship.id = 9940; ship.side = Side::Blue;
-            Entity plane{}; plane.id = 9941; plane.side = Side::Red; plane.x_nm = 8.0;
+            Entity plane{}; plane.id = 9941; plane.side = Side::Red; to_east(plane.lon) = 8.0;
             plane.contact_type = "air"; plane.dp = plane.max_dp = 10;
             plane.vertical.domain = OperatingDomain::Air; plane.vertical.altitude_m = height;
             sim.entities = {ship, plane};
@@ -5101,7 +5099,7 @@ int main() {
             sam.director_required = false;
             auto& contact = sim.blue_contacts[plane.id];
             contact.target_id = plane.id; contact.fcs_quality = FireControlQuality::Positional;
-            contact.contact_type = "air"; contact.estimated_x_nm = 8.0;
+            contact.contact_type = "air"; to_east(contact.estimated_lon) = 8.0;
             contact.last_evidence_sec = contact.last_update_sec = 0.0;
             // A measured height above the limit refuses the shot; an unmeasured one cannot.
             contact.height_m = height; contact.height_time_sec = 0.0;
@@ -5118,7 +5116,7 @@ int main() {
             check(std::abs(highest - std::min(height, 5000.0)) < 100.0);
             if (height > 5000.0) check(sim.entities[1].alive && sim.entities[1].dp == 10);
         }
-        Simulation sim;
+        Simulation sim; miles::map = {};
         Entity torpedo{}; torpedo.id = 9950; torpedo.side = Side::Blue;
         torpedo.munition.kind = Munition::Torpedo; torpedo.munition.target_domains = {"subsurface"};
         torpedo.munition.max_target_depth_m = 200.0;
@@ -5156,9 +5154,9 @@ int main() {
         slow.degrees = 90.0; slow.error = 1.0; slow.limit = 50.0;
         slow.measurement_time_sec = 100.0; slow.time_sec = 118.0;
         slow.valid_sec = game_esm::sample_valid_sec(20.0);
-        check(game_side_knowledge::correlate_radar_esm({slow}, 10.0, 0.0, 118.0, 118.0).second.qualified());
+        check(game_side_knowledge::correlate_radar_esm({slow}, miles::at(10.0, 0.0).lon, 0.0, 118.0, 118.0).second.qualified());
         slow.valid_sec = 0.0;
-        check(!game_side_knowledge::correlate_radar_esm({slow}, 10.0, 0.0, 118.0, 118.0).second.qualified());
+        check(!game_side_knowledge::correlate_radar_esm({slow}, miles::at(10.0, 0.0).lon, 0.0, 118.0, 118.0).second.qualified());
     }
 
     // One observer's ESM-only record cannot downgrade another's domain assessment.
@@ -5214,7 +5212,7 @@ int main() {
         };
         const auto boat = [](double range, double depth, double speed, PassiveAcousticNoiseClass noise) {
             Entity e{};
-            e.id = 7702; e.side = Side::Red; e.is_submarine = true; e.y_nm = range; e.speed_kts = speed;
+            e.id = 7702; e.side = Side::Red; e.is_submarine = true; to_north(e.lat) = range; e.speed_kts = speed;
             e.vertical.depth_m = depth; e.vertical.domain = OperatingDomain::Submerged;
             e.passive_acoustic_noise_class = noise;
             e.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Medium;
@@ -5242,7 +5240,7 @@ int main() {
             check(chance > 0.15 && chance < 0.25); // The book's rounded rows give 15%.
             // Page 5-18: the same pair by bottom bounce at 8.3 nm, broad aspect: 60%.
             auto deep = environment; deep.sonar.water_depth_m = 2800.0; deep.sonar.rocky_bottom = true;
-            la.y_nm = 8.3; la.heading_deg = 90.0;
+            to_north(la.lat) = 8.3; la.heading_deg = 90.0;
             check(near(sonar_sensor::active_chance(udaloy, la, towed, 8.3, deep), 0.60));
             deep.sonar.rocky_bottom = false;
             check(sonar_sensor::active_chance(udaloy, la, towed, 8.3, deep) < 0.10);
@@ -5318,7 +5316,7 @@ int main() {
         // End to end: a dual-role array hears a submarine, and only after a
         // Tactical Turn does the operator call it one. This was lost for a while.
         const auto run = [&](SonarSensorRuntime sonar, Entity target, int seconds, auto&& prepare) {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             Entity ship{}; ship.id = 7801; ship.side = Side::Blue; ship.speed_kts = 5.0; ship.heading_deg = 0.0;
             sonar.scan_interval_sec = 15.0;
             ship.sonars = {sonar};
@@ -5356,7 +5354,7 @@ int main() {
             const auto quiet = boat(6.0, 0.0, 5.0, PassiveAcousticNoiseClass::Noisy);
             const auto heard_with_tanker_at = [&](double x) {
                 const auto sim = run(wideband, quiet, 1200, [&](Simulation& s) {
-                    Entity tanker{}; tanker.id = 7803; tanker.side = Side::Neutral; tanker.y_nm = 6.0; tanker.x_nm = x;
+                    Entity tanker{}; tanker.id = 7803; tanker.side = Side::Neutral; to_north(tanker.lat) = 6.0; to_east(tanker.lon) = x;
                     tanker.speed_kts = 5.0; tanker.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Loud;
                     s.entities.push_back(tanker);
                 });
@@ -5365,7 +5363,7 @@ int main() {
             check(!heard_with_tanker_at(0.2) && heard_with_tanker_at(6.0));
         }
         { // Dipping sonar needs a hover just above the water; streamed arrays need calm seas and depth.
-            Simulation sim;
+            Simulation sim; miles::map = {};
             Entity helicopter{}; helicopter.vertical.domain = OperatingDomain::Air;
             helicopter.vertical.altitude_m = 15.0; helicopter.speed_kts = 0.0;
             auto dip = array(SonarArrayType::Dipping, 2.9, B::HF, {{B::HF, 1.6}}, 3);
@@ -5386,7 +5384,7 @@ int main() {
             check(!sonar_sensor::passive_due(pair, old_set));
             old_set.generation = 5; check(sonar_sensor::passive_due(pair, old_set));
             // Low aircraft are faintly audible to VLF and LF arrays from a slow ship.
-            Entity ear{}; ear.id = 7701; Entity aircraft{}; aircraft.id = 7702; aircraft.y_nm = 1.0;
+            Entity ear{}; ear.id = 7701; Entity aircraft{}; aircraft.id = 7702; to_north(aircraft.lat) = 1.0;
             auto overhead = pair_environment(2, L::None); overhead.target_domain = OperatingDomain::Air;
             const auto hears = [&](B band) {
                 return sonar_sensor::passive_look(ear, aircraft, array(SonarArrayType::Towed, 0, band, {{band, 4.0}}, 5), 1.0, 0.0, overhead, {}).direct > 0.0;
@@ -5395,7 +5393,7 @@ int main() {
             ear.speed_kts = 9.0; check(!hears(B::VLF));
         }
         { // GR-023: rings follow the same rules as detection.
-            Simulation sim;
+            Simulation sim; miles::map = {};
             sim.game_surface_horizon_scale_nm = 8.8;
             Entity plane{}; plane.id = 7801; plane.side = Side::Blue;
             plane.radar_active = true; plane.emcon_mode = EmconMode::Active;
@@ -5423,8 +5421,8 @@ int main() {
             // A typical ship is found just inside the ring and not just outside it.
             plane.vertical.altitude_m = 30.0;
             for (const double offset : {-0.2, 0.2}) {
-                Simulation fight; fight.game_surface_horizon_scale_nm = 8.8;
-                Entity ship{}; ship.id = 7802; ship.side = Side::Red; ship.y_nm = low + offset;
+                Simulation fight; miles::map = {}; fight.game_surface_horizon_scale_nm = 8.8;
+                Entity ship{}; ship.id = 7802; ship.side = Side::Red; to_north(ship.lat) = low + offset;
                 ship.radar_signature = RadarSignature::Medium;
                 fight.entities = {plane, ship};
                 fight.tick(0.1);
@@ -5501,7 +5499,7 @@ int main() {
             SonarSensorRuntime ears{}; ears.sensor_id = 772; ears.passive_capable = ears.acoustic_intercept = true;
             ears.generation = 3; ears.bearing_error_deg = 10.0;
             listener.sonars = {ears};
-            Entity torpedo{}; torpedo.id = 7702; torpedo.side = Side::Red; torpedo.is_missile = true; torpedo.y_nm = 1.5;
+            Entity torpedo{}; torpedo.id = 7702; torpedo.side = Side::Red; torpedo.is_missile = true; to_north(torpedo.lat) = 1.5;
             torpedo.vertical.domain = OperatingDomain::Submerged;
             torpedo.munition.kind = Munition::Torpedo; torpedo.munition.seeker_range_nm = 1.0;
             const auto warned = [&](MissileGuidance guidance) {
@@ -5550,7 +5548,7 @@ int main() {
 
     // Re-selecting Intermittent on one sensor does not restart its cycle.
     {
-        Simulation emcon;
+        Simulation emcon; miles::map = {};
         Entity ship{};
         ship.id = 9980; ship.side = Side::Blue; ship.emcon_mode = EmconMode::Passive;
         RadarSensorRuntime radar{};
@@ -5589,22 +5587,22 @@ int main() {
         auto load = [&](Simulation& sim, const nlohmann::json& scenario) {
             const auto path = dir / "scenario.json";
             std::ofstream(path) << scenario.dump();
-            const bool ok = sim.load_scenario(path.string().c_str(), root);
+            const bool ok = miles::load(sim, path.string().c_str(), root);
             if (!ok) std::fprintf(stderr, "load error: %s\n", sim.load_error.c_str());
             return ok;
         };
         { // GR-019: "default" is the only loadout a scenario may name.
             auto scenario = base;
             scenario["units"][0]["loadout"] = "default";
-            Simulation accepted;
+            Simulation accepted; miles::map = {};
             check(load(accepted, scenario));
             for (const char* key : {"loadout", "weapons", "magazines", "stores", "ammo", "countermeasures"}) {
                 scenario = base;
                 scenario["units"][0][key] = nlohmann::json::array();
                 const auto path = dir / "scenario.json";
                 std::ofstream(path) << scenario.dump();
-                Simulation refused;
-                check(!refused.load_scenario(path.string().c_str(), root));
+                Simulation refused; miles::map = {};
+                check(!miles::load(refused, path.string().c_str(), root));
                 check(refused.load_error.find("loadout") != std::string::npos);
             }
         }
@@ -5615,7 +5613,7 @@ int main() {
             input >> ship;
             auto scenario = base;
             scenario["units"][0]["ship_id"] = ship.at("ship_id");
-            Simulation sim;
+            Simulation sim; miles::map = {};
             check(load(sim, scenario));
             // GR-019: the unit starts with exactly the catalogued stores.
             std::map<int, int> catalogued, carried;
@@ -5645,14 +5643,14 @@ int main() {
                     sim.tick(0.1);
                     Entity& kirov = sim.entities[0];
                     Entity& target = sim.entities[1];
-                    target.x_nm = kirov.x_nm + 150.0; target.y_nm = kirov.y_nm;
+                    to_east(target.lon) = east(kirov.lon) + 150.0; to_north(target.lat) = north(kirov.lat);
                     target.chaff_count = 0; target.jammer_fitted = false;
                     target.doctrine.set_weapon_control(WeaponControlStatus::Hold);
                     target.doctrine.set_self_defense(DoctrinePosture::Hold); // No SAMs (GR-017): this follows the missile.
                     auto& contact = sim.blue_contacts[target.id];
                     contact.target_id = target.id; contact.public_handle = 0x100000002ULL;
                     contact.kind = ContactKind::PassiveFix; contact.fcs_quality = FireControlQuality::Positional;
-                    contact.estimated_x_nm = target.x_nm; contact.estimated_y_nm = target.y_nm;
+                    to_east(contact.estimated_lon) = east(target.lon); to_north(contact.estimated_lat) = north(target.lat);
                     contact.last_evidence_sec = contact.last_update_sec = sim.sim_time;
                     auto granit = weapon;
                     check(sim.launch_single_missile(kirov, target, granit, false));
@@ -5679,7 +5677,7 @@ int main() {
 
         auto scenario = base;
         scenario["units"][0]["emcon"]["radar"] = "active";
-        Simulation engagement;
+        Simulation engagement; miles::map = {};
         check(load(engagement, scenario));
         engagement.entities[1].radar_signature = RadarSignature::Large; // Inside radar range.
         int classified = 0;
@@ -5716,25 +5714,25 @@ int main() {
         namespace guidance = game_missile_guidance;
         // Activation: by distance to the aim point, or after the enable
         // distance when the launch gave no range.
-        MissileLaunchSolution point{}; point.aim_x_nm = 50.0;
-        check(guidance::activation_distance(point, 30.0, 0.0, 30.0, 3.0) == 20.0);
+        MissileLaunchSolution point{}; to_east(point.aim_lon) = 50.0;
+        check(std::abs(guidance::activation_distance(point, miles::at(30.0, 0.0).lon, miles::at(30.0, 0.0).lat, 30.0, 3.0) - 20.0) < 1e-6);
         MissileLaunchSolution line{}; line.bearing_only = true;
         line.bearing_deg = 90.0; line.bearing_sigma_deg = 1.0;
-        check(std::isinf(guidance::activation_distance(line, 2.9, 0.0, 2.9, 3.0)));
-        check(guidance::activation_distance(line, 3.0, 0.0, 3.0, 3.0) == 0.0);
+        check(std::isinf(guidance::activation_distance(line, miles::at(2.9, 0.0).lon, miles::at(2.9, 0.0).lat, 2.9, 3.0)));
+        check(guidance::activation_distance(line, miles::at(3.0, 0.0).lon, miles::at(3.0, 0.0).lat, 3.0, 3.0) == 0.0);
 
         // Gates use only launch knowledge, and widen with time.
-        check(guidance::gate_offset(point, 52.0, 0.0, 0.0).has_value());
-        check(!guidance::gate_offset(point, 54.0, 0.0, 0.0).has_value());
-        check(guidance::gate_offset(point, 54.0, 0.0, 360.0).has_value());
-        check(guidance::gate_offset(line, 40.0, 2.5, 0.0).has_value());
-        check(!guidance::gate_offset(line, 40.0, 6.0, 0.0).has_value());
-        check(!guidance::gate_offset(line, -5.0, 0.0, 0.0).has_value());
+        check(guidance::gate_offset(point, miles::at(52.0, 0.0).lon, miles::at(52.0, 0.0).lat, 0.0).has_value());
+        check(!guidance::gate_offset(point, miles::at(54.0, 0.0).lon, miles::at(54.0, 0.0).lat, 0.0).has_value());
+        check(guidance::gate_offset(point, miles::at(54.0, 0.0).lon, miles::at(54.0, 0.0).lat, 360.0).has_value());
+        check(guidance::gate_offset(line, miles::at(40.0, 2.5).lon, miles::at(40.0, 2.5).lat, 0.0).has_value());
+        check(!guidance::gate_offset(line, miles::at(40.0, 6.0).lon, miles::at(40.0, 6.0).lat, 0.0).has_value());
+        check(!guidance::gate_offset(line, miles::at(-5.0, 0.0).lon, miles::at(-5.0, 0.0).lat, 0.0).has_value());
 
-        const auto lead = guidance::predicted_aim_point(0, 0, 50, 0, true, 0.0, 30.0, 500.0);
-        check(std::abs(lead.second - 30.0 * std::hypot(lead.first, lead.second) / 500.0) < 1e-3);
-        const auto still = guidance::predicted_aim_point(0, 0, 50, 0, false, 0.0, 30.0, 500.0);
-        check(still.first == 50.0 && still.second == 0.0);
+        const auto lead = guidance::predicted_aim_point(0, 0, miles::at(50, 0).lon, 0, true, 0.0, 30.0, 500.0);
+        check(std::abs(north(lead.second) - 30.0 * std::hypot(east(lead.first), north(lead.second)) / 500.0) < 1e-3);
+        const auto still = guidance::predicted_aim_point(0, 0, miles::at(50, 0).lon, 0, false, 0.0, 30.0, 500.0);
+        check(still.first == miles::at(50, 0).lon && still.second == 0.0);
 
         // Newest own bearing wins; stale bearings and other sources do not help.
         PlatformContactRecord custody{};
@@ -5764,7 +5762,7 @@ int main() {
     {
         auto ship = [](uint32_t id, Side side, double x, double y, bool emitting) {
             Entity e{};
-            e.id = id; e.side = side; e.x_nm = x; e.y_nm = y;
+            e.id = id; e.side = side; to_east(e.lon) = x; to_north(e.lat) = y;
             e.dp = e.max_dp = 1000; e.radar_signature = RadarSignature::Large;
             e.emcon_mode = emitting ? EmconMode::Active : EmconMode::Passive;
             e.doctrine.set_self_defense(DoctrinePosture::Hold);
@@ -5805,7 +5803,7 @@ int main() {
 
         // Fired down an ESM bearing with range unknown: silent past launch,
         // radiating from the enable distance, locking on its own returns.
-        Simulation bol;
+        Simulation bol; miles::map = {};
         bol.next_id = 100;
         bol.entities = {shooter(1, 0, 0), ship(2, Side::Red, 40.0, 0.0, true)};
         bol.entities[1].heading_deg = 0.0; bol.entities[1].speed_kts = 20.0;
@@ -5839,10 +5837,10 @@ int main() {
             if (enabled_at < 0.0 && missile.missile_seeker_emitting) enabled_at = missile.missile_distance_travelled_nm;
             if (missile.missile_guidance == MissileGuidance::Terminal) {
                 if (locked_range < 0.0) locked_range = std::hypot(
-                    missile.x_nm - bol.entities[1].x_nm, missile.y_nm - bol.entities[1].y_nm);
+                    east(missile.lon) - east(bol.entities[1].lon), north(missile.lat) - north(bol.entities[1].lat));
                 check(missile.target_id == 2);
             } else if (missile.alive) {
-                check(missile.target_id == 0 && missile.heading_deg == launch_heading);
+                check(missile.target_id == 0 && angular_error_deg(missile.heading_deg, launch_heading) < 0.01);
             }
         }
         check(enabled_at > 2.999 && enabled_at < 3.1);
@@ -5850,7 +5848,7 @@ int main() {
         check(bol.entities[1].dp == 990); // Hit a target that had moved off the launch bearing.
 
         // No own bearing: another ship's line of bearing is not enough.
-        Simulation borrowed;
+        Simulation borrowed; miles::map = {};
         borrowed.next_id = 100;
         borrowed.entities = {shooter(1, 0, 0), shooter(3, 0, 10), ship(2, Side::Red, 40.0, 0.0, true)};
         borrowed.entities[0].esm_receivers.clear();
@@ -5859,7 +5857,7 @@ int main() {
         check(logged(borrowed, "no current line of bearing of its own"));
 
         // The same shot is refused for a weapon without the permission.
-        Simulation refused;
+        Simulation refused; miles::map = {};
         refused.next_id = 100;
         refused.entities = {shooter(1, 0, 0), ship(2, Side::Red, 40.0, 0.0, true)};
         refused.entities[0].weapon_inventory[0].bearing_only_launch = false;
@@ -5868,7 +5866,7 @@ int main() {
 
         // The seeker cannot identify ships: a neutral on the line is hit first,
         // while one well off the line is ignored.
-        Simulation bystander;
+        Simulation bystander; miles::map = {};
         bystander.next_id = 100;
         bystander.entities = {shooter(1, 0, 0), ship(2, Side::Red, 40.0, 0.0, true),
             ship(3, Side::Neutral, 20.0, 0.5, false), ship(4, Side::Neutral, 15.0, 9.0, false)};
@@ -5881,22 +5879,22 @@ int main() {
         // Positional launch: flies to the frozen aim point. A target that has
         // gone is searched for and missed, never followed by its true position.
         for (const bool target_leaves : {false, true}) {
-            Simulation positional;
+            Simulation positional; miles::map = {};
             positional.next_id = 100;
             positional.entities = {shooter(1, 0, 0), ship(2, Side::Red, 60.0, 0.0, false)};
             auto& contact = positional.blue_contacts[2];
             contact.target_id = 2; contact.public_handle = 0x100000001ULL; contact.track_number = 1;
             contact.kind = ContactKind::PassiveFix; contact.fcs_quality = FireControlQuality::Positional;
-            contact.estimated_x_nm = 60.0; contact.uncertainty_major_nm = 0.5;
+            to_east(contact.estimated_lon) = 60.0; contact.uncertainty_major_nm = 0.5;
             check(fire(positional, 1, 2));
-            if (target_leaves) positional.entities[1].y_nm = 30.0;
+            if (target_leaves) to_north(positional.entities[1].lat) = 30.0;
             double activation = -1.0;
             for (int i = 0; i < 9000 && positional.entities.back().alive; ++i) {
                 positional.tick(0.1);
                 const Entity& missile = positional.entities.back();
-                if (activation < 0.0 && missile.missile_seeker_emitting) activation = 60.0 - missile.x_nm;
+                if (activation < 0.0 && missile.missile_seeker_emitting) activation = 60.0 - east(missile.lon);
                 if (missile.missile_guidance == MissileGuidance::Midcourse)
-                    check(std::abs(missile.y_nm) < 1e-6 && missile.target_id == 0);
+                    check(std::abs(north(missile.lat)) < 1e-6 && missile.target_id == 0);
             }
             check(activation > 18.6 && activation < 18.76);
             check(positional.entities[1].dp == (target_leaves ? 1000 : 990));
@@ -5905,7 +5903,7 @@ int main() {
 
         // Losing the target after lock returns the missile to search instead
         // of destroying it.
-        Simulation loss;
+        Simulation loss; miles::map = {};
         loss.next_id = 100;
         loss.entities = {shooter(1, 0, 0), ship(2, Side::Red, 40.0, 0.0, true)};
         loss.tick(1.0);
@@ -5928,7 +5926,7 @@ int main() {
         Entity missile{}, target{};
         missile.id = 1; missile.is_missile = true; missile.heading_deg = 90.0;
         missile.missile_seeker.detection_range_nm = 20.0;
-        target.id = 2; target.x_nm = 10.0; target.radar_signature = RadarSignature::Large;
+        target.id = 2; to_east(target.lon) = 10.0; target.radar_signature = RadarSignature::Large;
         GameDetectionEnvironment clear{OperatingDomain::Air, OperatingDomain::Surface, true, 1.0, 1.0, 100.0};
         auto hits = [&](const GameDetectionEnvironment& environment) {
             int count = 0;
@@ -5942,7 +5940,7 @@ int main() {
         missile.missile_seeker.generation = 5; // GR-025: resists clutter like a third-generation radar.
         auto rain = clear; rain.rain_clutter = 11; // Net 3, 60% of 20 nm.
         check(hits(rain) == 1.0);
-        target.x_nm = 12.1; check(hits(rain) == 0.0 && hits(clear) == 1.0); target.x_nm = 10.0;
+        to_east(target.lon) = 12.1; check(hits(rain) == 0.0 && hits(clear) == 1.0); to_east(target.lon) = 10.0;
         auto low = clear; low.horizon_nm = 9.0;
         check(hits(low) == 0.0);
         target.radar_signature = RadarSignature::Small; // 6.3 nm reach.
@@ -5988,15 +5986,15 @@ int main() {
             scenario["units"][1]["ship_id"] = target;
             const auto path = dir / "scenario.json";
             std::ofstream(path) << scenario.dump();
-            check(sim.load_scenario(path.string().c_str(), root));
+            check(miles::load(sim, path.string().c_str(), root));
             check(sim.entities.size() == 2 && sim.entities[0].side != sim.entities[1].side);
             for (auto& e : sim.entities) {
                 e.doctrine.set_weapon_control(WeaponControlStatus::Hold);
                 e.doctrine.set_self_defense(DoctrinePosture::Hold);
                 e.speed_kts = 0.0; e.heading_deg = 0.0;
             }
-            sim.entities[1].x_nm = sim.entities[0].x_nm + range_nm;
-            sim.entities[1].y_nm = sim.entities[0].y_nm;
+            to_east(sim.entities[1].lon) = east(sim.entities[0].lon) + range_nm;
+            to_north(sim.entities[1].lat) = north(sim.entities[0].lat);
         };
         const auto track = [](Simulation& sim, Side side, const Entity& target, FireControlQuality quality) {
             auto& contacts = side == Side::Blue ? sim.blue_contacts : sim.red_contacts;
@@ -6005,7 +6003,7 @@ int main() {
             contact.public_handle = 0x100000000ULL + target.id;
             contact.kind = quality == FireControlQuality::Positional ? ContactKind::PassiveFix : ContactKind::EsmLob;
             contact.fcs_quality = quality;
-            contact.estimated_x_nm = target.x_nm; contact.estimated_y_nm = target.y_nm;
+            to_east(contact.estimated_lon) = east(target.lon); to_north(contact.estimated_lat) = north(target.lat);
             contact.last_evidence_sec = contact.last_update_sec = sim.sim_time;
             contact.uncertainty_major_nm = 0.1;
         };
@@ -6026,7 +6024,7 @@ int main() {
             missile.side = victim.side == Side::Blue ? Side::Red : Side::Blue;
             missile.contact_type = "unknown_missile";
             missile.vertical.domain = OperatingDomain::Air; missile.vertical.altitude_m = 50.0;
-            missile.x_nm = victim.x_nm + range_nm; missile.y_nm = victim.y_nm;
+            to_east(missile.lon) = east(victim.lon) + range_nm; to_north(missile.lat) = north(victim.lat);
             missile.heading_deg = 270.0; missile.speed_kts = 500.0;
             missile.target_id = victim.id; missile.fuel_remaining_nm = 100.0; missile.missile_damage_dp = 10;
             std::snprintf(missile.name, sizeof(missile.name), "Test ASM");
@@ -6040,7 +6038,7 @@ int main() {
             std::ifstream input(file.path());
             nlohmann::json record;
             input >> record;
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, record.at("ship_id").get<int>(), 593, 5.0);
             for (const auto& item : sim.entities[0].weapon_inventory)
                 check(item.category == WeaponInventoryCategory::Gun || item.supported_by_current_employment_model);
@@ -6049,7 +6047,7 @@ int main() {
         // SAM: needs a radiating director, then intercepts; chance is applied at intercept.
         int intercepts = 0;
         for (int trial = 0; trial < 40; ++trial) {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 1769, 593, 60.0);
             Entity& perry = sim.entities[0];
             Entity& missile = inbound(sim, perry, 5000 + trial, 15.0);
@@ -6069,7 +6067,7 @@ int main() {
 
         // GR-020: beyond 15 nm the firing ship needs a working height-finding radar.
         {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 1769, 593, 60.0);
             Entity& perry = sim.entities[0];
             Entity& missile = inbound(sim, perry, 5090, 18.0);
@@ -6086,7 +6084,7 @@ int main() {
 
         // Losing the director in flight loses the missile.
         {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 1769, 593, 60.0);
             Entity& perry = sim.entities[0];
             Entity& missile = inbound(sim, perry, 5100, 14.0);
@@ -6104,7 +6102,7 @@ int main() {
         // Automatic defence: silent on Hold or with radar off, two missiles per
         // threat, and no more threats at once than there are guidance channels.
         for (const auto& [ship_id, expected] : {std::pair{1769, 2}, std::pair{593, 6}}) {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, ship_id, 1169, 80.0);
             Entity& ship = sim.entities[0];
             std::string recognized = "hostile_anti_ship_missile";
@@ -6145,7 +6143,7 @@ int main() {
         // Torpedo: homes on a submarine from a track, and never on its launcher.
         int hits = 0;
         for (int trial = 0; trial < 20; ++trial) {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 1769, 130, 3.0);
             Entity& perry = sim.entities[0];
             Entity& victor = sim.entities[1];
@@ -6179,7 +6177,7 @@ int main() {
             }
         }
         {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 1769, 130, 5.0);
             Entity& perry = sim.entities[0];
             Entity& victor = sim.entities[1];
@@ -6275,13 +6273,13 @@ int main() {
             SideContact missile, ship;
             missile.velocity_y = 600.0 / 3600.0; // North.
             missile.automatic.origin_sigma_nm = 0.1; ship.uncertainty_major_nm = 0.1;
-            ship.estimated_y_nm = -2.0; check(game_auto_classification::distance_to_launch_nm(missile, ship) < 0.01);
-            ship.estimated_y_nm = 0.1; check(game_auto_classification::distance_to_launch_nm(missile, ship) < 0.2); // Within the error.
-            ship.estimated_y_nm = 2.0; check(std::isinf(game_auto_classification::distance_to_launch_nm(missile, ship)));
+            to_north(ship.estimated_lat) = -2.0; check(game_auto_classification::distance_to_launch_nm(missile, ship) < 0.01);
+            to_north(ship.estimated_lat) = 0.1; check(game_auto_classification::distance_to_launch_nm(missile, ship) < 0.2); // Within the error.
+            to_north(ship.estimated_lat) = 2.0; check(std::isinf(game_auto_classification::distance_to_launch_nm(missile, ship)));
             // Heard 12 seconds, or 2 nm, before the first plot.
             missile.created_sec = 100.0; missile.automatic.origin_sec = 112.0;
-            ship.estimated_y_nm = -1.0; check(std::isinf(game_auto_classification::distance_to_launch_nm(missile, ship)));
-            ship.estimated_y_nm = -2.5; check(game_auto_classification::distance_to_launch_nm(missile, ship) < 0.01);
+            to_north(ship.estimated_lat) = -1.0; check(std::isinf(game_auto_classification::distance_to_launch_nm(missile, ship)));
+            to_north(ship.estimated_lat) = -2.5; check(game_auto_classification::distance_to_launch_nm(missile, ship) < 0.01);
         }
         { // Time to impact, and which unit a weapon contact threatens.
             using game_missile_guidance::intercept_seconds;
@@ -6290,12 +6288,12 @@ int main() {
             check(std::abs(intercept_seconds(10.0, 0.0, 90.0, 300.0, 600.0) - 120.0) < 1e-6); // Chasing.
             check(intercept_seconds(10.0, 0.0, 90.0, 600.0, 600.0) < 0.0 && intercept_seconds(10.0, 0.0, 90.0, 0.0, 0.0) < 0.0);
 
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 1769, 593, 60.0);
             Entity& perry = sim.entities[0];
             perry.speed_kts = 0.0;
             Entity shot{}; shot.id = 900; shot.is_missile = true; shot.alive = true; shot.side = sim.entities[1].side;
-            shot.x_nm = perry.x_nm; shot.y_nm = perry.y_nm + 40.0; shot.speed_kts = 600.0; shot.fired_at_id = sim.entities[1].id;
+            to_east(shot.lon) = east(perry.lon); to_north(shot.lat) = north(perry.lat) + 40.0; shot.speed_kts = 600.0; shot.fired_at_id = sim.entities[1].id;
             sim.entities.push_back(shot);
             const Side side = sim.entities[0].side;
             const uint32_t own = sim.entities[0].id;
@@ -6311,11 +6309,11 @@ int main() {
             auto t = seen();
             check(t.inbound == InboundThreat::Inbound && t.weapon_target_id == own && std::abs(t.missile_estimated_impact_sec - 240.0f) < 0.1f);
             // From the track, not the truth: the real missile is elsewhere.
-            sim.entities.back().y_nm += 20.0;
+            to_north(sim.entities.back().lat) += 20.0;
             check(std::abs(seen().missile_estimated_impact_sec - 240.0f) < 0.1f);
             c.contact_type = "unknown_missile"; // Not yet judged, or passing by.
             check(seen().inbound == InboundThreat::None);
-            c.estimated_y_nm = sim.entities[0].y_nm + 10.0; c.velocity_x = 600.0 / 3600.0; c.velocity_y = 0.0;
+            to_north(c.estimated_lat) = north(sim.entities[0].lat) + 10.0; c.velocity_x = 600.0 / 3600.0; c.velocity_y = 0.0;
             t = seen();
             check(t.inbound == InboundThreat::InWeaponRange && t.weapon_target_id == own && t.missile_estimated_impact_sec < 0.0f);
             for (auto& item : sim.entities[0].weapon_inventory) if (item.surface_to_air) item.quantity = 0;
@@ -6348,8 +6346,8 @@ int main() {
             scenario["units"][0]["doctrine"] = {{"chaff_reserve", 0}};
             const auto path = dir / "doctrine.json";
             std::ofstream(path) << scenario.dump();
-            Simulation sim;
-            check(sim.load_scenario(path.string().c_str(), root));
+            Simulation sim; miles::map = {};
+            check(miles::load(sim, path.string().c_str(), root));
             Entity& perry = sim.entities[0];
             const Side side = perry.side;
             const auto value = [](const Entity& e, DoctrineField f) { return static_cast<int>(e.doctrine[f]); };
@@ -6469,7 +6467,7 @@ int main() {
             check(published == 4);
         }
         { // GR-033: orders, limits and side effects in a game.
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 1769, 593, 8.0);
             Entity& perry = sim.entities[0];
             Entity& target = sim.entities[1];
@@ -6505,12 +6503,12 @@ int main() {
             perry = fresh; perry.sonars.clear();
             order(0.0f, -60.0f); run(900);
             check(perry.astern && perry.speed_kts == perry.base_max_speed_kts / 2 && shown(side).astern && perry.heading_deg == 0.0);
-            const double y = perry.y_nm; run(10); check(perry.y_nm < y);
+            const double y = north(perry.lat); run(10); check(north(perry.lat) < y);
 
             // Evasive steering costs a quarter of the distance and needs 20 knots.
             perry = fresh; order(0.0f, 25.0f, HelmMode::Evasive); run(300);
-            const double from = perry.y_nm; run(360);
-            check(perry.steers_evasively() && std::abs(perry.y_nm - from - 25.0 * 0.1 * 0.75) < 0.01);
+            const double from = north(perry.lat); run(360);
+            check(perry.steers_evasively() && std::abs(north(perry.lat) - from - 25.0 * 0.1 * 0.75) < 0.01);
             perry.speed_kts = 19.0; check(!perry.steers_evasively());
 
             // Crash stop: twice as quick, heard, and over when the ship lies still.
@@ -6566,20 +6564,20 @@ int main() {
             check(!glancing.locked && glancing.speed_a == 1.0 && std::abs(glancing.damage_b - 7.0) < 1e-9 && std::abs(glancing.damage_a - 28.0) < 1e-9);
             check(crash::modifiers(perry, krivak, 100.0) == 0 && crash::modifiers({3, 25.0}, {0, 10.0, 0, 0, 0, false, true, true}, 10.0) == 7);
 
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 1769, 593, 8.0);
             Entity& one = sim.entities[0]; Entity& two = sim.entities[1];
             const Entity first = one, second = two;
             int hits = 0; const int trials = 400;
             for (int i = 0; i < trials; ++i) {
-                one = first; two = second; one.x_nm = 0; one.y_nm = 0; two.x_nm = 0; two.y_nm = 0.3;
+                one = first; two = second; to_east(one.lon) = 0; to_north(one.lat) = 0; to_east(two.lon) = 0; to_north(two.lat) = 0.3;
                 one.heading_deg = 0; one.speed_kts = 15; two.heading_deg = 90; two.speed_kts = 2;
                 sim.passing_close.clear(); sim.sim_time = i * 13.0;
                 for (int t = 0; t < 120 && one.alive && two.alive; ++t) sim.tick(0.5); // Passes well clear of a second throw.
                 if (one.dp < one.max_dp || two.dp < two.max_dp) ++hits;
             }
             check(hits > trials * 0.05 && hits < trials * 0.30); // 16 or more on 2D10, one step easier or harder.
-            one = first; two = second; one.x_nm = one.y_nm = two.x_nm = 0; two.y_nm = 0.2;
+            one = first; two = second; to_east(one.lon) = to_north(one.lat) = to_east(two.lon) = 0; to_north(two.lat) = 0.2;
             sim.tick(0.5); check(sim.passing_close.empty()); // 400 yards is clear.
 
             // The ship ahead loses most of its speed. One in company has little time to react.
@@ -6588,9 +6586,9 @@ int main() {
                 for (int i = 0; i < trials; ++i) {
                     one = first; two = second; two.side = company ? one.side : second.side;
                     for (Entity* e : {&one, &two}) {
-                        e->weapon_inventory.clear(); e->heading_deg = 0; e->speed_kts = 15; e->ordered_speed_kts = 15.0; e->x_nm = 0;
+                        e->weapon_inventory.clear(); e->heading_deg = 0; e->speed_kts = 15; e->ordered_speed_kts = 15.0; to_east(e->lon) = 0;
                     }
-                    one.y_nm = 0; two.y_nm = 0.2;
+                    to_north(one.lat) = 0; to_north(two.lat) = 0.2;
                     sim.passing_close.clear(); sim.sim_time = i * 13.0;
                     sim.tick(0.5);
                     check(two.mobility_lost_sec < 0.0);
@@ -6617,7 +6615,7 @@ int main() {
             check(crash::ram_modifiers(rammer, target, true) == 7); // Stopped: its damage no longer matters.
             rammer.rudder_out = true; check(crash::ram_modifiers(rammer, target, false) == 0);
 
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 1769, 593, 8.0);
             const Entity first = sim.entities[0], second = sim.entities[1];
             int joined = 0, struck = 0, freed = 0; const int trials = 60;
@@ -6625,7 +6623,7 @@ int main() {
                 sim.entities = {first, second};
                 Entity& one = sim.entities[0]; Entity& two = sim.entities[1];
                 for (Entity* e : {&one, &two}) { e->weapon_inventory.clear(); e->max_dp = e->dp = 1000; }
-                one.x_nm = one.y_nm = 0; two.x_nm = 0.5; two.y_nm = 1.5;
+                to_east(one.lon) = to_north(one.lat) = 0; to_east(two.lon) = 0.5; to_north(two.lat) = 1.5;
                 one.heading_deg = 0; one.speed_kts = 20; two.heading_deg = 270; two.speed_kts = 6; two.ordered_speed_kts = 6.0;
                 sim.passing_close.clear();
                 radiate(one, true); radiate(two, true);
@@ -6671,8 +6669,8 @@ int main() {
             check(std::isinf(motion::deepest_above_bottom(0.0, false)) && motion::deepest_above_bottom(30.0, false) == 0.0);
             check(motion::deepest_above_bottom(30.0, true) > 18.0 && motion::deepest_above_bottom(350.0, false) < 350.0);
             check(motion::blow_speed_kts(5.0) == 15.0 && motion::blow_speed_kts(28.0) == 31.0 && motion::blow_speed_kts(33.0) == 33.0);
-            Simulation sim;
-            check(sim.load_scenario((std::string(HARPOON_SOURCE_DIR) + "/scenarios/default.json").c_str()));
+            Simulation sim; miles::map = {};
+            check(miles::load(sim, (std::string(HARPOON_SOURCE_DIR) + "/scenarios/default.json").c_str()));
             Entity& boat = *std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.surfaced_max_speed_kts > 0.0; });
             std::erase_if(sim.entities, [&](const Entity& e) { return e.id != boat.id; });
             Entity& sub = sim.entities.front();
@@ -6700,7 +6698,7 @@ int main() {
             check(sub.vertical.domain == OperatingDomain::Surface && sub.speed_kts == sub.surfaced_max_speed_kts);
         }
         { // GR-036: weapon hits after the CIC is gone find nothing left to destroy.
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 1769, 593, 8.0);
             Entity& perry = sim.entities[0];
             check(std::any_of(perry.weapon_inventory.begin(), perry.weapon_inventory.end(), [](const WeaponInventoryItem& item) { return !item.arcs.empty(); }));
@@ -6733,8 +6731,8 @@ int main() {
             aip.aip_left = 0.0; check(power::limit_kts(aip, 20.0) == 0.0);
             power::lose_cells(cells, 0.25); check(cells.capacity == 150.0 && cells.charge == 127.5);
 
-            Simulation sim;
-            check(sim.load_scenario((std::string(HARPOON_SOURCE_DIR) + "/tests/scenarios/kilo_patrol.json").c_str()));
+            Simulation sim; miles::map = {};
+            check(miles::load(sim, (std::string(HARPOON_SOURCE_DIR) + "/tests/scenarios/kilo_patrol.json").c_str()));
             Entity& kilo = *std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.is_submarine; });
             const uint32_t id = kilo.id;
             std::erase_if(sim.entities, [&](const Entity& e) { return e.id != id; });
@@ -6789,7 +6787,7 @@ int main() {
             check(dive < 180 && !sub.crash_diving && !sub.cannot_fire());
         }
         { // GR-029: automatic fire obeys labels, even against a neutral ship.
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 1769, 593, 8.0);
             Entity& perry = sim.entities[0];
             Entity& other = sim.entities[1];
@@ -6817,7 +6815,7 @@ int main() {
             check(!fires(WeaponControlStatus::Free, ContactAffiliation::Neutral, 0.1));
             check(!fires(WeaponControlStatus::Free, ContactAffiliation::Hostile, 20.0));
             { // GR-081: friends are spared even on Free, the unknown are not.
-                Entity friend_ship = other; friend_ship.id = sim.next_id++; friend_ship.side = perry.side; friend_ship.x_nm += 1.0;
+                Entity friend_ship = other; friend_ship.id = sim.next_id++; friend_ship.side = perry.side; to_east(friend_ship.lon) += 1.0;
                 const uint32_t near_id = friend_ship.id;
                 sim.entities.push_back(friend_ship);
                 check(!fires(WeaponControlStatus::Free, ContactAffiliation::Hostile, 0.1) && why() == "somebody else is near it");
@@ -6828,7 +6826,7 @@ int main() {
             check(fires(WeaponControlStatus::Free, ContactAffiliation::Unknown, 0.1));
         }
         { // GR-029: radars come on once for each attack.
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 1769, 593, 60.0);
             Entity& perry = sim.entities[0];
             radiate(perry, false);
@@ -6860,7 +6858,7 @@ int main() {
             check(!perry.radar_active && perry.radars[0].active_emitting && perry.radars[0].mode_overridden && !perry.radars[1].active_emitting);
         }
         { // GR-044: return fire is the same for every kind of unit of the side.
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 1769, 593, 60.0);
             Entity boat = sim.entities[0];
             boat.id = 77; boat.is_submarine = true;
@@ -6871,9 +6869,9 @@ int main() {
             check(sim.may_return_fire(sim.entities[0]) && !sim.may_return_fire(sim.entities.back()));
             // Whoever is far away is in another fight.
             Entity& far = sim.entities.back();
-            far.doctrine[DoctrineField::ReturnFire] = 1; far.y_nm = sim.entities[0].y_nm;
-            far.x_nm = sim.entities[0].x_nm + game_doctrine::SAME_FIGHT_NM - 1.0; check(sim.may_return_fire(far));
-            far.x_nm += 2.0; check(!sim.may_return_fire(far) && sim.may_return_fire(sim.entities[0]));
+            far.doctrine[DoctrineField::ReturnFire] = 1; to_north(far.lat) = north(sim.entities[0].lat);
+            to_east(far.lon) = east(sim.entities[0].lon) + game_doctrine::SAME_FIGHT_NM - 1.0; check(sim.may_return_fire(far));
+            to_east(far.lon) += 2.0; check(!sim.may_return_fire(far) && sim.may_return_fire(sim.entities[0]));
         }
         { // GR-028: decisions from synthetic tracks.
             namespace autoclass = game_auto_classification;
@@ -6886,7 +6884,7 @@ int main() {
                 auto& c = contacts[id];
                 c.target_id = id; c.created_sec = now; c.contact_type = type; c.classified = c.contact_type != "unknown";
                 c.kind = ContactKind::ActiveRadar; c.last_position_sec = now; c.motion_known = true;
-                c.estimated_x_nm = x; c.estimated_y_nm = y; c.uncertainty_major_nm = 0.2;
+                to_east(c.estimated_lon) = x; to_north(c.estimated_lat) = y; c.uncertainty_major_nm = 0.2;
                 c.estimated_speed_kts = speed; c.estimated_heading_deg = heading;
                 c.velocity_x = std::sin(heading * game_esm::rad) * speed / 3600.0;
                 c.velocity_y = std::cos(heading * game_esm::rad) * speed / 3600.0;
@@ -6927,7 +6925,7 @@ int main() {
             check(trace(0.0, [](SideContact& c) { c.automatic.civil_radar_sec = 90.0; c.automatic.other_radar = true; }));
             check(!trace(0.0, [](SideContact& c) { c.automatic.known_unarmed = true; }));
             check(!trace(0.0, [&](SideContact&) { plot(3, 45.0, 0.5, 0.0, 0.0, "surface"); })); // Two fit: neither.
-            check(!trace(0.0, [](SideContact& c) { c.last_position_sec = -1.0; c.estimated_x_nm = 0.0; }));
+            check(!trace(0.0, [](SideContact& c) { c.last_position_sec = -1.0; to_east(c.estimated_lon) = 0.0; }));
             reset();
             // Crossing: only an aircraft, or a missile if very low.
             reset(); plot(1, 20.0, 0.0, 0.0, 480.0, "air"); settle();
@@ -6953,7 +6951,7 @@ int main() {
             }
             check(contacts[1].contact_type == "unknown_missile");
             // A SAM chasing our own missile is not aimed at the ship behind it.
-            reset(); plot(1, 20.0, 0.0, 270.0, 1800.0, "air"); own_missiles.push_back({8.0, 0.0, 480.0 / 3600.0, 0.0}); settle();
+            reset(); plot(1, 20.0, 0.0, 270.0, 1800.0, "air"); own_missiles.push_back({miles::at(8.0, 0.0).lon, 0.0, 480.0 / 3600.0, 0.0}); settle();
             check(contacts[1].contact_type == "unknown_missile" && contacts[1].affiliation == ContactAffiliation::Unknown);
             own_missiles.clear(); settle();
             check(contacts[1].contact_type == "hostile_anti_ship_missile");
@@ -6987,7 +6985,7 @@ int main() {
             check(settle().empty() && marked.affiliation == ContactAffiliation::Neutral);
         }
         { // GR-028: the whole chain, with real sensors.
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 1769, 593, 60.0);
             Entity& perry = sim.entities[0];
             const Side side = perry.side;
@@ -7011,7 +7009,7 @@ int main() {
             check(shown);
 
             // Chaff answers a missile the ship knows about, not one it has missed.
-            Simulation blind;
+            Simulation blind; miles::map = {};
             setup(blind, 1769, 593, 60.0);
             Entity& ship = blind.entities[0];
             ship.doctrine.set_self_defense(DoctrinePosture::Tight); ship.doctrine[DoctrineField::AutoChaff] = 1; ship.chaff_count = 6;
@@ -7048,7 +7046,7 @@ int main() {
         { // GR-027: effects on catalogue ships.
             namespace crit = game_critical_hits;
             using crit::Hit;
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 1769, 130, 5.0);
             Entity& perry = sim.entities[0];
             const Entity fresh = perry;
@@ -7141,7 +7139,7 @@ int main() {
         }
         { // GR-027: whole hits.
             namespace crit = game_critical_hits;
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 1769, 130, 5.0);
             const Entity ship = sim.entities[0], boat = sim.entities[1];
             Entity& target = sim.entities[0];
@@ -7169,7 +7167,7 @@ int main() {
         { // One large hit can break a surface ship's keel; a small one cannot.
             int torpedo = 0, missile = 0;
             for (uint32_t id = 1; id <= 400; ++id) {
-                Simulation sim;
+                Simulation sim; miles::map = {};
                 Entity shot{}; shot.id = id; shot.missile_damage_dp = 60;
                 Entity ship{}; ship.id = 9000; ship.dp = ship.max_dp = 100;
                 torpedo += sim.breaks_keel(shot, ship, true); missile += sim.breaks_keel(shot, ship, false);
@@ -7177,7 +7175,7 @@ int main() {
                 shot.missile_damage_dp = 90; ship.is_submarine = true; check(!sim.breaks_keel(shot, ship, true));
             }
             check(torpedo > 280 && torpedo < 360 && missile > 120 && missile < 200);
-            Simulation sim;
+            Simulation sim; miles::map = {};
             Entity plane{}; plane.id = 9001; plane.dp = plane.max_dp = 5; plane.vertical.domain = OperatingDomain::Air;
             sim.apply_hull_damage(plane, 0.5, "test");
             check(!plane.alive);
@@ -7185,7 +7183,7 @@ int main() {
 
         // GR-032: a charge under the keel hurts a submarine less than a ship.
         for (const auto& [target, damage] : {std::pair{130, 124}, std::pair{593, 175}}) {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 685, target, 2.0);
             Entity& boat = sim.entities[0];
             Entity& victim = sim.entities[1];
@@ -7200,7 +7198,7 @@ int main() {
 
         // GR-032: a missile with a known attack distance flies slowly until then.
         {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 999000092, 999000090, 60.0);
             Entity& luyang = sim.entities[0];
             Entity& sovremenny = sim.entities[1];
@@ -7213,26 +7211,26 @@ int main() {
                 sim.tick(0.1);
                 const auto shot = std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; });
                 if (shot == sim.entities.end() || !shot->alive) break;
-                if (shot->speed_kts > 1000.0) switched = std::hypot(shot->x_nm - sim.entities[1].x_nm, shot->y_nm - sim.entities[1].y_nm);
+                if (shot->speed_kts > 1000.0) switched = geo::distance(*shot, sim.entities[1]);
             }
             check(std::abs(switched - 21.6) < 1.0);
         }
 
         // A torpedo sent to an empty datum searches there and runs out.
         {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 1769, 130, 3.0);
             Entity& victor = sim.entities[1];
             track(sim, sim.entities[0].side, victor, FireControlQuality::Positional);
             check(sim.launch_single_missile(sim.entities[0], victor, weapon(sim.entities[0], "Mk46"), false));
-            victor.x_nm += 40.0;
+            to_east(victor.lon) += 40.0;
             for (int i = 0; i < 8000 && sim.entities.back().alive; ++i) sim.tick(0.1);
             check(!sim.entities.back().alive && victor.dp == victor.max_dp);
         }
 
         // Bearing-only launch needs the catalogue's permission and an own bearing.
         {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 130, 1769, 6.0);
             Entity& victor = sim.entities[0];
             Entity& perry = sim.entities[1];
@@ -7262,12 +7260,12 @@ int main() {
             for (const auto& folder : {root / "scenarios", root / "tests" / "scenarios"})
             for (const auto& file : std::filesystem::directory_iterator(folder)) {
                 if (file.path().extension() != ".json") continue;
-                Simulation sim;
-                check(sim.load_scenario(file.path().string().c_str()));
+                Simulation sim; miles::map = {};
+                check(miles::load(sim, file.path().string().c_str()));
                 sim.coastline = coastline;
                 for (const auto& ship : sim.entities) check(!sim.ashore(ship) || file.path().stem().string().rfind("twoship", 0) == 0);
                 auto& ship = sim.entities.front();
-                sim.map_center_lat = 60.5; sim.map_center_lon = 7.5; ship.x_nm = ship.y_nm = 0.0;
+                sim.map_center_lat = 60.5; sim.map_center_lon = 7.5; miles::map = sim.chart(); to_east(ship.lon) = to_north(ship.lat) = 0.0;
                 check(sim.ashore(ship));
             }
         }
@@ -7298,13 +7296,13 @@ int main() {
             check(sea->at(90.0, 180.0) && sea->at(-90.0, -180.0));
 
             const auto dive = [&](bool unattended, double depth_m, double seconds, auto each) {
-                Simulation sim;
-                check(sim.load_scenario((std::string(HARPOON_SOURCE_DIR) + "/scenarios/default.json").c_str()));
+                Simulation sim; miles::map = {};
+                check(miles::load(sim, (std::string(HARPOON_SOURCE_DIR) + "/scenarios/default.json").c_str()));
                 const uint32_t id = std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.surfaced_max_speed_kts > 0.0; })->id;
                 std::erase_if(sim.entities, [&](const Entity& e) { return e.id != id; });
                 Entity& boat = sim.entities.front();
-                sim.map_center_lat = sim.map_center_lon = 0.0;
-                boat.x_nm = 27.0; boat.y_nm = 0.0; boat.heading_deg = 90.0; boat.ordered_heading_deg = 90.0; boat.route.clear();
+                sim.map_center_lat = sim.map_center_lon = 0.0; miles::map = sim.chart();
+                to_east(boat.lon) = 27.0; to_north(boat.lat) = 0.0; boat.heading_deg = 90.0; boat.ordered_heading_deg = 90.0; boat.route.clear();
                 boat.speed_kts = 12.0; boat.ordered_speed_kts = 12.0; boat.small_boat = false;
                 boat.vertical = {}; boat.vertical.domain = OperatingDomain::Submerged; boat.vertical.depth_m = depth_m; boat.vertical.ordered_elevation_m = -depth_m;
                 if (unattended) sim.unattended.insert(boat.side);
@@ -7316,22 +7314,22 @@ int main() {
             // It rises for the shelf, stays off the bottom, and goes down again beyond it.
             bool rose = false;
             dive(false, 200.0, 4000.0, [&](Simulation& sim, Entity& boat, double t) {
-                if (boat.x_nm > 30.0) check(boat.vertical.depth_m <= 36.0);
-                if (boat.x_nm > 30.0 && boat.x_nm < 32.0 && t < 2000.0) { rose = true; boat.heading_deg = 270.0; boat.ordered_heading_deg = 270.0; }
-                if (t == 3999.0) check(told(sim, "shoal water") && boat.x_nm < 28.0 && std::abs(boat.vertical.depth_m - 200.0) < 1.0);
+                if (east(boat.lon) > 30.0) check(boat.vertical.depth_m <= 36.0);
+                if (east(boat.lon) > 30.0 && east(boat.lon) < 32.0 && t < 2000.0) { rose = true; boat.heading_deg = 270.0; boat.ordered_heading_deg = 270.0; }
+                if (t == 3999.0) check(told(sim, "shoal water") && east(boat.lon) < 28.0 && std::abs(boat.vertical.depth_m - 200.0) < 1.0);
             });
             check(rose);
             // With nobody at the helm it turns away from water it cannot stay down in.
-            dive(true, 20.0, 12000.0, [&](Simulation&, Entity& boat, double) { check(boat.x_nm < 60.0 && boat.submerged()); });
+            dive(true, 20.0, 12000.0, [&](Simulation&, Entity& boat, double) { check(east(boat.lon) < 60.0 && boat.submerged()); });
             // Ordered on, it is told and surfaces.
             dive(false, 20.0, 11000.0, [&](Simulation& sim, Entity& boat, double t) {
-                if (t == 10999.0) check(boat.x_nm > 60.0 && !boat.submerged() && told(sim, "shoal water ahead") && told(sim, "surfacing"));
+                if (t == 10999.0) check(east(boat.lon) > 60.0 && !boat.submerged() && told(sim, "shoal water ahead") && told(sim, "surfacing"));
             });
 
-            Simulation sim;
-            sim.map_center_lat = sim.map_center_lon = 0.0;
+            Simulation sim; miles::map = {};
+            sim.map_center_lat = sim.map_center_lon = 0.0; miles::map = sim.chart();
             sim.use_sea_depths(sea);
-            const auto between = [&](double x1, double x2) { auto sonar = sim.sonar_conditions; sim.set_water_between(sonar, x1, 0.0, x2, 0.0); return sonar; };
+            const auto between = [&](double x1, double x2) { auto sonar = sim.sonar_conditions; sim.set_water_between(sonar, miles::at(x1, 0.0).lon, 0.0, miles::at(x2, 0.0).lon, 0.0); return sonar; };
             check(!between(2.0, 20.0).shallow() && between(2.0, 20.0).long_path_depth_m() == 4050.0);
             check(between(2.0, 40.0).shallow() && between(40.0, 2.0).shallow() && between(2.0, 40.0).long_path_depth_m() < 200.0);
             check(game_sonar::zones_possible(between(2.0, 20.0), AcousticBand::LF, 4) && !game_sonar::zones_possible(between(2.0, 40.0), AcousticBand::LF, 4));
@@ -7350,8 +7348,8 @@ int main() {
             for (const auto& folder : {std::filesystem::path(HARPOON_SOURCE_DIR) / "scenarios", std::filesystem::path(HARPOON_SOURCE_DIR) / "tests" / "scenarios"})
             for (const auto& file : std::filesystem::directory_iterator(folder)) {
                 if (file.path().extension() != ".json") continue;
-                Simulation game;
-                check(game.load_scenario(file.path().string().c_str()));
+                Simulation game; miles::map = {};
+                check(miles::load(game, file.path().string().c_str()));
                 game.use_sea_depths(world);
                 for (const auto& e : game.entities) if (e.is_submarine) {
                     check(-e.vertical_limits.min_elevation_m > 20.0);
@@ -7371,11 +7369,11 @@ int main() {
             check(!island->shore_between(0, 0, 0, 0.16) && std::abs(island->shore_between(0, 0, 0, 0.3333).value_or(0) - 0.5) < 0.001);
             check(island->shore_between(0, 360.0, 0, 360.2) && !island->shore_between(1, 0, 1, 1));
             const auto sail = [&](double x, bool unattended, double seconds, auto then) {
-                Simulation sim;
+                Simulation sim; miles::map = {};
                 setup(sim, 1769, 685, 200.0);
-                sim.coastline = island; sim.map_center_lat = sim.map_center_lon = 0.0;
+                sim.coastline = island; sim.map_center_lat = sim.map_center_lon = 0.0; miles::map = sim.chart();
                 Entity& ship = sim.entities[0];
-                ship.x_nm = x; ship.y_nm = 0.0; ship.heading_deg = 90.0; ship.ordered_heading_deg = 90.0;
+                to_east(ship.lon) = x; to_north(ship.lat) = 0.0; ship.heading_deg = 90.0; ship.ordered_heading_deg = 90.0;
                 ship.speed_kts = 20.0; ship.ordered_speed_kts = 20.0;
                 if (unattended) sim.unattended.insert(ship.side);
                 for (double t = 0.0; t < seconds; t += 0.5) sim.tick(0.5);
@@ -7386,7 +7384,7 @@ int main() {
             sail(8.5, false, 200.0, [&](Simulation& sim, Entity&) { check(said(sim, "land ahead")); });
             sail(9.0, false, 240.0, [&](Simulation& sim, Entity& ship) {
                 check(said(sim, "ran aground") && ship.speed_kts == 0.0 && ship.dp < ship.max_dp && ship.aground_until_sec > sim.sim_time);
-                check(ship.dp >= ship.max_dp - 6 * 20 * 2 && !sim.ashore(ship) && std::abs(ship.x_nm - 10.0) < 0.05);
+                check(ship.dp >= ship.max_dp - 6 * 20 * 2 && !sim.ashore(ship) && std::abs(east(ship.lon) - 10.0) < 0.05);
                 const auto mine = sim.build_snapshot(ship.side);
                 for (size_t i = 0; i < mine.track_count; ++i) if (mine.tracks[i].id == ship.id) check(mine.tracks[i].aground_min >= 1.0f);
                 if (!ship.alive) return;
@@ -7397,27 +7395,27 @@ int main() {
                 ship.aground_until_sec = sim.sim_time;
                 ship.ordered_heading_deg = 270.0; ship.heading_deg = 270.0;
                 for (int i = 0; i < 1200; ++i) sim.tick(0.5);
-                check(said(sim, "afloat again") && ship.x_nm < 9.9);
+                check(said(sim, "afloat again") && east(ship.lon) < 9.9);
             });
             sail(0.0, true, 7200.0, [&](Simulation& sim, Entity& ship) { // Round the island and on.
-                check(!said(sim, "ran aground") && ship.x_nm > 20.0 && ship.ordered_heading_deg == 90.0);
+                check(!said(sim, "ran aground") && east(ship.lon) > 20.0 && ship.ordered_heading_deg == 90.0);
             });
-            sail(15.0, false, 1200.0, [&](Simulation& sim, Entity& ship) { check(!said(sim, "ran aground") && ship.x_nm > 20.0); }); // Started ashore.
+            sail(15.0, false, 1200.0, [&](Simulation& sim, Entity& ship) { check(!said(sim, "ran aground") && east(ship.lon) > 20.0); }); // Started ashore.
             for (const bool unattended : {true, false}) { // Moored with its bow to the shore, it stays.
-                Simulation sim;
+                Simulation sim; miles::map = {};
                 setup(sim, 1769, 685, 200.0);
-                sim.coastline = island; sim.map_center_lat = sim.map_center_lon = 0.0;
+                sim.coastline = island; sim.map_center_lat = sim.map_center_lon = 0.0; miles::map = sim.chart();
                 Entity& ship = sim.entities[0];
-                ship.x_nm = 9.9; ship.y_nm = 0.0; ship.heading_deg = 90.0; ship.speed_kts = 0.0; ship.ordered_speed_kts = 0.0;
+                to_east(ship.lon) = 9.9; to_north(ship.lat) = 0.0; ship.heading_deg = 90.0; ship.speed_kts = 0.0; ship.ordered_speed_kts = 0.0;
                 if (unattended) sim.unattended.insert(ship.side);
                 for (int t = 0; t < 600; ++t) sim.tick(0.5);
-                check(std::abs(ship.x_nm - 9.9) < 1e-6);
+                check(std::abs(east(ship.lon) - 9.9) < 1e-6);
             }
             sail(5.0, false, 1.0, [&](Simulation& sim, Entity& ship) {
                 RoutePacket route{};
-                route.controlled_id = ship.id; route.count = 1; route.x_nm[0] = 5.0f; route.y_nm[0] = 9.0f;
+                route.controlled_id = ship.id; route.count = 1; to_east(route.lon[0]) = 5.0f; to_north(route.lat[0]) = 9.0f;
                 check(sim.order_route(ship.side, route) && !said(sim, "crosses land"));
-                route.x_nm[0] = 25.0f; route.y_nm[0] = 0.0f;
+                to_east(route.lon[0]) = 25.0f; to_north(route.lat[0]) = 0.0f;
                 check(sim.order_route(ship.side, route) && said(sim, "crosses land"));
             });
             std::filesystem::remove(file);
@@ -7427,16 +7425,16 @@ int main() {
             check(world->load(std::filesystem::path(HARPOON_SOURCE_DIR) / "maps/regional/ne_10m_land.geojson", problem));
             int aground = 0;
             for (int trial = 0; trial < 12; ++trial) {
-                Simulation sim;
+                Simulation sim; miles::map = {};
                 setup(sim, 1769, 685, 200.0);
-                sim.coastline = world; sim.map_center_lat = 61.5; sim.map_center_lon = 3.5;
+                sim.coastline = world; sim.map_center_lat = 61.5; sim.map_center_lon = 3.5; miles::map = sim.chart();
                 Entity& ship = sim.entities[0];
                 sim.unattended.insert(ship.side);
-                ship.x_nm = 0.0; ship.y_nm = -60.0 + trial * 10.0;
+                to_east(ship.lon) = 0.0; to_north(ship.lat) = -60.0 + trial * 10.0;
                 ship.heading_deg = 90.0; ship.ordered_heading_deg = 90.0; ship.speed_kts = ship.ordered_speed_kts.emplace(24.0);
                 for (int t = 0; t < 14400; ++t) sim.tick(1.0);
                 aground += sim.entities[0].aground_until_sec >= 0.0;
-                check(sim.entities[0].x_nm > 20.0);
+                check(east(sim.entities[0].lon) > 20.0);
             }
             check(aground == 0);
         }
@@ -7445,8 +7443,8 @@ int main() {
         {
             using game_unmanned::Control;
             const std::filesystem::path root = HARPOON_SOURCE_DIR;
-            Simulation sim;
-            check(sim.load_scenario((root / "tests/scenarios/fire_scout.json").string().c_str(), root));
+            Simulation sim; miles::map = {};
+            check(miles::load(sim, (root / "tests/scenarios/fire_scout.json").string().c_str(), root));
             const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
             const auto run = [&](double seconds) { for (double t = 0.0; t < seconds; t += 0.5) sim.tick(0.5); };
             const auto steer = [&](uint32_t id, float course, float speed) {
@@ -7469,10 +7467,10 @@ int main() {
             run(15.0);
             check(at(3).unmanned.control() == Control::Direct && at(3).ordered_heading_deg == 180.0 && at(3).ordered_speed_kts == 70.0 && at(3).route.empty());
             RoutePacket route{}; // A new route needs no operator.
-            route.controlled_id = 2; route.count = 1; route.x_nm[0] = 0.0f; route.y_nm[0] = 60.0f;
+            route.controlled_id = 2; route.count = 1; to_east(route.lon[0]) = 0.0f; to_north(route.lat[0]) = 60.0f;
             check(sim.order_route(Side::Blue, route) && at(2).unmanned.control() == Control::Autonomous);
             // It reports what it sees until the link is lost.
-            at(4).x_nm = 50.0; at(4).y_nm = 40.0; at(3).x_nm = 48.0; at(3).y_nm = 40.0; at(3).speed_kts = 0.0; at(3).ordered_speed_kts = 0.0;
+            to_east(at(4).lon) = 50.0; to_north(at(4).lat) = 40.0; to_east(at(3).lon) = 48.0; to_north(at(3).lat) = 40.0; at(3).speed_kts = 0.0; at(3).ordered_speed_kts = 0.0;
             run(60.0);
             const auto known = [&] { double newest = -1.0;
                 for (const auto& [platform, log] : sim.platform_contacts[Side::Blue]) if (platform == 3)
@@ -7485,13 +7483,13 @@ int main() {
             check(at(3).unmanned.control() == Control::NoLink);
             run(60.0);
             check(known() <= lost && !sim.order_route(Side::Blue, [&] { auto r = route; r.controlled_id = 3; return r; }()));
-            const double heading = std::fmod(std::atan2(at(1).x_nm - at(3).x_nm, at(1).y_nm - at(3).y_nm) / game_esm::rad + 360.0, 360.0);
+            const double heading = geo::bearing(at(3), at(1));
             check(std::abs(std::remainder(at(3).heading_deg - heading, 360.0)) < 1.0); // On its way back.
             at(3).ordered_speed_kts = 80.0;
             run(3600.0 * 50.0 / 80.0);
-            check(at(3).unmanned.control() == Control::Autonomous && std::hypot(at(1).x_nm - at(3).x_nm, at(1).y_nm - at(3).y_nm) < 41.0);
+            check(at(3).unmanned.control() == Control::Autonomous && geo::distance(at(1), at(3)) < 41.0);
             // Below the horizon there is no line of sight; without the ship no link at all.
-            at(2).x_nm = at(1).x_nm + 60.0; at(2).y_nm = at(1).y_nm; at(2).vertical.altitude_m = 30.0;
+            to_east(at(2).lon) = east(at(1).lon) + 60.0; to_north(at(2).lat) = north(at(1).lat); at(2).vertical.altitude_m = 30.0;
             check(!sim.control_link(at(2)));
             at(2).vertical.altitude_m = 3000.0;
             check(sim.control_link(at(2)));
@@ -7506,11 +7504,11 @@ int main() {
             using game_unmanned::Control;
             using game_unmanned::Link;
             const std::filesystem::path root = HARPOON_SOURCE_DIR;
-            Simulation sim;
-            check(sim.load_scenario((root / "tests/scenarios/drone_jamming.json").string().c_str(), root));
+            Simulation sim; miles::map = {};
+            check(miles::load(sim, (root / "tests/scenarios/drone_jamming.json").string().c_str(), root));
             const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
             const auto run = [&](double seconds) { for (double t = 0.0; t < seconds; t += 0.5) sim.tick(0.5); };
-            const auto put = [&](uint32_t id, double x, double y) { at(id).x_nm = x; at(id).y_nm = y; at(id).speed_kts = 0.0; at(id).ordered_speed_kts = 0.0; at(id).route.clear(); };
+            const auto put = [&](uint32_t id, double x, double y) { to_east(at(id).lon) = x; to_north(at(id).lat) = y; at(id).speed_kts = 0.0; at(id).ordered_speed_kts = 0.0; at(id).route.clear(); };
             const auto own = [&](Side side, uint32_t id) { const auto view = sim.build_snapshot(side);
                 for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == id && view.tracks[i].solution == ContactSolution::Exact) return view.tracks[i];
                 return TrackState{}; };
@@ -7551,7 +7549,7 @@ int main() {
             at(2).vertical.altitude_m = 5.0; at(3).vertical.altitude_m = 5.0; put(2, 0, 10); put(3, 0, 10); put(7, 0, 14.9);
             at(7).link_jammer.reach_ratio = 100.0;
             check(sim.control_link(at(2)) == !sim.link_drowned(at(2), 10.0));
-            at(7).x_nm = 60.0;
+            to_east(at(7).lon) = 60.0;
             check(!sim.link_drowned(at(2), 10.0) && sim.control_link(at(2)));
             at(2).vertical.altitude_m = 3000.0;
             check(sim.link_drowned(at(2), 10.0) && !sim.control_link(at(2)));
@@ -7571,14 +7569,14 @@ int main() {
             run(6.0);
             check(at(2).unmanned.via == Link::Satellite && at(2).unmanned.link && at(2).unmanned.jammed);
             // Without link and satellite navigation it wanders and follows no route.
-            at(2).unmanned.satellite = false; at(2).route = {{0.0, 80.0}};
+            at(2).unmanned.satellite = false; { const auto there = miles::at(0.0, 80.0); at(2).route = {{there.lon, there.lat}}; }
             at(7).link_jammer.navigation_nm = 100.0;
             std::set<double> courses;
             for (int i = 0; i < 12; ++i) { run(180.0); courses.insert(at(2).heading_deg); }
             check(at(2).unmanned.lost && courses.size() > 3 && at(2).route.size() == 1 && own(Side::Blue, 2).navigation_lost == 1);
             jam(Side::Red, 7, SwitchOrder::Off); run(6.0);
             // Back on its route. Too high to hover (GR-053), it flew on while it was lost.
-            const double back = std::fmod(std::atan2(0.0 - at(2).x_nm, 80.0 - at(2).y_nm) * 180.0 / 3.14159265358979323846 + 360.0, 360.0);
+            const double back = geo::bearing(at(2), miles::at(0.0, 80.0));
             check(!at(2).unmanned.lost && at(2).unmanned.link && std::abs(std::remainder(*at(2).ordered_heading_deg - back, 360.0)) < 1.0);
         }
 
@@ -7587,11 +7585,11 @@ int main() {
             using game_unmanned::Control;
             using game_unmanned::Link;
             const std::filesystem::path root = HARPOON_SOURCE_DIR;
-            Simulation sim;
-            check(sim.load_scenario((root / "tests/scenarios/orca_patrol.json").string().c_str(), root));
+            Simulation sim; miles::map = {};
+            check(miles::load(sim, (root / "tests/scenarios/orca_patrol.json").string().c_str(), root));
             const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
             const auto run = [&](double seconds) { for (double t = 0.0; t < seconds; t += 0.5) sim.tick(0.5); };
-            const auto put = [&](uint32_t id, double x, double y) { at(id).x_nm = x; at(id).y_nm = y; at(id).speed_kts = 0.0; at(id).ordered_speed_kts = 0.0; at(id).route.clear(); };
+            const auto put = [&](uint32_t id, double x, double y) { to_east(at(id).lon) = x; to_north(at(id).lat) = y; at(id).speed_kts = 0.0; at(id).ordered_speed_kts = 0.0; at(id).route.clear(); };
             const auto send = [&](uint32_t id, auto change) {
                 CommandPacket cmd{};
                 cmd.controlled_id = id;
@@ -7609,7 +7607,7 @@ int main() {
             check(std::any_of(at(1).visual_sensors.begin(), at(1).visual_sensors.end(), [](const auto& v) { return v.lookout; }));
             // Submerged and far from its ship: no link. It goes on along its route, then comes up by itself.
             for (uint32_t id : {1u, 6u, 7u, 8u, 9u}) put(id, id == 1 ? 0.0 : 400.0, id * 5.0);
-            put(1, 0, 0); put(2, 6, 10); at(2).speed_kts = 6.0; at(2).ordered_speed_kts = 6.0; at(2).route = {{6.0, 10.5}};
+            put(1, 0, 0); put(2, 6, 10); at(2).speed_kts = 6.0; at(2).ordered_speed_kts = 6.0; { const auto there = miles::at(6.0, 10.5); at(2).route = {{there.lon, there.lat}}; }
             run(6.0);
             check(at(2).unmanned.control() == Control::NoLink && !at(2).unmanned.coming_up);
             for (int i = 0; i < 900 && !at(2).vertical.em_mast_deployed; ++i) sim.tick(0.5);
@@ -7712,7 +7710,7 @@ int main() {
             check(minutes(Plant::SteamTurbine, Readiness::ColdIron, 0) == 60.0 && minutes(Plant::SteamTurbine, Readiness::ColdIron, 3) == 30.0 && minutes(Plant::SteamTurbine, Readiness::ColdIron, 4) == 20.0);
             check(minutes(Plant::Nuclear, Readiness::ColdIron, 0) == 120.0 && minutes(Plant::SteamTurbine, Readiness::InportSteaming, 0) == 30.0 && minutes(Plant::Diesel, Readiness::Ready, 0) == 0.0);
             for (const auto from : {Readiness::ColdIron, Readiness::InportSteaming}) {
-                Simulation sim;
+                Simulation sim; miles::map = {};
                 setup(sim, 1769, 685, 200.0);
                 Entity& ship = sim.entities[0];
                 ship.acoustic_propulsion_type = Plant::SteamTurbine;
@@ -7737,7 +7735,7 @@ int main() {
         // GR-040: two-speed torpedoes.
         {
             const auto fire = [&](double range, TorpedoSpeed order, auto then) {
-                Simulation sim;
+                Simulation sim; miles::map = {};
                 setup(sim, 685, 593, range); // Mk 48: 25 nm at 28 kt, 22.6 nm at 40, 15 nm at 65.
                 Entity& boat = sim.entities[0];
                 track(sim, boat.side, sim.entities[1], FireControlQuality::Positional);
@@ -7789,16 +7787,16 @@ int main() {
                 });
             check(sped_up);
             // The Mk 46 has two, and an ASROC releases it at the fast one.
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 1769, 685, 7.0);
             for (const double range : {7.0, 4.0}) {
                 sim.entities.resize(2); // GR-087: the second one would wait for the first.
-                sim.entities[1].x_nm = sim.entities[0].x_nm; sim.entities[1].y_nm = sim.entities[0].y_nm + range; sim.entities[1].speed_kts = 0.0;
+                to_east(sim.entities[1].lon) = east(sim.entities[0].lon); to_north(sim.entities[1].lat) = north(sim.entities[0].lat) + range; sim.entities[1].speed_kts = 0.0;
                 track(sim, sim.entities[0].side, sim.entities[1], FireControlQuality::Positional);
                 check(sim.launch_single_missile(sim.entities[0], sim.entities[1], weapon(sim.entities[0], "Mk46"), false));
                 check(sim.entities.back().speed_kts == (range > 6.0 ? 30.0 : 45.0) && sim.entities.back().munition.medium.kts == 0.0);
             }
-            Simulation biddle;
+            Simulation biddle; miles::map = {};
             setup(biddle, 999000055, 685, 3.0);
             check(weapon(biddle.entities[0], "ASROC").payload.payload_speed_kts == 45.0);
         }
@@ -7807,7 +7805,7 @@ int main() {
         {
             namespace symbol = game_map_symbol;
             using Memory = game_auto_classification::Memory;
-            Simulation sim;
+            Simulation sim; miles::map = {};
             const auto shown = [&](int target, const char* domain, bool identified, const std::function<void(SideContact&)>& learn) {
                 setup(sim, 685, target, 5.0);
                 track(sim, sim.entities[0].side, sim.entities[1], FireControlQuality::Positional);
@@ -7868,14 +7866,14 @@ int main() {
             const auto hits = [&](bool evade) {
                 int count = 0;
                 for (int trial = 0; trial < 300; ++trial) {
-                    Simulation sim;
+                    Simulation sim; miles::map = {};
                     setup(sim, 685, 593, 2.0);
                     sim.sim_time = trial * 7.0;
                     Entity& target = sim.entities[1];
                     target.speed_kts = 24.0; target.ordered_speed_kts.reset();
                     Entity torpedo{};
                     torpedo.id = 9000 + trial; torpedo.is_missile = true; torpedo.side = sim.entities[0].side;
-                    torpedo.x_nm = target.x_nm; torpedo.y_nm = target.y_nm; torpedo.speed_kts = 40; torpedo.fuel_remaining_nm = 5;
+                    to_east(torpedo.lon) = east(target.lon); to_north(torpedo.lat) = north(target.lat); torpedo.speed_kts = 40; torpedo.fuel_remaining_nm = 5;
                     torpedo.munition.kind = Munition::Torpedo; torpedo.munition.target_domains = {"surface"}; torpedo.munition.hit_probability = 0.8;
                     torpedo.munition.seeker_range_nm = 1.0; torpedo.munition.decoy_attempted = true; torpedo.missile_damage_dp = 10;
                     torpedo.missile_guidance = MissileGuidance::Terminal; torpedo.target_id = target.id;
@@ -7894,7 +7892,7 @@ int main() {
         // An aircraft that evades is as hard to hit as the record says; one that does not, or a
         // drone, is easier. While it evades it drops nothing.
         {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 7542, 685, 2.0);
             Entity& helicopter = sim.entities[0];
             helicopter.vertical.altitude_m = 100.0;
@@ -7912,13 +7910,13 @@ int main() {
 
             // Its crew notices the radar that guides a missile; without one it is a surprise.
             for (const bool guided : {true, false}) for (const bool drone : {false, true}) {
-                Simulation air;
+                Simulation air; miles::map = {};
                 setup(air, 999000055, 7542, 8.0);
                 Entity& ship = air.entities[0]; Entity& target = air.entities[1];
                 target.vertical.altitude_m = 300.0; target.unmanned.fitted = drone;
                 ship.radar_active = true;
                 Entity sam{};
-                sam.id = 9100; sam.is_missile = true; sam.side = ship.side; sam.x_nm = ship.x_nm; sam.y_nm = ship.y_nm;
+                sam.id = 9100; sam.is_missile = true; sam.side = ship.side; to_east(sam.lon) = east(ship.lon); to_north(sam.lat) = north(ship.lat);
                 sam.speed_kts = 1600; sam.fuel_remaining_nm = 50; sam.target_id = target.id; sam.missile_launcher_id = ship.id;
                 sam.munition.kind = Munition::Sam; sam.munition.hit_probability = 0.7;
                 if (guided) sam.munition.director_roles = weapon(ship, "RIM-67").director_roles;
@@ -7932,7 +7930,7 @@ int main() {
 
         // Wake homing ignores a stopped ship. A submerged boat cannot fire a SAM.
         {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 130, 1769, 4.0);
             Entity& victor = sim.entities[0];
             Entity& perry = sim.entities[1];
@@ -7949,7 +7947,7 @@ int main() {
 
         // SS-N-14 releases a torpedo at a submarine but stays a missile against a ship.
         {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 664, 685, 10.0);
             Entity& krivak = sim.entities[0];
             Entity& columbia = sim.entities[1];
@@ -7961,8 +7959,8 @@ int main() {
             check(sim.entities.size() == before + 1 && !sim.entities[before - 1].alive);
             const Entity& torpedo = sim.entities.back();
             check(torpedo.munition.kind == Munition::Torpedo && torpedo.missile_damage_dp == 54);
-            check(std::hypot(torpedo.x_nm - columbia.x_nm, torpedo.y_nm - columbia.y_nm) < 0.5);
-            Simulation surface;
+            check(geo::distance(torpedo, columbia) < 0.5);
+            Simulation surface; miles::map = {};
             setup(surface, 664, 1769, 10.0);
             track(surface, surface.entities[0].side, surface.entities[1], FireControlQuality::Positional);
             check(surface.launch_single_missile(surface.entities[0], surface.entities[1],
@@ -7973,13 +7971,13 @@ int main() {
         // Rockets land on the datum: a boat that has moved away is safe.
         int rocket_hits = 0;
         for (int trial = 0; trial < 40; ++trial) {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 664, 685, 2.0);
             sim.sim_time = trial * 3.0;
             Entity& columbia = sim.entities[1];
             track(sim, sim.entities[0].side, columbia, FireControlQuality::Positional);
             check(sim.launch_single_missile(sim.entities[0], columbia, weapon(sim.entities[0], "RGB-60"), false));
-            if (trial >= 30) columbia.y_nm += 1.0;
+            if (trial >= 30) to_north(columbia.lat) += 1.0;
             for (int i = 0; i < 300 && sim.entities.back().alive; ++i) sim.tick(0.1);
             check(!sim.entities.back().alive);
             if (columbia.dp < columbia.max_dp) { ++rocket_hits; check(trial < 30); }
@@ -7988,7 +7986,7 @@ int main() {
 
         // Decoys: one store is spent per torpedo, and Hold posture spends none.
         for (const bool hold : {false, true}) {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 1769, 685, 2.0);
             Entity& columbia = sim.entities[1];
             columbia.doctrine.set_self_defense(hold ? DoctrinePosture::Hold : DoctrinePosture::Tight);
@@ -8000,7 +7998,7 @@ int main() {
 
         // Automatic doctrine engages a tracked submarine, topped up to the salvo size.
         {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             setup(sim, 664, 685, 2.5);
             Entity& krivak = sim.entities[0];
             krivak.doctrine.set_weapon_control(WeaponControlStatus::Tight);
@@ -8112,18 +8110,18 @@ int main() {
             }
             const auto path = dir / "scenario.json";
             std::ofstream(path) << scenario.dump();
-            check(sim.load_scenario(path.string().c_str(), root));
+            check(miles::load(sim, path.string().c_str(), root));
         };
         const auto track = [](Simulation& sim, double range_nm) {
             Entity& own = sim.entities[0];
             Entity& target = sim.entities[1];
             own.side = Side::Blue; target.side = Side::Red;
-            target.x_nm = own.x_nm + range_nm; target.y_nm = own.y_nm;
+            to_east(target.lon) = east(own.lon) + range_nm; to_north(target.lat) = north(own.lat);
             target.doctrine.set_self_defense(DoctrinePosture::Hold); target.chaff_count = 0;
             auto& contact = sim.blue_contacts[target.id];
             contact.target_id = target.id; contact.public_handle = 0x100000002ULL;
             contact.kind = ContactKind::PassiveFix; contact.fcs_quality = FireControlQuality::Positional;
-            contact.estimated_x_nm = target.x_nm; contact.estimated_y_nm = target.y_nm;
+            to_east(contact.estimated_lon) = east(target.lon); to_north(contact.estimated_lat) = north(target.lat);
             contact.last_evidence_sec = contact.last_update_sec = sim.sim_time;
         };
         const auto rounds = [](const Entity& ship) {
@@ -8141,12 +8139,12 @@ int main() {
                     Expected{593, 1, Radar::Medium, Echo::Medium}, Expected{1769, 2, Radar::Small, Echo::Small},
                     Expected{664, 2, Radar::Small, Echo::Small}, Expected{685, 2, Radar::Small, Echo::Medium},
                     Expected{130, 2, Radar::Small, Echo::Medium}}) {
-                Simulation sim; load(sim, 1769, want.id);
+                Simulation sim; miles::map = {}; load(sim, 1769, want.id);
                 const Entity& ship = sim.entities[1];
                 check(ship.visual_size() == want.eye && ship.radar_signature == want.radar &&
                       ship.active_acoustic_target_strength_class == want.echo);
             }
-            Simulation air; load(air, 7542, 130);
+            Simulation air; miles::map = {}; load(air, 7542, 130);
             check(air.entities[0].radar_signature == Radar::Small &&
                   air.entities[0].active_acoustic_target_strength_class == Echo::Unknown);
 
@@ -8162,7 +8160,7 @@ int main() {
             check(std::abs(game_visual::size_displacement_t(0, 0, 1000, false) - 1130) < 1e-9);
 
             { // Published figures from the Harpoon V data sheets reach the game.
-                Simulation sim; load(sim, 1769, 664);
+                Simulation sim; miles::map = {}; load(sim, 1769, 664);
                 const Entity& perry = sim.entities[0];
                 const auto near = [](double a, double b) { return std::abs(a - b) < 1e-9; };
                 const auto sps55 = std::find_if(perry.radars.begin(), perry.radars.end(),
@@ -8175,8 +8173,8 @@ int main() {
             }
 
             { // The Harpoon V data-sheet platforms are complete enough to fight.
-                Simulation sim;
-                check(sim.load_scenario((root / "tests/scenarios/guardian.json").string().c_str(), root));
+                Simulation sim; miles::map = {};
+                check(miles::load(sim, (root / "tests/scenarios/guardian.json").string().c_str(), root));
                 check(sim.entities.size() == 5);
                 for (const Entity& unit : sim.entities) {
                     check(!unit.radars.empty() && !unit.esm_receivers.empty());
@@ -8191,8 +8189,8 @@ int main() {
                 auto& contact = sim.red_contacts[biddle.id];
                 contact.target_id = biddle.id; contact.public_handle = 0x100000002ULL;
                 contact.kind = ContactKind::PassiveFix; contact.fcs_quality = FireControlQuality::Positional;
-                contact.estimated_x_nm = biddle.x_nm; contact.estimated_y_nm = biddle.y_nm;
-                rassvet.x_nm = biddle.x_nm; rassvet.y_nm = biddle.y_nm + 40.0;
+                to_east(contact.estimated_lon) = east(biddle.lon); to_north(contact.estimated_lat) = north(biddle.lat);
+                to_east(rassvet.lon) = east(biddle.lon); to_north(rassvet.lat) = north(biddle.lat) + 40.0;
                 auto malakhit = std::find_if(rassvet.weapon_inventory.begin(), rassvet.weapon_inventory.end(),
                     [](const WeaponInventoryItem& item) { return item.name.find("P-120") != std::string::npos; });
                 check(malakhit != rassvet.weapon_inventory.end());
@@ -8232,14 +8230,14 @@ int main() {
                     if (longest > 0.0 && !director) check(std::abs(before.at("game_attributes").at("max_range_nm").get<double>() - longest) < 0.6);
                 }
             }
-            Simulation shaped;
-            check(shaped.load_scenario((copy / "scenario.json").string().c_str(), copy));
+            Simulation shaped; miles::map = {};
+            check(miles::load(shaped, (copy / "scenario.json").string().c_str(), copy));
             check(shaped.entities[1].radar_signature == Radar::VerySmall &&
                   shaped.entities[1].active_acoustic_target_strength_class == Echo::Small &&
                   shaped.entities[1].visual_size() == 1);
         }
         {
-            Simulation sim; load(sim, 1769, 130); track(sim, 3.0); // Perry against a submerged boat.
+            Simulation sim; miles::map = {}; load(sim, 1769, 130); track(sim, 3.0); // Perry against a submerged boat.
             Entity& own = sim.entities[0];
             own.heading_deg = 0.0; // GR-036: its gun is amidships and cannot fire ahead.
             own.doctrine.set_weapon_control(WeaponControlStatus::Free); own.doctrine[DoctrineField::AutoGuns] = 1;
@@ -8310,7 +8308,7 @@ int main() {
             }
         }
         { // GR-036: in play. The target is to the east.
-            Simulation sim; load(sim, 999000055, 593); track(sim, 20.0); // Biddle.
+            Simulation sim; miles::map = {}; load(sim, 999000055, 593); track(sim, 20.0); // Biddle.
             Entity& own = sim.entities[0]; Entity& target = sim.entities[1];
             const auto item = [&](int id) -> WeaponInventoryItem& {
                 return *std::find_if(own.weapon_inventory.begin(), own.weapon_inventory.end(), [&](const WeaponInventoryItem& w) { return w.catalogue_id == id; }); };
@@ -8330,7 +8328,7 @@ int main() {
             own.heading_deg = 0.0; // Broadside.
             check(sim.bears(own, gun, target.id) && sim.bears(own, phalanx, target.id));
             TrackState seen_own{}, seen_target{};
-            seen_own.id = 1; seen_target.id = 2; seen_target.x_nm = 5.0f; seen_target.solution = ContactSolution::RadarTrack;
+            seen_own.id = 1; seen_target.id = 2; to_east(seen_target.lon) = 5.0f; seen_target.solution = ContactSolution::RadarTrack;
             WeaponState state{}; state.weapon_type = 2; state.ammo = 5; state.range_nm = state.reach_nm = 12.0f; state.weapon_id = 2; state.arc = gun.arc_now(2);
             check(turn_to_fire(seen_own, state, seen_target) == 0.0);
             seen_own.heading_deg = 90.0f; check(std::abs(std::abs(turn_to_fire(seen_own, state, seen_target)) - 32.0) < 0.01);
@@ -8343,7 +8341,7 @@ int main() {
             check(phalanx.arc_now(1) == game_firing_arcs::named("P") && phalanx.arc_now(0) == (game_firing_arcs::named("P") | game_firing_arcs::named("S")));
             own.heading_deg = 180.0; check(sim.bears(own, phalanx, target.id));
             // A hit on one mount takes only that side and its ammunition.
-            Simulation hit; load(hit, 999000055, 593);
+            Simulation hit; miles::map = {}; load(hit, 999000055, 593);
             bool seen = false;
             for (int n = 0; n < 400 && !seen; ++n) {
                 hit.sim_time += 7.0; double points = 0.0; std::vector<std::string> report;
@@ -8359,7 +8357,7 @@ int main() {
             check(seen);
         }
         { // GR-036: fixed forward launchers, and the refusal the player sees.
-            Simulation sim; load(sim, 593, 1769); track(sim, 60.0);
+            Simulation sim; miles::map = {}; load(sim, 593, 1769); track(sim, 60.0);
             Entity& own = sim.entities[0];
             auto& bazalt = *std::find_if(own.weapon_inventory.begin(), own.weapon_inventory.end(), [](const WeaponInventoryItem& w) { return w.catalogue_id == 140; });
             own.heading_deg = 270.0;
@@ -8370,7 +8368,7 @@ int main() {
             check(sim.launch_single_missile(sim.entities[0], sim.entities[1], bazalt, false));
         }
         {
-            Simulation sim; load(sim, 593, 1769); // Slava's anti-ship missile has a long name.
+            Simulation sim; miles::map = {}; load(sim, 593, 1769); // Slava's anti-ship missile has a long name.
             Entity& own = sim.entities[0];
             auto& bazalt = *std::find_if(own.weapon_inventory.begin(), own.weapon_inventory.end(),
                 [](const WeaponInventoryItem& item) { return item.catalogue_id == 140; });
@@ -8381,7 +8379,7 @@ int main() {
             check(bazalt.quantity == 15 && sim.entities[0].ammo == 15);
         }
         for (const int helicopter : {7542, 1808, 999000021, 999000022}) { // Drops only when low.
-            Simulation sim; load(sim, helicopter, 130);
+            Simulation sim; miles::map = {}; load(sim, helicopter, 130);
             Entity& own = sim.entities[0];
             check(own.weapon_inventory.size() == 1);
             auto& torpedo = own.weapon_inventory[0];
@@ -8395,7 +8393,7 @@ int main() {
             check(sim.entities.back().vertical.domain == OperatingDomain::Submerged);
         }
         {
-            Simulation sim; load(sim, 664, 685); // SS-N-14 payload keeps its own depth limit.
+            Simulation sim; miles::map = {}; load(sim, 664, 685); // SS-N-14 payload keeps its own depth limit.
             for (const auto& item : sim.entities[0].weapon_inventory)
                 if (item.catalogue_id == 1136)
                     check(item.payload.payload_max_target_depth_m == 500.0 &&
@@ -8406,7 +8404,7 @@ int main() {
 
     // GR-077: a side is told the database record of its own weapon in flight, for its picture, and of no other side's.
     {
-        Simulation sim;
+        Simulation sim; miles::map = {};
         Entity missile{};
         missile.id = 900; missile.side = Side::Blue; missile.is_missile = true; missile.contact_type = "unknown_missile";
         missile.weapon_source_id = 1912; missile.speed_kts = 500; missile.fuel_remaining_nm = missile.missile_initial_fuel_nm = 50;
@@ -8422,8 +8420,8 @@ int main() {
         const auto scenario = std::filesystem::path(HARPOON_SOURCE_DIR) / "scenarios" / "default.json";
         std::set<std::string> drawn;
         for (int game = 0; game < 12; ++game) {
-            Simulation sim;
-            check(sim.load_scenario(scenario.string().c_str()));
+            Simulation sim; miles::map = {};
+            check(miles::load(sim, scenario.string().c_str()));
             for (const auto& e : sim.entities) {
                 check((e.nationality[0] != 0) == (e.side == Side::Neutral));
                 if (e.side == Side::Neutral) drawn.insert(e.nationality);
@@ -8450,12 +8448,12 @@ int main() {
     // and the warning must hold. The ships and the shot are those of a played game.
     {
         const auto scenario = std::filesystem::path(HARPOON_SOURCE_DIR) / "scenarios" / "default.json";
-        Simulation sim;
-        check(sim.load_scenario(scenario.string().c_str()));
+        Simulation sim; miles::map = {};
+        check(miles::load(sim, scenario.string().c_str()));
         const auto unit = [&](uint32_t id) -> Entity& {
             return *std::find_if(sim.entities.begin(), sim.entities.end(), [id](const Entity& e) { return e.id == id; });
         };
-        unit(41).x_nm = unit(40).x_nm + 9.5; unit(41).y_nm = unit(40).y_nm + 17.3;
+        to_east(unit(41).lon) = east(unit(40).lon) + 9.5; to_north(unit(41).lat) = north(unit(40).lat) + 17.3;
         for (auto& receiver : unit(10).esm_receivers) receiver.scan_interval_sec = 5.0; // As the helicopter's in that game.
         uint32_t missile = 0;
         int plots = 0;
@@ -8464,7 +8462,7 @@ int main() {
         for (int i = 0; i < 1500; ++i) {
             sim.tick(0.1);
             // A helicopter off the line of fire, and every radar nearby silent.
-            unit(10).x_nm = unit(40).x_nm + 24.2; unit(10).y_nm = unit(40).y_nm - 10.1;
+            to_east(unit(10).lon) = east(unit(40).lon) + 24.2; to_north(unit(10).lat) = north(unit(40).lat) - 10.1;
             for (const uint32_t id : {10u, 40u}) { unit(id).emcon_mode = EmconMode::Passive; unit(id).radar_active = false; }
             if (i == 600) {
                 auto& weapons = unit(41).weapon_inventory;
@@ -8479,9 +8477,9 @@ int main() {
             const Entity& target = unit(40);
             ++plots;
             // Bearing error may shift the plot, but not beyond what is published.
-            check(std::hypot(c.estimated_x_nm - unit(missile).x_nm, c.estimated_y_nm - unit(missile).y_nm) <= c.uncertainty_major_nm);
+            check(geo::distance(geo::estimated(c), unit(missile)) <= c.uncertainty_major_nm);
             speed = c.estimated_speed_kts;
-            moved_to = std::hypot(c.estimated_x_nm - target.x_nm, c.estimated_y_nm - target.y_nm);
+            moved_to = geo::distance(geo::estimated(c), target);
             if (moved_from < 0.0) moved_from = moved_to;
             if (!game_auto_classification::is_vampire(c.contact_type)) continue;
             const auto& view = sim.build_snapshot(Side::Blue);
@@ -8501,8 +8499,8 @@ int main() {
     // first seen over the horizon, answer the ship that fired. As in a played game.
     {
         const auto scenario = std::filesystem::path(HARPOON_SOURCE_DIR) / "scenarios" / "default.json";
-        Simulation sim;
-        check(sim.load_scenario(scenario.string().c_str()));
+        Simulation sim; miles::map = {};
+        check(miles::load(sim, scenario.string().c_str()));
         const auto unit = [&](uint32_t id) -> Entity& {
             return *std::find_if(sim.entities.begin(), sim.entities.end(), [id](const Entity& e) { return e.id == id; });
         };

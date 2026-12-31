@@ -1,4 +1,5 @@
 // GR-064: what happens when a homing torpedo reaches its target, and the limits of heavy damage (GR-026, GR-027).
+#include "miles.hpp"
 #include "sim_core.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -20,17 +21,17 @@ Json rules_of(const char* id, const char* other, const char* defense) {
     return {{"id", id}, {"relations", {{other, "hostile"}}}, {"rules_of_engagement", {{"weapons_air", "hold"}, {"weapons_surface", "hold"}, {"self_defense", defense}, {"evade", false}}}};
 }
 void load(Simulation& sim, Json units, const char* blue_defense) {
-    const Json file{{"schema_version", "1.1"}, {"scenario", {{"id", "t"}, {"title", "T"}}}, {"environment", {{"sea_state", 1}}}, {"map", {{"center_lat", 45.0}, {"center_lon", -30.0}}},
+    const Json file{{"schema_version", "1.1"}, {"scenario", {{"id", "t"}, {"title", "T"}}}, {"environment", {{"sea_state", 1}}}, {"map", {{"center_lat", 0.0}, {"center_lon", 0.0}}},
         {"sides", Json::array({rules_of("BLUE", "RED", blue_defense), rules_of("RED", "BLUE", "hold")})}, {"units", std::move(units)}};
     sim.use_seed(1);
-    if (!sim.load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
+    if (!miles::load_json(sim, file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
 }
 // A torpedo about to reach entity 0.
 Entity torpedo_at(Simulation& sim, bool wake, int trial) {
     const Entity& target = sim.entities[0];
     Entity t{};
     t.id = 9000 + trial; t.is_missile = true; t.side = Side::Red; t.missile_launcher_id = sim.entities[1].id;
-    t.x_nm = target.x_nm; t.y_nm = target.y_nm - 0.01; t.speed_kts = 45; t.fuel_remaining_nm = 9; t.missile_damage_dp = 5;
+    to_east(t.lon) = east(target.lon); to_north(t.lat) = north(target.lat) - 0.01; t.speed_kts = 45; t.fuel_remaining_nm = 9; t.missile_damage_dp = 5;
     t.munition.kind = Munition::Torpedo; t.munition.target_domains = {"surface", "subsurface"}; t.munition.hit_probability = 0.7;
     t.munition.seeker_range_nm = 1.0; t.munition.wake_homing = t.munition.wake_homing_only = wake;
     t.missile_guidance = MissileGuidance::Terminal; t.target_id = target.id;
@@ -42,7 +43,7 @@ Rates rates(bool wake, const char* defense, int decoy, const std::function<void(
     static const int perry = id_of("oliver_hazard_perry_ffg7.json");
     Rates r;
     constexpr int TRIALS = 1500;
-    Simulation sim;
+    Simulation sim; miles::map = {};
     load(sim, Json::array({unit(1, perry, "BLUE", 0, 0, 0, 15), unit(2, perry, "RED", 60, 0, 0, 0)}), defense);
     const Entity fresh = sim.entities[0];
     for (int i = 0; i < TRIALS; ++i) {
@@ -93,19 +94,19 @@ void attacks() {
 void chase() {
     const int perry = id_of("oliver_hazard_perry_ffg7.json"), tanker = id_of("generic_large_oil_tanker.json");
     { // Up the wake it makes good three quarters of its speed, and burns fuel for all of it.
-        Simulation sim;
+        Simulation sim; miles::map = {};
         load(sim, Json::array({unit(1, perry, "BLUE", 0, 0, 0, 10), unit(2, perry, "RED", 60, 0, 0, 0)}), "hold");
         for (const bool wake : {false, true}) {
             Entity t = torpedo_at(sim, wake, 1);
-            t.y_nm = -0.9;
+            to_north(t.lat) = -0.9;
             sim.update_torpedo(t, 1.0);
-            CHECK(std::abs(t.y_nm + 0.9 - 45.0 / 3600.0 * (wake ? 0.75 : 1.0)) < 1e-9 && std::abs(t.fuel_remaining_nm - (9 - 45.0 / 3600.0)) < 1e-9);
+            CHECK(std::abs(north(t.lat) + 0.9 - 45.0 / 3600.0 * (wake ? 0.75 : 1.0)) < 1e-9 && std::abs(t.fuel_remaining_nm - (9 - 45.0 / 3600.0)) < 1e-9);
         }
     }
     { // A miss: half a mile on, a circle, and another attack if it finds the ship again.
         int hits = 0, second = 0, lost = 0;
         for (int trial = 0; trial < 60; ++trial) {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             load(sim, Json::array({unit(1, perry, "BLUE", 0, 0, 0, 6), unit(2, perry, "RED", 60, 0, 0, 0)}), "hold");
             sim.sim_time = trial * 11.0;
             Entity t = torpedo_at(sim, false, trial);
@@ -114,7 +115,7 @@ void chase() {
             if (sim.entities[0].dp < before) { ++hits; continue; }
             if (t.munition.lost_target_id) ++lost;
             for (int i = 0; i < 3000 && t.alive; ++i) {
-                sim.sim_time += 0.25; sim.entities[0].y_nm += 6.0 * 0.25 / 3600.0;
+                sim.sim_time += 0.25; to_north(sim.entities[0].lat) += 6.0 * 0.25 / 3600.0;
                 sim.update_torpedo(t, 0.25);
             }
             CHECK(!t.alive);
@@ -126,11 +127,11 @@ void chase() {
         for (const double at : {-0.5, 0.5}) {
             int taken = 0;
             for (int trial = 0; trial < 100; ++trial) {
-                Simulation sim;
+                Simulation sim; miles::map = {};
                 load(sim, Json::array({unit(1, perry, "BLUE", 0, 0, 0, 10), unit(2, perry, "RED", 60, 0, 0, 0), unit(3, tanker, "BLUE", 0.001, at, 90, 15)}), "hold");
                 sim.sim_time = trial * 7.0;
                 Entity t = torpedo_at(sim, true, trial);
-                t.y_nm = -0.9;
+                to_north(t.lat) = -0.9;
                 sim.update_torpedo(t, 1.0);
                 taken += t.target_id == 3;
             }
@@ -144,7 +145,7 @@ void heavy_damage() {
     CHECK(!game_damage::can_break_keel(150, 89.0) && game_damage::can_break_keel(150, 90.0) && game_damage::can_break_keel(150, 91.0));
     const int perry = id_of("oliver_hazard_perry_ffg7.json");
     for (const int damage : {59, 60, 61}) for (const bool torpedo : {true, false}) {
-        Simulation sim;
+        Simulation sim; miles::map = {};
         load(sim, Json::array({unit(1, perry, "BLUE", 0, 0, 0, 10), unit(2, perry, "RED", 60, 0, 0, 0), unit(3, perry, "BLUE", 5, 0, 0, 0)}), "hold");
         sim.entities[0].max_dp = 100;
         sim.entities[0].dp = 70; // The original points count, not those left.
@@ -161,7 +162,7 @@ void heavy_damage() {
     for (const bool contact : {true, false}) {
         int flooded = 0;
         for (int i = 0; i < 40; ++i) {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             load(sim, Json::array({unit(1, perry, "BLUE", 0, 0, 0, 10), unit(2, perry, "RED", 60, 0, 0, 0)}), "hold");
             sim.entities[0].max_dp = sim.entities[0].dp = 1000;
             sim.sim_time = i * 13.0;
@@ -177,7 +178,7 @@ void heavy_damage() {
     for (const double damage : {0.99, 1.0, 1.01}) {
         int struck = 0;
         for (int i = 0; i < 40; ++i) {
-            Simulation sim;
+            Simulation sim; miles::map = {};
             load(sim, Json::array({unit(1, perry, "BLUE", 0, 0, 0, 10), unit(2, perry, "RED", 60, 0, 0, 0)}), "hold");
             sim.entities[0].max_dp = sim.entities[0].dp = 100;
             sim.sim_time = i * 13.0;

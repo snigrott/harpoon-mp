@@ -7,7 +7,7 @@
 
 namespace air_arrival {
 
-using Place = std::array<double, 2>; // Miles from the middle of the map.
+using Place = geo::Place;
 
 inline constexpr double TEN_THOUSAND_FT_M = 3048.0, SLOW_KTS = 250.0; // Below this height no faster.
 inline constexpr double THREE_DEGREES_M = 97.0;                       // To the mile.
@@ -20,9 +20,9 @@ inline const Kind& kind_of(AirUse::Size size) {
     return Kinds[static_cast<size_t>(size)];
 }
 
-inline double apart(Place a, Place b) { return geo::distance(geo::Place{a[0], a[1]}, geo::Place{b[0], b[1]}); }
-inline double course(Place a, Place b) { return geo::bearing(geo::Place{a[0], a[1]}, geo::Place{b[0], b[1]}); }
-inline Place ahead(Place from, double course_deg, double nm) { const auto [x, y] = geo::ahead(geo::Place{from[0], from[1]}, course_deg, nm); return {x, y}; }
+inline double apart(Place a, Place b) { return geo::distance(a, b); }
+inline double course(Place a, Place b) { return geo::bearing(a, b); }
+inline Place ahead(Place from, double course_deg, double nm) { return geo::ahead(from, course_deg, nm); }
 
 // The course of the runway to use: into the wind; without wind the one that lies best for whoever comes or goes this way.
 inline double runway_course(const AirUse::Airport& airport, double way_deg, std::optional<double> wind_from_deg) {

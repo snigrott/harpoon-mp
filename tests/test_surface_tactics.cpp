@@ -1,4 +1,5 @@
 // GR-075: captains of ships without missiles who stand and fight, on either side.
+#include "miles.hpp"
 #include "sim_core.hpp"
 #include "computer_players.hpp"
 #include <cstdio>
@@ -33,11 +34,11 @@ void load(Simulation& sim, const char* how, int withdraw) {
     std::ifstream(root / "scenarios" / "denmark_strait_1941.json") >> file;
     for (auto& side : file["sides"]) { side["rules_of_engagement"]["aggressiveness"] = how; side["rules_of_engagement"]["withdraw_below"] = withdraw; }
     sim.use_seed(1);
-    if (!sim.load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
+    if (!miles::load_json(sim, file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
 }
 // Nearest distance between the fleets, and the last one, when the computer fights for both.
 std::pair<double, double> fought(const char* how) {
-    Simulation sim;
+    Simulation sim; miles::map = {};
     load(sim, how, 25);
     ComputerPlayers captains(true);
     double nearest = 1e9, now = 0.0;
@@ -46,7 +47,7 @@ std::pair<double, double> fought(const char* how) {
         sim.tick(0.5);
         now = 1e9;
         for (const auto& a : sim.entities) for (const auto& b : sim.entities)
-            if (a.alive && b.alive && !a.is_missile && !b.is_missile && a.side == Side::Blue && b.side == Side::Red) now = std::min(now, std::hypot(a.x_nm - b.x_nm, a.y_nm - b.y_nm));
+            if (a.alive && b.alive && !a.is_missile && !b.is_missile && a.side == Side::Blue && b.side == Side::Red) now = std::min(now, geo::distance(a, b));
         nearest = std::min(nearest, now);
     }
     return {nearest, now};
@@ -58,7 +59,7 @@ void battles() {
 }
 // A ship that has just been hit. What her captain orders: the course, or -1.
 double after_hit(Side side, const char* how, int withdraw, double hull) {
-    Simulation sim;
+    Simulation sim; miles::map = {};
     load(sim, how, withdraw);
     for (int i = 0; i < 400; ++i) sim.tick(0.5);
     for (auto* contacts : {&sim.blue_contacts, &sim.red_contacts}) for (auto& [id, contact] : *contacts) contact.affiliation = ContactAffiliation::Hostile;

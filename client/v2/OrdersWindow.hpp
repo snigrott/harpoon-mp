@@ -19,7 +19,7 @@ public:
     void update(const SnapshotPacket& picture, bool canCommand);
     void showMissions();
     void showRules(DoctrineScope scope, uint32_t id);
-    void suggestPoint(const QPointF& worldNm) { strategy_->suggest(worldNm); }
+    void suggestPoint(const QPointF& world) { strategy_->suggest(world); }
     void setPoint(int which, double x, double y) { strategy_->setPoint(which, x, y); }
     void newMission(); // Also adds the unit below, if any.
     void newMissionFor(uint32_t unit) { joinNew_ = unit; newMission(); }

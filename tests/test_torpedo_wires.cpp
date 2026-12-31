@@ -1,4 +1,5 @@
 // GR-087: wires that break, what a seeker hears, torpedoes that home on each other, searches above and below the layer.
+#include "miles.hpp"
 #include "sim_core.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -15,19 +16,19 @@ Json unit(int id, int ship, const char* side, double x, double y) {
             {"position", {{"x_nm", x}, {"y_nm", y}}}, {"navigation", {{"heading_deg", 0.0}, {"speed_kts", 5.0}}}};
 }
 void load(Simulation& sim, const char* layer = "none") {
-    const Json file{{"schema_version", "1.1"}, {"map", {{"center_lat", 45.0}, {"center_lon", -30.0}}}, {"environment", {{"sea_state", 1}, {"thermal_layer", layer}}},
+    const Json file{{"schema_version", "1.1"}, {"map", {{"center_lat", 0.0}, {"center_lon", 0.0}}}, {"environment", {{"sea_state", 1}, {"thermal_layer", layer}}},
         {"units", Json::array({unit(1, SUBMARINE, "BLUE", 0, 0), unit(2, BURKE, "RED", 60, 0)})}};
     sim.use_seed(1);
-    if (!sim.load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
+    if (!miles::load_json(sim, file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
 }
 Entity torpedo(uint32_t id, double x, double y, double course) {
     Entity t{};
     t.id = id; t.is_missile = true; t.side = Side::Blue; t.missile_launcher_id = 1;
     std::snprintf(t.name, sizeof(t.name), "Test torpedo");
-    t.x_nm = x; t.y_nm = y; t.heading_deg = course; t.speed_kts = 45; t.fuel_remaining_nm = 9;
+    to_east(t.lon) = x; to_north(t.lat) = y; t.heading_deg = course; t.speed_kts = 45; t.fuel_remaining_nm = 9;
     t.munition.kind = Munition::Torpedo; t.munition.target_domains = {"surface", "subsurface"}; t.munition.hit_probability = 0.7;
     t.munition.seeker_range_nm = 1.0; t.munition.wire_guided = true;
-    t.missile_launch.bearing_deg = course; t.missile_launch.aim_x_nm = 1000; t.missile_guidance = MissileGuidance::Search;
+    t.missile_launch.bearing_deg = course; to_east(t.missile_launch.aim_lon) = 1000; t.missile_guidance = MissileGuidance::Search;
     Simulation::make_torpedo_body(t);
     return t;
 }
@@ -54,7 +55,7 @@ void settings() {
 }
 
 void wires() {
-    Simulation sim; load(sim);
+    Simulation sim; miles::map = {}; load(sim);
     Entity& boat = sim.entities[0];
     const auto share = [&](double speed, double turn, double depth) {
         int broken = 0;
@@ -84,7 +85,7 @@ void wires() {
 }
 
 void each_other() {
-    Simulation sim; load(sim);
+    Simulation sim; miles::map = {}; load(sim);
     const auto after = [&](Entity second, MissileGuidance first_does) {
         Entity first = torpedo(9001, 20, 20, 0); first.missile_guidance = first_does;
         sim.entities.resize(2); sim.entities.push_back(first); sim.entities.push_back(second);
@@ -109,19 +110,19 @@ void each_other() {
     sim.entities.push_back(torpedo(9003, 0, 0.5, 0));
     const auto waits = [&](double course) { return !sim.torpedo_ahead(sim.entities[0], weapon, Munition::Torpedo, course, 0, 10).empty(); };
     CHECK(waits(0) && waits(350) && !waits(20));
-    sim.entities[2].y_nm = 1.1; CHECK(!waits(0));
-    sim.entities[2].y_nm = 0.5; weapon.wake_homing_only = true; CHECK(!waits(0));
+    to_north(sim.entities[2].lat) = 1.1; CHECK(!waits(0));
+    to_north(sim.entities[2].lat) = 0.5; weapon.wake_homing_only = true; CHECK(!waits(0));
 }
 
 void layers() {
-    Simulation sim; load(sim, "moderate");
+    Simulation sim; miles::map = {}; load(sim, "moderate");
     Entity t = torpedo(9001, 20, 20, 0);
     t.munition.wire_guided = false; t.munition.dropped = true; t.munition.search_depth_m = 60; t.missile_launch.aim_reached = true;
     double low = 0, high = 1000, west = 100, east = 0;
     for (int i = 0; i < 400 && t.alive; ++i) {
         sim.sim_time += 1.0; sim.update_torpedo(t, 1.0);
         if (i > 20) { low = std::max(low, t.vertical.depth_m); high = std::min(high, t.vertical.depth_m); }
-        west = std::min(west, t.x_nm); east = std::max(east, t.x_nm);
+        west = std::min(west, miles::east(t.lon)); east = std::max(east, miles::east(t.lon));
     }
     CHECK(low > 55 && high < 30);
     CHECK(std::abs(east - west - 0.5) < 0.03); // Circles of half a mile.
@@ -150,7 +151,7 @@ void layers() {
         return sim.entities[2].munition.search_depth_m < 50;
     };
     CHECK(told(true, Side::Blue) && !told(false, Side::Blue) && !told(true, Side::Red));
-    Simulation mixed; load(mixed, "none");
+    Simulation mixed; miles::map = {}; load(mixed, "none");
     MunitionProfile any; any.search_depth_m = 33; mixed.order_search_layer(any, SearchLayer::Above, 0, 0);
     CHECK(any.search_depth_m == 33 && !any.search_layer); // No layer, no difference.
     WeaponPath path; path.search_layer = static_cast<SearchLayer>(3); CHECK(!game_weapon_path::valid(path));

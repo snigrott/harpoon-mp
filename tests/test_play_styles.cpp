@@ -1,4 +1,5 @@
 // GR-104: how a side plays, and what counts more: the scenario, the player, a mission or a unit.
+#include "miles.hpp"
 #include "computer_players.hpp"
 #include "scenario_document.hpp"
 #include <cstdio>
@@ -19,7 +20,7 @@ Json scenario() {
     return {{"schema_version", "1.1"}, {"map", {{"center_lat", 60.0}, {"center_lon", 0.0}}}, {"environment", {{"sea_state", 1}}},
         {"units", Json::array({unit(1, "BLUE", 0), unit(2, "BLUE", 5), unit(3, "RED", 100), unit(4, "NEUTRAL", 50)})}};
 }
-void load(Simulation& sim, const Json& file) { if (!sim.load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); } }
+void load(Simulation& sim, const Json& file) { if (!miles::load_json(sim, file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); } }
 int rule(const Simulation& sim, uint32_t id, DoctrineField field) { for (const auto& e : sim.entities) if (e.id == id) return e.doctrine[field]; CHECK(false); return -1; }
 
 void catalog() {
@@ -40,7 +41,7 @@ void catalog() {
 
 void order_of_precedence() {
     const auto c = Catalog::load(root);
-    Simulation sim;
+    Simulation sim; miles::map = {};
     load(sim, scenario());
     CHECK(sim.play_styles[Side::Blue] == "Normal" && sim.play_styles[Side::Red] == "Normal" && sim.play_styles[Side::Neutral].empty());
     CHECK(rule(sim, 1, DoctrineField::WeaponsSurface) == 1 && rule(sim, 4, DoctrineField::WeaponsSurface) == 0);
@@ -64,7 +65,7 @@ void order_of_precedence() {
     CHECK(sim.play_styles[Side::Red] == "Normal" && rule(sim, 3, DoctrineField::AnswerCalls) == 0);
     for (const auto& wrong : {"reckless", "Bold"}) {
         file["sides"][0]["play_style"] = wrong;
-        CHECK(!sim.load_scenario_json(file, root));
+        CHECK(!miles::load_json(sim, file, root));
         bool refused = false;
         try { auto other = scenario(); c.choose_style(other, "BLUE", wrong); } catch (const std::exception&) { refused = true; }
         CHECK(refused);
@@ -119,7 +120,7 @@ void battle(const char* red, double minutes) {
             file["units"].push_back(air);
         }
         c.choose_style(file, "RED", red);
-        Simulation sim;
+        Simulation sim; miles::map = {};
         sim.use_seed(static_cast<uint64_t>(game) + 1);
         load(sim, file);
         ComputerPlayers computer(true);
@@ -130,7 +131,7 @@ void battle(const char* red, double minutes) {
             computer.update(sim, {0, 0, 0}); sim.tick(0.5);
             if (std::getenv("SHOW") && game == 0 && rounds(Side::Red) != last) {
                 last = rounds(Side::Red); double near = 1e9;
-                for (const auto& e : sim.entities) for (const auto& o : sim.entities) if (e.side == Side::Red && o.side == Side::Blue && e.id < 5 && o.id < 5) near = std::min(near, std::hypot(e.x_nm - o.x_nm, e.y_nm - o.y_nm));
+                for (const auto& e : sim.entities) for (const auto& o : sim.entities) if (e.side == Side::Red && o.side == Side::Blue && e.id < 5 && o.id < 5) near = std::min(near, geo::distance(e, o));
                 std::printf("  %5.0f s: RED fires, %d left, %.1f nm apart\n", sim.sim_time, last, near);
             }
             if (shot < 0.0 && !sim.shots.empty()) shot = sim.sim_time;

@@ -1,5 +1,6 @@
 // GR-015: weapons fly on what their side knows. Also ship torpedoes (#21), mirrored ESM (#8)
 // and the order of planned and reaction fire (#16).
+#include "miles.hpp"
 #include "sim_core.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -29,9 +30,9 @@ struct Game {
         const auto side = [](const char* id, const char* other, const char* fire) {
             return Json{{"id", id}, {"relations", {{other, "hostile"}}}, {"rules_of_engagement", {{"weapons_air", "hold"}, {"weapons_surface", fire}, {"self_defense", "hold"}}}}; };
         const Json file{{"schema_version", "1.1"}, {"scenario", {{"id", "test"}, {"title", "Test"}}}, {"environment", {{"sea_state", 1}, {"game_surface_horizon_scale_nm", 8.8}}},
-            {"map", {{"center_lat", 45.0}, {"center_lon", -30.0}}}, {"sides", Json::array({side("BLUE", "RED", "hold"), side("RED", "BLUE", red_fire)})}, {"units", std::move(units)}};
+            {"map", {{"center_lat", 0.0}, {"center_lon", 0.0}}}, {"sides", Json::array({side("BLUE", "RED", "hold"), side("RED", "BLUE", red_fire)})}, {"units", std::move(units)}};
         sim.use_seed(1);
-        if (!sim.load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
+        if (!miles::load_json(sim, file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
     }
     Entity* find(uint32_t id) { for (auto& e : sim.entities) if (e.id == id) return &e; return nullptr; }
     Entity& at(uint32_t id) { Entity* e = find(id); CHECK(e); return *e; }
@@ -76,11 +77,11 @@ void command_guidance() {
         Game g(units()); shot(g);
         g.run(20.0);
         g.at(1).alive = false;
-        g.at(2).y_nm += 6.0;
+        to_north(g.at(2).lat) += 6.0;
         const int whole = g.at(2).dp;
         g.run(30.0);
         CHECK(g.weapon() && g.said("GUIDANCE LOST"));
-        CHECK(std::abs(g.weapon()->y_nm) < 1.0); // Not turned towards the true position.
+        CHECK(std::abs(north(g.weapon()->lat)) < 1.0); // Not turned towards the true position.
         g.run(400.0);
         CHECK(!g.weapon() && g.at(2).dp == whole && g.said("ran out of fuel"));
     }
@@ -228,7 +229,7 @@ void losses() {
         sinks(g); g.run(1.0);
         const auto picture = g.sim.build_snapshot(Side::Red);
         CHECK(!shown(g, Side::Red, handle) && picture.sunk.size() == 1 && picture.sunk[0].id == handle);
-        CHECK(std::hypot(picture.sunk[0].x_nm - 3.0, picture.sunk[0].y_nm - g.at(2).y_nm) < 1.0);
+        CHECK(std::hypot(east(picture.sunk[0].lon) - 3.0, north(picture.sunk[0].lat) - north(g.at(2).lat)) < 1.0);
         bool told = false;
         for (const auto& event : g.sim.events_for_side(Side::Red)) told |= event.text.find("was seen to go down") != std::string::npos;
         CHECK(told);
@@ -271,7 +272,7 @@ void breaking_up() {
             SideContact c{};
             c.target_id = 2; c.public_handle = 0x600000000ull; c.track_number = 4; c.kind = ContactKind::SonarFix;
             c.classified = true; c.contact_type = "subsurface"; c.affiliation = ContactAffiliation::Hostile;
-            c.estimated_x_nm = g.at(2).x_nm; c.estimated_y_nm = g.at(2).y_nm;
+            to_east(c.estimated_lon) = east(g.at(2).lon); to_north(c.estimated_lat) = north(g.at(2).lat);
             c.last_update_sec = c.last_evidence_sec = c.last_position_sec = g.sim.sim_time;
             g.sim.red_contacts[2] = c;
         }
@@ -304,7 +305,7 @@ void breaking_up() {
         CHECK(game_sinking::breaking_up(g.at(2), g.sim.sim_time));
         g.run(20.0);
         CHECK(!game_sinking::breaking_up(g.at(2), g.sim.sim_time));
-        g.at(2).x_nm = 1.0; g.run(200.0);
+        to_east(g.at(2).lon) = 1.0; g.run(200.0);
         CHECK(told(g, "breaking up") == 0);
     }
     CHECK(game_sinking::same_place(358.0, 1.0, 2.0, 5.0, 0.0) && !game_sinking::same_place(10.0, 1.0, 30.0, 5.0, 0.5));

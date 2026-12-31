@@ -15,8 +15,8 @@ inline constexpr double SLOW_LAUNCH_KTS = 330.0, FAST_LAUNCH_KTS = 860.0;       
 inline constexpr double CLOSING_KTS = 501.0, FAST_CLOSING_KTS = 2001.0;         // 4.10.2 and the SAM range check.
 inline constexpr double AIR_CONE_DEG = 45.0, SHIP_CONE_DEG = 20.0;
 
-struct Shooter { double x_nm = 0.0, y_nm = 0.0, speed_kts = 0.0, altitude_m = 0.0; bool airborne = false; };
-struct Target { double x_nm = 0.0, y_nm = 0.0, heading_deg = 0.0, speed_kts = 0.0; bool motion_known = false; };
+struct Shooter { double lon = 0.0, lat = 0.0, speed_kts = 0.0, altitude_m = 0.0; bool airborne = false; };
+struct Target { double lon = 0.0, lat = 0.0, heading_deg = 0.0, speed_kts = 0.0; bool motion_known = false; };
 
 // How far it flies, as a share of the listed range. Ships and land bases always get all of it.
 inline double run_factor(const Shooter& from) {

@@ -70,7 +70,7 @@ bool Simulation::has_free_engagement_channel(const Entity& ship, const std::vect
 std::optional<double> Simulation::relative_bearing(const Entity& ship, uint32_t target_id) const {
     const SideContact* contact = contact_for(ship.side, target_id);
     if (contact && contact->fcs_quality >= FireControlQuality::Positional)
-        return heading_to(ship, contact->estimated_x_nm, contact->estimated_y_nm) - ship.heading_deg;
+        return heading_to(ship, contact->estimated_lon, contact->estimated_lat) - ship.heading_deg;
     if (const auto bearing = platform_bearing(ship, target_id)) return bearing->degrees - ship.heading_deg;
     return std::nullopt;
 }
@@ -95,18 +95,18 @@ std::string Simulation::plan_path(const Entity& ship, const WeaponInventoryItem&
     if (weapon.path_points == 0) return "cannot follow a plotted path";
     if (!contact || !is_positional(contact->kind) || solution.bearing_only) return "needs a positional track for a plotted path";
     std::vector<std::pair<double, double>> points;
-    double x = ship.x_nm, y = ship.y_nm, before = 0.0;
+    double x = ship.lon, y = ship.lat, before = 0.0;
     for (size_t i = 0; i < path.count; ++i) {
-        before += geo::distance(geo::Place{x, y}, geo::Place{path.x_nm[i], path.y_nm[i]});
-        points.emplace_back(x = path.x_nm[i], y = path.y_nm[i]);
+        before += geo::distance(geo::Place{x, y}, geo::Place{path.lon[i], path.lat[i]});
+        points.emplace_back(x = path.lon[i], y = path.lat[i]);
     }
-    std::tie(solution.aim_x_nm, solution.aim_y_nm) = game_missile_guidance::predicted_aim_point(x, y, contact->estimated_x_nm,
-        contact->estimated_y_nm, contact->motion_known, contact->estimated_heading_deg, contact->estimated_speed_kts, speed_kts, before);
+    std::tie(solution.aim_lon, solution.aim_lat) = game_missile_guidance::predicted_aim_point(x, y, contact->estimated_lon,
+        contact->estimated_lat, contact->motion_known, contact->estimated_heading_deg, contact->estimated_speed_kts, speed_kts, before);
     const bool torpedo = weapon.category == WeaponInventoryCategory::Torpedo;
-    if (auto why = game_weapon_path::problem(path, game_weapon_path::measure(path, ship.x_nm, ship.y_nm, solution.aim_x_nm, solution.aim_y_nm),
+    if (auto why = game_weapon_path::problem(path, game_weapon_path::measure(path, ship.lon, ship.lat, solution.aim_lon, solution.aim_lat),
             weapon.path_points, range_nm, torpedo ? 0.0 : game_weapon_path::SHARPEST_TURN_DEG); !why.empty()) return why;
     // It leaves along the first leg. A missile may use turns it has left over for that.
-    const double first_x = points.empty() ? solution.aim_x_nm : points.front().first, first_y = points.empty() ? solution.aim_y_nm : points.front().second;
+    const double first_x = points.empty() ? solution.aim_lon : points.front().first, first_y = points.empty() ? solution.aim_lat : points.front().second;
     solution.bearing_deg = geo::bearing(ship, geo::Place{first_x, first_y});
     if (!weapon.arcs.empty()) {
         game_firing_arcs::Sectors arc = 0;
@@ -145,11 +145,11 @@ bool Simulation::sea_stops(const Entity& ship, const WeaponInventoryItem& weapon
 // 7.3: a missile at a low target could take a friendly ship on the same bearing instead.
 const Entity* Simulation::friendly_beside(const Entity& ship, const WeaponInventoryItem& sam, const Entity& target) const {
     if (target.vertical.domain != OperatingDomain::Air || target.vertical.altitude_m.value_or(1.0e9) > weapon_rules.sam_low_m) return nullptr;
-    const double toward = heading_to(ship, target.x_nm, target.y_nm);
+    const double toward = heading_to(ship, target.lon, target.lat);
     for (const Entity& other : entities)
         if (other.id != ship.id && other.alive && other.side == ship.side && !other.is_missile && !other.land_base &&
             other.vertical.domain == OperatingDomain::Surface && distance(ship, other) <= sam.max_range_nm &&
-            std::abs(std::remainder(heading_to(ship, other.x_nm, other.y_nm) - toward, 360.0)) <= weapon_rules.friendly_deg) return &other;
+            std::abs(std::remainder(heading_to(ship, other.lon, other.lat) - toward, 360.0)) <= weapon_rules.friendly_deg) return &other;
     return nullptr;
 }
 
@@ -221,7 +221,7 @@ std::string Simulation::gr017_refusal(const Entity& ship, const Entity& target,
             // The radar looks where the contact should be. A rough passive position can be far off, and
             // then it finds nothing to guide on: the missile would be lost as it leaves.
             if (!game_fire_control::has_compatible_director(ship, weapon.director_roles, distance(ship, target),
-                    heading_to(ship, target.x_nm, target.y_nm) - ship.heading_deg))
+                    heading_to(ship, target.lon, target.lat) - ship.heading_deg))
                 return "cannot find the target with its fire-control radar";
             if (!has_free_engagement_channel(ship, weapon.director_roles, target.id, range))
                 return "has no free guidance channel";
@@ -276,7 +276,7 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
     if (refusal.empty() && kind == Munition::Torpedo && ship.steers_evasively())
         refusal = "cannot be aimed while steering evasively";
     MissileLaunchSolution solution{};
-    solution.origin_x_nm = ship.x_nm; solution.origin_y_nm = ship.y_nm;
+    solution.origin_lon = ship.lon; solution.origin_lat = ship.lat;
     solution.launched_sec = sim_time;
     if (refusal.empty() && bearing_only) {
         if (const auto bearing = platform_bearing(ship, target.id)) {
@@ -298,17 +298,17 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
             else setting = ordered;
         } else for (const auto& option : {fast, medium}) { // The fastest that gets there with something to spare.
             if (option.kts <= 0.0) continue;
-            const auto [x, y] = game_missile_guidance::predicted_aim_point(ship.x_nm, ship.y_nm, contact->estimated_x_nm,
-                contact->estimated_y_nm, contact->motion_known, contact->estimated_heading_deg, contact->estimated_speed_kts, option.kts);
-            if (game_weapon_path::measure(path, ship.x_nm, ship.y_nm, x, y).length_nm > option.range_nm * rules::TORPEDO_FAST_MARGIN) continue;
+            const auto [x, y] = game_missile_guidance::predicted_aim_point(ship.lon, ship.lat, contact->estimated_lon,
+                contact->estimated_lat, contact->motion_known, contact->estimated_heading_deg, contact->estimated_speed_kts, option.kts);
+            if (game_weapon_path::measure(path, ship.lon, ship.lat, x, y).length_nm > option.range_nm * rules::TORPEDO_FAST_MARGIN) continue;
             setting = option;
             break;
         }
     }
     if (refusal.empty() && plotted) refusal = plan_path(ship, weapon, contact, path, setting.kts, setting.range_nm, solution);
     if (refusal.empty() && (kind == Munition::Torpedo || kind == Munition::AswCarrier)) // GR-087.
-        refusal = torpedo_ahead(ship, weapon, kind, bearing_only || plotted ? solution.bearing_deg : heading_to(ship, contact->estimated_x_nm, contact->estimated_y_nm),
-            contact->estimated_x_nm, contact->estimated_y_nm);
+        refusal = torpedo_ahead(ship, weapon, kind, bearing_only || plotted ? solution.bearing_deg : heading_to(ship, contact->estimated_lon, contact->estimated_lat),
+            contact->estimated_lon, contact->estimated_lat);
     const bool straight = weapon.payload.straight;
     game_firing_arcs::Mount* tubes = nullptr;
     if (refusal.empty() && straight) refusal = aim_spread(ship, target.id, weapon, *contact, setting, solution, auto_triggered, tubes);
@@ -339,7 +339,7 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
     shot.contact_type = "unknown_missile";
     std::snprintf(shot.name, sizeof(shot.name), "%s", weapon.name.c_str());
     shot.weapon_source_id = weapon.catalogue_id;
-    shot.x_nm = ship.x_nm; shot.y_nm = ship.y_nm;
+    shot.lon = ship.lon; shot.lat = ship.lat;
     shot.speed_kts = setting.kts;
     // A fractional warhead value still counts as a hit.
     shot.missile_damage_dp = std::max(1, static_cast<int>(std::lround(weapon.damage_dp)));
@@ -364,8 +364,8 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
     shot.munition.max_target_depth_m = weapon.max_target_depth_m;
     if (!bearing_only) solution.sigma_nm = contact->uncertainty_major_nm;
     if (!bearing_only && !plotted && !straight) {
-        std::tie(solution.aim_x_nm, solution.aim_y_nm) = game_missile_guidance::predicted_aim_point(
-            ship.x_nm, ship.y_nm, contact->estimated_x_nm, contact->estimated_y_nm, contact->motion_known,
+        std::tie(solution.aim_lon, solution.aim_lat) = game_missile_guidance::predicted_aim_point(
+            ship.lon, ship.lat, contact->estimated_lon, contact->estimated_lat, contact->motion_known,
             contact->estimated_heading_deg, contact->estimated_speed_kts, setting.kts);
         solution.bearing_deg = geo::bearing(ship, geo::aim(solution));
     }
@@ -381,8 +381,8 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
         shot.vertical.depth_m = std::max(ship.vertical.depth_m, game_vertical_motion::TORPEDO_RUN_DEPTH_M);
         // Only what the side holds decides the depth; anything else would reveal it.
         shot.munition.search_depth_m = torpedo_search_depth_m(shot.munition,
-            contact->contact_type == "submarine" || contact->contact_type == "subsurface", solution.aim_x_nm, solution.aim_y_nm);
-        order_search_layer(shot.munition, path.search_layer, solution.aim_x_nm, solution.aim_y_nm);
+            contact->contact_type == "submarine" || contact->contact_type == "subsurface", solution.aim_lon, solution.aim_lat);
+        order_search_layer(shot.munition, path.search_layer, solution.aim_lon, solution.aim_lat);
     } else {
         shot.vertical.domain = OperatingDomain::Air;
         shot.vertical.altitude_m = launch_height_m(ship);
@@ -427,7 +427,7 @@ std::optional<game_missile_guidance::OwnBearing> Simulation::platform_bearing(co
 
 // GR-054: missiles against aircraft and missiles.
 game_missile_reach::Shooter Simulation::reach_shooter(const Entity& ship) {
-    return {ship.x_nm, ship.y_nm, ship.speed_kts, ship.vertical.altitude_m.value_or(0.0), ship.vertical.domain == OperatingDomain::Air};
+    return {ship.lon, ship.lat, ship.speed_kts, ship.vertical.altitude_m.value_or(0.0), ship.vertical.domain == OperatingDomain::Air};
 }
 
 double Simulation::air_run_nm(const Entity& ship, const WeaponInventoryItem& weapon) {
@@ -435,7 +435,7 @@ double Simulation::air_run_nm(const Entity& ship, const WeaponInventoryItem& wea
 }
 
 double Simulation::air_launch_limit_nm(const Entity& ship, const WeaponInventoryItem& weapon, const SideContact& contact) {
-    return game_missile_reach::launch_limit_nm(reach_shooter(ship), {contact.estimated_x_nm, contact.estimated_y_nm,
+    return game_missile_reach::launch_limit_nm(reach_shooter(ship), {contact.estimated_lon, contact.estimated_lat,
         contact.estimated_heading_deg, contact.estimated_speed_kts, contact.motion_known}, air_run_nm(ship, weapon), weapon.speed_kts);
 }
 
@@ -450,7 +450,7 @@ bool Simulation::gets_there(const Entity& ship, const SideContact& contact, cons
 
 bool Simulation::gets_there(const Entity& ship, const SideContact& contact, double speed_kts, double range_nm) {
     if (speed_kts <= 0.0 || (contact.motion_known && contact.estimated_speed_kts >= speed_kts)) return true; // No telling.
-    const auto [x, y] = game_missile_guidance::predicted_aim_point(ship.x_nm, ship.y_nm, contact.estimated_x_nm, contact.estimated_y_nm,
+    const auto [x, y] = game_missile_guidance::predicted_aim_point(ship.lon, ship.lat, contact.estimated_lon, contact.estimated_lat,
         contact.motion_known, contact.estimated_heading_deg, contact.estimated_speed_kts, speed_kts);
     return geo::distance(ship, geo::Place{x, y}) <= range_nm;
 }
@@ -486,8 +486,8 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
     const bool bearing_only = quality == FireControlQuality::BearingOnly && weapon.bearing_only_launch;
     const SideContact* contact = contact_for(ship.side, enemy.id);
     MissileLaunchSolution solution{};
-    solution.origin_x_nm = ship.x_nm;
-    solution.origin_y_nm = ship.y_nm;
+    solution.origin_lon = ship.lon;
+    solution.origin_lat = ship.lat;
     solution.launched_sec = sim_time;
     if (bearing_only) {
         // Decide only on what this side knows: refusing because of the
@@ -556,7 +556,7 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
     if (const char* low = low_launch_refusal(ship, weapon)) return reject(low);
     if (sea_stops(ship, weapon)) return reject("cannot be fired in this sea");
     if (!bearing_only && !plotted) { // GR-088, by what the side knows. A player may try all the same.
-        const double course = heading_to(ship, contact->estimated_x_nm, contact->estimated_y_nm), left = std::min(d, seeker.terminal_activation_range_nm);
+        const double course = heading_to(ship, contact->estimated_lon, contact->estimated_lat), left = std::min(d, seeker.terminal_activation_range_nm);
         if (land_draws(seeker, geo::ahead(geo::estimated(*contact), course, -left), course, geo::estimated(*contact))) {
             if (auto_triggered) return false;
             side_weapon_event(ship.side, "CAUTION: land near the target can draw the seeker of " + weapon.name);
@@ -595,8 +595,8 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
     missile.radar_signature = weapon.radar_signature;
     std::snprintf(missile.name, sizeof(missile.name), "%s", weapon.name.c_str());
     missile.weapon_source_id = weapon.catalogue_id;
-    missile.x_nm = ship.x_nm;
-    missile.y_nm = ship.y_nm;
+    missile.lon = ship.lon;
+    missile.lat = ship.lat;
     missile.speed_kts = weapon.speed_kts;
     missile.missile_damage_dp = static_cast<int>(std::lround(weapon.damage_dp));
     missile.munition.penetration_cm = weapon.payload.penetration_cm;
@@ -618,8 +618,8 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
             : game_horizon_catalog.height_m(GameHorizonCategory::VeryLow);
         if (!bearing_only) solution.sigma_nm = contact->uncertainty_major_nm;
         if (!bearing_only && !plotted) {
-            std::tie(solution.aim_x_nm, solution.aim_y_nm) = game_missile_guidance::predicted_aim_point(
-                ship.x_nm, ship.y_nm, contact->estimated_x_nm, contact->estimated_y_nm,
+            std::tie(solution.aim_lon, solution.aim_lat) = game_missile_guidance::predicted_aim_point(
+                ship.lon, ship.lat, contact->estimated_lon, contact->estimated_lat,
                 contact->motion_known, contact->estimated_heading_deg,
                 contact->estimated_speed_kts, weapon.speed_kts);
             solution.bearing_deg = geo::bearing(ship, geo::aim(solution));
@@ -627,7 +627,7 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
         missile.missile_launch = solution;
         missile.heading_deg = solution.bearing_deg;
         missile.update_missile_seeker_emission(game_missile_guidance::activation_distance(
-            solution, missile.x_nm, missile.y_nm, 0.0, missile.missile_enable_distance_nm));
+            solution, missile.lon, missile.lat, 0.0, missile.missile_enable_distance_nm));
     } else {
         missile.target_id = enemy.id;
         missile.munition.infrared = weapon.payload.infrared;
@@ -635,9 +635,9 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
             missile.missile_launch = solution;
             missile.heading_deg = solution.bearing_deg;
         } else if (!steer_by_command(missile, 0.0)) {
-            missile.missile_launch.aim_x_nm = contact->estimated_x_nm;
-            missile.missile_launch.aim_y_nm = contact->estimated_y_nm;
-            missile.heading_deg = heading_to(missile, contact->estimated_x_nm, contact->estimated_y_nm);
+            missile.missile_launch.aim_lon = contact->estimated_lon;
+            missile.missile_launch.aim_lat = contact->estimated_lat;
+            missile.heading_deg = heading_to(missile, contact->estimated_lon, contact->estimated_lat);
         }
         missile.update_missile_seeker_emission(d);
     }

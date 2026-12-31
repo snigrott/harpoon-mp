@@ -6,14 +6,6 @@
 #include "../sim_core.hpp"
 
 namespace {
-constexpr double Pi = 3.14159265358979323846;
-struct Chart {
-    geo::Chart map;
-    explicit Chart(const Simulation& s) : map(s.chart()) {}
-    SeaUse::Point globe(double x, double y) const { return map.point({x, y}); }
-    double x(SeaUse::Point p) const { return map.place(p).x_nm; }
-    double y(SeaUse::Point p) const { return map.place(p).y_nm; }
-};
 // From 0 to 1, always the same for a ship and a question. The game's dice are for the game.
 double whim(uint32_t ship, uint32_t question) {
     uint32_t n = ship * 2654435761u ^ (question + 1u) * 2246822519u;
@@ -37,8 +29,7 @@ void CivilSkippers::merchant(Simulation& sim, const Entity& e) {
     double& again = look_again_.try_emplace(e.id, 0.0).first->second;
     if (sim.sim_time < again) return;
     again = sim.sim_time + LOOK_AGAIN_SEC;
-    const Chart chart(sim);
-    const auto here = chart.globe(e.x_nm, e.y_nm);
+    const auto here = geo::place(e);
     const auto lane = sim.sea_use->nearest(here);
     if (lane.nm > JOIN_NM) return; // Nothing to follow: it keeps its course.
     const auto& line = sim.sea_use->lanes[lane.lane].line;
@@ -53,9 +44,9 @@ void CivilSkippers::merchant(Simulation& sim, const Entity& e) {
     std::vector<SeaUse::Point> strayed{way.front()};
     for (size_t i = 1; i < way.size(); ++i) {
         if (SeaUse::miles(way[i - 1], way[i]) > 40.0 && strayed.size() + way.size() - i < MAX_ROUTE_POINTS) {
-            const SeaUse::Point half{SeaUse::wrapped(way[i - 1].lon + SeaUse::wrapped(way[i].lon - way[i - 1].lon) / 2.0), (way[i - 1].lat + way[i].lat) / 2.0};
+            const SeaUse::Point half = geo::between(way[i - 1], way[i], 0.5);
             const double nm = 0.8 + 0.7 * whim(e.id, static_cast<uint32_t>(i)), side = SeaUse::bearing(way[i - 1], way[i]) + (whim(e.id, static_cast<uint32_t>(100 + i)) < 0.5 ? 90.0 : -90.0);
-            strayed.push_back(chart.map.point(geo::ahead(chart.map.place(half), side, nm)));
+            strayed.push_back(geo::ahead(half, side, nm));
         }
         strayed.push_back(way[i]);
     }
@@ -68,8 +59,8 @@ void CivilSkippers::merchant(Simulation& sim, const Entity& e) {
     auto last = here;
     for (size_t i = skip; i < way.size() && route.count < MAX_ROUTE_POINTS; ++i) {
         if (sim.coastline && !sea_way::clear(*sim.coastline, last, way[i])) break;
-        route.x_nm[route.count] = static_cast<float>(chart.x(way[i]));
-        route.y_nm[route.count++] = static_cast<float>(chart.y(way[i]));
+        route.lon[route.count] = static_cast<float>(way[i].lon);
+        route.lat[route.count++] = static_cast<float>(way[i].lat);
         last = way[i];
     }
     if (!route.count) return;
@@ -83,21 +74,20 @@ void CivilSkippers::merchant(Simulation& sim, const Entity& e) {
 void CivilSkippers::fishing_boat(Simulation& sim, const Entity& e) {
     Boat& boat = boats_[e.id];
     if (sim.sim_time < boat.again_sec) return;
-    const Chart chart(sim);
     if (!boat.any || boat.leg >= boat.last) {
         // The ground is a small area to patrol (GR-038), looked for around the place where it is now.
         const double radius = 3.0 + 3.0 * whim(e.id, 7);
         const auto good = [&](SeaUse::Point p) {
             const auto depth = sim.sea_depths ? sim.sea_depths->at(p.lat, p.lon) : std::nullopt;
             return sim.sea_use->nearest(p).nm >= CLEAR_OF_LANE_NM + radius && !sim.sea_use->area_at(p, true) && (!depth || depth->from_m < FISHING_DEPTH_M) &&
-                (!sim.coastline || (sea_way::open_water(*sim.coastline, p, radius + 1.0) && sea_way::clear(*sim.coastline, chart.globe(e.x_nm, e.y_nm), p)));
+                (!sim.coastline || (sea_way::open_water(*sim.coastline, p, radius + 1.0) && sea_way::clear(*sim.coastline, geo::place(e), p)));
         };
         bool found = false;
         const double first = boat.any ? 4.0 + 5.0 * whim(e.id, 20 + boat.moves) : 0.0, turn = 360.0 * whim(e.id, 40 + boat.moves);
         for (double nm = first; !found && nm <= 45.0; nm += nm < 12.0 ? 3.0 : 6.0)
             for (int k = 0; !found && k < (nm > 0.0 ? 12 : 1); ++k) {
                 const auto spot = geo::ahead(e, turn + 30.0 * k, nm);
-                if (!good(chart.map.point(spot))) continue;
+                if (!good(spot)) continue;
                 boat.ground = Strategy{};
                 boat.ground.style.shape = DoctrineShape::Circle;
                 geo::put(boat.ground, spot); boat.ground.radius_nm = static_cast<float>(radius);
@@ -112,7 +102,7 @@ void CivilSkippers::fishing_boat(Simulation& sim, const Entity& e) {
     }
     auto at = game_strategy::station(boat.ground, 0, 1, boat.leg);
     if (geo::distance(e, at) < 0.7) at = game_strategy::station(boat.ground, 0, 1, ++boat.leg);
-    const bool trawls = game_strategy::outside_nm(boat.ground, e.x_nm, e.y_nm) <= 0.0;
+    const bool trawls = game_strategy::outside_nm(boat.ground, e.lon, e.lat) <= 0.0;
     // A little off the straight line, first to one side and then to the other.
     double course = geo::bearing(e, at) + 12.0 * std::sin(sim.sim_time / 900.0 + 6.28 * whim(e.id, 3));
     course = std::fmod(course + 720.0, 360.0);

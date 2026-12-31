@@ -9,7 +9,7 @@ namespace { constexpr double SONAR_FULL_NOTICE_SEC = 900.0; }
 void Simulation::sonar_conditions_between(const Entity& observer, const Entity& target, GameDetectionEnvironment& result) const {
     result.thermal_layer = thermal_layer;
     result.sonar = sonar_conditions;
-    set_water_between(result.sonar, observer.x_nm, observer.y_nm, target.x_nm, target.y_nm);
+    set_water_between(result.sonar, observer.lon, observer.lat, target.lon, target.lat);
     if (const auto memory = sonar_memory.find({observer.id, target.id}); memory != sonar_memory.end()) {
         const auto turn = [&](double time) {
             return sonar_sensor::turn_of(target.id, observer.id, time);
@@ -37,7 +37,7 @@ void Simulation::set_water_between(game_sonar::Conditions& sonar, double x1, dou
     const int steps = std::min(game_sea_floor::MAX_SAMPLES, static_cast<int>(range / game_sea_floor::SAMPLE_NM));
     for (int i = 1; i < steps && sonar.path_depth_m >= game_sea_floor::LONG_PATH_MIN_M; ++i)
         if (const auto at = geo::between(from, to, static_cast<double>(i) / steps); true)
-            sonar.path_depth_m = std::min(sonar.path_depth_m, water_depth_m(at.x_nm, at.y_nm));
+            sonar.path_depth_m = std::min(sonar.path_depth_m, water_depth_m(at.lon, at.lat));
 }
 
 // GR-022: whether an array can be in the water now. Streaming and recovery
@@ -52,7 +52,7 @@ bool Simulation::sonar_array_ready(const Entity& platform, const SonarSensorRunt
             platform.speed_kts > game_sonar::STREAMED_MAX_KTS) return false;
         if (!platform.is_submarine && sea_state > 5) return false;
     }
-    const double water = water_depth_m(platform.x_nm, platform.y_nm);
+    const double water = water_depth_m(platform.lon, platform.lat);
     return water <= 0.0 || water > game_acoustic_layer::array_depth_m(thermal_layer, true, platform.is_submarine, platform.vertical.depth_m);
 }
 
@@ -159,7 +159,7 @@ Simulation::RingRange Simulation::sonar_ring(const Entity& e, const SonarSensorR
     ring.nominal_nm = active ? sonar.active_range_nm : sonar.acoustic_intercept ? 0.0 : sonar.passive_range_nm;
     if (ring.nominal_nm <= 0.0 || !sonar_array_ready(e, sonar)) return ring;
     Entity target{};
-    target.side = e.side; target.x_nm = e.x_nm; target.y_nm = e.y_nm;
+    target.side = e.side; target.lon = e.lon; target.lat = e.lat;
     target.heading_deg = 45.0; // Neither end-on nor broadside.
     target.speed_kts = RING_CONTACT_KTS;
     target.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Medium;

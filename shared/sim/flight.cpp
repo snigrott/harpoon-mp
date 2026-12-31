@@ -232,8 +232,8 @@ void Simulation::refuel(Entity& e) {
     const bool tanker = ship->flight.gear != 0;
     const auto& band = f.spec.bands[flying::band_index(altitude_of(e))];
     const auto each_hour = geo::along(ship->course_made_good_deg(), ship->speed_kts);
-    const auto helm = game_follow::steer(e.x_nm, e.y_nm, e.heading_deg,
-        {ship->x_nm, ship->y_nm, each_hour.east, each_hour.north},
+    const auto helm = game_follow::steer(e.lon, e.lat, e.heading_deg,
+        {ship->lon, ship->lat, each_hour.east, each_hour.north},
         taken ? (tanker ? 1.0 : flying::REFUEL_WAIT_NM) : flying::REFUEL_BESIDE_NM, game_follow::AIRCRAFT_CLOSING_SEC,
         tanker ? std::min(band.military, std::max(band.cruise, ship->speed_kts + (distance(e, *ship) > 5.0 ? 120.0 : 40.0))) : band.cruise);
     e.ordered_heading_deg = helm.course_deg;
@@ -295,7 +295,7 @@ void Simulation::fly_home(Entity& e) {
         return_to(e, *host, "diverts to ");
     }
     const double range = distance(e, *host), altitude = altitude_of(e);
-    e.ordered_heading_deg = heading_to(e, host->x_nm, host->y_nm);
+    e.ordered_heading_deg = heading_to(e, host->lon, host->lat);
     const auto& band = f.spec.bands[flying::band_index(altitude)];
     const double landing_kts = std::max({f.spec.minimum_kts * 1.1, game_air_operations::ROLLING_KTS * f.spec.bands[0].military,
         std::min(host->speed_kts + 20.0, band.cruise)});
@@ -388,7 +388,7 @@ void Simulation::run_air_operations() {
             gone.push_back(s.unit.id);
             continue;
         }
-        s.unit.x_nm = host->x_nm; s.unit.y_nm = host->y_nm;
+        s.unit.lon = host->lon; s.unit.lat = host->lat;
         const auto before = s.work.status;
         if (host->air_operations_out()) continue; // Nobody works on it.
         if (host->damage.fuel_purged && (!s.work.armed || s.work.fuel_done_sec >= 0.0)) continue; // GR-061: nothing left to fuel or arm it with.
@@ -468,7 +468,7 @@ void Simulation::run_air_patrol(Side side, const Entity::AirPatrol& patrol) {
         for (Stowed& s : aboard) if (takes_part(s.unit)) { s.unit.patrol.reset(); if (s.work.launch) s.work.stand_down(); }
         return;
     }
-    const auto place = game_follow::station({guide->x_nm, guide->y_nm, 0.0, 0.0, guide->heading_deg}, patrol.nm, patrol.deg, patrol.station == Station::Relative);
+    const auto place = game_follow::station({guide->lon, guide->lat, 0.0, 0.0, guide->heading_deg}, patrol.nm, patrol.deg, patrol.station == Station::Relative);
     std::vector<Entity*> up;
     for (Entity& e : entities) {
         if (!takes_part(e) || e.flight.returning_to) continue;
@@ -543,7 +543,7 @@ void Simulation::take_off(const Stowed& s, const Entity& host) {
     if (e.unmanned.fitted) {
         if (!e.unmanned.shore) e.unmanned.controller_id = host.id;
         e.unmanned.direct = e.unmanned.shore; e.unmanned.direct_at_sec = -1.0; e.unmanned.waiting.reset();
-        e.unmanned.home_x = host.x_nm; e.unmanned.home_y = host.y_nm; e.unmanned.next_check_sec = 0.0;
+        e.unmanned.home_x = host.lon; e.unmanned.home_y = host.lat; e.unmanned.next_check_sec = 0.0;
     }
     follow_orders(e);
     if (e.patrol) { // GR-092: at the height of the one that is there.
@@ -586,14 +586,12 @@ bool Simulation::fired_anything(const Entity& e) {
 }
 
 DepthBand Simulation::ground_at(geo::Place at) const {
-    const auto here = chart().point(at);
-    return land_heights ? land_heights->at(here.lat, here.lon) : DepthBand{};
+    return land_heights ? land_heights->at(at.lat, at.lon) : DepthBand{};
 }
 
 // The coastline knows fjords and sounds that the heights call land.
 bool Simulation::over_land(const Entity& e) const {
-    const auto here = chart().point(geo::place(e));
-    return ground_at(geo::place(e)).to_m > 0.0 && (!coastline || coastline->is_land(here.lat, here.lon));
+    return ground_at(geo::place(e)).to_m > 0.0 && (!coastline || coastline->is_land(e.lat, e.lon));
 }
 
 // 4.3: a helicopter hovers only at low altitude.

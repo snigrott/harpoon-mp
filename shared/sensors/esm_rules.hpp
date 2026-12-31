@@ -144,29 +144,24 @@ inline Solution select(std::vector<Bearing>& observations, double now = 0) {
     for (size_t i = 0; i < observations.size(); ++i) {
         const auto& a = observations[i];
         if (!a.share) continue;
-        const double ax = std::sin(a.degrees * rad), ay = std::cos(a.degrees * rad);
         for (size_t j = i + 1; j < observations.size(); ++j) {
             const auto& b = observations[j];
             if (!b.share || a.observer == b.observer || geo::distance(a, b) <= 0.05) continue;
-            const auto [dx, dy] = geo::offset(a, b);
-            const double bx = std::sin(b.degrees * rad), by = std::cos(b.degrees * rad);
-            const double cross = ax * by - ay * bx;
-            if (std::abs(cross) < std::sin(10.0 * rad)) continue;
-            const double da = (dx * by - dy * bx) / cross;
-            const double db = (dx * ay - dy * ax) / cross;
-            if (da <= 0 || db <= 0 || da > a.limit || db > b.limit) continue;
+            const auto meet = geo::crossing(a, a.degrees, b, b.degrees);
+            if (!meet || meet->sine < std::sin(10.0 * rad)) continue;
+            const double da = meet->from_a, db = meet->from_b;
+            if (da > a.limit || db > b.limit) continue;
             const double ea = std::max(0.05, da * std::tan(a.error * rad));
             const double eb = std::max(0.05, db * std::tan(b.error * rad));
             // Pool both cross-track errors so v6 can recover the orientation
             // from the two bearings alone. Eigenvalues of the normal matrix
             // are 1 +/- |cos(cut)| before dividing by pooled variance.
             const double sigma = std::hypot(ea, eb) / std::sqrt(2.0);
-            const double alignment = std::abs(ax * bx + ay * by);
+            const double alignment = std::sqrt(1.0 - meet->sine * meet->sine);
             const double major = sigma / std::sqrt(1.0 - alignment);
             const double minor = sigma / std::sqrt(1.0 + alignment);
             if (best.count == 2 && best.major <= major) continue;
-            const auto [x, y] = geo::moved(a, {da * ax, da * ay});
-            best = {a, b, 2, eligible_count, x, y, major, minor};
+            best = {a, b, 2, eligible_count, meet->at.lon, meet->at.lat, major, minor};
         }
     }
     return best;

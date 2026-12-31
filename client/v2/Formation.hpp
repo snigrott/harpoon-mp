@@ -1,6 +1,7 @@
 #pragma once
 #include "protocol.hpp"
 #include "game_follow.hpp"
+#include "geo.hpp"
 #include <algorithm>
 #include <cmath>
 #include <string_view>
@@ -15,13 +16,14 @@ struct Place { double nm = 0.0, deg = 0.0; }; // From the guide: from its bow, o
 inline double turn(double deg) { const double t = std::fmod(deg, 360.0); return t < 0.0 ? t + 360.0 : t; }
 
 // Where a point is from the guide, x east and y north of it, as it can be ordered.
-inline Place place(double x_nm, double y_nm, double course_deg, bool relative) {
-    const double nm = std::hypot(x_nm, y_nm);
-    const double bearing = nm > 1.0e-6 ? std::atan2(x_nm, y_nm) * 180.0 / 3.14159265358979323846 : course_deg;
+inline Place place(double east_nm, double north_nm, double course_deg, bool relative) {
+    const double nm = std::hypot(east_nm, north_nm);
+    const double bearing = nm > 1.0e-6 ? std::atan2(east_nm, north_nm) * 180.0 / 3.14159265358979323846 : course_deg;
     return {std::clamp(std::round(nm * 10.0) / 10.0, game_follow::MIN_NM, game_follow::MAX_NM), turn(std::round(turn(bearing - (relative ? course_deg : 0.0))))};
 }
 inline Place now(const TrackState& unit, const TrackState& guide, bool relative) {
-    return place(unit.x_nm - guide.x_nm, unit.y_nm - guide.y_nm, guide.heading_deg, relative);
+    const auto way = geo::offset(guide, unit);
+    return place(way.east, way.north, guide.heading_deg, relative);
 }
 // The same place counted the other way.
 inline Place recount(Place p, double course_deg, bool relative) { p.deg = turn(std::round(p.deg + (relative ? -course_deg : course_deg))); return p; }

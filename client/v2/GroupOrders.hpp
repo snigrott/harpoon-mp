@@ -1,4 +1,5 @@
 #pragma once
+#include "geo.hpp"
 #include "protocol.hpp"
 #include <algorithm>
 #include <cmath>
@@ -83,11 +84,13 @@ inline std::optional<RoutePacket> route_for(const RoutePacket& given, const Trac
     // Points the leader has passed since the route was taken up for a change.
     const size_t passed = given.edit ? std::min<size_t>(static_cast<uint8_t>(leader.route_passed - given.based_on), given.count) : 0;
     next.count = 0;
+    const auto beside = geo::offset(leader, unit);
     for (size_t i = 0; i < given.count; ++i) {
         const size_t from = given.loop ? (i + passed) % given.count : i + passed;
         if (from >= given.count) break;
-        next.x_nm[next.count] = given.x_nm[from] + unit.x_nm - leader.x_nm;
-        next.y_nm[next.count] = given.y_nm[from] + unit.y_nm - leader.y_nm;
+        const auto at = geo::moved(geo::Place{given.lon[from], given.lat[from]}, beside);
+        next.lon[next.count] = static_cast<float>(at.lon);
+        next.lat[next.count] = static_cast<float>(at.lat);
         next.orders[next.count++] = given.orders[from];
     }
     return next;

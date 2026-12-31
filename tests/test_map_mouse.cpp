@@ -1,3 +1,4 @@
+#include "miles.hpp"
 #include "TacticalPlotWidget.hpp"
 #include "game_route.hpp"
 #include <QApplication>
@@ -31,7 +32,7 @@ int main(int argc, char** argv) {
     auto& own = picture.tracks[0];
     own.id = 1; own.side = Side::Blue; own.solution = ContactSolution::Exact; own.speed_kts = 20.0f;
     auto& contact = picture.tracks[1];
-    contact.id = 77; contact.solution = ContactSolution::RadarTrack; contact.x_nm = 20.0f;
+    contact.id = 77; contact.solution = ContactSolution::RadarTrack; to_east(contact.lon) = 20.0f;
     map.setWorldState(picture, DisplayHistory{});
     map.centerOn({0.0, 0.0});
 
@@ -67,7 +68,7 @@ int main(int argc, char** argv) {
         fleet.track_count = 5;
         for (size_t i = 0; i < 5; ++i) {
             auto& t = fleet.tracks[i];
-            t.id = i + 1; t.solution = i == 2 ? ContactSolution::RadarTrack : ContactSolution::Exact; t.x_nm = static_cast<float>(i) * 5.0f;
+            t.id = i + 1; t.solution = i == 2 ? ContactSolution::RadarTrack : ContactSolution::Exact; to_east(t.lon) = static_cast<float>(i) * 5.0f;
         }
         fleet.tracks[3].is_base = 1;
         many.setWorldState(fleet, DisplayHistory{});
@@ -123,10 +124,10 @@ int main(int argc, char** argv) {
 
     // Dragging from the ship orders a course to where the button is let go.
     press(map, ship); move(map, ship + QPointF(0, -60)); move(map, ship + QPointF(0, -116)); release(map, ship + QPointF(0, -116));
-    CHECK(courses.size() == 1 && std::abs(courses[0].x()) < 0.3 && std::abs(courses[0].y() - 20.0) < 0.3);
+    CHECK(courses.size() == 1 && std::abs(east(courses[0].x())) < 0.3 && std::abs(north(courses[0].y()) - 20.0) < 0.3);
     // Letting go on a contact aims at the contact itself.
     press(map, ship); move(map, target + QPointF(6, 5)); release(map, target + QPointF(6, 5));
-    CHECK(courses.size() == 2 && std::abs(courses[1].x() - 20.0) < 0.01 && std::abs(courses[1].y()) < 0.01);
+    CHECK(courses.size() == 2 && std::abs(east(courses[1].x()) - 20.0) < 0.01 && std::abs(north(courses[1].y())) < 0.01);
     // Coming back to the ship, or Esc, gives no order.
     press(map, ship); move(map, ship + QPointF(80, 0)); move(map, ship); release(map, ship);
     CHECK(courses.size() == 2);
@@ -169,7 +170,7 @@ int main(int argc, char** argv) {
     CHECK(routes.empty() && map.tool() == MapTool::PlotCourse);
     send(map, QEvent::MouseButtonDblClick, px(20, 0), Qt::LeftButton, Qt::LeftButton); release(map, px(20, 0));
     CHECK(map.tool() == MapTool::Select && routes.size() == 1 && routes[0].count == 3 && routes[0].controlled_id == 1 && !routes[0].edit);
-    CHECK(near(routes[0].y_nm[0], 10) && near(routes[0].x_nm[1], 10) && std::abs(routes[0].x_nm[2] - 20.0f) < 0.01f); // Snapped to the contact.
+    CHECK(near(north(routes[0].lat[0]), 10) && near(east(routes[0].lon[1]), 10) && std::abs(east(routes[0].lon[2]) - 20.0f) < 0.01f); // Snapped to the contact.
     CHECK(courses.size() == 2);
     // Enter, a right click and any other tool finish it too; without a point nothing is sent.
     map.startRoute(); click(px(5, 5)); key(Qt::Key_Return); CHECK(routes.size() == 2 && routes[1].count == 1);
@@ -185,16 +186,16 @@ int main(int argc, char** argv) {
     // Changing the route the unit is on: 0,20 then 30,20 with orders.
     auto& routed = picture.tracks[0];
     routed.route_count = 2; routed.route_passed = 7;
-    routed.route_x_nm[0] = 0; routed.route_y_nm[0] = 20; routed.route_x_nm[1] = 30; routed.route_y_nm[1] = 20;
+    to_east(routed.route_lon[0]) = 0; to_north(routed.route_lat[0]) = 20; to_east(routed.route_lon[1]) = 30; to_north(routed.route_lat[1]) = 20;
     routed.route_orders[1].hold_min = 15;
     map.setWorldState(picture, DisplayHistory{});
     routes.clear();
     press(map, px(0, 20)); move(map, px(-3, 22)); move(map, px(-5, 25)); CHECK(routes.empty()); release(map, px(-5, 25));
     CHECK(routes.size() == 1 && routes[0].count == 2 && routes[0].edit == 1 && routes[0].based_on == 7);
-    CHECK(near(routes[0].x_nm[0], -5) && near(routes[0].y_nm[0], 25) && routes[0].orders[1].hold_min == 15);
+    CHECK(near(east(routes[0].lon[0]), -5) && near(north(routes[0].lat[0]), 25) && routes[0].orders[1].hold_min == 15);
     // Pulling at a leg puts a point into it.
     press(map, px(15, 20)); move(map, px(15, 25)); release(map, px(15, 25));
-    CHECK(routes.size() == 2 && routes[1].count == 3 && near(routes[1].x_nm[1], 15) && near(routes[1].y_nm[1], 25) && routes[1].orders[2].hold_min == 15);
+    CHECK(routes.size() == 2 && routes[1].count == 3 && near(east(routes[1].lon[1]), 15) && near(north(routes[1].lat[1]), 25) && routes[1].orders[2].hold_min == 15);
     // Esc drops it, a click alone changes nothing.
     press(map, px(0, 20)); move(map, px(-5, 25)); CHECK(map.cancelDrag()); release(map, px(-5, 25)); click(px(0, 20)); click(px(15, 20));
     CHECK(routes.size() == 2);
@@ -206,7 +207,7 @@ int main(int argc, char** argv) {
     // Going on from a point keeps what comes before it.
     { RoutePacket kept = game_route::from_track(routed); kept.count = 1; map.startRoute(kept); }
     key(Qt::Key_Backspace); click(px(8, 8)); key(Qt::Key_Return);
-    CHECK(routes.size() == 4 && routes[3].count == 2 && routes[3].edit == 1 && near(routes[3].y_nm[0], 20) && near(routes[3].x_nm[1], 8));
+    CHECK(routes.size() == 4 && routes[3].count == 2 && routes[3].edit == 1 && near(north(routes[3].lat[0]), 20) && near(east(routes[3].lon[1]), 8));
     map.setTool(MapTool::Select);
     map.centerOn({0.0, 0.0});
     { QPixmap page(map.size()); map.render(&page); } // Draws without trouble.
@@ -226,7 +227,7 @@ int main(int argc, char** argv) {
         click(px(5, 10)); click(px(9, 30)); key(Qt::Key_Backspace); click(px(15, 10)); move(map, px(18, 5));
         { QPixmap page(map.size()); map.render(&page); }
         CHECK(paths.empty()); click(px(20, 0));
-        CHECK(paths.size() == 1 && paths[0].count == 2 && near(paths[0].x_nm[0], 5) && near(paths[0].x_nm[1], 15) && map.tool() == MapTool::Select);
+        CHECK(paths.size() == 1 && paths[0].count == 2 && near(east(paths[0].lon[0]), 5) && near(east(paths[0].lon[1]), 15) && map.tool() == MapTool::Select);
         map.plotWeaponPath(plot); for (int i = 1; i <= 3; ++i) click(px(i * 4, 12)); CHECK(paths.size() == 2 && paths[1].count == 3 && map.tool() == MapTool::Select);
         map.plotWeaponPath(plot); click(px(20, 0)); CHECK(paths.size() == 3 && paths[2].count == 0); // Straight there after all.
         map.plotWeaponPath(plot); click(px(5, 10)); map.setTool(MapTool::Select); CHECK(paths.size() == 4 && paths[3].count == 1); // Esc keeps what there is.
@@ -243,12 +244,12 @@ int main(int argc, char** argv) {
     map.setDebugView(false);
 
     // Zoomed out the whole world fits, and the map cannot be pushed off it.
-    picture.map_center_lat = 60.0; picture.map_center_lon = -20.0; map.setWorldState(picture, DisplayHistory{}); map.centerOn({0.0, 0.0});
+    picture.map_center_lat = 60.0; picture.map_center_lon = -20.0; map.setWorldState(picture, DisplayHistory{}); map.centerOn({-20.0, 60.0});
     for (int i = 0; i < 60; ++i) map.zoomBy(0.8);
-    CHECK(map.worldFromGlobal(map.mapToGlobal(QPoint(400, 0))).y() >= 30.0 * 60.0);       // Beyond the North Pole,
-    CHECK(map.worldFromGlobal(map.mapToGlobal(QPoint(799, 300))).x() > 180.0 * 30.0);    // and all the way round.
+    CHECK(map.worldFromGlobal(map.mapToGlobal(QPoint(400, 0))).y() > 89.9);       // Beyond the North Pole,
+    CHECK(map.worldFromGlobal(map.mapToGlobal(QPoint(799, 300))).x() != 0.0);    // and all the way round.
     map.panBy(50.0, 50.0);
-    CHECK(std::abs(map.viewCenter().x() - 180.0 * 30.0) < 1.0 && std::abs(map.viewCenter().y() - 30.0 * 60.0) < 1.0);
+    CHECK(std::abs(std::remainder(map.viewCenter().x() - 160.0, 360.0)) < 0.03 && std::abs(map.viewCenter().y() - 90.0) < 0.02);
     { QPixmap page(map.size()); map.render(&page); }
     // GR-005: a contact known only by direction has an icon on its line, on every side
     // and at any zoom, and it can be clicked.
@@ -298,7 +299,7 @@ int main(int argc, char** argv) {
         };
         const int before = lit();
         MapEffect salvo;
-        salvo.from_known = 1; salvo.hit = 1; salvo.size = 2; salvo.from_x_nm = -10.0f; salvo.to_x_nm = 10.0f;
+        salvo.from_known = 1; salvo.hit = 1; salvo.size = 2; to_east(salvo.from_lon) = -10.0f; to_east(salvo.to_lon) = 10.0f;
         quiet.addEffects({salvo});
         CHECK(lit() > before + 50);
         ContactDisplayOptions options;

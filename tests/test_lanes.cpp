@@ -1,4 +1,5 @@
 // GR-097: merchants keep to the lanes, fishing boats out of them, and a warship may hide among them.
+#include "miles.hpp"
 #include "computer_players.hpp"
 #include "scenario_hunt.hpp"
 #include <cstdio>
@@ -18,7 +19,7 @@ int main() {
     const scenario_shipping::Sea sea{*use, *coast, depths.get()};
     const std::array<int, 3> blue_player{0, 1, 0};
     const auto start = [&](Simulation& sim, const ScenarioDocument& d) {
-        if (!sim.load_scenario_json(nlohmann::json::parse(d.root().dump()), root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
+        if (!miles::load_json(sim, nlohmann::json::parse(d.root().dump()), root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
         sim.coastline = coast; sim.sea_use = use; sim.use_sea_depths(depths);
     };
     const auto named = [](Simulation& sim, const std::string& name) -> Entity& {
@@ -48,7 +49,7 @@ int main() {
         for (uint32_t seed = 1; seed <= 8; ++seed) {
             const auto d = scenario_hunt::make(catalog, doctrines, sea, {task, seed});
             if (seed == 1) CHECK(d.root() == scenario_hunt::make(catalog, doctrines, sea, {task, seed}).root());
-            Simulation sim;
+            Simulation sim; miles::map = {};
             start(sim, d);
             for (const auto& e : sim.entities) {
                 CHECK(!sim.ashore(e));
@@ -64,15 +65,14 @@ int main() {
         for (size_t i = units.size(); i-- > 0;) if (units[i]["side"] == "BLUE") units.erase(i);
         const char* name = task == scenario_hunt::Task::Convoy ? "Sokol" : "Grom";
         for (auto& u : units) if (u["name"] == name) u["hides_in_traffic"] = hides;
-        Simulation sim;
+        Simulation sim; miles::map = {};
         start(sim, d);
-        const scenario_shipping::Chart chart(d);
         ComputerPlayers computer(true);
-        const auto globe = [&](double x, double y) { return chart.point(x, y); };
+        const auto globe = [](double lon, double lat) { return SeaUse::Point{lon, lat}; };
         const Entity& ship = named(sim, name);
-        const auto from = globe(ship.x_nm, ship.y_nm);
+        const auto from = globe(ship.lon, ship.lat);
         const auto route = ship.route;
-        const auto to = route.empty() ? from : globe(route.front().x_nm, route.front().y_nm);
+        const auto to = route.empty() ? from : globe(route.front().lon, route.front().lat);
         const bool patrol = task == scenario_hunt::Task::Patrol;
         Sailed r;
         int inside = 0, quiet = 0, all = 0, late = 0, late_inside = 0;
@@ -82,7 +82,7 @@ int main() {
             sim.tick(1.0);
             if (std::fmod(t, 60.0) != 0.0) continue;
             const Entity& e = named(sim, name);
-            const auto at = globe(e.x_nm, e.y_nm);
+            const auto at = globe(e.lon, e.lat);
             const bool lane = use->nearest(at).nm < 3.0;
             if (!patrol) r.widest = std::max(r.widest, sea_way::off_course(from, to, at));
             r.fastest = std::max(r.fastest, e.speed_kts);
@@ -100,7 +100,7 @@ int main() {
         r.silent = inside ? static_cast<double>(quiet) / inside : 0.0;
         r.after = late ? static_cast<double>(late_inside) / late : 0.0;
         const Entity& e = named(sim, name);
-        r.plotted = !e.route.empty() && std::hypot(e.route.front().x_nm - route.front().x_nm, e.route.front().y_nm - route.front().y_nm) < 0.01;
+        r.plotted = !e.route.empty() && geo::distance(e.route.front(), route.front()) < 0.01;
         std::printf("task %d seed %u hides %d fight %.0f: lane %.0f%% after %.0f%% silent %.0f%% widest %.1f nm fastest %.1f entered %d left %d plotted %d\n",
             static_cast<int>(task), seed, hides, fight, 100 * r.in_lane, 100 * r.after, 100 * r.silent, r.widest, r.fastest, r.entered, r.left, r.plotted);
         return r;
@@ -124,11 +124,9 @@ int main() {
     {
         auto d = ScenarioDocument::blank(doctrines);
         d.section("map")["center_lat"] = 12.4; d.section("map")["center_lon"] = 47.5;
-        const scenario_shipping::Chart chart(d);
         const auto kind = [&](const char* name) -> const scenario_files::Platform& { for (const auto& [id, p] : catalog) if (p.name == name) return p; std::exit(1); };
         const auto put = [&](const char* type, const char* name, SeaUse::Point at, double course) {
-            const auto place = chart.place(at);
-            auto& u = *d.unit(d.add(kind(type), "NEUTRAL", place.x, place.y));
+            auto& u = *d.unit(d.add(kind(type), "NEUTRAL", at));
             u["name"] = name; ScenarioDocument::set_course(u, course);
             ScenarioDocument::set_speed(u, 12.0);
         };
@@ -138,10 +136,10 @@ int main() {
         put("Generic Bulk Carrier", "North", {lane.at.lon - 0.5, lane.at.lat + 0.1}, 5.0);  // Crosses the lane: it has somewhere else to go.
         put("Generic Fishing Trawler", "Boat", {45.2, 10.9}, 0.0);
         put("Generic Fishing Trawler", "In the way", {44.6, 12.55}, 90.0);
-        Simulation sim;
+        Simulation sim; miles::map = {};
         start(sim, d);
         ComputerPlayers computer(false); // Whether or not the computer plays a side.
-        const auto at = [&](const char* name) { const Entity& e = named(sim, name); return chart.point(e.x_nm, e.y_nm); };
+        const auto at = [&](const char* name) { const Entity& e = named(sim, name); return geo::place(e); };
         const auto first = at("Boat");
         double lane_least = 1e9, strayed = 0.0;
         for (double t = 0.0; t < 20.0 * 3600.0; t += 1.0) {
@@ -158,7 +156,7 @@ int main() {
         CHECK(at("East").lon > 48.5 && at("West").lon < 46.5); // Each its own way.
         CHECK(lane_least > 8.0 && strayed > 2.0 && strayed < 90.0 && named(sim, "Boat").speed_kts < 9.0);
         // A player of the neutral side commands them alone.
-        Simulation played;
+        Simulation played; miles::map = {};
         start(played, d);
         ComputerPlayers nobody(false);
         for (int t = 0; t < 120; ++t) { nobody.update(played, {1, 1, 0}); played.tick(1.0); }

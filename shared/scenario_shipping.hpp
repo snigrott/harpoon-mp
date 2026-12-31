@@ -21,21 +21,10 @@ inline constexpr double FISHING_LANE_NM = 8.0; // Boats keep so far from a lane.
 inline constexpr double SHORE_NM = 2.0;
 inline constexpr double FISHING_DEPTH_M = 600.0;
 
-struct Chart { // Between the scenario's miles and the globe.
-    geo::Chart map;
-    Chart(double latitude, double longitude) : map{latitude, longitude} {}
-    explicit Chart(const ScenarioDocument& d) : Chart(d.center_lat(), d.center_lon()) {}
-    ScenarioDocument::Place place(SeaUse::Point p) const { const auto [x, y] = map.place(p); return {x, y}; }
-    SeaUse::Point point(double x, double y) const { return map.point({x, y}); }
-};
-
 using sea_way::clear, sea_way::open_water, sea_way::beside, sea_way::thinned;
-inline void set_way(Json& unit, const Chart& chart, const std::vector<SeaUse::Point>& way, bool repeat = false) {
+inline void set_way(Json& unit, const std::vector<SeaUse::Point>& way, bool repeat = false) {
     for (const char* key : {"route", "route_repeat", "follow"}) unit.erase(key);
-    for (size_t i = 1; i < way.size(); ++i) {
-        const auto at = chart.place(way[i]);
-        unit["route"].push_back(game_route::write<Json>(static_cast<float>(at.x), static_cast<float>(at.y), RouteOrders{}));
-    }
+    for (size_t i = 1; i < way.size(); ++i) unit["route"].push_back(game_route::write<Json>(way[i].lon, way[i].lat, RouteOrders{}));
     if (repeat) unit["route_repeat"] = true;
     ScenarioDocument::set_course(unit, std::round(SeaUse::bearing(way[0], way[1])));
 }
@@ -94,10 +83,10 @@ inline Added add(ScenarioDocument& document, const std::map<int, scenario_files:
         for (const auto& [id, p] : catalog) if (p.name == "Generic " + type) found = &p;
         return found;
     };
-    const Chart chart(document);
+    const geo::Chart chart = document.chart();
     std::mt19937 dice(order.seed);
     const auto chance = [&](double low, double high) { return low + (high - low) * static_cast<double>(dice()) / 4294967296.0; };
-    const auto in_area = [&](ScenarioDocument::Place p) { return p.x >= order.west && p.x <= order.east && p.y >= order.south && p.y <= order.north; };
+    const auto in_area = [&](ScenarioDocument::Place p) { const auto [x, y] = chart.miles(p); return x >= order.west && x <= order.east && y >= order.south && y <= order.north; };
     std::vector<ScenarioDocument::Place> taken;
     std::set<std::string> used;
     for (const auto& unit : document.root()["units"]) {
@@ -108,7 +97,7 @@ inline Added add(ScenarioDocument& document, const std::map<int, scenario_files:
     const auto put = [&](const scenario_files::Platform& kind, const char* title, ScenarioDocument::Place at, double knots) -> Json& {
         std::string name = std::string(title) + " " + Names[dice() % std::size(Names)];
         for (int n = 2; !used.insert(name).second; ++n) name = std::string(title) + " " + Names[dice() % std::size(Names)] + (n > 12 ? " " + std::to_string(n) : "");
-        Json& unit = *document.unit(document.add(kind, "NEUTRAL", at.x, at.y));
+        Json& unit = *document.unit(document.add(kind, "NEUTRAL", at));
         unit["name"] = name;
         ScenarioDocument::set_speed(unit, std::round(std::min(knots, kind.max_speed_kts) * 10.0) / 10.0);
         taken.push_back(at);
@@ -128,7 +117,7 @@ inline Added add(ScenarioDocument& document, const std::map<int, scenario_files:
             for (int k = 0; k < steps; ++k) {
                 const double part = (k + 0.5) / steps;
                 const SeaUse::Point at{SeaUse::wrapped(a.lon + part * SeaUse::wrapped(b.lon - a.lon)), a.lat + part * (b.lat - a.lat)};
-                if (!in_area(chart.place(at)) || sea.use.area_at(at, true)) continue;
+                if (!in_area(at) || sea.use.area_at(at, true)) continue;
                 places.push_back({{i, leg, part, 0.0, at}, weight += busy});
             }
         }
@@ -144,7 +133,7 @@ inline Added add(ScenarioDocument& document, const std::map<int, scenario_files:
         auto way = sea.use.way(start, forward, ROUTE_NM, dice);
         if (way.size() < 2) continue;
         way = beside(thinned(std::move(way)), aside);
-        const auto at = chart.place(way.front());
+        const auto at = way.front();
         if (!in_area(at) || !room(at, 1.5) || !open_water(sea.coast, way.front(), 0.5) || sea.use.area_at(way.front(), true)) continue;
         size_t reach = 1;
         while (reach < way.size() && clear(sea.coast, way[reach - 1], way[reach])) ++reach;
@@ -160,13 +149,12 @@ inline Added add(ScenarioDocument& document, const std::map<int, scenario_files:
         if (!ship) break;
         const std::string to = voyage_end(sea.use, start, forward, dice), from = voyage_end(sea.use, start, !forward, dice);
         Json& unit = put(*ship, kind->title, at, chance(kind->low, kind->high));
-        set_way(unit, chart, way);
+        set_way(unit, way);
         if (ends) { // It waits there instead of sailing on into the coast.
             RouteOrders stop{};
             stop.set_speed = 1;
             stop.hold_min = game_route::MAX_HOLD_MIN;
-            const auto last = chart.place(way.back());
-            unit["route"].back() = game_route::write<Json>(static_cast<float>(last.x), static_cast<float>(last.y), stop);
+            unit["route"].back() = game_route::write<Json>(way.back().lon, way.back().lat, stop);
         }
         if (!from.empty() && from != to) unit["voyage"]["from"] = from;
         if (!to.empty()) unit["voyage"]["to"] = to;
@@ -175,20 +163,20 @@ inline Added add(ScenarioDocument& document, const std::map<int, scenario_files:
 
     const auto* trawler = platform("Fishing Trawler");
     for (int tries = 0; trawler && added.fishing < order.fishing && tries < order.fishing * 200; ++tries) {
-        const ScenarioDocument::Place at{chance(order.west, order.east), chance(order.south, order.north)};
+        const double east = chance(order.west, order.east);
+        const ScenarioDocument::Place at = chart.place(east, chance(order.south, order.north));
         // Up and down a long narrow box, as with a net.
-        const double course = chance(0.0, 6.28318), length = chance(5.0, 9.0), width = chance(1.2, 2.5);
-        const double ux = std::sin(course), uy = std::cos(course);
+        const double course = chance(0.0, 360.0), length = chance(5.0, 9.0), width = chance(1.2, 2.5);
         std::vector<SeaUse::Point> way;
         for (const auto& [ahead, side] : {std::pair{0.0, 0.0}, std::pair{length, 0.0}, std::pair{length, width}, std::pair{0.0, width}, std::pair{0.0, 0.0}})
-            way.push_back(chart.point(at.x + ux * ahead + uy * side, at.y + uy * ahead - ux * side));
+            way.push_back(geo::moved(at, geo::along(course, ahead) + geo::along(course + 90.0, side)));
         const bool good = room(at, 2.0) && std::all_of(way.begin(), way.end(), [&](SeaUse::Point p) {
             const auto depth = sea.depths ? sea.depths->at(p.lat, p.lon) : std::nullopt;
             return std::abs(p.lat) < 85.0 && open_water(sea.coast, p, SHORE_NM) && !sea.use.area_at(p, true) && sea.use.nearest(p).nm >= FISHING_LANE_NM && (!depth || depth->from_m < FISHING_DEPTH_M);
         }) && clear(sea.coast, way[0], way[1]) && clear(sea.coast, way[1], way[2]) && clear(sea.coast, way[2], way[3]);
         if (!good) continue;
         Json& unit = put(*trawler, "FV", at, chance(3.0, 4.5));
-        set_way(unit, chart, way, true);
+        set_way(unit, way, true);
         const auto* port = sea.use.port_near(way.front(), 200.0);
         if (port) unit["voyage"]["from"] = port->name;
         unit["voyage"]["to"] = "Fishing grounds";

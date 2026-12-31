@@ -1,4 +1,5 @@
 // GR-074: lookouts who see the track of an unguided torpedo.
+#include "miles.hpp"
 #include "sim_core.hpp"
 #include "doctrine/commander.hpp"
 #include <cstdio>
@@ -20,18 +21,18 @@ Json side(const char* id, const char* other, bool evade) {
     return {{"id", id}, {"relations", {{other, "hostile"}}}, {"rules_of_engagement", {{"weapons_air", "hold"}, {"weapons_surface", "hold"}, {"self_defense", "hold"}, {"evade", evade}, {"auto_guns", false}, {"return_fire", false}}}};
 }
 void load(Simulation& sim, const char* start, bool evade = true) {
-    const Json file{{"schema_version", "1.1"}, {"scenario", {{"id", "t"}, {"title", "T"}}}, {"environment", {{"sea_state", 1}}}, {"map", {{"center_lat", 45.0}, {"center_lon", -30.0}}},
+    const Json file{{"schema_version", "1.1"}, {"scenario", {{"id", "t"}, {"title", "T"}}}, {"environment", {{"sea_state", 1}}}, {"map", {{"center_lat", 0.0}, {"center_lon", 0.0}}},
         {"time", {{"start_time_utc", start}}}, {"sides", Json::array({side("BLUE", "RED", evade), side("RED", "BLUE", evade)})},
         {"units", Json::array({unit(1, "takao_1942", "BLUE", 0, 0, 0, 20), unit(2, "fletcher_1942", "RED", 20, 0, 0, 0)})}};
     sim.use_seed(1);
-    if (!sim.load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
+    if (!miles::load_json(sim, file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
 }
 constexpr const char* DAY = "1942-06-15T14:00:00Z";
 constexpr const char* NIGHT = "1942-06-15T02:00:00Z";
 Entity spread(wake::Wake seen, double x, Side from = Side::Red) {
     Entity t{};
     t.id = 9000; t.is_missile = true; t.side = from; t.missile_launcher_id = 2; t.speed_kts = 45; t.fuel_remaining_nm = 9; t.missile_damage_dp = 5;
-    t.x_nm = x; t.heading_deg = 270.0; t.missile_distance_travelled_nm = 1.0;
+    to_east(t.lon) = x; t.heading_deg = 270.0; t.missile_distance_travelled_nm = 1.0;
     t.munition.kind = Munition::Torpedo; t.munition.straight = true; t.munition.spread = 4; t.munition.wake = seen;
     return t;
 }
@@ -50,30 +51,30 @@ void figures() {
 // How far away the spread is when the ship first sees it; negative when she never does.
 double seen_at(Simulation& sim, wake::Wake kind, Side from = Side::Red) {
     Entity t = spread(kind, 2.0, from);
-    for (; t.x_nm > 0.02; t.x_nm -= 0.01) {
+    for (; east(t.lon) > 0.02; to_east(t.lon) -= 0.01) {
         sim.look_for_wake(t);
-        if (sim.entities[0].wake_until_sec >= sim.sim_time) return t.x_nm;
+        if (sim.entities[0].wake_until_sec >= sim.sim_time) return east(t.lon);
     }
     return -1.0;
 }
 void sightings() {
-    { Simulation sim; load(sim, DAY); const double d = seen_at(sim, wake::Wake::Visible); CHECK(d > 0.45 && d <= wake::CLEAR_NM); 
+    { Simulation sim; miles::map = {}; load(sim, DAY); const double d = seen_at(sim, wake::Wake::Visible); CHECK(d > 0.45 && d <= wake::CLEAR_NM); 
       const auto view = sim.build_snapshot(Side::Blue);
       CHECK(shown(view).wake_warning && std::abs(shown(view).wake_bearing_deg - 90.0) <= 5.1 && std::abs(shown(view).wake_track_deg - 270.0) <= 5.1);
       const auto& events = sim.events_for_side(Side::Blue);
       CHECK(events.size() == 1 && events.back().text.find("TORPEDO WAKE: [BLUE] BLUE1 sights torpedo tracks, bearing 0") != std::string::npos);
       CHECK(sim.blue_contacts.empty()); // A warning, and no contact.
       CHECK(sim.events_for_side(Side::Red).empty()); }
-    { Simulation sim; load(sim, NIGHT); const double d = seen_at(sim, wake::Wake::Visible); CHECK(d > 0.05 && d < 0.85); }
-    { Simulation sim; load(sim, DAY); const double d = seen_at(sim, wake::Wake::Faint); CHECK(d > 0.1 && d < 0.26); }
-    { Simulation sim; load(sim, DAY); CHECK(seen_at(sim, wake::Wake::None) < 0.0); }
-    { Simulation sim; load(sim, DAY); CHECK(seen_at(sim, wake::Wake::Visible, Side::Blue) < 0.0); }           // They know of their own.
-    { Simulation sim; load(sim, DAY); Entity t = spread(wake::Wake::Visible, -0.2); sim.look_for_wake(t); CHECK(sim.entities[0].wake_until_sec < 0.0); } // It has passed.
+    { Simulation sim; miles::map = {}; load(sim, NIGHT); const double d = seen_at(sim, wake::Wake::Visible); CHECK(d > 0.05 && d < 0.85); }
+    { Simulation sim; miles::map = {}; load(sim, DAY); const double d = seen_at(sim, wake::Wake::Faint); CHECK(d > 0.1 && d < 0.26); }
+    { Simulation sim; miles::map = {}; load(sim, DAY); CHECK(seen_at(sim, wake::Wake::None) < 0.0); }
+    { Simulation sim; miles::map = {}; load(sim, DAY); CHECK(seen_at(sim, wake::Wake::Visible, Side::Blue) < 0.0); }           // They know of their own.
+    { Simulation sim; miles::map = {}; load(sim, DAY); Entity t = spread(wake::Wake::Visible, -0.2); sim.look_for_wake(t); CHECK(sim.entities[0].wake_until_sec < 0.0); } // It has passed.
 }
 void captains() {
     // A ship combs the tracks, unless her side says not to evade.
     for (const bool evade : {true, false}) {
-        Simulation sim; load(sim, DAY, evade);
+        Simulation sim; miles::map = {}; load(sim, DAY, evade);
         CHECK(seen_at(sim, wake::Wake::Visible) > 0.0);
         ComputerCommander captain;
         double course = -1.0;

@@ -106,21 +106,21 @@ struct SideContact {
     FireControlQuality fcs_quality = FireControlQuality::None;
     // Keep radar-only quality separate from temporary supporting ESM evidence.
     FireControlQuality radar_only_quality = FireControlQuality::None;
-    double estimated_x_nm = 0.0;
-    double estimated_y_nm = 0.0;
+    double estimated_lon = 0.0;
+    double estimated_lat = 0.0;
     double uncertainty_major_nm = 0.0;
     double uncertainty_minor_nm = 0.0;
     double uncertainty_axis_deg = 0.0; // Of the major axis, a true bearing.
     double bearing_deg = 0.0;
-    double bearing_origin_x_nm = 0.0;
-    double bearing_origin_y_nm = 0.0;
+    double bearing_origin_lon = 0.0;
+    double bearing_origin_lat = 0.0;
     double bearing2_deg = 0.0;
-    double bearing2_origin_x_nm = 0.0;
-    double bearing2_origin_y_nm = 0.0;
+    double bearing2_origin_lon = 0.0;
+    double bearing2_origin_lat = 0.0;
     // Latest line of bearing from a sensor other than ESM.
     double lob_bearing_deg = 0.0;
-    double lob_origin_x_nm = 0.0;
-    double lob_origin_y_nm = 0.0;
+    double lob_origin_lon = 0.0;
+    double lob_origin_lat = 0.0;
     uint8_t esm_bearing_count = 0; // Retained bearings for display
     uint8_t esm_live_bearing_count = 0; // Current eligible LOBs
     double esm_lob_max_range_nm = 0.0;
@@ -285,8 +285,8 @@ inline void correct_position(SideContact& contact, double measured_x,
     contact.track_state_sec = sim_time;
     contact.last_position_sec = sim_time;
     if (initialize) {
-        contact.estimated_x_nm = measured_x;
-        contact.estimated_y_nm = measured_y;
+        contact.estimated_lon = measured_x;
+        contact.estimated_lat = measured_y;
         contact.velocity_x = contact.velocity_y = 0.0;
         forget_motion(contact);
         set_position_covariance(contact, measured);
@@ -327,7 +327,7 @@ inline void correct_position(SideContact& contact, double measured_x,
 // measurement improves the position, but a less precise family only takes over
 // the description once the better one has been silent for MAX_COAST_SEC, so a
 // ping every 15 s among passive fixes does not make the display alternate.
-inline void apply_measurement(SideContact& contact, ContactKind kind, double x_nm, double y_nm,
+inline void apply_measurement(SideContact& contact, ContactKind kind, double lon, double lat,
         const Ellipse& measured, double sim_time, const Settling& settling = {}) {
     const double sigma_nm = measured.major_nm;
     const bool keep_kind = is_positional(contact.kind) && contact.kind != kind &&
@@ -343,7 +343,7 @@ inline void apply_measurement(SideContact& contact, ContactKind kind, double x_n
         const double scatter = sigma_nm * PASSIVE_SCATTER;
         if (is_positional(contact.kind))
             set_position_covariance(contact, position_covariance(contact) - Matrix::circle(contact.passive_bias_nm * contact.passive_bias_nm));
-        correct_position(contact, x_nm, y_nm, scatter, sim_time);
+        correct_position(contact, lon, lat, scatter, sim_time);
         set_position_covariance(contact, position_covariance(contact) + Matrix::circle(sigma_nm * sigma_nm));
         contact.passive_bias_nm = sigma_nm;
     } else {
@@ -353,7 +353,7 @@ inline void apply_measurement(SideContact& contact, ContactKind kind, double x_n
         const double alike = kind == ContactKind::PassiveFix ? ESM_BIAS_CORRELATION_SEC : 0.0;
         const double repeated = is_positional(contact.kind) &&
             contact.last_position_sec >= 0.0 ? std::sqrt(std::max(1.0, alike / elapsed)) : 1.0;
-        correct_position(contact, x_nm, y_nm, measured.times(repeated), sim_time);
+        correct_position(contact, lon, lat, measured.times(repeated), sim_time);
         contact.passive_bias_nm = 0.0;
     }
     if (keep_kind) return;
@@ -363,17 +363,17 @@ inline void apply_measurement(SideContact& contact, ContactKind kind, double x_n
 }
 
 inline void select_non_esm_bearing(SideContact& c, ContactKind kind,
-        double bearing_deg, double origin_x_nm, double origin_y_nm) {
+        double bearing_deg, double origin_lon, double origin_lat) {
     c.kind = kind;
     c.lob_bearing_deg = bearing_deg;
-    c.lob_origin_x_nm = origin_x_nm;
-    c.lob_origin_y_nm = origin_y_nm;
+    c.lob_origin_lon = origin_lon;
+    c.lob_origin_lat = origin_lat;
     c.motion_known = false;
     c.fcs_quality = FireControlQuality::BearingOnly;
     c.last_update_sec = c.last_evidence_sec;
     // A plot anchor along one LOB is a display aid only, not a range estimate.
     constexpr double LOB_PLOT_ANCHOR_NM = 10.0;
-    geo::put_estimated(c, geo::ahead(geo::Place{origin_x_nm, origin_y_nm}, bearing_deg, LOB_PLOT_ANCHOR_NM));
+    geo::put_estimated(c, geo::ahead(geo::Place{origin_lon, origin_lat}, bearing_deg, LOB_PLOT_ANCHOR_NM));
     c.uncertainty_major_nm = c.uncertainty_minor_nm = 0.0;
 }
 
@@ -497,8 +497,8 @@ void age_tracks(Side viewer_side, const char* side_label,
                 c.esm_bearing_count = 0;
                 c.esm_sensor1_id = c.esm_sensor2_id = 0;
                 c.esm_receiver1_id = c.esm_receiver2_id = 0;
-                c.bearing_deg = c.bearing_origin_x_nm = c.bearing_origin_y_nm = 0;
-                c.bearing2_deg = c.bearing2_origin_x_nm = c.bearing2_origin_y_nm = 0;
+                c.bearing_deg = c.bearing_origin_lon = c.bearing_origin_lat = 0;
+                c.bearing2_deg = c.bearing2_origin_lon = c.bearing2_origin_lat = 0;
                 c.esm_lob_max_range_nm = 0;
                 c.emitter = {};
             }
@@ -648,11 +648,11 @@ void process(Side viewer_side, const char* side_label,
         // LOBs keep the emitter observed, but rejected noisy geometry
         // is never promoted into a new fix.
         const uint8_t esm_count = hold_prior_fix ? 2 : raw_esm_count;
-        const double bx1 = hold_prior_fix ? prior->second.bearing_origin_x_nm : fix.first.x;
-        const double by1 = hold_prior_fix ? prior->second.bearing_origin_y_nm : fix.first.y;
+        const double bx1 = hold_prior_fix ? prior->second.bearing_origin_lon : fix.first.x;
+        const double by1 = hold_prior_fix ? prior->second.bearing_origin_lat : fix.first.y;
         const double br1 = hold_prior_fix ? prior->second.bearing_deg : fix.first.degrees;
-        const double bx2 = hold_prior_fix ? prior->second.bearing2_origin_x_nm : fix.second.x;
-        const double by2 = hold_prior_fix ? prior->second.bearing2_origin_y_nm : fix.second.y;
+        const double bx2 = hold_prior_fix ? prior->second.bearing2_origin_lon : fix.second.x;
+        const double by2 = hold_prior_fix ? prior->second.bearing2_origin_lat : fix.second.y;
         const double br2 = hold_prior_fix ? prior->second.bearing2_deg : fix.second.degrees;
         const double max_esm = hold_prior_fix ? prior->second.esm_lob_max_range_nm
             : std::max(fix.first.nominal, fix.second.nominal);
@@ -707,8 +707,8 @@ void process(Side viewer_side, const char* side_label,
         // target. Radar improves the positional/FCS solution, but it
         // must not erase the independently observed ESM LOB geometry.
         if (esm_count > 0) {
-            contact.bearing_deg=br1; contact.bearing_origin_x_nm=bx1;
-            contact.bearing_origin_y_nm=by1; contact.esm_bearing_count=esm_count;
+            contact.bearing_deg=br1; contact.bearing_origin_lon=bx1;
+            contact.bearing_origin_lat=by1; contact.esm_bearing_count=esm_count;
             contact.esm_lob_max_range_nm=max_esm;
             if (!hold_prior_fix) {
                 contact.esm_bearing_error_deg = fix.first.error;
@@ -722,14 +722,14 @@ void process(Side viewer_side, const char* side_label,
             for (const auto* source : {&fix.first, &fix.second})
                 if (source->emitter[0]) { contact.emitter = source->emitter; break; }
             if (esm_count >= 2) {
-                contact.bearing2_deg=br2; contact.bearing2_origin_x_nm=bx2;
-                contact.bearing2_origin_y_nm=by2;
+                contact.bearing2_deg=br2; contact.bearing2_origin_lon=bx2;
+                contact.bearing2_origin_lat=by2;
             } else {
                 // The previous second bearing belongs to an older
                 // observation set; never publish it as part of this one.
                 contact.bearing2_deg = 0.0;
-                contact.bearing2_origin_x_nm = 0.0;
-                contact.bearing2_origin_y_nm = 0.0;
+                contact.bearing2_origin_lon = 0.0;
+                contact.bearing2_origin_lat = 0.0;
                 contact.esm_sensor2_id = 0;
             }
         }
@@ -780,7 +780,7 @@ void process(Side viewer_side, const char* side_label,
             (esm_measured_now(esm_position.first) || esm_measured_now(esm_position.second));
         // Several families can measure a position in one tick. Use the most
         // precise; held geometry never competes with a fresh measurement.
-        struct PositionMeasurement { double x_nm, y_nm; Ellipse error; ContactKind kind; Settling settling{}; };
+        struct PositionMeasurement { double lon, lat; Ellipse error; ContactKind kind; Settling settling{}; };
         std::optional<PositionMeasurement> best_measurement;
         const auto offer = [&](const PositionMeasurement& candidate) {
             if (!best_measurement || candidate.error.major_nm < best_measurement->error.major_nm)
@@ -799,7 +799,7 @@ void process(Side viewer_side, const char* side_label,
                 sonar_fix.second.kind == SonarObservationKind::AcousticIntercept;
             const double repeated = biased && existed && is_positional(contact.kind) && contact.last_position_sec >= 0.0
                 ? std::sqrt(std::max(1.0, ESM_BIAS_CORRELATION_SEC / std::max(0.1, sim_time - contact.last_position_sec))) : 1.0;
-            offer({sonar_fix.x_nm, sonar_fix.y_nm, Ellipse{sonar_fix.uncertainty_major_nm, sonar_fix.uncertainty_minor_nm,
+            offer({sonar_fix.lon, sonar_fix.lat, Ellipse{sonar_fix.uncertainty_major_nm, sonar_fix.uncertainty_minor_nm,
                 game_uncertainty::between(sonar_fix.first.measured_bearing_deg, sonar_fix.second.measured_bearing_deg)}.times(repeated), ContactKind::SonarFix});
         }
         if (active_echo) {
@@ -967,8 +967,8 @@ void process(Side viewer_side, const char* side_label,
                 if (esm_count == 2)
                     contact.fcs_quality = std::max(contact.radar_only_quality, crossed(contact, esm_sensor1_id, esm_sensor2_id));
             } else if (best_measurement) {
-                apply_measurement(contact, best_measurement->kind, best_measurement->x_nm,
-                    best_measurement->y_nm, best_measurement->error, sim_time, best_measurement->settling);
+                apply_measurement(contact, best_measurement->kind, best_measurement->lon,
+                    best_measurement->lat, best_measurement->error, sim_time, best_measurement->settling);
                 contact.fcs_quality = best_measurement->kind == ContactKind::PassiveFix ? crossed(contact, esm_sensor1_id, esm_sensor2_id)
                     : best_measurement->kind == ContactKind::SonarFix ? crossed(contact, sonar_fix.first.observer_id, sonar_fix.second.observer_id)
                     : FireControlQuality::Positional;
@@ -1001,7 +1001,7 @@ void process(Side viewer_side, const char* side_label,
                     });
                 select_non_esm_bearing(contact, ContactKind::SonarBearing,
                     sonar_observation.measured_bearing_deg,
-                    sonar_observation.observer_x_nm, sonar_observation.observer_y_nm);
+                    sonar_observation.observer_lon, sonar_observation.observer_lat);
             } else {
                 select_bearing_only(contact);
             }

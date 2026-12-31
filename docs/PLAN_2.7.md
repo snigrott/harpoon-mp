@@ -9,7 +9,7 @@ The owner opened the 2.7 line on December 30, 2026, and all work goes there ([AG
 | 1. Opening the 2.7 line | Done |
 | 2. Turrets and tail guns (A19) | Not started. Nobody has it yet: write your branch here when you take it |
 | 3. Interface, left from the readability work (#197): U1 to U7 | U2 and U3 done; U4 waits for the testers |
-| 4. Latitude and longitude for distances and movement (G1) | Step 1 of 3 done: one place for the math. Touches much of the game: agree on a moment with whoever else is working |
+| 4. Latitude and longitude for distances and movement (G1) | Steps 1 and 2 of 3 done: the game measures and moves on the globe. The map drawing is left |
 | 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | T1, T2 and T4 are done. T5 is dropped for now |
 | 6. Aircraft, air combat and airliners: A20 to A25, V1 to V9 | V2, V3 and V9 are done. A20 after part 2 |
 | 7. The rest of the agreed order: MAD, sonobuoys, infrared, chapters 7 and 9 | Not started |
@@ -56,8 +56,8 @@ The figures used for the fixed .303 Brownings, themselves estimates: 1,150 round
 
 Each step is a pull request of its own that leaves the game playable.
 
-1. **One place for the math, results unchanged: done.** `shared/geo.hpp` has distance, bearing, "so far on this course", offsets, how close a way passes, and the change between the map and the globe. It still calculates flat. `shared/globe.hpp` has the globe. `tests/test_geo.cpp` fails if anybody in `shared` or `server` works out a place by hand.
-2. **Positions become latitude and longitude** in `Entity`, routes, contacts, scenarios, saved games and `shared/protocol.hpp`, **and** `geo.hpp` calculates on the globe. These two were separate steps, but functions that get only two places in miles cannot know where on the globe they are. It needs a new protocol number and ends old saved games.
+1. **One place for the math, results unchanged: done.** `shared/geo.hpp` has distance, bearing, "so far on this course", offsets, how close a way passes, and the change between the map and the globe. `shared/globe.hpp` has the globe. `tests/test_geo.cpp` fails if anybody in `shared` or `server` works out a place by hand.
+2. **Positions become latitude and longitude: done.** In `Entity`, routes, contacts, scenarios, saved games and `shared/protocol.hpp`, **and** `geo.hpp` calculates on the globe. These two were separate steps, but functions that get only two places in miles cannot know where on the globe they are. Protocol 94; older saved games no longer load. Where two bearings cross is worked out on the globe as well: north at two ships 100 nm apart differs by several degrees in the far north. A missile fired on a bearing flies straight on, so its heading changes.
 3. **The map** draws with a projection that does not change any distance: range rings, uncertainty ellipses, routes and the scale. Suggested: stereographic, which keeps angles and draws range rings as circles, also in the far north.
 
 A **local projection** around the fight itself is right for dogfights, torpedoes, gunnery and position tracking: within some 50 nm it is as good as the globe, faster, and that code can stay as it is. What must go is one projection for the whole map.
@@ -73,10 +73,10 @@ A **local projection** around the fight itself is right for dogfights, torpedoes
 - `heading_deg` stays a compass course. On a great circle it changes under way.
 - Longitude jumps at 180°: use `wrapped`. Near the poles nothing may divide by the cosine of the latitude.
 - Old scenarios give `x_nm`, `y_nm` or latitude and longitude. Convert the first with the old formula, or units move.
-- The client still has flat math of its own in `client/v2/TacticalPlotWidget.cpp` (step 3). `sea_use.hpp` measures lanes with a formula of its own, on latitude and longitude already.
+- The client draws on a flat map (`chart()`, `flat()` in `client/v2/TacticalPlotWidget.cpp`), and only there. Until step 3 a range ring far north or south of the middle of the map is too narrow from west to east: numbers are right, rings are not. `sea_use.hpp` measures lanes with a formula of its own, on latitude and longitude already.
 - To compare two versions, play both with the same seed and compare every position. **Results that change by the last decimal can turn a decision between two equal choices** and look like a mistake: step 1 found one, a ship running with the enemy right astern.
-- **Balance changes:** the Kola bases come much closer to Norway. Play the default scenario before and after.
-- Measure the time for each step of a large battle: sines and cosines cost more than `hypot`.
+- **Balance changes:** the Kola bases came much closer to Norway (Iowa to Severomorsk 375 nm instead of 508), and so did the carrier groups to the battleships: Kiev fired at Iowa in minute 6. The two groups now start some 75 nm further west, each as far from the other as before, and the fights begin when they did.
+- Sines and cosines cost more than `hypot`: the default scenario takes about a quarter more time, and still runs about 100 times as fast as the clock.
 
 ### Done when
 

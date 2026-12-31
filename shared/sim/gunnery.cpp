@@ -52,13 +52,13 @@ Simulation::GunAim Simulation::aim_gun(const Entity& ship, const WeaponInventory
 
 // 8.3.3: a friendly ship close to the line of fire stops guns that shoot flat.
 const Entity* Simulation::in_line_of_fire(const Entity& ship, const WeaponInventoryItem& gun, const Entity& target) const {
-    const double range = distance(ship, target), toward = heading_to(ship, target.x_nm, target.y_nm);
+    const double range = distance(ship, target), toward = heading_to(ship, target.lon, target.lat);
     for (const Entity& other : entities) {
         if (other.id == ship.id || other.id == target.id || !other.alive || other.side != ship.side || other.is_missile ||
             other.land_base || other.vertical.domain != OperatingDomain::Surface) continue;
         const double d = distance(ship, other);
         if (d < range && !game_gunnery::plunging(game_gunnery::band(gun.gun_damage, gun.max_range_nm, d)) &&
-            std::abs(std::remainder(heading_to(ship, other.x_nm, other.y_nm) - toward, 360.0)) <= game_gunnery::LINE_OF_FIRE_DEG)
+            std::abs(std::remainder(heading_to(ship, other.lon, other.lat) - toward, 360.0)) <= game_gunnery::LINE_OF_FIRE_DEG)
             return &other;
     }
     return nullptr;
@@ -102,7 +102,7 @@ int Simulation::gun_hit_steps(const Entity& ship, const Entity& target, const We
     if (heavy && target.steers_evasively()) steps -= game_ship_handling::evasive_target_steps(target.hull().size);
     game_collision::Vessel seen{};
     seen.course_deg = target.heading_deg;
-    seen.bearing_deg = heading_to(target, ship.x_nm, ship.y_nm);
+    seen.bearing_deg = heading_to(target, ship.lon, ship.lat);
     return steps + g::aspect_steps(target.visual_size(), game_collision::aspect(seen));
 }
 
@@ -187,13 +187,13 @@ void Simulation::endanger_neighbours(Entity& ship, Entity& target, const WeaponI
     namespace g = game_gunnery;
     if (band == g::Band::Extreme) return;
     const auto farther = static_cast<g::Band>(g::index(band) + 1);
-    const double toward = heading_to(ship, target.x_nm, target.y_nm);
+    const double toward = heading_to(ship, target.lon, target.lat);
     for (Entity& other : entities) {
         if (other.id == ship.id || other.id == target.id || !other.alive || other.is_missile || other.land_base ||
             other.vertical.domain != OperatingDomain::Surface) continue;
         const double d = distance(ship, other);
         if (std::abs(d - range_nm) > range_nm * g::DANGER_SPACE_SHARE ||
-            std::abs(std::remainder(heading_to(ship, other.x_nm, other.y_nm) - toward, 360.0)) > g::LINE_OF_FIRE_DEG) continue;
+            std::abs(std::remainder(heading_to(ship, other.lon, other.lat) - toward, 360.0)) > g::LINE_OF_FIRE_DEG) continue;
         other.shelled_sec = sim_time;
         const double chance = g::chance(ship.gunnery_standard, farther, gun_hit_steps(ship, other, gun, aim, farther, range_nm, barrels));
         if (defence_roll(ship) > chance) continue;
@@ -217,11 +217,11 @@ void Simulation::report_gunfire(const Entity& ship, const Entity& target, double
         effect.hit = hit; effect.size = map_effect::size_of_gun(caliber_mm);
         effect.from_known = own || plotted;
         if (effect.from_known) {
-            effect.from_x_nm = static_cast<float>(own ? ship.x_nm : shooter->estimated_x_nm);
-            effect.from_y_nm = static_cast<float>(own ? ship.y_nm : shooter->estimated_y_nm);
+            effect.from_lon = static_cast<float>(own ? ship.lon : shooter->estimated_lon);
+            effect.from_lat = static_cast<float>(own ? ship.lat : shooter->estimated_lat);
         }
-        effect.to_x_nm = static_cast<float>(struck ? target.x_nm : aimed_at->estimated_x_nm);
-        effect.to_y_nm = static_cast<float>(struck ? target.y_nm : aimed_at->estimated_y_nm);
+        effect.to_lon = static_cast<float>(struck ? target.lon : aimed_at->estimated_lon);
+        effect.to_lat = static_cast<float>(struck ? target.lat : aimed_at->estimated_lat);
         map_effects[side].add(effect);
 
         const std::string tag = std::string("GUNFIRE: [") + side_str(side) + "] ";

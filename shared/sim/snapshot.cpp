@@ -142,19 +142,19 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 classified = persisted_contact->classified;
                 bearing_only = !is_positional(persisted_contact->kind);
                 bearing_deg = persisted_contact->bearing_deg;
-                bearing_origin_x = persisted_contact->bearing_origin_x_nm;
-                bearing_origin_y = persisted_contact->bearing_origin_y_nm;
+                bearing_origin_x = persisted_contact->bearing_origin_lon;
+                bearing_origin_y = persisted_contact->bearing_origin_lat;
                 bearing2_deg = persisted_contact->bearing2_deg;
-                bearing2_origin_x = persisted_contact->bearing2_origin_x_nm;
-                bearing2_origin_y = persisted_contact->bearing2_origin_y_nm;
+                bearing2_origin_x = persisted_contact->bearing2_origin_lon;
+                bearing2_origin_y = persisted_contact->bearing2_origin_lat;
                 esm_bearing_count = persisted_contact->esm_bearing_count;
                 esm_lob_max_range = persisted_contact->esm_lob_max_range_nm;
                 // Another sensor's bearing is published without ESM
                 // provenance; retained ESM geometry stays server-side.
                 if (is_non_esm_bearing(persisted_contact->kind)) {
                     bearing_deg = persisted_contact->lob_bearing_deg;
-                    bearing_origin_x = persisted_contact->lob_origin_x_nm;
-                    bearing_origin_y = persisted_contact->lob_origin_y_nm;
+                    bearing_origin_x = persisted_contact->lob_origin_lon;
+                    bearing_origin_y = persisted_contact->lob_origin_lat;
                     bearing2_deg = bearing2_origin_x = bearing2_origin_y = 0.0;
                     esm_bearing_count = 0;
                     esm_lob_max_range = 0.0;
@@ -258,8 +258,8 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
             t.unshared = persisted_contact && kept_to_itself(viewer_side, e.id) ? 1 : 0; // GR-082.
             t.aging = persisted_contact ? static_cast<uint8_t>(contact_aging::kind_of(*persisted_contact)) : 0;
             t.bearing_deg = static_cast<float>(bearing_deg);
-            t.bearing_origin_x_nm = static_cast<float>(bearing_origin_x);
-            t.bearing_origin_y_nm = static_cast<float>(bearing_origin_y);
+            t.bearing_origin_lon = static_cast<float>(bearing_origin_x);
+            t.bearing_origin_lat = static_cast<float>(bearing_origin_y);
             t.esm_bearing_count = esm_bearing_count;
             t.esm_live_bearing_count = persisted_contact && esm_bearing_count
                 ? persisted_contact->esm_live_bearing_count : 0;
@@ -279,23 +279,23 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 std::snprintf(t.emitter, sizeof(t.emitter), "%.*s", static_cast<int>(sizeof(t.emitter)) - 1, persisted_contact->emitter.data());
             t.esm_lob_max_range_nm = static_cast<float>(esm_lob_max_range);
             t.esm_bearing2_deg = static_cast<float>(bearing2_deg);
-            t.esm_bearing2_origin_x_nm = static_cast<float>(bearing2_origin_x);
-            t.esm_bearing2_origin_y_nm = static_cast<float>(bearing2_origin_y);
+            t.esm_bearing2_origin_lon = static_cast<float>(bearing2_origin_x);
+            t.esm_bearing2_origin_lat = static_cast<float>(bearing2_origin_y);
             if (bearing_only) {
                 // A LOB has a plot anchor only. Never reconstruct a fix from history.
-                t.x_nm = static_cast<float>(persisted_contact->estimated_x_nm);
-                t.y_nm = static_cast<float>(persisted_contact->estimated_y_nm);
+                t.lon = persisted_contact->estimated_lon;
+                t.lat = persisted_contact->estimated_lat;
                 t.uncertainty_major_nm = t.uncertainty_minor_nm = 0;
             } else if (!friendly && persisted_contact) {
-                t.x_nm = static_cast<float>(persisted_contact->estimated_x_nm);
-                t.y_nm = static_cast<float>(persisted_contact->estimated_y_nm);
+                t.lon = persisted_contact->estimated_lon;
+                t.lat = persisted_contact->estimated_lat;
                 t.uncertainty_major_nm = static_cast<float>(persisted_contact->uncertainty_major_nm);
                 t.uncertainty_minor_nm = static_cast<float>(persisted_contact->uncertainty_minor_nm);
                 t.uncertainty_axis_deg = static_cast<float>(persisted_contact->uncertainty_axis_deg);
                 t.settling_sec = static_cast<float>(persisted_contact->unsettled_share * persisted_contact->settle_sec);
             } else {
-                t.x_nm = static_cast<float>(e.x_nm);
-                t.y_nm = static_cast<float>(e.y_nm);
+                t.lon = e.lon;
+                t.lat = e.lat;
             }
             t.heading_deg = static_cast<float>(friendly ? e.heading_deg :
                 (persisted_contact && persisted_contact->motion_known
@@ -354,8 +354,8 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                     t.route_hold_min = static_cast<float>(std::max(0.01, (e.route_hold_until_sec - sim_time) / 60.0));
                 for (const auto& point : e.route) {
                     if (t.route_count == MAX_ROUTE_POINTS) break;
-                    t.route_x_nm[t.route_count] = static_cast<float>(point.x_nm);
-                    t.route_y_nm[t.route_count] = static_cast<float>(point.y_nm);
+                    t.route_lon[t.route_count] = static_cast<float>(point.lon);
+                    t.route_lat[t.route_count] = static_cast<float>(point.lat);
                     t.route_orders[t.route_count++] = point.orders;
                 }
             }
@@ -411,23 +411,22 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                     e.missile_guidance == MissileGuidance::Search || !launch.path.empty();
                 if (inertial && !launch.bearing_only && !launch.aim_reached) {
                     t.missile_estimated_impact_sec = static_cast<float>(
-                        game_missile_guidance::remaining_nm(launch, e.x_nm, e.y_nm) / e.speed_kts * 3600.0);
+                        game_missile_guidance::remaining_nm(launch, e.lon, e.lat) / e.speed_kts * 3600.0);
                     if (!launch.path.empty()) { // GR-047: shown like the route of a ship.
                         for (const auto& [x, y] : launch.path) {
-                            t.route_x_nm[t.route_count] = static_cast<float>(x);
-                            t.route_y_nm[t.route_count++] = static_cast<float>(y);
+                            t.route_lon[t.route_count] = static_cast<float>(x);
+                            t.route_lat[t.route_count++] = static_cast<float>(y);
                         }
-                        t.route_x_nm[t.route_count] = static_cast<float>(launch.aim_x_nm);
-                        t.route_y_nm[t.route_count++] = static_cast<float>(launch.aim_y_nm);
+                        t.route_lon[t.route_count] = static_cast<float>(launch.aim_lon);
+                        t.route_lat[t.route_count++] = static_cast<float>(launch.aim_lat);
                     }
                 } else if (const Entity* target = inertial ? nullptr : find_by_id(e.target_id);
                            target && target->alive) {
                     // A seeker sees its target. A SAM goes where the side's track is.
                     const SideContact* track = e.munition.kind == Munition::Sam ? contact_for(e.side, target->id) : nullptr;
                     const bool tracked = track && is_positional(track->kind);
-                    t.missile_estimated_impact_sec = static_cast<float>(game_missile_guidance::intercept_seconds(
-                        (tracked ? track->estimated_x_nm : target->x_nm) - e.x_nm,
-                        (tracked ? track->estimated_y_nm : target->y_nm) - e.y_nm,
+                    const auto way = geo::offset(e, tracked ? geo::estimated(*track) : geo::place(*target));
+                    t.missile_estimated_impact_sec = static_cast<float>(game_missile_guidance::intercept_seconds(way.east, way.north,
                         tracked ? track->estimated_heading_deg : target->course_made_good_deg(),
                         tracked ? (track->motion_known ? track->estimated_speed_kts : 0.0) : target->speed_kts, e.speed_kts));
                 }

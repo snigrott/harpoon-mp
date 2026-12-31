@@ -26,12 +26,14 @@ double Simulation::weapon_roll(const Entity& shot, uint32_t target_id, int salt)
 
 void Simulation::advance_munition(Entity& shot, double dt_sec, double made_good) {
     const double run = shot.speed_kts * dt_sec / 3600.0, step = run * made_good;
-    if (shot.munition.kind == Munition::Torpedo && sea_room_nm(shot.x_nm, shot.y_nm, shot.heading_deg, step) < step) {
+    if (shot.munition.kind == Munition::Torpedo && sea_room_nm(shot.lon, shot.lat, shot.heading_deg, step) < step) {
         log_event("WEAPON EXPENDED: #%u %s ran ashore", shot.id, shot.name);
         shot.alive = false;
         return;
     }
-    geo::put(shot, geo::ahead(shot, shot.heading_deg, step));
+    const auto there = geo::ahead(shot, shot.heading_deg, step);
+    shot.heading_deg = geo::onward(shot, shot.heading_deg, there);
+    geo::put(shot, there);
     shot.missile_distance_travelled_nm += step;
     shot.fuel_remaining_nm -= run;
     if (shot.fuel_remaining_nm <= 0.0) {
@@ -59,7 +61,7 @@ void Simulation::update_sam(Entity& sam, double dt_sec) {
         }
         else if (evades || !launcher || !game_fire_control::has_compatible_director(*launcher,
                 sam.munition.director_roles, distance(*launcher, *target),
-                heading_to(*launcher, target->x_nm, target->y_nm) - launcher->heading_deg)) {
+                heading_to(*launcher, target->lon, target->lat) - launcher->heading_deg)) {
             log_event("SAM GUIDANCE LOST: #%u %s has no director support%s", sam.id, sam.name, evades ? ", its launcher evades" : "");
             side_weapon_event(sam.side, std::string("GUIDANCE LOST: ") + sam.name + " lost director support");
             sam.alive = false;
@@ -78,12 +80,12 @@ void Simulation::update_sam(Entity& sam, double dt_sec) {
             : roles.empty() && sam.munition.own_radar ? &sam : nullptr;
         if (radar) {
             target->guided_on_until_sec = sim_time + 1.0;
-            target->guided_on_deg = heading_to(*target, radar->x_nm, radar->y_nm);
+            target->guided_on_deg = heading_to(*target, radar->lon, radar->lat);
         }
     }
     const double closing = (sam.speed_kts + target->speed_kts) * dt_sec / 3600.0;
     if (distance(sam, *target) > std::max(0.1, closing)) {
-        sam.heading_deg = heading_to(sam, target->x_nm, target->y_nm);
+        sam.heading_deg = heading_to(sam, target->lon, target->lat);
         if (target->vertical.altitude_m)
             sam.vertical.ordered_elevation_m = sam.munition.max_target_altitude_m > 0.0
                 ? std::min(*target->vertical.altitude_m, sam.munition.max_target_altitude_m)
@@ -156,7 +158,7 @@ void Simulation::steer_seeker_missile(Entity& missile, double dt_sec) {
     // Inertial flight over its path to the aim point, or along the launch bearing.
     const double most_turn = game_missile_flight::turn_rate(missile.speed_kts) * dt_sec;
     const auto leg = missile.missile_guidance == MissileGuidance::Terminal ? std::nullopt
-        : guidance::follow_path(launch, missile.x_nm, missile.y_nm, waypoint_reach_nm(missile, dt_sec));
+        : guidance::follow_path(launch, missile.lon, missile.lat, waypoint_reach_nm(missile, dt_sec));
     if (leg) missile.heading_deg = game_flight::turn_towards(missile.heading_deg, *leg, most_turn);
     else if (missile.missile_guidance != MissileGuidance::Terminal &&
         !launch.bearing_only && !launch.aim_reached) {
@@ -195,13 +197,13 @@ void Simulation::steer_seeker_missile(Entity& missile, double dt_sec) {
         const auto hit = look(ship);
         if (!hit) continue;
         const auto seen = geo::ahead(missile, hit->measured_bearing_deg, hit->measured_range_nm);
-        const auto offset = guidance::gate_offset(launch, seen.x_nm, seen.y_nm, sim_time);
+        const auto offset = guidance::gate_offset(launch, seen.lon, seen.lat, sim_time);
         if (!offset) continue;
         const double score = launch.bearing_only ? hit->measured_range_nm : *offset;
         if (score < best) { chosen = &ship; best = score; heading = hit->measured_bearing_deg; }
     }
     if (!chosen) return;
-    if (land_draws(seeker, geo::place(missile), missile.heading_deg, {chosen->x_nm, chosen->y_nm})) { // GR-088.
+    if (land_draws(seeker, geo::place(missile), missile.heading_deg, {chosen->lon, chosen->lat})) { // GR-088.
         log_event("SEEKER DRAWN TO LAND: #%u %s near #%u %s", missile.id, missile.name, chosen->id, chosen->name);
         side_weapon_event(missile.side, std::string("WEAPON LOST: ") + missile.name + " went for land near its target");
         missile.alive = false;
@@ -227,13 +229,13 @@ bool Simulation::steer_by_command(Entity& missile, double dt_sec) {
     namespace guidance = game_missile_guidance;
     auto& launch = missile.missile_launch;
     if (dt_sec > 0.0)
-        if (const auto leg = guidance::follow_path(launch, missile.x_nm, missile.y_nm, waypoint_reach_nm(missile, dt_sec))) {
+        if (const auto leg = guidance::follow_path(launch, missile.lon, missile.lat, waypoint_reach_nm(missile, dt_sec))) {
             missile.heading_deg = game_flight::turn_towards(missile.heading_deg, *leg, game_missile_flight::turn_rate(missile.speed_kts) * dt_sec);
             return true;
         }
     const Entity* target = find_by_id(missile.target_id);
     if (target && target->alive && missile.munition.infrared && dt_sec > 0.0 && distance(missile, *target) <= guidance::INFRARED_RANGE_NM) {
-        const double bearing = heading_to(missile, target->x_nm, target->y_nm);
+        const double bearing = heading_to(missile, target->lon, target->lat);
         if (std::abs(std::remainder(bearing - missile.heading_deg, 360.0)) <= guidance::INFRARED_HALF_ANGLE_DEG) {
             missile.heading_deg = bearing;
             return true;
@@ -244,8 +246,8 @@ bool Simulation::steer_by_command(Entity& missile, double dt_sec) {
     const bool steered = launcher && launcher->alive && track && !launcher->damage.power_out && target && within_radio_horizon(*launcher, *target) &&
         (track->contact_type == "land" || sim_time - track->last_position_sec <= guidance::COMMAND_TRACK_SEC);
     if (steered) {
-        std::tie(launch.aim_x_nm, launch.aim_y_nm) = guidance::predicted_aim_point(missile.x_nm, missile.y_nm,
-            track->estimated_x_nm, track->estimated_y_nm, track->motion_known, track->estimated_heading_deg,
+        std::tie(launch.aim_lon, launch.aim_lat) = guidance::predicted_aim_point(missile.lon, missile.lat,
+            track->estimated_lon, track->estimated_lat, track->motion_known, track->estimated_heading_deg,
             track->estimated_speed_kts, missile.speed_kts);
         launch.aim_reached = false;
     } else if (!missile.missile_missed_scans++ && dt_sec > 0.0) {
@@ -255,6 +257,6 @@ bool Simulation::steer_by_command(Entity& missile, double dt_sec) {
     if (launch.aim_reached) return false;
     const double left = geo::distance(missile, geo::aim(launch));
     if (dt_sec > 0.0 && left <= missile.speed_kts * dt_sec / 3600.0) launch.aim_reached = true;
-    if (left > 1e-6) missile.heading_deg = heading_to(missile, launch.aim_x_nm, launch.aim_y_nm);
+    if (left > 1e-6) missile.heading_deg = heading_to(missile, launch.aim_lon, launch.aim_lat);
     return steered;
 }

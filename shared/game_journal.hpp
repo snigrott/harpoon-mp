@@ -143,11 +143,11 @@ public:
         real(sim.sim_time);
         for (const auto& e : sim.entities) {
             add(e.id); add(static_cast<uint64_t>(e.alive)); add(static_cast<uint64_t>(e.dp)); add(static_cast<uint64_t>(e.ammo));
-            real(e.x_nm); real(e.y_nm); real(e.heading_deg); real(e.speed_kts);
+            real(e.lon); real(e.lat); real(e.heading_deg); real(e.speed_kts);
             for (const auto& item : e.weapon_inventory) add(static_cast<uint64_t>(item.quantity));
         }
         for (const auto* contacts : {&sim.neutral_contacts, &sim.blue_contacts, &sim.red_contacts})
-            for (const auto& [id, contact] : *contacts) { add(id); add(contact.public_handle); real(contact.estimated_x_nm); real(contact.estimated_y_nm); }
+            for (const auto& [id, contact] : *contacts) { add(id); add(contact.public_handle); real(contact.estimated_lon); real(contact.estimated_lat); }
         for (const Side side : {Side::Neutral, Side::Blue, Side::Red})
             if (const auto& events = sim.events_for_side(side); !events.empty()) add(events.back().sequence);
         return sum;

@@ -136,7 +136,7 @@ void ComputerCommander::note_attack(const TrackState& unit, Unit& memory) {
             if (trail != trails_.end() && !trail->enemy && now_ - trail->alarm > ALERT_SEC) { trails_.erase(trail); trail = trails_.end(); }
             if (trail == trails_.end()) {
                 Trail fresh;
-                fresh.missile = missile->id; fresh.x = unit.x_nm; fresh.y = unit.y_nm;
+                fresh.missile = missile->id; fresh.x = unit.lon; fresh.y = unit.lat;
                 fresh.bearing_deg = missile->solution == ContactSolution::BearingOnly ? missile->bearing_deg : bearing(unit, *missile);
                 trail = trails_.insert(trails_.end(), fresh);
             }
@@ -152,14 +152,14 @@ ComputerCommander::Trail* ComputerCommander::trail_of(const TrackState& unit, co
     const auto trail = std::find_if(trails_.begin(), trails_.end(), [&](const Trail& t) { return t.missile == memory.told_of; });
     if (trail == trails_.end()) return nullptr;
     // Not outside the area where it has been sent.
-    return game_strategy::bounded(task_) && !game_strategy::concerns(task_, unit.x_nm, unit.y_nm) ? nullptr : &*trail;
+    return game_strategy::bounded(task_) && !game_strategy::concerns(task_, unit.lon, unit.lat) ? nullptr : &*trail;
 }
 
 // The enemy ship that is on the plot now. Notes where it is.
 const TrackState* ComputerCommander::enemy_on(Trail& trail, const TrackState& unit) {
     const TrackState* enemy = nearest(unit, [&](const TrackState& c) {
         return quarry(c) && c.platform_domain != PlatformDomain::Subsurface && doctrine::current(c); });
-    if (enemy) { trail.enemy = enemy->id; trail.seen_x = enemy->x_nm; trail.seen_y = enemy->y_nm; }
+    if (enemy) { trail.enemy = enemy->id; trail.seen_x = enemy->lon; trail.seen_y = enemy->lat; }
     return enemy;
 }
 
@@ -169,7 +169,7 @@ const TrackState* ComputerCommander::suspect_on(const Trail& trail, const TrackS
         return unknown_vessel(c) && c.platform_domain != PlatformDomain::Subsurface && concerns(c) && evidence(c).civil_since < 0.0 &&
             (!unit.is_aircraft || evidence(c).looked_sec < LOOK_SEC) &&
             (trail.enemy ? geo::distance(geo::Place{trail.seen_x, trail.seen_y}, c) <= 2.0 * TRAIL_AROUND_NM
-                         : std::abs(turn(trail.bearing_deg, bearing(trail.x, trail.y, c.x_nm, c.y_nm))) <= TRAIL_DEG); });
+                         : std::abs(turn(trail.bearing_deg, bearing(trail.x, trail.y, c.lon, c.lat))) <= TRAIL_DEG); });
 }
 
 // One aircraft that has heard of the attack searches back along the missile's path. Once an enemy ship is on

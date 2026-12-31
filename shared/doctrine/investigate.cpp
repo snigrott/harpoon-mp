@@ -58,7 +58,7 @@ int ComputerCommander::odd_signs(const TrackState& c, Evidence& e, std::string& 
     }
     sign(e.turned_away, "turned away from us");
     if (waters_.use && waters_.use->loaded()) {
-        const auto at = on_globe(c.x_nm, c.y_nm);
+        const auto at = geo::place(c);
         if (now_ >= e.next_chart_sec) {
             e.next_chart_sec = now_ + CHART_SEC;
             e.off_lane = moves && waters_.use->nearest(at).nm > OFF_LANE_NM &&
@@ -86,7 +86,7 @@ bool ComputerCommander::may_go(const SnapshotPacket& picture, const TrackState& 
     const Strategy orders = picture.orders_of(unit.mission);
     if (orders.style.look_first == LookFirst::Nobody || !game_strategy::about(orders.style, c.platform_domain)) return false;
     if (game_strategy::bounded(orders)) {
-        if (!game_strategy::concerns(orders, c.x_nm, c.y_nm)) return false;
+        if (!game_strategy::concerns(orders, c.lon, c.lat)) return false;
         if (orders.style.travel_first && (found == units_.end() || !found->second.arrived)) return false;
     }
     return std::none_of(all_contacts_.begin(), all_contacts_.end(), [&](const TrackState* other) {
@@ -150,7 +150,7 @@ void ComputerCommander::investigate(const SnapshotPacket& picture, bool handed_o
         Inquiry& inquiry = found->second;
         const auto by_air = [&](uint64_t id, const std::string& name, bool launched) {
             inquiry.goes = id; inquiry.by_air = true;
-            AirTask task{c.id, false, now_, now_, c.x_nm, c.y_nm};
+            AirTask task{c.id, false, now_, now_, c.lon, c.lat};
             task.look = true; task.launched = launched;
             air_tasks_[id] = task;
             reasons_.push_back("DECISION: " + name + " " + doctrine::name(doctrine::Stage::Identify) + ": " + (launched ? "launched" : "sent") + " to find out what " + c.label + " is");
@@ -219,7 +219,7 @@ const TrackState* ComputerCommander::sent_to(const TrackState& unit) const {
 bool ComputerCommander::fly_look(const TrackState& unit, AirTask& task) {
     const auto known = std::find_if(contacts_.begin(), contacts_.end(), [&](const TrackState* c) { return c->id == task.target; });
     const TrackState* target = known != contacts_.end() && plotted(**known) && doctrine::current(**known) ? *known : nullptr;
-    if (target) { task.seen_sec = now_; task.x_nm = target->x_nm; task.y_nm = target->y_nm; }
+    if (target) { task.seen_sec = now_; task.lon = target->lon; task.lat = target->lat; }
     const bool wanted = target ? inquiries_.contains(target->id) && unknown_vessel(*target) && evidence(*target).looked_sec < LOOK_SEC
                                : now_ - task.seen_sec <= UNSEEN_SEC && geo::distance(unit, task) >= 3.0;
     if (!wanted) {
@@ -235,6 +235,6 @@ bool ComputerCommander::fly_look(const TrackState& unit, AirTask& task) {
     }
     const double speed = std::max<double>(unit.cruise_kts, 60.0);
     because(unit, doctrine::Stage::Identify, "goes to find out who it is:", target);
-    go(unit, target ? course_to_range(unit, *target, 2.0, speed) : bearing(unit.x_nm, unit.y_nm, task.x_nm, task.y_nm), speed, LOOK_ALTITUDE_M);
+    go(unit, target ? course_to_range(unit, *target, 2.0, speed) : bearing(unit.lon, unit.lat, task.lon, task.lat), speed, LOOK_ALTITUDE_M);
     return true;
 }

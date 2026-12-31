@@ -1,4 +1,5 @@
 // GR-038: doctrine strategies, scenario files and the document the editor works on.
+#include "miles.hpp"
 #include "doctrine/commander.hpp"
 #include "computer_players.hpp"
 #include "scenario_document.hpp"
@@ -25,9 +26,17 @@ const Entity& entity(const Simulation& sim, uint32_t id) {
 const game_strategy::Catalog catalog_of_game = game_strategy::Catalog::load(root);
 DoctrineStyle supplied(const char* key) { const auto* d = catalog_of_game.find(key); CHECK(d); return d->style; }
 Strategy orders_for(const char* key, float x, float y, float to_x, float to_y, float radius, float pursuit) {
-    return {supplied(key), x, y, to_x, to_y, radius, pursuit};
+    const auto at = miles::at(x, y), to = miles::at(to_x, to_y);
+    return {supplied(key), static_cast<float>(at.lon), static_cast<float>(at.lat), static_cast<float>(to.lon), static_cast<float>(to.lat), radius, pursuit};
 }
 bool throws(Json object) { try { game_strategy::read(object, catalog_of_game); return false; } catch (const std::exception&) { return true; } }
+
+// But for the last digits that a file does not keep.
+bool alike(Strategy a, const Strategy& b) {
+    if (geo::distance(a, b) > 0.001 || std::abs(a.to_lon - b.to_lon) > 1e-5 || std::abs(a.to_lat - b.to_lat) > 1e-5) return false;
+    a.lon = b.lon; a.lat = b.lat; a.to_lon = b.to_lon; a.to_lat = b.to_lat;
+    return a == b;
+}
 
 Json unit(int id, int ship, const char* side, double x, double y, double course, double speed) {
     return {{"unit_id", id}, {"ship_id", ship}, {"name", std::string(side) + std::to_string(id)}, {"side", side}, {"position", {{"x_nm", x}, {"y_nm", y}}},
@@ -43,8 +52,8 @@ Json scenario(Json orders, Json units) {
 }
 // Plays a scenario with the computer on both sides and looks at it every minute.
 template<class Look> void play(const Json& file, int minutes, Look look) {
-    Simulation sim;
-    if (!sim.load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); CHECK(false); }
+    Simulation sim; miles::map = {};
+    if (!miles::load_json(sim, file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); CHECK(false); }
     ComputerPlayers computer(true);
     for (int step = 0; step < minutes * 240; ++step) {
         computer.update(sim, spectator);
@@ -64,8 +73,8 @@ int main() {
                 units.push_back(unit(10 + i, 999000096, "BLUE", 20, i, 0, 80));
                 if (named) units.back()["controller_id"] = named;
             }
-            Simulation sim;
-            if (!sim.load_scenario_json(scenario(Json::object(), units), root)) return 0u;
+            Simulation sim; miles::map = {};
+            if (!miles::load_json(sim, scenario(Json::object(), units), root)) return 0u;
             return entity(sim, 9 + static_cast<uint32_t>(vehicles)).unmanned.controller_id;
         };
         CHECK(controller(1, 0) == 2 && controller(4, 0) == 2 && controller(5, 0) == 1); // The nearest that has room.
@@ -74,8 +83,8 @@ int main() {
         const auto loads = [](const Json& extra, int vehicle) {
             Json units = Json::array({unit(1, 1769, "BLUE", 0, 0, 0, 10), unit(2, vehicle, "BLUE", 20, 0, 0, 80)});
             units.back().update(extra);
-            Simulation sim;
-            return sim.load_scenario_json(scenario(Json::object(), units), root);
+            Simulation sim; miles::map = {};
+            return miles::load_json(sim, scenario(Json::object(), units), root);
         };
         for (const char* loadout : {"default", "radar", "rockets"}) CHECK(loads({{"loadout", loadout}, {"controller_id", 1}}, 999000096));
         CHECK(!loads({{"loadout", "torpedoes"}}, 999000096) && !loads({{"loadout", "radar"}}, 1769));
@@ -88,8 +97,8 @@ int main() {
         const auto loads = [](int ship, const char* state, double speed) {
             Json one = unit(1, ship, "BLUE", 0, 0, 0, speed);
             one["engine_readiness"] = state;
-            Simulation sim;
-            const bool ok = sim.load_scenario_json(scenario(Json::object(), Json::array({one})), root);
+            Simulation sim; miles::map = {};
+            const bool ok = miles::load_json(sim, scenario(Json::object(), Json::array({one})), root);
             if (!ok) std::printf("refused: %s\n", sim.load_error.c_str());
             return ok &&
                 sim.entities[0].readiness == game_underway::readiness_from_string(state);
@@ -104,42 +113,43 @@ int main() {
         for (const int ship : {999000055, 999000001}) { // A warship and a merchant, each on its route.
             file["units"][0]["ship_id"] = ship;
             bool sailed = false;
-            play(file, 180, [&](const Simulation& sim, int) { sailed |= sim.entities[0].x_nm > 10.0 && std::abs(sim.entities[0].y_nm) < 1.0; });
+            play(file, 180, [&](const Simulation& sim, int) { sailed |= east(sim.entities[0].lon) > 10.0 && std::abs(north(sim.entities[0].lat)) < 1.0; });
             CHECK(sailed);
         }
     }
     // Areas.
+    miles::map = {};
     Strategy defend = orders_for("defend", 10, 0, 0, 0, 20, 5);
-    CHECK(outside_nm(defend, 10, 19) == 0.0 && std::abs(outside_nm(defend, 10, 23) - 3.0) < 1e-6);
-    CHECK(concerns(defend, 10, 24.9) && !concerns(defend, 10, 25.1));
-    CHECK(concerns(Strategy{}, 5000, 5000)); // Without orders everything matters.
+    CHECK(outside_nm(defend, miles::at(10, 19).lon, miles::at(10, 19).lat) == 0.0 && std::abs(outside_nm(defend, miles::at(10, 23).lon, miles::at(10, 23).lat) - 3.0) < 1e-3);
+    CHECK(concerns(defend, miles::at(10, 24.9).lon, miles::at(10, 24.9).lat) && !concerns(defend, miles::at(10, 25.1).lon, miles::at(10, 25.1).lat));
+    CHECK(concerns(Strategy{}, miles::at(5000, 5000).lon, miles::at(5000, 5000).lat)); // Without orders everything matters.
     Strategy raid = orders_for("raid", 0, 0, 100, 0, 10, 0);
-    CHECK(concerns(raid, 50, 9) && !concerns(raid, 50, 11) && concerns(raid, 108, 0) && !concerns(raid, 112, 0));
+    CHECK(concerns(raid, miles::at(50, 9).lon, miles::at(50, 9).lat) && !concerns(raid, miles::at(50, 11).lon, miles::at(50, 11).lat) && concerns(raid, miles::at(108, 0).lon, miles::at(108, 0).lat) && !concerns(raid, miles::at(112, 0).lon, miles::at(112, 0).lat));
     Strategy blockade = orders_for("blockade", 0, 0, 30, 0, 15, 10);
     // Three ships share the line: always on it, on its side of the port, in order.
     for (unsigned leg : {0u, 1u, 2u}) {
         double last = 1e9;
         for (size_t i = 0; i < 3; ++i) {
             const auto at = station(blockade, i, 3, leg);
-            CHECK(std::abs(std::hypot(at.x, at.y) - 30.0) < 1e-3 && at.x > 0.0 && at.y < last);
+            CHECK(std::abs(std::hypot(east(at.x), north(at.y)) - 30.0) < 1e-3 && at.x > 0.0 && at.y < last);
             last = at.y;
         }
     }
     CHECK(problem(blockade).empty());
-    blockade.to_x_nm = 0; CHECK(!problem(blockade).empty());
+    to_east(blockade.to_lon) = 0; CHECK(!problem(blockade).empty());
     defend.radius_nm = std::nanf(""); CHECK(!problem(defend).empty());
 
     // Scenario form, both ways, and what must be refused.
     for (const Strategy& s : {raid, orders_for("defend", 1.5f, -2.25f, 0, 0, 12, 4), orders_for("transit", 3, 4, 0, 0, 6, 9), orders_for("blockade", 1, 2, 30, 4, 15, 8), Strategy{}}) {
         auto written = write<Json>(s, catalog_of_game);
         CHECK(!written.contains("definition")); // Everybody has these.
-        CHECK(read(written, catalog_of_game) == s && written.empty());
+        CHECK(alike(read(written, catalog_of_game), s) && written.empty());
     }
     CHECK(throws(Json::object({{"strategy", "win"}})));
     CHECK(throws(Json::object({{"strategy", "defend"}})));
-    CHECK(throws({{"strategy", "raid"}, {"point", {{"x_nm", 0}, {"y_nm", 0}}}}));
-    CHECK(throws({{"strategy", "defend"}, {"point", {{"x_nm", "a"}, {"y_nm", 0}}}}));
-    CHECK(throws({{"strategy", "defend"}, {"point", {{"x_nm", 0}, {"y_nm", 0}}}, {"radius_nm", 0}}));
+    CHECK(throws({{"strategy", "raid"}, {"point", {{"longitude", 0}, {"latitude", 0}}}}));
+    CHECK(throws({{"strategy", "defend"}, {"point", {{"longitude", "a"}, {"latitude", 0}}}}));
+    CHECK(throws({{"strategy", "defend"}, {"point", {{"longitude", 0}, {"latitude", 0}}}, {"radius_nm", 0}}));
 
     // Presets change when to fire and nothing else.
     for (size_t i = 0; i < game_doctrine::presets().size(); ++i) {
@@ -155,7 +165,7 @@ int main() {
         file["sides"][0]["briefing"] = "Hold on.";
         file["units"][0]["route"] = {{{"x_nm", 3}, {"y_nm", 0}}, {{"x_nm", 3}, {"y_nm", 9}}};
         file["units"][0]["rules_of_engagement"] = Json::object({{"weapons_air", "free"}});
-        Simulation sim; CHECK(sim.load_scenario_json(file, root));
+        Simulation sim; miles::map = {}; CHECK(miles::load_json(sim, file, root));
         const auto view = sim.build_snapshot(Side::Blue);
         CHECK(view.side_strategy.style == supplied("defend") && view.side_strategy.radius_nm == 12.0f);
         CHECK(nothing_ordered(sim.build_snapshot(Side::Red).side_strategy)); // The enemy is not told.
@@ -163,31 +173,31 @@ int main() {
         CHECK(view.side_doctrine[DoctrineField::WeaponsSurface] == 1 && view.tracks[0].doctrine[DoctrineField::WeaponsAir] == 2 && view.tracks[0].route_count == 2);
         CHECK(sim.briefings[Side::Blue] == "Hold on.");
         file["sides"][0]["doctrine"]["weapons_surface"] = "free"; // Old place; the new name wins.
-        CHECK(sim.load_scenario_json(file, root) && sim.side_doctrine[Side::Blue][DoctrineField::WeaponsSurface] == 1);
+        CHECK(miles::load_json(sim, file, root) && sim.side_doctrine[Side::Blue][DoctrineField::WeaponsSurface] == 1);
         file["sides"][0].erase("rules_of_engagement");
-        CHECK(sim.load_scenario_json(file, root) && sim.side_doctrine[Side::Blue][DoctrineField::WeaponsSurface] == 2);
+        CHECK(miles::load_json(sim, file, root) && sim.side_doctrine[Side::Blue][DoctrineField::WeaponsSurface] == 2);
         // Changing it in the game.
         StrategyPacket order; order.strategy = raid;
         CHECK(sim.order_strategy(Side::Blue, order) && sim.build_snapshot(Side::Blue).side_strategy == raid);
-        order.strategy.to_x_nm = std::nanf(""); CHECK(!sim.order_strategy(Side::Blue, order));
+        to_east(order.strategy.to_lon) = std::nanf(""); CHECK(!sim.order_strategy(Side::Blue, order));
         order.strategy = raid; order.protocol_version = 1; CHECK(!sim.order_strategy(Side::Blue, order));
         // GR-034: orders at a point, and a route that repeats.
         file["units"][0]["route"] = Json::array({Json{{"x_nm", 3}, {"y_nm", 0}, {"speed_kts", 8}, {"elevation_m", -40}, {"radar", "passive"}, {"sonar", "active"}, {"hold_min", 15}}, Json{{"x_nm", 3}, {"y_nm", 9}}});
         file["units"][0]["route_repeat"] = true;
-        CHECK(sim.load_scenario_json(file, root) && sim.build_snapshot(Side::Blue).tracks[0].route_loop == 1);
+        CHECK(miles::load_json(sim, file, root) && sim.build_snapshot(Side::Blue).tracks[0].route_loop == 1);
         file["units"][0].erase("route_repeat");
         for (const auto& [key, bad] : std::map<std::string, Json>{{"speed_kts", -1}, {"radar", "loud"}, {"hold_min", 5000}, {"elevation_m", 1e9}}) {
             auto broken = file; broken["units"][0]["route"][0][key] = bad;
-            CHECK(!sim.load_scenario_json(broken, root));
+            CHECK(!miles::load_json(sim, broken, root));
         }
-        { auto broken = file; broken["units"][0]["route_repeat"] = true; broken["units"][0]["route"].erase(1); CHECK(!sim.load_scenario_json(broken, root)); }
+        { auto broken = file; broken["units"][0]["route_repeat"] = true; broken["units"][0]["route"].erase(1); CHECK(!miles::load_json(sim, broken, root)); }
         {
-            const Json point = file["units"][0]["route"][0];
-            CHECK(game_route::write<Json>(3, 0, game_route::read(point)) == point);
+            Json point = file["units"][0]["route"][0]; scenario_places::to_degrees(point, miles::map, true);
+            CHECK(game_route::write<Json>(point["longitude"], point["latitude"], game_route::read(point)) == point);
         }
         file["units"][0]["route"] = Json::array();
         for (size_t i = 0; i <= MAX_ROUTE_POINTS; ++i) file["units"][0]["route"].push_back({{"x_nm", i}, {"y_nm", 0}});
-        CHECK(!sim.load_scenario_json(file, root));
+        CHECK(!miles::load_json(sim, file, root));
     }
 
     // Defenders stay near their area and leave a passing enemy alone.
@@ -196,7 +206,7 @@ int main() {
             {unit(1, 1769, "BLUE", 0, 25, 0, 12), unit(2, 1769, "BLUE", 3, 0, 0, 12), unit(3, 999000001, "RED", 60, 60, 90, 5)});
         play(file, 240, [](Simulation& sim, int minute) {
             for (const auto& e : sim.entities)
-                if (e.side == Side::Blue && !e.is_missile && minute > 120) CHECK(std::hypot(e.x_nm, e.y_nm) < 11.0);
+                if (e.side == Side::Blue && !e.is_missile && minute > 120) CHECK(std::hypot(east(e.lon), north(e.lat)) < 11.0);
         });
     }
     // Ships of a blockade take up the line and keep to their own part of it.
@@ -206,8 +216,8 @@ int main() {
         play(file, 240, [](Simulation& sim, int minute) {
             if (minute < 120) return;
             const auto& a = entity(sim, 1); const auto& b = entity(sim, 2);
-            for (const auto* e : {&a, &b}) CHECK(std::abs(std::hypot(e->x_nm, e->y_nm) - 20.0) < 4.0 && e->x_nm < 0.0);
-            CHECK(a.y_nm < b.y_nm - 1.0 || b.y_nm < a.y_nm - 1.0);
+            for (const auto* e : {&a, &b}) CHECK(std::abs(std::hypot(east(e->lon), north(e->lat)) - 20.0) < 4.0 && east(e->lon) < 0.0);
+            CHECK(north(a.lat) < north(b.lat) - 1.0 || north(b.lat) < north(a.lat) - 1.0);
         });
     }
     // Everybody arrives, supply ships included. Raiders cover the whole route.
@@ -219,9 +229,9 @@ int main() {
         file["sides"].push_back({{"id", "RED"}, {"doctrine", {{"strategy", "raid"}, {"point", {{"x_nm", 200}, {"y_nm", 200}}}, {"to", {{"x_nm", 230}, {"y_nm", 200}}}}}});
         play(file, 330, [&](Simulation& sim, int minute) {
             const auto& red = entity(sim, 3);
-            nearest_end = std::min(nearest_end, std::hypot(red.x_nm - 230, red.y_nm - 200));
-            if (nearest_end < 3.0) nearest_start = std::min(nearest_start, std::hypot(red.x_nm - 200, red.y_nm - 200));
-            if (minute == 210) { arrived = true; for (uint32_t id : {1u, 2u}) { const auto& e = entity(sim, id); arrived &= std::hypot(e.x_nm, e.y_nm - 40) < 6.5; } }
+            nearest_end = std::min(nearest_end, std::hypot(east(red.lon) - 230, north(red.lat) - 200));
+            if (nearest_end < 3.0) nearest_start = std::min(nearest_start, std::hypot(east(red.lon) - 200, north(red.lat) - 200));
+            if (minute == 210) { arrived = true; for (uint32_t id : {1u, 2u}) { const auto& e = entity(sim, id); arrived &= std::hypot(east(e.lon), north(e.lat) - 40) < 6.5; } }
         });
         CHECK(arrived && nearest_end < 3.0 && nearest_start < 3.0);
     }
@@ -246,7 +256,7 @@ int main() {
         CHECK(refused);
 
         // A scenario carries it along, so it can be sent to somebody who does not have it.
-        Strategy orders{style, 5, 5, 0, 0, 12, 40};
+        Strategy orders{style, 5, 5, 0, 0, 12, 40}; // At 5 N 5 E.
         auto written = write<Json>(orders, catalog_of_game);
         CHECK(written.contains("definition"));
         auto copy = written; CHECK(read(copy, catalog_of_game) == orders && copy.empty());
@@ -256,14 +266,15 @@ int main() {
         CHECK(write<Json>(changed, catalog_of_game).contains("definition"));
 
         // It keeps its distance from a known enemy, at its own speed when there is none, and takes supply ships along.
+        orders = orders_for("defend", 5, 5, 0, 0, 12, 40); orders.style = style;
         ComputerCommander commander;
         TrackState ship{}; ship.id = 1; ship.solution = ContactSolution::Exact; ship.affiliation = ContactAffiliation::Friendly; ship.dp = ship.max_dp = 100;
-        ship.x_nm = 5; ship.y_nm = 5; ship.speed_kts = ship.ordered_speed_kts = 15; ship.weapon_range_nm = 60; ship.doctrine[DoctrineField::WeaponsSurface] = 1;
+        to_east(ship.lon) = 5; to_north(ship.lat) = 5; ship.speed_kts = ship.ordered_speed_kts = 15; ship.weapon_range_nm = 60; ship.doctrine[DoctrineField::WeaponsSurface] = 1;
         ship.weapon_count = 1; ship.weapons[0].weapon_type = 1; ship.weapons[0].ammo = 8; ship.weapons[0].ready = 1; ship.weapons[0].range_nm = ship.weapons[0].reach_nm = 60;
-        TrackState tanker = ship; tanker.id = 2; tanker.weapon_count = 0; tanker.x_nm = 4;
+        TrackState tanker = ship; tanker.id = 2; tanker.weapon_count = 0; to_east(tanker.lon) = 4;
         TrackState enemy{}; enemy.id = 900; enemy.solution = ContactSolution::RadarTrack; enemy.affiliation = ContactAffiliation::Hostile; enemy.platform_domain = PlatformDomain::Surface;
-        enemy.platform_identified = 1; enemy.x_nm = 5; enemy.y_nm = 25; enemy.motion_known = 1; enemy.speed_kts = 10; enemy.heading_deg = 90;
-        TrackState stranger = enemy; stranger.id = 901; stranger.affiliation = ContactAffiliation::Unknown; stranger.platform_identified = 0; stranger.x_nm = 15; stranger.y_nm = 5;
+        enemy.platform_identified = 1; to_east(enemy.lon) = 5; to_north(enemy.lat) = 25; enemy.motion_known = 1; enemy.speed_kts = 10; enemy.heading_deg = 90;
+        TrackState stranger = enemy; stranger.id = 901; stranger.affiliation = ContactAffiliation::Unknown; stranger.platform_identified = 0; to_east(stranger.lon) = 15; to_north(stranger.lat) = 5;
         SnapshotPacket picture; picture.side_strategy = orders; picture.side_doctrine.set_weapon_control(WeaponControlStatus::Tight);
         double now = 0;
         const auto ordered = [&](std::vector<TrackState> tracks, uint32_t id) {
@@ -276,7 +287,7 @@ int main() {
         };
         const auto heads_for = [](const CommandPacket& o, double course) { return o.controlled_id && std::abs(std::remainder(o.target_heading_deg - course, 360.0)) < 30.0; };
         CHECK(heads_for(ordered({ship, enemy}, 1), 0)); // 20 nm away: closer.
-        TrackState near_enemy = enemy; near_enemy.y_nm = 11;
+        TrackState near_enemy = enemy; to_north(near_enemy.lat) = 11;
         CHECK(heads_for(ordered({ship, near_enemy}, 1), 180)); // 6 nm away: further off.
         auto alone = ordered({ship, tanker, stranger}, 1);
         CHECK(alone.controlled_id && alone.target_speed_kts == 9.0f); // Nobody is looked at: that takes 18 kt.
@@ -301,7 +312,7 @@ int main() {
             {{"name", "Loud"}, {"strategy", "air_defense"}, {"point", {{"x_nm", 0}, {"y_nm", 0}}}, {"rules_of_engagement", {{"radar", "active"}, {"rounds_surface", 4}, {"range_surface", 100}}}},
             {{"name", "Quiet"}, {"strategy", "observe"}, {"point", {{"x_nm", 20}, {"y_nm", 0}}}, {"rules_of_engagement", {{"radar", "passive"}, {"range_surface", 25}}}}});
         file["units"][0]["mission"] = "Loud"; file["units"][1]["mission"] = "Quiet"; file["units"][3]["mission"] = "Loud";
-        Simulation sim; CHECK(sim.load_scenario_json(file, root));
+        Simulation sim; miles::map = {}; CHECK(miles::load_json(sim, file, root));
         const auto value = [&](uint32_t id, DoctrineField field) { return int(entity(sim, id).doctrine[field]); };
         const auto mode = [&](uint32_t id) { return entity(sim, id).emcon_mode; };
         CHECK(mode(1) == EmconMode::Active && mode(2) == EmconMode::Passive && mode(3) == EmconMode::Intermittent && mode(4) == EmconMode::Active); // The submarine too.
@@ -310,7 +321,7 @@ int main() {
 
         const auto pass = [&](uint32_t id, EmconModeOrder order) { // A point where the unit is.
             RoutePacket route; route.controlled_id = id;
-            game_route::insert(route, 0, entity(sim, id).x_nm, entity(sim, id).y_nm); game_route::insert(route, 1, entity(sim, id).x_nm, 60);
+            game_route::insert(route, 0, entity(sim, id).lon, entity(sim, id).lat); miles::insert(route, 1, east(entity(sim, id).lon), 60);
             route.orders[0].radar = route.orders[0].sonar = order;
             CHECK(sim.order_route(Side::Blue, route)); sim.tick(0.1);
             CHECK(entity(sim, id).route.size() == 1);
@@ -334,7 +345,7 @@ int main() {
         pass(4, EmconModeOrder::Follow); CHECK(mode(4) == EmconMode::Passive);
         for (const auto& sonar : entity(sim, 4).sonars) CHECK(!sonar.active_emitting);
         // In a file.
-        const Json point{{"x_nm", 1.0}, {"y_nm", 2.0}, {"radar", "follow"}, {"sonar", "passive"}};
+        const Json point{{"longitude", 1.0}, {"latitude", 2.0}, {"radar", "follow"}, {"sonar", "passive"}};
         CHECK(game_route::write<Json>(1, 2, game_route::read(point)) == point);
     }
     // Rules of engagement at a point of a route (GR-034, GR-044).
@@ -344,7 +355,7 @@ int main() {
         file["sides"].push_back({{"id", "RED"}, {"rules_of_engagement", {{"weapons_surface", "hold"}, {"return_fire", false}, {"radar", "active"}}}});
         file["units"][0]["route"] = Json::array({Json{{"x_nm", 0}, {"y_nm", 2}, {"rules_of_engagement", {{"weapons_surface", "free"}, {"rounds_surface", 3}}}},
             Json{{"x_nm", 9}, {"y_nm", 2}, {"rules_follow", Json::array({"weapons_surface", "rounds_surface"})}}, Json{{"x_nm", 20}, {"y_nm", 2}}});
-        Simulation sim; if (!sim.load_scenario_json(file, root)) { std::printf("%s\n", sim.load_error.c_str()); CHECK(false); }
+        Simulation sim; miles::map = {}; if (!miles::load_json(sim, file, root)) { std::printf("%s\n", sim.load_error.c_str()); CHECK(false); }
         const auto fired = [&](uint32_t by) { return std::count_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.is_missile && e.missile_launcher_id == by; }); };
         const uint32_t own = doctrine_bit(DoctrineField::WeaponsSurface) | doctrine_bit(DoctrineField::RoundsSurface);
         while (entity(sim, 1).route.size() == 3 && sim.sim_time < 3600) { sim.tick(0.25); CHECK(!fired(1) || entity(sim, 1).route.size() == 2); } // Holds until it is there.
@@ -361,8 +372,8 @@ int main() {
 
         const auto shown = [&] { const auto s = sim.build_snapshot(Side::Blue); for (size_t i = 0; i < s.track_count; ++i) if (s.tracks[i].id == 2) return s.tracks[i]; return TrackState{}; };
         const auto points = file["units"][0]["route"];
-        for (const auto& point : {points[0], points[1]}) CHECK(game_route::write<Json>(point["x_nm"], point["y_nm"], game_route::read(point)) == point);
-        RoutePacket route; route.controlled_id = 2; game_route::insert(route, 0, 60, 60); route.orders[0] = game_route::read(points[0]);
+        for (auto point : {points[0], points[1]}) { scenario_places::to_degrees(point, miles::map, true); CHECK(game_route::write<Json>(point["longitude"], point["latitude"], game_route::read(point)) == point); }
+        RoutePacket route; route.controlled_id = 2; miles::insert(route, 0, 60, 60); route.orders[0] = game_route::read(points[0]);
         CHECK(sim.order_route(Side::Blue, route) && game_route::same(game_route::from_track(shown()).orders[0], route.orders[0]));
         CHECK(game_route::describe(route.orders[0], false) == "WRA against ships Free, rounds per ship 3");
         RouteOrders all; all.rules_set = game_route::WEAPON_CONTROL; all.rules.set_weapon_control(WeaponControlStatus::Free);
@@ -372,7 +383,7 @@ int main() {
         bad = route; bad.orders[0].rules_follow = bad.orders[0].rules_set; CHECK(!sim.order_route(Side::Blue, bad));
         bad = route; bad.orders[0].rules_set = doctrine_bit(DoctrineField::Radar); CHECK(!sim.order_route(Side::Blue, bad));
         for (const Json& wrong : {Json{{"rules_of_engagement", {{"radar", "active"}}}}, Json{{"rules_follow", Json::array({"morale"})}}, Json{{"rules_of_engagement", {{"rounds_surface", 9}}}}}) {
-            auto broken = file; broken["units"][0]["route"][2].update(wrong); Simulation other; CHECK(!other.load_scenario_json(broken, root));
+            auto broken = file; broken["units"][0]["route"][2].update(wrong); Simulation other; CHECK(!miles::load_json(other, broken, root));
         }
     }
     // GR-047: weapons on a plotted path.
@@ -381,7 +392,7 @@ int main() {
         const auto start = [&](Simulation& sim, int shooter, double target_y) {
             Json file = scenario(Json::object({{"strategy", "none"}}), Json::array({unit(1, shooter, "BLUE", 0, 0, 0, 0), unit(2, 1769, "BLUE", -12, target_y - 6, 0, 0), unit(3, 1769, "RED", 0, target_y, 90, 0)}));
             file["sides"][0]["rules_of_engagement"] = rules; file["sides"].push_back({{"id", "RED"}, {"rules_of_engagement", rules}});
-            if (!sim.load_scenario_json(file, root)) { std::printf("%s\n", sim.load_error.c_str()); CHECK(false); }
+            if (!miles::load_json(sim, file, root)) { std::printf("%s\n", sim.load_error.c_str()); CHECK(false); }
             for (int i = 0; i < 480; ++i) sim.tick(0.25);
         };
         const auto shots = [](Simulation& sim) { std::vector<uint32_t> ids; for (const auto& e : sim.entities) if (e.is_missile && e.alive) ids.push_back(e.id); return ids; };
@@ -400,10 +411,10 @@ int main() {
             const auto now = shots(sim);
             return now.size() > before ? now.back() : 0u;
         };
-        const auto way = [](std::vector<std::pair<double, double>> points) { WeaponPath p; for (const auto& [x, y] : points) { p.x_nm[p.count] = static_cast<float>(x); p.y_nm[p.count++] = static_cast<float>(y); } return p; };
+        const auto way = [](std::vector<std::pair<double, double>> points) { WeaponPath p; for (const auto& [x, y] : points) { to_east(p.lon[p.count]) = static_cast<float>(x); to_north(p.lat[p.count++]) = static_cast<float>(y); } return p; };
         const auto dogleg = way({{10, 10}, {10, 25}});
 
-        Simulation sim; start(sim, 1769, 30);
+        Simulation sim; miles::map = {}; start(sim, 1769, 30);
         CHECK(slot(sim, 1, "Harpoon").path_points == 3 && slot(sim, 1, "SM-1").path_points == 0 && slot(sim, 1, "Mk46").path_points == 0);
         // Click and shoot stays as it was.
         const uint32_t straight = fire(sim, "Harpoon", {});
@@ -422,7 +433,7 @@ int main() {
         const int hull = entity(sim, 3).dp;
         for (double t = 0; t < 400 && entity(sim, id).alive; t += 0.1) {
             const auto& m = entity(sim, id);
-            const double left = game_missile_guidance::remaining_nm(m.missile_launch, m.x_nm, m.y_nm);
+            const double left = game_missile_guidance::remaining_nm(m.missile_launch, m.lon, m.lat);
             if (m.missile_seeker_emitting && switched < 0) switched = left;
             // The map shows its own side when it searches and where, and the other side nothing.
             if (const auto own = sim.build_snapshot(Side::Blue), other = sim.build_snapshot(Side::Red); true) {
@@ -434,7 +445,7 @@ int main() {
                 }
                 for (size_t i = 0; i < other.track_count; ++i) CHECK(other.tracks[i].seeker == SeekerState::Silent);
             }
-            nearest[0] = std::min(nearest[0], std::hypot(m.x_nm - 10, m.y_nm - 10)); nearest[1] = std::min(nearest[1], std::hypot(m.x_nm - 10, m.y_nm - 25));
+            nearest[0] = std::min(nearest[0], std::hypot(east(m.lon) - 10, north(m.lat) - 10)); nearest[1] = std::min(nearest[1], std::hypot(east(m.lon) - 10, north(m.lat) - 25));
             arrival = m.heading_deg;
             sim.tick(0.1);
         }
@@ -445,7 +456,7 @@ int main() {
 
         // When it starts to search is up to the player.
         const auto searches_after = [&](WeaponPath path) {
-            Simulation s; start(s, 1769, 30);
+            Simulation s; miles::map = {}; start(s, 1769, 30);
             const uint32_t m = fire(s, "Harpoon", path); CHECK(m);
             while (entity(s, m).alive && !entity(s, m).missile_seeker_emitting) s.tick(0.1);
             return entity(s, m).missile_distance_travelled_nm;
@@ -461,12 +472,12 @@ int main() {
         CHECK(refused("Harpoon", way({{5, 5}, {5, 10}, {5, 15}, {5, 20}}))); // One too many.
         CHECK(refused("Harpoon", way({{30, 5}, {30, 40}}))); // 97 miles.
         CHECK(refused("Mk46", way({{1, 1}})));
-        auto wrong = dogleg; wrong.x_nm[0] = std::nanf(""); CHECK(refused("Harpoon", wrong));
+        auto wrong = dogleg; to_east(wrong.lon[0]) = std::nanf(""); CHECK(refused("Harpoon", wrong));
         wrong = dogleg; wrong.seeker_at = 3; CHECK(refused("Harpoon", wrong));
         wrong = dogleg; wrong.count = MAX_WEAPON_POINTS + 1; CHECK(refused("Harpoon", wrong));
 
         // A torpedo on its wire, and a new path for it on the way.
-        Simulation deep; start(deep, 685, 12);
+        Simulation deep; miles::map = {}; start(deep, 685, 12);
         deep.torpedo_rules.wire = {}; // GR-087: a wire that never breaks.
         // GR-082: the frigate sees the target. The boat has to put up its mast to be told, now that it has no wire antenna out.
         for (auto& e : deep.entities) if (e.id == 1) { e.wire.streamed = false; e.radio_heard_sec = e.data_heard_sec = -1.0; }
@@ -477,13 +488,13 @@ int main() {
         id = fire(deep, "48", way({{4, 4}, {4, 10}}));
         CHECK(id && std::abs(entity(deep, id).heading_deg - 45.0) < 1.0);
         while (entity(deep, id).missile_launch.path.size() == 2 && deep.sim_time < 3000) deep.tick(0.25);
-        CHECK(std::hypot(entity(deep, id).x_nm - 4, entity(deep, id).y_nm - 4) < 0.1 && entity(deep, id).missile_guidance == MissileGuidance::Midcourse);
+        CHECK(std::hypot(east(entity(deep, id).lon) - 4, north(entity(deep, id).lat) - 4) < 0.1 && entity(deep, id).missile_guidance == MissileGuidance::Midcourse);
         CommandPacket turn{}; turn.controlled_id = 1; turn.torpedo_id = id; turn.set_path = 1; turn.path = way({{-3, 8}});
-        deep.queue_command(Side::Red, turn); deep.tick(0.25); CHECK(entity(deep, id).missile_launch.path.size() == 1 && entity(deep, id).missile_launch.path[0].first == 4.0);
-        deep.queue_command(Side::Blue, turn); deep.tick(0.25); CHECK(entity(deep, id).missile_launch.path[0].first == -3.0);
-        turn.path = way({{60, 60}}); deep.queue_command(Side::Blue, turn); deep.tick(0.25); CHECK(entity(deep, id).missile_launch.path[0].first == -3.0); // Too far.
+        deep.queue_command(Side::Red, turn); deep.tick(0.25); CHECK(entity(deep, id).missile_launch.path.size() == 1 && entity(deep, id).missile_launch.path[0].first == static_cast<float>(miles::at(4, 10).lon));
+        deep.queue_command(Side::Blue, turn); deep.tick(0.25); CHECK(entity(deep, id).missile_launch.path[0].first == static_cast<float>(miles::at(-3, 8).lon));
+        turn.path = way({{60, 60}}); deep.queue_command(Side::Blue, turn); deep.tick(0.25); CHECK(entity(deep, id).missile_launch.path[0].first == static_cast<float>(miles::at(-3, 8).lon)); // Too far.
         while (!entity(deep, id).missile_launch.path.empty() && deep.sim_time < 5000) deep.tick(0.25);
-        CHECK(std::hypot(entity(deep, id).x_nm + 3, entity(deep, id).y_nm - 8) < 0.1);
+        CHECK(std::hypot(east(entity(deep, id).lon) + 3, north(entity(deep, id).lat) - 8) < 0.1);
         for (auto& e : deep.entities) if (e.id == id) e.munition.wire_guided = false;
         turn.path = way({{5, 9}});
         deep.queue_command(Side::Blue, turn); deep.tick(0.25); CHECK(entity(deep, id).missile_launch.path.empty());
@@ -500,8 +511,8 @@ int main() {
         file["units"][1]["rules_of_engagement"] = Json::object({{"weapons_surface", "free"}});
         file["units"][1]["emcon"] = Json::object({{"radar", "passive"}}); // Not what the mission says: its own.
         file["units"][4]["emcon"] = Json::object({{"radar", "passive"}}); // What it is told anyway.
-        Simulation sim;
-        const bool loads = sim.load_scenario_json(file, root);
+        Simulation sim; miles::map = {};
+        const bool loads = miles::load_json(sim, file, root);
         if (!loads) std::printf("%s\n", sim.load_error.c_str());
         CHECK(loads);
         const auto value = [&](uint32_t id, DoctrineField field) { return int(entity(sim, id).doctrine[field]); };
@@ -558,13 +569,13 @@ int main() {
         play(file, 200, [&](const Simulation& game, int minute) {
             if (minute < 190) return;
             late = true;
-            screen = std::hypot(entity(game, 4).x_nm - 10, entity(game, 4).y_nm + 40) < 20.5;
-            picket = std::hypot(entity(game, 1).x_nm - 40, entity(game, 1).y_nm) < 10.5 && std::hypot(entity(game, 2).x_nm - 40, entity(game, 2).y_nm) < 10.5;
+            screen = std::hypot(east(entity(game, 4).lon) - 10, north(entity(game, 4).lat) + 40) < 20.5;
+            picket = std::hypot(east(entity(game, 1).lon) - 40, north(entity(game, 1).lat)) < 10.5 && std::hypot(east(entity(game, 2).lon) - 40, north(entity(game, 2).lat)) < 10.5;
         });
         CHECK(late && screen && picket);
 
         // What a file must not say.
-        const auto refuses = [&](auto change) { Json bad = file; change(bad); Simulation s; return !s.load_scenario_json(bad, root); };
+        const auto refuses = [&](auto change) { Json bad = file; change(bad); Simulation s; return !miles::load_json(s, bad, root); };
         CHECK(refuses([](Json& f) { f["units"][0]["mission"] = "Nobody knows"; }) && refuses([](Json& f) { f["units"][4]["mission"] = "Picket"; }));
         CHECK(refuses([](Json& f) { f["sides"][0]["missions"][1]["name"] = "Screen"; }) && refuses([](Json& f) { f["sides"][0]["missions"][0].erase("name"); }));
         CHECK(refuses([](Json& f) { f["sides"][0]["missions"][0].erase("point"); }) && refuses([](Json& f) { f["sides"][0]["missions"] = "Screen"; }));
@@ -583,7 +594,7 @@ int main() {
         d.clear_rule(*d.unit(2), DoctrineField::Radar);
         rules = {}; CHECK(d.unit_rules(*d.unit(2), rules) == ships && rules[DoctrineField::Radar] == 0 && !d.unit(2)->contains("emcon"));
         d.remove_mission("BLUE", "Radar picket"); CHECK(!d.unit(1)->contains("mission") && d.missions("BLUE").size() == 2);
-        CHECK(sim.load_scenario_json(Json::parse(d.root().dump()), root));
+        CHECK(miles::load_json(sim, Json::parse(d.root().dump()), root));
     }
     // Every platform in the database follows its side and its mission in every setting,
     // whatever it is: ships, submarines, aircraft, drones.
@@ -591,7 +602,7 @@ int main() {
         const auto platforms = scenario_files::platforms(root);
         CHECK(platforms.size() > 20);
         Json file = scenario(Json::object({{"strategy", "none"}}), Json::array());
-        file["map"] = {{"center_lat", 45.0}, {"center_lon", -30.0}}; // Open ocean.
+        file["map"] = {{"center_lat", 0.0}, {"center_lon", 0.0}}; // Open ocean.
         file["sides"][0]["rules_of_engagement"] = {{"weapons_air", "free"}, {"radar", "active"}, {"sonar", "active"}, {"rounds_surface", 3}, {"range_subsurface", 60}, {"withdraw_below", 20}};
         file["sides"][0]["missions"] = Json::array({ {{"name", "All"}, {"strategy", "none"}, {"rules_of_engagement", {{"radar", "intermittent"}, {"rounds_air", 1}}}} });
         uint32_t id = 0;
@@ -601,8 +612,8 @@ int main() {
             if (platform.domain == PlatformDomain::Air) { one["operating_domain"] = "AIR"; one["altitude_m"] = 300; one["navigation"]["speed_kts"] = std::min(60.0, platform.max_speed_kts); }
             file["units"].push_back(one);
         }
-        Simulation sim;
-        const bool loads = sim.load_scenario_json(file, root);
+        Simulation sim; miles::map = {};
+        const bool loads = miles::load_json(sim, file, root);
         if (!loads) std::printf("%s\n", sim.load_error.c_str());
         CHECK(loads && sim.entities.size() == platforms.size());
         int radars = 0, sonars = 0;
@@ -633,7 +644,7 @@ int main() {
     // change at any time while it commands the unit.
     {
         Json file = scenario(Json::object({{"strategy", "none"}}), Json::array({unit(1, 1769, "BLUE", 0, 0, 0, 10), unit(2, 130, "BLUE", 5, 0, 0, 5)}));
-        Simulation sim; CHECK(sim.load_scenario_json(file, root));
+        Simulation sim; miles::map = {}; CHECK(miles::load_json(sim, file, root));
         CommandPacket hold{}; hold.controlled_id = 1; hold.target_heading_deg = 0; hold.target_speed_kts = 10; hold.fire_hold = SwitchOrder::On;
         sim.queue_command(Side::Blue, hold); sim.tick(0.1);
         CHECK(!entity(sim, 1).fire_held); // Not an order for players.
@@ -650,8 +661,8 @@ int main() {
         if (entry.path().extension() != ".json") continue;
         std::ifstream input(entry.path());
         const Json file = Json::parse(input);
-        Simulation sim;
-        CHECK(sim.load_scenario_json(file, root));
+        Simulation sim; miles::map = {};
+        CHECK(miles::load_json(sim, file, root));
         for (const auto& u : file["units"]) {
             const auto& e = entity(sim, u["unit_id"].get<uint32_t>());
             const bool says_so = u.contains("rules_of_engagement") || u.contains("emcon");
@@ -715,16 +726,17 @@ int main() {
     for (const auto& entry : list) {
         CHECK(!entry.contains("error") && !entry["title"].get<std::string>().empty());
         const auto path = scenario_files::find(root, entry["file"]);
-        Simulation sim; CHECK(path && sim.load_scenario(path->string().c_str()));
+        Simulation sim; miles::map = {}; CHECK(path && miles::load(sim, path->string().c_str()));
     }
     for (const char* bad : {"../README.md", "schema/scenario.schema.json", "user/../default.json", "/etc/passwd", "", "user/", "default"})
         CHECK(!scenario_files::find(root, bad));
 
     // The editor's document.
     const auto catalog = scenario_files::platforms(root);
+    miles::map = ScenarioDocument::blank(catalog_of_game).chart();
     { // Units dropped from the palette: an aircraft goes aboard a ship of its side that takes it.
         auto d = ScenarioDocument::blank(catalog_of_game);
-        const uint32_t frigate = d.add(catalog.at(1769), "BLUE", 1, 5), enemy = d.add(catalog.at(1769), "RED", 30, 5), boat = d.add(catalog.at(130), "BLUE", 20, 5);
+        const uint32_t frigate = d.add(catalog.at(1769), "BLUE", miles::at(1, 5)), enemy = d.add(catalog.at(1769), "RED", miles::at(30, 5)), boat = d.add(catalog.at(130), "BLUE", miles::at(20, 5));
         CHECK(d.takes(frigate, catalog.at(7542), "BLUE", catalog) && !d.takes(enemy, catalog.at(7542), "BLUE", catalog));
         CHECK(!d.takes(boat, catalog.at(7542), "BLUE", catalog) && !d.takes(frigate, catalog.at(1769), "BLUE", catalog) && !d.takes(999, catalog.at(7542), "BLUE", catalog));
         const uint32_t plane = d.add_aboard(catalog.at(7542), "BLUE", frigate);
@@ -740,8 +752,8 @@ int main() {
         auto coastline = std::make_shared<Coastline>();
         std::string problem;
         CHECK(coastline->load(root / "maps" / "regional" / "ne_10m_land.geojson", problem));
-        Simulation sim;
-        CHECK(sim.load_scenario_json(file, root));
+        Simulation sim; miles::map = {};
+        CHECK(miles::load_json(sim, file, root));
         sim.coastline = coastline;
         while (sim.sim_time < 8 * 3600.0) sim.tick(0.5);
         for (const auto& ship : sim.entities) CHECK(ship.alive && ship.aground_until_sec < 0.0);
@@ -765,8 +777,8 @@ int main() {
     {
         auto d = ScenarioDocument::blank(catalog_of_game);
         CHECK(d.check(root, catalog).front().error);
-        const uint32_t ship = d.add(catalog.at(1769), "BLUE", 1.234, 5), boat = d.add(catalog.at(130), "RED", 20, 5), plane = d.add(catalog.at(7542), "BLUE", 2, 5);
-        d.add(catalog.at(999000001), "NEUTRAL", -20, 5);
+        const uint32_t ship = d.add(catalog.at(1769), "BLUE", miles::at(1.234, 5)), boat = d.add(catalog.at(130), "RED", miles::at(20, 5)), plane = d.add(catalog.at(7542), "BLUE", miles::at(2, 5));
+        d.add(catalog.at(999000001), "NEUTRAL", miles::at(-20, 5));
         for (const auto& found : d.check(root, catalog)) CHECK(!found.error);
         ScenarioDocument::set_elevation(*d.unit(boat), PlatformDomain::Subsurface, -15);
         CHECK((*d.unit(boat))["operating_domain"] == "PERISCOPE" && ScenarioDocument::elevation(*d.unit(boat), PlatformDomain::Subsurface) == -15.0);
@@ -775,7 +787,7 @@ int main() {
         CHECK(d.check(root, catalog).front().error); // The game's own answer.
         d.set_strategy("RED", raid);
         d.set_rule(d.side("RED"), DoctrineField::WeaponsSurface, 1);
-        CHECK(d.strategy("RED") == raid);
+        CHECK(alike(d.strategy("RED"), raid));
         // Undo: quick changes to one thing count as one.
         const auto before = d.root();
         for (int speed : {1, 2, 3}) { d.begin("speed"); ScenarioDocument::set_speed(*d.unit(ship), speed); }
@@ -784,24 +796,24 @@ int main() {
         // GR-050: on deck an aircraft is where its ship is, and leaves with her.
         {
             const auto rest = d.root();
-            const uint32_t helicopter = d.add(catalog.at(7542), "BLUE", 3, 4);
+            const uint32_t helicopter = d.add(catalog.at(7542), "BLUE", miles::at(3, 4));
             CHECK(catalog.at(7542).can_be_based && catalog.at(1769).takes_aircraft && !catalog.at(130).takes_aircraft && catalog.at(999000105).domain == PlatformDomain::Land);
             d.put_on_deck(*d.unit(helicopter), ship, "ready");
-            CHECK(ScenarioDocument::on_deck(*d.unit(helicopter)) && d.place(*d.unit(helicopter)).x == d.place(*d.unit(ship)).x);
+            CHECK(ScenarioDocument::on_deck(*d.unit(helicopter)) && d.place(*d.unit(helicopter)) == d.place(*d.unit(ship)));
             d.put_in_air(*d.unit(helicopter));
             CHECK(!ScenarioDocument::on_deck(*d.unit(helicopter)) && (*d.unit(helicopter))["altitude_m"] == 300.0 && (*d.unit(helicopter))["based_on"] == ship);
-            const uint32_t other = d.copy(ship, 5, 5);
+            const uint32_t other = d.copy(ship, miles::at(5, 5));
             d.put_on_deck(*d.unit(helicopter), other, "parked");
             d.remove(other);
             CHECK(!d.unit(helicopter) && d.root() == rest);
         }
-        const uint32_t twin = d.copy(ship, 9, 9);
-        CHECK(twin != ship && d.place(*d.unit(twin)).x == 9.0 && d.place(*d.unit(ship)).x == 1.23);
+        const uint32_t twin = d.copy(ship, miles::at(9, 9));
+        CHECK(twin != ship && std::abs(east(d.place(*d.unit(twin)).lon) - 9.0) < 0.01 && std::abs(east(d.place(*d.unit(ship)).lon) - 1.23) < 0.01);
     }
     // A bearing just short of north, rounded, is a course that the game takes.
     {
         auto d = ScenarioDocument::blank(catalog_of_game);
-        const uint32_t ship = d.add(catalog.at(1769), "BLUE", 0, 0);
+        const uint32_t ship = d.add(catalog.at(1769), "BLUE", miles::at(0, 0));
         for (const auto& [given, kept] : {std::pair{360.0, 0.0}, {-90.0, 270.0}, {365.0, 5.0}, {359.0, 359.0}, {0.0, 0.0}}) {
             ScenarioDocument::set_course(*d.unit(ship), given);
             CHECK(ScenarioDocument::course(*d.unit(ship)) == kept);
@@ -810,27 +822,27 @@ int main() {
     // GR-089: stations around a guide.
     {
         auto d = ScenarioDocument::blank(catalog_of_game);
-        const uint32_t guide = d.add(catalog.at(1769), "BLUE", 10, 20), escort = d.add(catalog.at(1769), "BLUE", 0, 0), third = d.add(catalog.at(1769), "BLUE", 0, 5);
-        const uint32_t enemy = d.add(catalog.at(1769), "RED", 90, 0), aircraft = d.add(catalog.at(7542), "BLUE", 2, 5);
+        const uint32_t guide = d.add(catalog.at(1769), "BLUE", miles::at(10, 20)), escort = d.add(catalog.at(1769), "BLUE", miles::at(0, 0)), third = d.add(catalog.at(1769), "BLUE", miles::at(0, 5));
+        const uint32_t enemy = d.add(catalog.at(1769), "RED", miles::at(90, 0)), aircraft = d.add(catalog.at(7542), "BLUE", miles::at(2, 5));
         ScenarioDocument::set_course(*d.unit(guide), 90.0); ScenarioDocument::set_speed(*d.unit(guide), 18.0);
         (*d.unit(escort))["route"] = Json::array({Json::object({{"x_nm", 40}, {"y_nm", 0}})});
         const auto plays = [&] { for (const auto& found : d.check(root, catalog)) if (found.error) return false; return true; };
         CHECK(d.set_station(escort, guide, 4.0, 90.0, true) && !d.unit(escort)->contains("route"));
-        CHECK(d.place(*d.unit(escort)).x == 0.0); // Stays where it is, unless told.
+        CHECK(std::abs(east(d.place(*d.unit(escort)).lon) - 0.0) < 0.01); // Stays where it is, unless told.
         d.start_in_station(escort, catalog); // Off the starboard beam of a guide steering east: south.
-        CHECK(d.place(*d.unit(escort)).x == 10.0 && d.place(*d.unit(escort)).y == 16.0);
+        CHECK(std::abs(east(d.place(*d.unit(escort)).lon) - 10.0) < 0.01 && std::abs(north(d.place(*d.unit(escort)).lat) - 16.0) < 0.01);
         CHECK(ScenarioDocument::course(*d.unit(escort)) == 90.0 && ScenarioDocument::speed(*d.unit(escort)) == 18.0);
         CHECK(d.set_station(third, escort, 3.0, 359.7, false)); // North of the escort, and never 360.
         CHECK((*d.unit(third))["follow"]["bearing_deg"] == 0.0 && (*d.unit(third))["follow"]["bearing_true"] == true);
         CHECK(d.set_station(aircraft, guide, 5.0, 0.0, true)); d.start_in_station(aircraft, catalog);
-        CHECK(d.place(*d.unit(aircraft)).x == 15.0 && ScenarioDocument::speed(*d.unit(aircraft)) == 90.0);
+        CHECK(std::abs(east(d.place(*d.unit(aircraft)).lon) - 15.0) < 0.1 && ScenarioDocument::speed(*d.unit(aircraft)) == 90.0);
         CHECK(!d.set_station(guide, third, 3.0, 0.0, true) && !d.set_station(guide, guide, 3.0, 0.0, true) && !d.set_station(enemy, guide, 3.0, 0.0, true));
         CHECK(plays());
-        Simulation sim;
-        CHECK(sim.load_scenario_json(nlohmann::json::parse(d.root().dump()), root));
+        Simulation sim; miles::map = {};
+        CHECK(miles::load_json(sim, nlohmann::json::parse(d.root().dump()), root));
         CHECK(entity(sim, escort).following == std::vector<uint32_t>{guide} && entity(sim, escort).station == Station::Relative && entity(sim, third).station == Station::True);
         // A copy does not take the same place, and nobody follows a unit that is gone.
-        CHECK(!d.unit(d.copy(escort, 0, 40))->contains("follow"));
+        CHECK(!d.unit(d.copy(escort, miles::at(0, 40)))->contains("follow"));
         d.put_on_deck(*d.unit(aircraft), guide, "parked");
         CHECK(d.followers(guide) == std::vector<uint32_t>{escort} && d.followers(enemy).empty());
         d.remove(guide);
@@ -845,15 +857,15 @@ int main() {
     for (const auto& entry : list) {
         const auto path = *scenario_files::find(root, entry["file"]);
         auto d = ScenarioDocument::open(path, catalog_of_game);
-        for (auto& u : d.units()) { const auto at = d.place(u); d.set_place(u, at.x, at.y); CHECK(std::hypot(d.place(u).x - at.x, d.place(u).y - at.y) < 0.02); }
+        for (auto& u : d.units()) { const auto at = d.place(u); d.set_place(u, at); CHECK(d.place(u) == at); }
         for (const auto& c : d.check(root, catalog)) CHECK(!c.error);
         d.save(folder / path.filename());
-        Simulation one, two;
-        CHECK(one.load_scenario(path.string().c_str(), root) && two.load_scenario((folder / path.filename()).string().c_str(), root));
+        Simulation one, two; miles::map = {};
+        CHECK(miles::load(one, path.string().c_str(), root) && miles::load(two, (folder / path.filename()).string().c_str(), root));
         CHECK(one.entities.size() == two.entities.size());
         for (size_t i = 0; i < one.entities.size(); ++i) {
             const auto &a = one.entities[i], &b = two.entities[i];
-            CHECK(a.id == b.id && a.side == b.side && std::hypot(a.x_nm - b.x_nm, a.y_nm - b.y_nm) < 0.02 && a.speed_kts == b.speed_kts &&
+            CHECK(a.id == b.id && a.side == b.side && geo::distance(a, b) < 0.02 && a.speed_kts == b.speed_kts &&
                   a.vertical.domain == b.vertical.domain && a.doctrine_own == b.doctrine_own &&
                   std::equal(std::begin(a.doctrine.value), std::end(a.doctrine.value), std::begin(b.doctrine.value)));
         }
@@ -879,13 +891,13 @@ int main() {
             scenario_shipping::Order order{-180.0, -150.0, 180.0, 150.0, 14, 5, 7};
             const auto added = scenario_shipping::add(d, catalog, sea, order);
             CHECK(added.merchants >= 12 && added.fishing >= 4 && d.units().size() == static_cast<size_t>(added.merchants + added.fishing));
-            const scenario_shipping::Chart chart(d);
+            miles::map = d.chart();
             int voyages = 0;
             for (const auto& u : d.units()) {
                 const auto at = d.place(u);
-                const auto p = chart.point(at.x, at.y);
+                const auto p = at;
                 const bool boat = catalog.at(u["ship_id"].get<int>()).name == "Generic Fishing Trawler";
-                CHECK(std::abs(at.x) <= 180.0 && std::abs(at.y) <= 150.0 && !use.area_at(p, true) && !coastline->is_land(p.lat, p.lon));
+                CHECK(std::abs(east(at.lon)) <= 180.0 && std::abs(north(at.lat)) <= 150.0 && !use.area_at(p, true) && !coastline->is_land(p.lat, p.lon));
                 const double off = use.nearest(p).nm;
                 CHECK(boat ? off >= scenario_shipping::FISHING_LANE_NM : off < 8.0);
                 CHECK(u["route"].size() <= MAX_ROUTE_POINTS && boat == u.contains("route_repeat"));
@@ -899,13 +911,13 @@ int main() {
             order.seed = 8;
             scenario_shipping::add(other, catalog, sea, order);
             CHECK(again.root() == d.root() && other.root() != d.root());
-            Simulation sim;
-            CHECK(sim.load_scenario_json(nlohmann::json::parse(d.root().dump()), root));
+            Simulation sim; miles::map = {};
+            CHECK(miles::load_json(sim, nlohmann::json::parse(d.root().dump()), root));
             sim.coastline = coastline;
             for (int second = 0; second < 6 * 3600; ++second) sim.tick(1.0);
             for (const auto& e : sim.entities) {
                 CHECK(e.alive && e.aground_until_sec < 0.0);
-                const auto p = chart.point(e.x_nm, e.y_nm);
+                const auto p = geo::place(e);
                 if (std::string(e.name).starts_with("M")) CHECK(use.nearest(p).nm < 12.0);
             }
         }

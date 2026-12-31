@@ -3362,7 +3362,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
     menu.addSeparator();
     const bool own = track->solution == ContactSolution::Exact;
     const bool positional = is_positional_display_solution(track->solution);
-    const QPointF position(track->x_nm, track->y_nm);
+    const QPointF position(track->lon, track->lat);
 
     if (!simple_ && own && track->is_missile && track->torpedo_speed != TorpedoSpeed::Automatic) {
         for (const auto& [setting, name] : {std::pair{TorpedoSpeed::Slow, "Slow"}, std::pair{TorpedoSpeed::Medium, "Medium"}, std::pair{TorpedoSpeed::Fast, "Fast"}}) {
@@ -3699,14 +3699,14 @@ void MainWindow::beginPlotCourse() {
     plot_->setFocus();
 }
 
-void MainWindow::orderCourseTo(double xNm, double yNm) {
+void MainWindow::orderCourseTo(double lon, double lat) {
     const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
     if (!canCommand() || !own) {
         statusBar()->showMessage("No ship under command", 3000);
         return;
     }
     const double course = staff::orderable_course(
-        staff::range_bearing(own->x_nm, own->y_nm, xNm, yNm).bearing_deg);
+        staff::range_bearing(own->lon, own->lat, lon, lat).bearing_deg);
     if (own->route_count > 0 && std::abs(heading_->value() - course) < 0.05) { // Ends the route even so.
         pendingCourse_ = true;
         sendCommand();
@@ -3731,7 +3731,7 @@ bool MainWindow::sendPacket(const void* data, size_t size, const char* failure) 
     return true;
 }
 
-void MainWindow::addWaypoint(double xNm, double yNm) {
+void MainWindow::addWaypoint(double lon, double lat) {
     const TrackState* own = canCommand() ? findTrack(controlledId_) : nullptr;
     if (!own) {
         statusBar()->showMessage("No ship under command", 3000);
@@ -3745,8 +3745,8 @@ void MainWindow::addWaypoint(double xNm, double yNm) {
     route.controlled_id = controlledId_;
     route.append = 1;
     route.count = 1;
-    route.x_nm[0] = static_cast<float>(xNm);
-    route.y_nm[0] = static_cast<float>(yNm);
+    route.lon[0] = static_cast<float>(lon);
+    route.lat[0] = static_cast<float>(lat);
     if (!sendPacket(&route, sizeof(route), "Waypoint not sent")) return;
     sendGroupRoute(route);
     statusBar()->showMessage(QString("%1: waypoint added").arg(QString::fromUtf8(own->label)), 3000);
@@ -3755,8 +3755,7 @@ void MainWindow::addWaypoint(double xNm, double yNm) {
 // GR-095. The others of a group sail beside it, or keep their stations.
 void MainWindow::addLaneItems(QMenu* menu, const TrackState& unit) {
     if (unit.is_base || (unit.platform_domain != PlatformDomain::Surface && unit.platform_domain != PlatformDomain::Subsurface)) return;
-    const scenario_shipping::Chart chart(snapshot_.map_center_lat, snapshot_.map_center_lon);
-    lane_menu::add(*menu, plot_->seaUse(), chart.point(unit.x_nm, unit.y_nm), [this]() -> const Coastline* {
+    lane_menu::add(*menu, plot_->seaUse(), geo::place(unit), [this]() -> const Coastline* {
         if (coast_) return coast_.get();
         QGuiApplication::setOverrideCursor(Qt::WaitCursor);
         auto coast = std::make_unique<Coastline>();
@@ -3766,13 +3765,12 @@ void MainWindow::addLaneItems(QMenu* menu, const TrackState& unit) {
         if (read) coast_ = std::move(coast);
         else statusBar()->showMessage("The coastline cannot be read: " + QString::fromStdString(problem), 8000);
         return coast_.get();
-    }, [this, chart, id = unit.id](const lane_menu::Way& way) {
+    }, [this, id = unit.id](const lane_menu::Way& way) {
         if (way.empty()) { statusBar()->showMessage("There is land between the ship and the lane", 6000); return; }
         RoutePacket route{};
         route.controlled_id = static_cast<uint32_t>(id);
         for (size_t i = 1; i < way.size() && route.count < MAX_ROUTE_POINTS; ++i) {
-            const auto at = chart.place(way[i]);
-            route.x_nm[route.count] = static_cast<float>(at.x); route.y_nm[route.count++] = static_cast<float>(at.y);
+            route.lon[route.count] = static_cast<float>(way[i].lon); route.lat[route.count++] = static_cast<float>(way[i].lat);
         }
         sendRoute(route);
     });
@@ -4037,8 +4035,8 @@ void MainWindow::allocateWeapons() {
     };
     // GR-054: against aircraft it depends on how both move.
     const auto airReach = [](const WeaponState& weapon, const TrackState& ship, const TrackState& at) -> double {
-        return game_missile_reach::launch_limit_nm({ship.x_nm, ship.y_nm, ship.speed_kts, 0.0, ship.is_aircraft != 0},
-            {at.x_nm, at.y_nm, at.heading_deg, at.speed_kts, at.motion_known != 0}, weapon.air_run_nm, weapon.speed_kts);
+        return game_missile_reach::launch_limit_nm({ship.lon, ship.lat, ship.speed_kts, 0.0, ship.is_aircraft != 0},
+            {at.lon, at.lat, at.heading_deg, at.speed_kts, at.motion_known != 0}, weapon.air_run_nm, weapon.speed_kts);
     };
     auto employable = [](const WeaponState& weapon) { return weapon.weapon_type == 1 || weapon.weapon_type == 2 || weapon.weapon_type == 4; };
 
@@ -4104,7 +4102,7 @@ void MainWindow::allocateWeapons() {
     const QVariant chosen = row >= 0 && weaponTable_->item(row, 0) ? weaponTable_->item(row, 0)->data(Qt::UserRole) : QVariant();
     // Start on a weapon that can be fired now; keep the panel's choice if it can.
     const double targetRange = is_positional_display_solution(target->solution)
-        ? staff::range_bearing(own->x_nm, own->y_nm, target->x_nm, target->y_nm).range_nm : 0.0;
+        ? staff::range_bearing(own->lon, own->lat, target->lon, target->lat).range_nm : 0.0;
     int preferred = -1;
     bool chosenUsable = false;
     for (uint8_t i = 0; i < own->weapon_count; ++i) {
@@ -4178,7 +4176,7 @@ void MainWindow::allocateWeapons() {
         game_weapon_path::Shape way;
         if (plots && ship) {
             const WeaponPlot shown{shooterId, targetId, weapon->path_points, reach, weapon->weapon_type == 4 ? 0.0 : game_weapon_path::SHARPEST_TURN_DEG};
-            way = game_weapon_path::measure(path, ship->x_nm, ship->y_nm, contact->x_nm, contact->y_nm);
+            way = game_weapon_path::measure(path, ship->lon, ship->lat, contact->lon, contact->lat);
             pathText->setText(path.count == 0 ? QString("Straight there") : QString("%1 waypoint%2, %3 nm").arg(path.count).arg(path.count == 1 ? "" : "s").arg(way.length_nm, 0, 'f', 1));
             if (path.count > 0) plot_->showWeaponPath(shown, path); else plot_->hideWeaponPath();
         } else plot_->hideWeaponPath();
@@ -4189,7 +4187,7 @@ void MainWindow::allocateWeapons() {
         else if (!weapon_allows_engagement(contact, weapon)) problem = "The track is not good enough for this weapon.";
         if (contact && ship) {
             const bool ranged = is_positional_display_solution(contact->solution);
-            const auto line = staff::range_bearing(ship->x_nm, ship->y_nm, contact->x_nm, contact->y_nm);
+            const auto line = staff::range_bearing(ship->lon, ship->lat, contact->lon, contact->lat);
             situation->setText(QString::fromUtf8(contact->label) + (ranged
                 ? QString("   %1°   %2 nm (estimated)").arg(line.bearing_deg, 0, 'f', 0).arg(line.range_nm, 0, 'f', 1)
                 : QString("   bearing %1°, range unknown").arg(contact->bearing_deg, 0, 'f', 0)));
@@ -4307,7 +4305,7 @@ void MainWindow::refreshUnitList() {
         if (track->solution == ContactSolution::BearingOnly) {
             bearing = QString::number(track->bearing_deg, 'f', 0) + "°";
         } else if (own && own != track) {
-            const auto line = staff::range_bearing(own->x_nm, own->y_nm, track->x_nm, track->y_nm);
+            const auto line = staff::range_bearing(own->lon, own->lat, track->lon, track->lat);
             bearing = QString::number(line.bearing_deg, 'f', 0) + "°";
             range = QString::number(line.range_nm, 'f', 1);
         }

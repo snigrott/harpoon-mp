@@ -2,6 +2,7 @@
 
 #include "geo.hpp"
 #include "protocol.hpp"
+#include "scenario_places.hpp"
 #include "game_doctrine.hpp"
 #include <algorithm>
 #include <cmath>
@@ -91,18 +92,18 @@ inline RoutePacket from_track(const TrackState& track) {
     route.based_on = track.route_passed;
     route.count = static_cast<uint8_t>(std::min<size_t>(track.route_count, MAX_ROUTE_POINTS));
     for (size_t i = 0; i < route.count; ++i) {
-        route.x_nm[i] = track.route_x_nm[i];
-        route.y_nm[i] = track.route_y_nm[i];
+        route.lon[i] = track.route_lon[i];
+        route.lat[i] = track.route_lat[i];
         route.orders[i] = track.route_orders[i];
     }
     return route;
 }
-inline bool insert(RoutePacket& route, size_t at, double x_nm, double y_nm) {
+inline bool insert(RoutePacket& route, size_t at, double lon, double lat) {
     if (route.count >= MAX_ROUTE_POINTS || at > route.count) return false;
     for (size_t i = route.count; i > at; --i) {
-        route.x_nm[i] = route.x_nm[i - 1]; route.y_nm[i] = route.y_nm[i - 1]; route.orders[i] = route.orders[i - 1];
+        route.lon[i] = route.lon[i - 1]; route.lat[i] = route.lat[i - 1]; route.orders[i] = route.orders[i - 1];
     }
-    route.x_nm[at] = static_cast<float>(x_nm); route.y_nm[at] = static_cast<float>(y_nm); route.orders[at] = {};
+    route.lon[at] = static_cast<float>(lon); route.lat[at] = static_cast<float>(lat); route.orders[at] = {};
     ++route.count;
     return true;
 }
@@ -114,13 +115,13 @@ template<class Points> bool can_repeat(const Points& points) {
 }
 inline bool can_repeat(const RoutePacket& route) {
     double widest = 0.0;
-    for (size_t i = 1; i < route.count; ++i) widest = std::max<double>(widest, geo::distance(geo::Place{route.x_nm[0], route.y_nm[0]}, geo::Place{route.x_nm[i], route.y_nm[i]}));
+    for (size_t i = 1; i < route.count; ++i) widest = std::max<double>(widest, geo::distance(geo::Place{route.lon[0], route.lat[0]}, geo::Place{route.lon[i], route.lat[i]}));
     return widest >= MIN_REPEAT_NM;
 }
 inline void erase(RoutePacket& route, size_t at) {
     if (at >= route.count) return;
     for (size_t i = at + 1; i < route.count; ++i) {
-        route.x_nm[i - 1] = route.x_nm[i]; route.y_nm[i - 1] = route.y_nm[i]; route.orders[i - 1] = route.orders[i];
+        route.lon[i - 1] = route.lon[i]; route.lat[i - 1] = route.lat[i]; route.orders[i - 1] = route.orders[i];
     }
     --route.count;
     if (!can_repeat(route)) route.loop = 0;
@@ -159,10 +160,10 @@ template<class Json> RouteOrders read(const Json& point) {
     if (!valid(o)) throw std::runtime_error("route point has an order out of range");
     return o;
 }
-template<class Json> Json write(double x_nm, double y_nm, const RouteOrders& o) {
+template<class Json> Json write(double lon, double lat, const RouteOrders& o) {
     const auto two = [](double value) { return std::round(value * 100.0) / 100.0; };
     Json point = Json::object();
-    point["x_nm"] = two(x_nm); point["y_nm"] = two(y_nm);
+    scenario_places::write(point, {lon, lat});
     const auto mode = [&](const char* key, EmconModeOrder order) {
         if (order != EmconModeOrder::Preserve)
             point[key] = mode_text(order); };

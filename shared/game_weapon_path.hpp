@@ -20,7 +20,7 @@ inline bool valid(const WeaponPath& p) {
     if (p.count > MAX_WEAPON_POINTS || p.popup > 1 || static_cast<unsigned>(p.search_layer) > 2 || !std::isfinite(p.seeker_nm) || p.seeker_nm < 0.0f ||
         (p.seeker_at != SEEKER_AT_DISTANCE && p.seeker_at > p.count)) return false;
     for (size_t i = 0; i < p.count; ++i)
-        if (!std::isfinite(p.x_nm[i]) || !std::isfinite(p.y_nm[i]) || std::hypot(p.x_nm[i], p.y_nm[i]) > 10000.0) return false;
+        if (!geo::valid({p.lon[i], p.lat[i]})) return false;
     return true;
 }
 
@@ -31,7 +31,7 @@ inline Shape measure(const WeaponPath& p, double from_x, double from_y, double t
     double x = from_x, y = from_y, course = 0.0;
     bool under_way = false;
     for (size_t i = 0; i <= p.count && i <= MAX_WEAPON_POINTS; ++i) {
-        const double next_x = i < p.count ? p.x_nm[i] : to_x, next_y = i < p.count ? p.y_nm[i] : to_y;
+        const double next_x = i < p.count ? p.lon[i] : to_x, next_y = i < p.count ? p.lat[i] : to_y;
         const double leg = geo::distance(geo::Place{x, y}, geo::Place{next_x, next_y});
         if (leg < 0.01) continue;
         const double heading = geo::bearing(geo::Place{x, y}, geo::Place{next_x, next_y});

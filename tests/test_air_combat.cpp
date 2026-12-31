@@ -1,4 +1,5 @@
 // GR-090: whether air-to-air missiles hit.
+#include "miles.hpp"
 #include "sim_core.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -48,10 +49,10 @@ Json flying(int id, int aircraft, const char* side, double x, double y, double c
             {"position", {{"x_nm", x}, {"y_nm", y}}}, {"navigation", {{"heading_deg", course}, {"speed_kts", 500}}}};
 }
 void load(Simulation& sim, int fighter, int target, Json environment = {{"sea_state", 1}}) {
-    const Json file{{"schema_version", "1.1"}, {"map", {{"center_lat", 45.0}, {"center_lon", -30.0}}}, {"environment", std::move(environment)},
+    const Json file{{"schema_version", "1.1"}, {"map", {{"center_lat", 0.0}, {"center_lon", 0.0}}}, {"environment", std::move(environment)},
         {"units", Json::array({flying(1, fighter, "BLUE", 0, 0, 0, 6000), flying(2, target, "RED", 0, 5, 180, 6000)})}};
     sim.use_seed(1);
-    if (!sim.load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
+    if (!miles::load_json(sim, file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
 }
 constexpr int TOMCAT = 10, FULCRUM = 842, ORION = 149;
 
@@ -66,28 +67,28 @@ void records() {
         ++rated;
     }
     CHECK(rated >= 12);
-    Simulation sim; load(sim, TOMCAT, FULCRUM);
+    Simulation sim; miles::map = {}; load(sim, TOMCAT, FULCRUM);
     CHECK(sim.entities[0].missile_countermeasures.radar_jammer == 2 && sim.entities[1].missile_countermeasures.decoys == 2 && !sim.entities[1].missile_countermeasures.radar_jammer);
 }
 
 // The modern fighters: from which decks and runways they fly.
 void homes() {
     constexpr int J_11B = 999000270, J_15 = 999000271, SUPER_HORNET = 999000272, SU_35S = 999000273, LINGSHUI = 999000274, NIMITZ = 999000118;
-    Simulation sim; load(sim, SUPER_HORNET, J_15);
+    Simulation sim; miles::map = {}; load(sim, SUPER_HORNET, J_15);
     const auto hornet = sim.entities[0].flight.spec, shark = sim.entities[1].flight.spec;
     const Json file{{"schema_version", "1.1"}, {"map", {{"center_lat", 18.5}, {"center_lon", 110.5}}}, {"environment", {{"sea_state", 1}}}, {"units", Json::array({
         {{"unit_id", 1}, {"ship_id", LINGSHUI}, {"name", "Base"}, {"side", "RED"}, {"position", {{"latitude", 18.4963}, {"longitude", 109.9881}}}},
         {{"unit_id", 2}, {"ship_id", NIMITZ}, {"name", "Carrier"}, {"side", "BLUE"}, {"position", {{"latitude", 18.0}, {"longitude", 114.5}}}},
         {{"unit_id", 3}, {"ship_id", J_11B}, {"name", "Three"}, {"side", "RED"}, {"based_on", 1}}, {{"unit_id", 4}, {"ship_id", SU_35S}, {"name", "Four"}, {"side", "RED"}, {"based_on", 1}}})}};
-    Simulation bases;
-    if (!bases.load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", bases.load_error.c_str()); std::exit(1); }
+    Simulation bases; miles::map = {};
+    if (!miles::load_json(bases, file, root)) { std::fprintf(stderr, "%s\n", bases.load_error.c_str()); std::exit(1); }
     const auto& runway = bases.entities[0].host; const auto& deck = bases.entities[1].host;
     CHECK(runway.takes(hornet) && runway.takes(shark) && deck.takes(hornet));
     CHECK(!deck.takes(shark)); // It needs a ski-jump, not a catapult.
 }
 
 void in_flight() {
-    Simulation sim; load(sim, TOMCAT, FULCRUM);
+    Simulation sim; miles::map = {}; load(sim, TOMCAT, FULCRUM);
     Entity& fighter = sim.entities[0]; Entity& target = sim.entities[1];
     CHECK(Simulation::fighter_radar_generation(fighter) == 0); // Its radar is off.
     fighter.radar_active = true; fighter.doctrine[DoctrineField::Radar] = static_cast<uint8_t>(EmconMode::Active);
@@ -95,7 +96,7 @@ void in_flight() {
 
     Entity missile{};
     missile.id = 900; missile.is_missile = true; missile.side = Side::Blue; missile.missile_launcher_id = 1; missile.speed_kts = 2000;
-    missile.x_nm = target.x_nm; missile.y_nm = target.y_nm; missile.vertical.domain = OperatingDomain::Air; missile.vertical.altitude_m = 6000; missile.target_id = 2;
+    to_east(missile.lon) = east(target.lon); to_north(missile.lat) = north(target.lat); missile.vertical.domain = OperatingDomain::Air; missile.vertical.altitude_m = 6000; missile.target_id = 2;
     missile.missile_damage_dp = 5;
     missile.munition.kind = Munition::Sam; missile.munition.air_rating = 2.5; missile.munition.radar_generation = 3; missile.munition.guidance_generation = 3;
     target.speed_kts = 600;
@@ -117,7 +118,7 @@ void in_flight() {
     CHECK(std::abs(hits / 4000.0 - hard) < 0.02);
 
     // A slow patrol aircraft is a far easier target than a fighter.
-    Simulation easy_one; load(easy_one, TOMCAT, ORION);
+    Simulation easy_one; miles::map = {}; load(easy_one, TOMCAT, ORION);
     Entity& patrol = easy_one.entities[1]; patrol.speed_kts = 250; patrol.evading_missile_until_sec = easy_one.sim_time + 1.0;
     CHECK(easy_one.air_missile_chance(missile, patrol) > 0.75);
 }
@@ -126,13 +127,13 @@ void in_flight() {
 // what can hit it, and otherwise only by evading.
 void missile_against_missile() {
     const auto fires = [](int fighter, double kts, const char* without, Munition kind = Munition::Sam) {
-        Simulation sim; load(sim, fighter, FULCRUM);
+        Simulation sim; miles::map = {}; load(sim, fighter, FULCRUM);
         Entity& own = sim.entities[0]; Entity& target = sim.entities[1];
         own.radar_active = true;
         for (auto& weapon : own.weapon_inventory) if (*without && weapon.name.find(without) != std::string::npos) weapon.quantity = 0;
         target.is_missile = true; target.munition.kind = kind; target.speed_kts = kts;
         SideContact contact{}; contact.classified = true; contact.contact_type = "hostile_anti_ship_missile"; contact.fcs_quality = FireControlQuality::Positional; contact.kind = ContactKind::ActiveRadar;
-        contact.estimated_y_nm = 5; contact.last_evidence_sec = contact.last_position_sec = sim.sim_time; contact.motion_known = true; contact.estimated_speed_kts = kts; contact.estimated_heading_deg = 180;
+        to_north(contact.estimated_lat) = 5; contact.last_evidence_sec = contact.last_position_sec = sim.sim_time; contact.motion_known = true; contact.estimated_speed_kts = kts; contact.estimated_heading_deg = 180;
         sim.blue_contacts[2] = contact;
         const size_t before = sim.entities.size();
         sim.evaluate_defense_doctrine(own);
@@ -148,10 +149,10 @@ void missile_against_missile() {
 // 7.4.2: infrared missiles do not see through clouds; radar does.
 void clouds() {
     const auto refused = [](double low, double high, const char* name) {
-        Simulation sim; load(sim, TOMCAT, FULCRUM, {{"sea_state", 1}, {"clouds", Json::array({{{"base_m", low}, {"top_m", high}, {"cover", "solid"}}})}});
+        Simulation sim; miles::map = {}; load(sim, TOMCAT, FULCRUM, {{"sea_state", 1}, {"clouds", Json::array({{{"base_m", low}, {"top_m", high}, {"cover", "solid"}}})}});
         Entity& fighter = sim.entities[0]; Entity& target = sim.entities[1];
         SideContact contact{}; contact.classified = true; contact.contact_type = "air"; contact.fcs_quality = FireControlQuality::Positional;
-        contact.estimated_y_nm = 5; contact.last_evidence_sec = sim.sim_time; contact.motion_known = true; contact.estimated_heading_deg = 180; contact.estimated_speed_kts = 500;
+        to_north(contact.estimated_lat) = 5; contact.last_evidence_sec = sim.sim_time; contact.motion_known = true; contact.estimated_heading_deg = 180; contact.estimated_speed_kts = 500;
         sim.blue_contacts[2] = contact;
         for (auto& weapon : fighter.weapon_inventory) if (weapon.name.find(name) != std::string::npos)
             return sim.gr017_refusal(fighter, target, weapon, Munition::Sam, false).find("clouds") != std::string::npos;
@@ -163,12 +164,12 @@ void clouds() {
 // the first sign is the missile's own radar, in the last miles.
 void warning() {
     const auto noticed = [](std::vector<std::string> roles, double missile_y) {
-        Simulation sim; load(sim, TOMCAT, FULCRUM);
+        Simulation sim; miles::map = {}; load(sim, TOMCAT, FULCRUM);
         Entity& fighter = sim.entities[0]; Entity& target = sim.entities[1];
         fighter.radar_active = true; fighter.doctrine[DoctrineField::Radar] = static_cast<uint8_t>(EmconMode::Active);
-        target.y_nm = 40;
+        to_north(target.lat) = 40;
         Entity shot{};
-        shot.id = 900; shot.is_missile = true; shot.side = Side::Blue; shot.missile_launcher_id = 1; shot.target_id = 2; shot.speed_kts = 2000; shot.fuel_remaining_nm = 60; shot.y_nm = missile_y;
+        shot.id = 900; shot.is_missile = true; shot.side = Side::Blue; shot.missile_launcher_id = 1; shot.target_id = 2; shot.speed_kts = 2000; shot.fuel_remaining_nm = 60; to_north(shot.lat) = missile_y;
         shot.vertical.domain = OperatingDomain::Air; shot.vertical.altitude_m = 6000;
         shot.munition.kind = Munition::Sam; shot.munition.own_radar = true; shot.munition.director_roles = std::move(roles);
         sim.update_sam(shot, 0.1);

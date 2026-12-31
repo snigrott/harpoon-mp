@@ -48,7 +48,7 @@ bool Simulation::within_voice(const Entity& from, const Entity& to) const {
 void Simulation::note_shot(Entity& shooter, const Entity& target) {
     shooter.has_fired = true;
     shots.try_emplace({shooter.side, target.side}, sim_time);
-    if (!shooter.submerged()) note_fight(shooter.x_nm, shooter.y_nm); // GR-105. A torpedo from below is seen when it hits.
+    if (!shooter.submerged()) note_fight(shooter.lon, shooter.lat); // GR-105. A torpedo from below is seen when it hits.
 }
 
 // A unit knows of the first shot if it was there, or has heard of it by radio since.
@@ -76,13 +76,13 @@ void Simulation::invent_identity(Entity& e) const {
     const std::string who = game_hailing::callsign(hailing.civil, "false " + std::to_string(100 + game_hailing::mix(std::string(e.name) + std::to_string(seed())) % 8900));
     std::string from, to;
     if (air_routes) {
-        const auto here = AirUse::Chart{map_center_lat, map_center_lon}.point(e.x_nm, e.y_nm);
+        const auto here = geo::place(e);
         const auto off = [&](const AirUse::Airport& to) { return std::abs(std::remainder(AirUse::bearing(here, to.at) - e.heading_deg, 360.0)); };
         // One that leads where it is flying, or else any.
         struct Trip { const AirUse::Airport *from, *to; };
         std::vector<Trip> trips, fitting;
         for (const auto& route : air_routes->routes) {
-            if (std::none_of(route.line.begin(), route.line.end(), [&](const auto& p) { return std::abs(p.lat - here.lat) < 1.5 && AirUse::miles(p, here) < 60.0; })) continue;
+            if (std::none_of(route.line.begin(), route.line.end(), [&](const auto& p) { return AirUse::miles(p, here) < 60.0; })) continue;
             const auto &a = air_routes->airports[route.from], &b = air_routes->airports[route.to];
             const Trip trip = off(b) <= off(a) ? Trip{&a, &b} : Trip{&b, &a};
             trips.push_back(trip);

@@ -30,8 +30,8 @@ struct VisualObservation {
     uint32_t observer_id = 0;
     int sensor_id = 0;
     double time_sec = 0.0;
-    double observer_x_nm = 0.0;
-    double observer_y_nm = 0.0;
+    double observer_lon = 0.0;
+    double observer_lat = 0.0;
     double measured_bearing_deg = 0.0;
     double measured_range_nm = 0.0; // Estimated by eye.
     double bearing_sigma_deg = 0.0;
@@ -99,8 +99,8 @@ std::optional<VisualObservation> detect(
     observation.observer_id = sensor.id;
     observation.sensor_id = visual.sensor_id;
     observation.time_sec = sim_time;
-    observation.observer_x_nm = sensor.x_nm;
-    observation.observer_y_nm = sensor.y_nm;
+    observation.observer_lon = sensor.lon;
+    observation.observer_lat = sensor.lat;
     observation.bearing_sigma_deg = 1.0;
     observation.range_sigma_nm = std::max(0.2, d * 0.15);
     // Uniform errors with the stated one-sigma value.

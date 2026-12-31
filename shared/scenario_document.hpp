@@ -1,6 +1,7 @@
 #pragma once
 
 #include "geo.hpp"
+#include "scenario_places.hpp"
 #include "game_doctrine.hpp"
 #include "game_strategy.hpp"
 #include "scenario_files.hpp"
@@ -53,6 +54,7 @@ public:
         for (const char* key : {"scenario", "environment", "map"})
             if (!d.root_.contains(key) || !d.root_[key].is_object()) d.root_[key] = Json::object();
         if (!d.root_.contains("sides") || !d.root_["sides"].is_array()) d.root_["sides"] = Json::array();
+        scenario_places::convert(d.root_, true);
         // The same numbers as the game would give.
         std::set<uint32_t> used;
         for (const auto& unit : d.root_["units"]) if (unit.contains("unit_id")) used.insert(unit["unit_id"].get<uint32_t>());
@@ -225,7 +227,7 @@ public:
         for (auto& entry : root_["units"]) if (entry.value("unit_id", 0u) == id) return &entry;
         return nullptr;
     }
-    struct Place { double x = 0.0, y = 0.0; };
+    using Place = geo::Place;
     // GR-050: it starts aboard a ship or at a base, and is wherever that is.
     static bool on_deck(const Json& unit) {
         return unit.contains("based_on") && !unit.contains("altitude_m") && unit.value("operating_domain", std::string{}) != "AIR" && speed(unit) <= 0.0;
@@ -236,10 +238,7 @@ public:
             return {};
         }
         const auto& p = unit["position"];
-        if (p.contains("x_m")) return {units::m_to_nm(p["x_m"].get<double>()), units::m_to_nm(p.value("y_m", 0.0))};
-        if (p.contains("x_nm")) return {p["x_nm"].get<double>(), p.value("y_nm", 0.0)};
-        const auto [x, y] = geo::Chart{center_lat(), center_lon()}.place({p.value("longitude", 0.0), p.value("latitude", 0.0)});
-        return {x, y};
+        return {p.value("longitude", 0.0), p.value("latitude", 0.0)};
     }
     void put_on_deck(Json& unit, uint32_t host, const std::string& status) {
         for (const char* key : {"altitude_m", "operating_domain", "position", "route", "route_repeat", "follow"}) unit.erase(key);
@@ -253,21 +252,14 @@ public:
         if (!on_deck(unit)) return;
         const Place at = place(unit);
         unit.erase("aircraft_status");
-        unit["position"] = {{"x_nm", std::round(at.x * 100.0) / 100.0}, {"y_nm", std::round(at.y * 100.0) / 100.0}};
+        unit["position"] = Json::object();
+        scenario_places::write(unit["position"], at);
         set_elevation(unit, PlatformDomain::Air, 300.0);
         set_speed(unit, 90.0); // The game raises it to what the aircraft needs.
     }
-    // Keeps to the kind of position the file uses.
-    void set_place(Json& unit, double x, double y) {
+    void set_place(Json& unit, Place at) {
         if (on_deck(unit)) return; // It goes where its ship goes.
-        auto& p = unit["position"];
-        const auto tidy = [](double value, double step) { return std::round(value / step) * step; };
-        if (p.contains("x_m")) { p["x_m"] = std::round(units::nm_to_m(x)); p["y_m"] = std::round(units::nm_to_m(y)); }
-        else if (p.contains("latitude")) {
-            const auto at = geo::Chart{center_lat(), center_lon()}.point({x, y});
-            p["longitude"] = tidy(at.lon, 1e-5);
-            p["latitude"] = tidy(at.lat, 1e-5);
-        } else { p["x_nm"] = std::round(x * 100.0) / 100.0; p["y_nm"] = std::round(y * 100.0) / 100.0; }
+        scenario_places::write(unit["position"], at);
     }
     static double course(const Json& unit) {
         const auto nav = unit.value("navigation", Json::object());
@@ -307,15 +299,15 @@ public:
         unit["depth_m"] = depth;
     }
 
-    uint32_t add(const scenario_files::Platform& platform, const std::string& side_id, double x, double y) {
+    uint32_t add(const scenario_files::Platform& platform, const std::string& side_id, Place at) {
         const uint32_t id = next_id();
         const bool civil = side_id == "NEUTRAL";
         Json unit{{"unit_id", id}, {"ship_id", platform.id}, {"name", short_name(platform.name.starts_with("Generic ") ? platform.name.substr(8) : platform.name, id)}, {"side", side_id},
-            {"position", {{"x_nm", 0.0}, {"y_nm", 0.0}}},
+            {"position", {{"latitude", 0.0}, {"longitude", 0.0}}},
             {"navigation", {{"heading_deg", 0.0}, {"speed_kts", std::min(platform.domain == PlatformDomain::Air ? 90.0 : platform.domain == PlatformDomain::Subsurface ? 6.0 : 14.0, platform.max_speed_kts)}}}};
         if (civil) unit["emcon"] = Json::object({{"radar", "active"}}); // Merchants do; everybody else follows orders.
         if (platform.domain == PlatformDomain::Land) { unit["name"] = platform.name.substr(0, 31); unit.erase("navigation"); }
-        set_place(unit, x, y);
+        set_place(unit, at);
         set_elevation(unit, platform.domain, platform.domain == PlatformDomain::Air ? 300.0 : platform.domain == PlatformDomain::Subsurface ? -60.0 : 0.0);
         units().push_back(std::move(unit));
         return id;
@@ -329,11 +321,11 @@ public:
         return kind != catalog.end() && kind->second.takes_aircraft;
     }
     uint32_t add_aboard(const scenario_files::Platform& aircraft, const std::string& side_id, uint32_t host) {
-        const uint32_t id = add(aircraft, side_id, 0.0, 0.0);
+        const uint32_t id = add(aircraft, side_id, Place{});
         put_on_deck(*unit(id), host, "ready");
         return id;
     }
-    uint32_t copy(uint32_t from, double x, double y) {
+    uint32_t copy(uint32_t from, Place at) {
         const Json* original = unit(from);
         if (!original) return 0;
         Json twin = *original;
@@ -341,7 +333,7 @@ public:
         twin["unit_id"] = id;
         twin["name"] = twin.value("name", std::string("Unit")) + " " + std::to_string(id);
         if (has_station(twin)) twin.erase("follow"); // That place is taken.
-        set_place(twin, x, y);
+        set_place(twin, at);
         units().push_back(std::move(twin));
         return id;
     }
@@ -413,8 +405,7 @@ public:
         const double heading = course(*lead);
         const double bearing = (follow["bearing_deg"].get<double>() + (follow.value("bearing_true", false) ? 0.0 : heading));
         const double nm = follow.value("distance_nm", 2.0), knots = speed(*lead);
-        const auto [x, y] = geo::ahead(place(*lead), bearing, nm);
-        set_place(*entry, x, y);
+        set_place(*entry, geo::ahead(place(*lead), bearing, nm));
         set_course(*entry, heading);
         if (domain(*entry, catalog) == PlatformDomain::Air) return;
         const auto platform = catalog.find((*entry)["ship_id"].get<int>());
@@ -485,6 +476,7 @@ public:
         const auto platform = catalog.find(unit["ship_id"].get<int>());
         return platform == catalog.end() ? PlatformDomain::Surface : platform->second.domain;
     }
+    geo::Chart chart() const { return {center_lat(), center_lon()}; }
     double center_lat() const { return root_["map"].value("center_lat", 0.0); }
     double center_lon() const { return root_["map"].value("center_lon", 0.0); }
 

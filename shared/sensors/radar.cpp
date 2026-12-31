@@ -10,8 +10,7 @@ void Simulation::radar_conditions(const Entity& observer, const Entity& target, 
     result.rain_clutter = game_radar_altitude::rain_clutter(game_sensor_environment.rain);
     result.target_low = target.vertical.domain == OperatingDomain::Air && target.vertical.altitude_m &&
         *target.vertical.altitude_m <= game_radar_altitude::LOW_ALTITUDE_M;
-    result.land_clutter = game_sensor_environment.land_clutter(observer.x_nm, observer.y_nm,
-        target.x_nm, target.y_nm, std::max(distance(observer, target), horizon.limit_nm));
+    result.land_clutter = game_sensor_environment.land_clutter(geo::place(observer), geo::place(target), std::max(distance(observer, target), horizon.limit_nm));
     namespace duct = game_radar_altitude;
     const auto very_low = [](const Entity& unit) {
         return unit.vertical.domain == OperatingDomain::Air && unit.vertical.altitude_m &&
@@ -57,7 +56,7 @@ void Simulation::mind_duct_weather() {
 
 double Simulation::radar_ring_nm(const Entity& e, const RadarSensorRuntime& radar, size_t signature, bool aircraft) const {
     Entity target{};
-    target.side = e.side; target.x_nm = e.x_nm; target.y_nm = e.y_nm;
+    target.side = e.side; target.lon = e.lon; target.lat = e.lat;
     if (aircraft) {
         target.vertical.domain = OperatingDomain::Air;
         target.vertical.altitude_m = RING_AIRCRAFT_ALTITUDE_M;

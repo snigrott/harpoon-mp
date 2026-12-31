@@ -1,3 +1,4 @@
+#include "miles.hpp"
 #include "player_name.hpp"
 #include "version_info.hpp"
 #include "sim_core.hpp"
@@ -12,7 +13,7 @@
 #define CHECK(x) do { if (!(x)) { std::fprintf(stderr,"network test line %d: %s\n",__LINE__,#x); std::abort(); } } while (false)
 int main() {
     for (unsigned count : {0u, 6u, 20u, 50u, 100u, 250u, 512u, 520u}) {
-        Simulation sim;
+        Simulation sim; miles::map = {};
         Entity hidden{}; hidden.id = 9999; hidden.side = Side::Red;
         sim.entities.push_back(hidden);
         for (unsigned i = 0; i < count; ++i) {
@@ -50,13 +51,13 @@ int main() {
     }
     // Server-truth packets are independent of normal player snapshots.
     {
-        Simulation sim;
+        Simulation sim; miles::map = {};
         for (Side side : {Side::Blue, Side::Red, Side::Neutral}) {
             Entity e{};
             e.id = static_cast<uint32_t>(sim.entities.size() + 1);
             e.side = side;
-            e.x_nm = 10.0 * e.id;
-            e.y_nm = -5.0 * e.id;
+            to_east(e.lon) = 10.0 * e.id;
+            to_north(e.lat) = -5.0 * e.id;
             e.speed_kts = 12.0;
             std::snprintf(e.name, sizeof(e.name), "Ship %u", e.id);
             sim.entities.push_back(e);
@@ -77,7 +78,7 @@ int main() {
             const auto& t = truth.tracks[i];
             const auto& e = sim.entities[i];
             CHECK(t.id == e.id && t.side == e.side);
-            CHECK(t.x_nm == e.x_nm && t.y_nm == e.y_nm);
+            CHECK(east(t.lon) == east(e.lon) && north(t.lat) == north(e.lat));
             CHECK(t.is_missile == e.is_missile);
             CHECK(t.solution == ContactSolution::Exact);
         }
@@ -121,11 +122,11 @@ int main() {
             JoinPacket request{PacketType::JoinSide, side};
             CHECK(evaluate_join(request, false) == JoinResultCode::Accepted);
         }
-        Simulation privacy;
+        Simulation privacy; miles::map = {};
         Entity blue{}, red{}, neutral{};
-        blue.id = 1; blue.side = Side::Blue; blue.x_nm = 11;
-        red.id = 2; red.side = Side::Red; red.x_nm = 22;
-        neutral.id = 3; neutral.side = Side::Neutral; neutral.x_nm = 33;
+        blue.id = 1; blue.side = Side::Blue; to_east(blue.lon) = 11;
+        red.id = 2; red.side = Side::Red; to_east(red.lon) = 22;
+        neutral.id = 3; neutral.side = Side::Neutral; to_east(neutral.lon) = 33;
         std::snprintf(blue.name, sizeof blue.name, "Blue own unit");
         std::snprintf(red.name, sizeof red.name, "Red own unit");
         std::snprintf(neutral.name, sizeof neutral.name, "Neutral own unit");
@@ -148,7 +149,7 @@ int main() {
             contact.public_handle = next_handle++;
             contact.track_number = entity.id;
             contact.kind = ContactKind::ActiveRadar;
-            contact.estimated_x_nm = entity.x_nm + 0.5;
+            to_east(contact.estimated_lon) = east(entity.lon) + 0.5;
             privacy.neutral_contacts[entity.id] = contact;
         }
         auto snapshot = privacy.build_snapshot(Side::Neutral);
@@ -157,14 +158,14 @@ int main() {
         for (size_t i = 0; i < snapshot.track_count; ++i) {
             const auto& track = snapshot.tracks[i];
             if (track.solution == ContactSolution::Exact) {
-                CHECK(track.id == neutral.id && track.x_nm == neutral.x_nm);
+                CHECK(track.id == neutral.id && east(track.lon) == east(neutral.lon));
                 CHECK(std::string(track.label) == "Neutral own unit");
             } else {
                 CHECK(track.side == Side::Neutral && !track.platform_identified);
                 CHECK(std::string(track.label) != "Blue own unit");
                 CHECK(std::string(track.label) != "Red own unit");
-                CHECK((track.id == 1001 && track.x_nm == 11.5f) ||
-                      (track.id == 1002 && track.x_nm == 22.5f));
+                CHECK((track.id == 1001 && std::abs(east(track.lon) - 11.5f) < 1e-4) ||
+                      (track.id == 1002 && std::abs(east(track.lon) - 22.5f) < 1e-4));
             }
         }
         CHECK(privacy.build_snapshot(Side::Blue).track_count == 1);
@@ -203,7 +204,7 @@ int main() {
     CHECK(evaluate_join(join,false) == JoinResultCode::InvalidSide);
     join.protocol_version--;
     CHECK(evaluate_join(join,false) == JoinResultCode::ProtocolMismatch);
-    Simulation orders;
+    Simulation orders; miles::map = {};
     CommandPacket order{};
     for (size_t i=0; i<Simulation::MAX_PENDING_ORDERS; ++i) CHECK(orders.queue_command(Side::Blue,order));
     CHECK(!orders.queue_command(Side::Blue,order));
@@ -220,13 +221,13 @@ int main() {
     history.update(truncated);
     CHECK(!history.records.at(1).current);
     // A subsequent scenario must not replay the preceding run's event history.
-    Simulation reload;
+    Simulation reload; miles::map = {};
     const std::filesystem::path scenario = HARPOON_TEST_DATABASE;
-    if (!reload.load_scenario(scenario.string().c_str()))
+    if (!miles::load(reload, scenario.string().c_str()))
         std::fprintf(stderr, "network scenario load error: %s\n", reload.load_error.c_str());
     CHECK(reload.load_error.empty());
     reload.queue_side_event(Side::Blue, "previous session marker");
-    CHECK(reload.load_scenario(scenario.string().c_str(), scenario.parent_path().parent_path()));
+    CHECK(miles::load(reload, scenario.string().c_str(), scenario.parent_path().parent_path()));
     for (const auto& event : reload.events_for_side(Side::Blue)) CHECK(event.text != "previous session marker");
 
     // A hostile sender cannot make consumers index past the fixed arrays or
@@ -276,8 +277,8 @@ int main() {
                 {"position", {{"x_nm", 5.0 * id}, {"y_nm", 0}}}, {"navigation", {{"heading_deg", 0}, {"speed_kts", 10}}}});
         }
         CHECK(expected.size() > 40);
-        Simulation sim;
-        CHECK(sim.load_scenario_json(file, root));
+        Simulation sim; miles::map = {};
+        CHECK(miles::load_json(sim, file, root));
         const auto received = [&] {
             const auto wire = encode_snapshot(sim.build_snapshot(Side::Blue));
             SnapshotPacket got;

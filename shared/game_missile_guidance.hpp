@@ -26,8 +26,8 @@ enum class MissileGuidance : uint8_t {
 
 struct MissileLaunchSolution {
     bool bearing_only = false;
-    double origin_x_nm = 0.0, origin_y_nm = 0.0;
-    double aim_x_nm = 0.0, aim_y_nm = 0.0; // Positional launches only.
+    double origin_lon = 0.0, origin_lat = 0.0;
+    double aim_lon = 0.0, aim_lat = 0.0; // Positional launches only.
     double bearing_deg = 0.0;
     double sigma_nm = 0.0;                 // Positional uncertainty.
     double bearing_sigma_deg = 0.0;        // Bearing-only uncertainty.
@@ -172,19 +172,24 @@ inline std::pair<double, double> predicted_aim_point(double ship_x, double ship_
         double speed_kts, double missile_kts, double flown_before_nm = 0.0) {
     const geo::Place ship{ship_x, ship_y}, track{track_x, track_y};
     geo::Place aim = track;
-    if (!motion_known || missile_kts <= 0.0 || speed_kts >= missile_kts) return {aim.x_nm, aim.y_nm};
+    if (!motion_known || missile_kts <= 0.0 || speed_kts >= missile_kts) return {aim.lon, aim.lat};
     // A weapon hardly faster than its target needs many steps; fewer would aim short.
-    for (int i = 0; i < 100; ++i) aim = geo::ahead(track, heading_deg, speed_kts * (flown_before_nm + geo::distance(ship, aim)) / missile_kts);
-    return {aim.x_nm, aim.y_nm};
+    double nm = 0.0;
+    for (int i = 0; i < 100; ++i) {
+        const double next = speed_kts * (flown_before_nm + geo::distance(ship, aim)) / missile_kts, more = std::abs(next - nm);
+        aim = geo::ahead(track, heading_deg, nm = next);
+        if (more < 1e-6) break;
+    }
+    return {aim.lon, aim.lat};
 }
 
 // Seconds until a weapon steering for a moving target meets it; negative if it
 // never does. x and y are the target's position relative to the weapon.
-inline double intercept_seconds(double x_nm, double y_nm, double target_heading_deg, double target_kts, double weapon_kts) {
+inline double intercept_seconds(double east_nm, double north_nm, double target_heading_deg, double target_kts, double weapon_kts) {
     const double vx = std::sin(target_heading_deg * game_esm::rad) * target_kts;
     const double vy = std::cos(target_heading_deg * game_esm::rad) * target_kts;
-    const double a = weapon_kts * weapon_kts - target_kts * target_kts, b = x_nm * vx + y_nm * vy;
-    const double c = x_nm * x_nm + y_nm * y_nm;
+    const double a = weapon_kts * weapon_kts - target_kts * target_kts, b = east_nm * vx + north_nm * vy;
+    const double c = east_nm * east_nm + north_nm * north_nm;
     if (weapon_kts <= 0.0) return -1.0;
     if (std::abs(a) < 1e-9) return b < 0.0 ? -c / (2.0 * b) * 3600.0 : -1.0;
     const double root = b * b + a * c;
@@ -194,17 +199,17 @@ inline double intercept_seconds(double x_nm, double y_nm, double target_heading_
 }
 
 // Way left to the aim point, over the points of its path.
-inline double remaining_nm(const MissileLaunchSolution& launch, double x_nm, double y_nm) {
+inline double remaining_nm(const MissileLaunchSolution& launch, double lon, double lat) {
     double way = 0.0;
-    for (const auto& [x, y] : launch.path) { way += geo::distance(geo::Place{x_nm, y_nm}, geo::Place{x, y}); x_nm = x; y_nm = y; }
-    return way + (launch.aim_reached ? 0.0 : geo::distance(geo::Place{x_nm, y_nm}, geo::aim(launch)));
+    for (const auto& [x, y] : launch.path) { way += geo::distance(geo::Place{lon, lat}, geo::Place{x, y}); lon = x; lat = y; }
+    return way + (launch.aim_reached ? 0.0 : geo::distance(geo::Place{lon, lat}, geo::aim(launch)));
 }
 
 // GR-047: the course to the next point of a path, taking off those it has reached.
 // Nothing once it is on the last leg.
-inline std::optional<double> follow_path(MissileLaunchSolution& launch, double x_nm, double y_nm, double step_nm) {
+inline std::optional<double> follow_path(MissileLaunchSolution& launch, double lon, double lat, double step_nm) {
     while (!launch.path.empty()) {
-        const auto leg = geo::offset(geo::Place{x_nm, y_nm}, geo::Place{launch.path.front().first, launch.path.front().second});
+        const auto leg = geo::offset(geo::Place{lon, lat}, geo::Place{launch.path.front().first, launch.path.front().second});
         if (leg.nm() > std::max(0.02, step_nm)) return leg.course();
         launch.path.erase(launch.path.begin());
         if (launch.seeker_point > 0 && --launch.seeker_point == 0) launch.seeker_nm = std::numeric_limits<double>::infinity();
@@ -215,26 +220,26 @@ inline std::optional<double> follow_path(MissileLaunchSolution& launch, double x
 // Distance the activation rule is measured on: to the aim point, or for a
 // bearing-only launch (range unknown) switch on once the missile is past the
 // weapon's minimum range and search the whole line from there.
-inline double activation_distance(const MissileLaunchSolution& launch, double x_nm, double y_nm,
+inline double activation_distance(const MissileLaunchSolution& launch, double lon, double lat,
         double travelled_nm, double enable_distance_nm) {
     if (launch.bearing_only)
         return travelled_nm + 1e-9 >= enable_distance_nm ? 0.0
             : std::numeric_limits<double>::infinity();
-    return remaining_nm(launch, x_nm, y_nm);
+    return remaining_nm(launch, lon, lat);
 }
 
 // Offset of a measured return from the launch solution, or nothing when it is
 // outside the search gate. The gate covers launch uncertainty (3 sigma) plus
 // the distance a target could have moved since launch.
 inline std::optional<double> gate_offset(const MissileLaunchSolution& launch,
-        double x_nm, double y_nm, double now_sec) {
+        double lon, double lat, double now_sec) {
     const double drift = ASSUMED_TARGET_SPEED_KTS * std::max(0.0, now_sec - launch.launched_sec) / 3600.0;
     if (!launch.bearing_only) {
-        const double offset = geo::distance(geo::aim(launch), geo::Place{x_nm, y_nm});
+        const double offset = geo::distance(geo::aim(launch), geo::Place{lon, lat});
         if (offset > std::max(MIN_ACQUISITION_GATE_NM, 3.0 * launch.sigma_nm) + drift) return std::nullopt;
         return offset;
     }
-    const auto seen = geo::seen_from(geo::origin(launch), launch.bearing_deg, geo::Place{x_nm, y_nm});
+    const auto seen = geo::seen_from(geo::origin(launch), launch.bearing_deg, geo::Place{lon, lat});
     const double along = seen.ahead, across = std::abs(seen.right);
     const double spread = std::max(0.0, along) *
         std::tan(std::min(60.0, 3.0 * launch.bearing_sigma_deg) * game_esm::rad);

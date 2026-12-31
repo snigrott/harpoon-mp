@@ -107,8 +107,8 @@ struct RadarObservation {
     uint32_t observer_id = 0;
     int sensor_id = 0;
     double time_sec = 0.0;
-    double observer_x_nm = 0.0;
-    double observer_y_nm = 0.0;
+    double observer_lon = 0.0;
+    double observer_lat = 0.0;
     double measured_range_nm = 0.0;
     double measured_bearing_deg = 0.0;
     // Provisional one-sigma measurement errors; replace only with validated data.
@@ -355,8 +355,8 @@ std::optional<RadarObservation> detect(
     observation.sensor_id = radar.sensor_id;
     observation.low_altitude_mode = pair.airborne && radar.air_search && std::isfinite(radar.air_ceiling_m);
     observation.time_sec = sim_time;
-    observation.observer_x_nm = sensor.x_nm;
-    observation.observer_y_nm = sensor.y_nm;
+    observation.observer_lon = sensor.lon;
+    observation.observer_lat = sensor.lat;
     observation.measured_range_nm = std::max(0.0, d + range_error_nm);
     observation.measured_bearing_deg = std::fmod(
         true_bearing + bearing_error_deg + 360.0, 360.0);

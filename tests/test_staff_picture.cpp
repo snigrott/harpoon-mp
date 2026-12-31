@@ -138,7 +138,7 @@ static void test_navigation() {
     CHECK(near(staff::range_bearing(0, 0, 0, 10).bearing_deg, 0.0));
     CHECK(near(staff::range_bearing(0, 0, 10, 0).bearing_deg, 90.0));
     CHECK(near(staff::range_bearing(0, 0, -10, 0).bearing_deg, 270.0));
-    CHECK(near(staff::range_bearing(1, 1, 4, 5).range_nm, 5.0));
+    CHECK(near(staff::range_bearing(0, 1, 0, 1.5).range_nm, 30.0));
     CHECK(near(staff::orderable_course(359.96), 0.0));
     CHECK(near(staff::orderable_course(-90.0), 270.0));
     CHECK(near(staff::orderable_course(123.44), 123.4));
@@ -150,7 +150,7 @@ static void test_route_times() {
     TrackState ship{};
     ship.ordered_speed_kts = 20.0f; ship.speed_kts = 5.0f; ship.speed_limit_kts = 25.0f;
     RoutePacket route;
-    for (int i = 1; i <= 4; ++i) game_route::insert(route, route.count, 0.0, 10.0 * i);
+    for (int i = 1; i <= 4; ++i) game_route::insert(route, route.count, 0.0, 10.0 * i / 60.0);
     route.orders[0].set_speed = 1; route.orders[0].speed_kts = 60.0f;                       // More than it can make.
     route.orders[1].set_speed = 1; route.orders[1].hold_min = 20;                           // Lies still, then on as before.
     route.orders[2].set_speed = 1;                                                          // Stops for good.

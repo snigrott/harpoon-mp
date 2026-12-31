@@ -149,10 +149,7 @@ private:
     std::vector<const TrackState*> all_contacts_;
     Knows knows_;
     Waters waters_;
-    double center_lat_ = 0.0, center_lon_ = 0.0;
     std::vector<const TrackState*> own_missiles_;
-    SeaUse::Point on_globe(double x, double y) const;
-    std::pair<double, double> on_map(SeaUse::Point p) const;
     void watch_for_fight(const TrackState& unit, Unit& memory);
     void silence(const TrackState& unit, Unit& memory, bool quiet);
     void enter_lane(const TrackState& unit, Unit& memory);
@@ -181,7 +178,7 @@ private:
     static double bearing(double from_x, double from_y, double to_x, double to_y) {
         return wrap(geo::bearing(geo::Place{from_x, from_y}, geo::Place{to_x, to_y}));
     }
-    static double bearing(const TrackState& from, const TrackState& to) { return bearing(from.x_nm, from.y_nm, to.x_nm, to.y_nm); }
+    static double bearing(const TrackState& from, const TrackState& to) { return bearing(from.lon, from.lat, to.lon, to.lat); }
     static bool plotted(const TrackState& c) { return c.solution != ContactSolution::BearingOnly; }
     static bool fast(const TrackState& c) { return doctrine::flies(c); }
     static bool shootable(const WeaponState& w) { return w.ammo > 0 && w.ready && (w.weapon_type == 1 || w.weapon_type == 2 || w.weapon_type == 4); }
@@ -284,7 +281,7 @@ private:
 
     // Aircraft aboard (GR-086)
 
-    struct AirTask { uint64_t target = 0; bool strike = false; double ordered_sec = 0.0, seen_sec = 0.0, x_nm = 0.0, y_nm = 0.0; bool look = false, launched = true; };
+    struct AirTask { uint64_t target = 0; bool strike = false; double ordered_sec = 0.0, seen_sec = 0.0, lon = 0.0, lat = 0.0; bool look = false, launched = true; };
     std::map<uint64_t, AirTask> air_tasks_; // By aircraft, from the order to launch until it turns for home.
     double next_air_plan_sec_ = 0.0;
     void launch_aircraft(const SnapshotPacket& picture);

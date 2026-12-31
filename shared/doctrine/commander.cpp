@@ -135,7 +135,6 @@ bool ComputerCommander::look(const SnapshotPacket& picture) {
         else if (!t.abandoned && !t.is_base) (t.returning_to ? homeward_ : own_).push_back(&t);
     }
     all_contacts_ = contacts_;
-    center_lat_ = picture.map_center_lat; center_lon_ = picture.map_center_lon;
     return true;
 }
 
@@ -185,7 +184,7 @@ void ComputerCommander::because(const TrackState& unit, doctrine::Stage stage, c
 }
 
 void ComputerCommander::remember(const TrackState& unit, Unit& memory) const {
-    memory.home_x = unit.x_nm; memory.home_y = unit.y_nm;
+    memory.home_x = unit.lon; memory.home_y = unit.lat;
     memory.home_course = memory.search_bearing = unit.heading_deg;
     memory.home_speed = unit.speed_kts;
     memory.cruise_elevation = unit.ordered_elevation_m;

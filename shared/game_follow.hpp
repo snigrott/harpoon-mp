@@ -11,7 +11,7 @@ inline constexpr double MIN_NM = 0.5, MAX_NM = 50.0;
 inline constexpr double SHIP_CLOSING_SEC = 240.0, AIRCRAFT_CLOSING_SEC = 60.0;
 inline constexpr double SUBMARINE_CLOSING_KTS = 5.0; // More would be heard.
 
-struct Motion { double x_nm = 0.0, y_nm = 0.0, east_kts = 0.0, north_kts = 0.0, course_deg = 0.0; };
+struct Motion { double lon = 0.0, lat = 0.0, east_kts = 0.0, north_kts = 0.0, course_deg = 0.0; };
 struct Helm { double course_deg = 0.0, speed_kts = 0.0; };
 
 inline Helm helm_for(double east, double north, double heading_deg, double max_kts) {
@@ -29,9 +29,9 @@ inline Motion station(const Motion& leader, double distance_nm, double bearing_d
 }
 
 // Makes for a moving place and then keeps its course and speed.
-inline Helm steer_to(double x_nm, double y_nm, double heading_deg, const Motion& place, double closing_sec,
+inline Helm steer_to(double lon, double lat, double heading_deg, const Motion& place, double closing_sec,
                      double max_kts, double max_closing_kts = 1.0e9) {
-    const auto way = geo::offset(geo::Place{x_nm, y_nm}, place);
+    const auto way = geo::offset(geo::Place{lon, lat}, place);
     const double off = way.nm();
     const double closing = std::min(off * 3600.0 / closing_sec, max_closing_kts);
     double east = place.east_kts, north = place.north_kts;
@@ -40,9 +40,9 @@ inline Helm steer_to(double x_nm, double y_nm, double heading_deg, const Motion&
 }
 
 // `leader` is the middle of those followed, with their average motion.
-inline Helm steer(double x_nm, double y_nm, double heading_deg, const Motion& leader, double distance_nm,
+inline Helm steer(double lon, double lat, double heading_deg, const Motion& leader, double distance_nm,
                   double closing_sec, double max_kts, double max_closing_kts = 1.0e9) {
-    geo::Offset away = geo::offset(leader, geo::Place{x_nm, y_nm});
+    geo::Offset away = geo::offset(leader, geo::Place{lon, lat});
     const double range = away.nm();
     away = range > 1.0e-6 ? away * (1.0 / range) : geo::along(heading_deg, -1.0);
     const double closing = std::clamp((distance_nm - range) * 3600.0 / closing_sec, -max_closing_kts, max_closing_kts);
@@ -56,8 +56,8 @@ inline constexpr double IN_STATION_NM = 0.25, WAIT_FULLY_NM = 1.0, WAIT_SHARE = 
 
 // How fast the guide may go for one escort: as fast as it can go, and up to a fifth less while it
 // has to catch up. One ahead of its place only has to slow down.
-inline double guide_limit_kts(double escort_kts, double x_nm, double y_nm, const Motion& place) {
-    const geo::Place at{x_nm, y_nm};
+inline double guide_limit_kts(double escort_kts, double lon, double lat, const Motion& place) {
+    const geo::Place at{lon, lat};
     const double off = geo::distance(at, place);
     const bool ahead = geo::along_track(at, place.course_deg, place) < -0.7 * off;
     const double late = ahead ? 0.0 : std::clamp((off - IN_STATION_NM) / (WAIT_FULLY_NM - IN_STATION_NM), 0.0, 1.0);
