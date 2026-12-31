@@ -22,7 +22,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **ChatGPT — Norway aviation** | 1940 carrier/aircraft catalogue, source index, formula facts, registry and Norway scenario only; IDs 999000536–999000555 reserved; no shared engine files | `scenario/norway-aviation` | Under way |
+| **ChatGPT — Norway aviation** | 1940 carrier/aircraft plus Norwegian and German aviation, coastal command, airfields, submarines and WWII ordnance catalogue; source index, formula facts, registry and Norway scenario only; IDs 999000536–999000599 reserved; no shared engine files | `scenario/norway-aviation` | Under way |
 | **ChatGPT — Server modernization** | SM1; server path discovery only | `server-paths` | Claimed December 31, 2026; under way |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
@@ -40,7 +40,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | GR-125 | The computer attacks bases |
 | GR-126 | Escorts, patrols and tankers of the computer |
 
-**Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; Norway aviation keeps 999000536–999000555 until its PR merges; other sessions must skip this reservation; everybody else goes on from `next_id` in `database/id_registry.json`.
+**Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; Norway aviation keeps 999000536–999000599 until its PR merges; other sessions must skip this reservation; everybody else goes on from `next_id` in `database/id_registry.json`.
 
 **Files of the two new tasks:** the computer's air war has `shared/doctrine/air.cpp`, `commander.*`, `computer_players.*` and new files of its own. The weapons session has `shared/sim/bombs.cpp`, `strikes.cpp`, `air_combat.cpp`, `comms.cpp` and the jammers and decoys.
 
