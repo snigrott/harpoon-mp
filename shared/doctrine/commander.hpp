@@ -10,9 +10,11 @@
 #include "../game_firing_arcs.hpp"
 #include "../game_route.hpp"
 #include "../game_sonobuoys.hpp"
+#include "../air_war_settings.hpp"
 #include "../protocol.hpp"
 #include "../sea_use.hpp"
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <cmath>
 #include <limits>
@@ -38,7 +40,7 @@ public:
     std::vector<CommandPacket> think(const SnapshotPacket& picture, bool handed_over_only = false, Knows knows = {});
 
     // GR-097: the chart, and which ships may hide in a shipping lane. Without it nobody does.
-    struct Waters { const SeaUse* use = nullptr; const Coastline* coast = nullptr; std::function<bool(uint64_t)> hides; game_sonobuoys::Habits buoys{}; double highest_drop_m = 0.0; };
+    struct Waters { const SeaUse* use = nullptr; const Coastline* coast = nullptr; std::function<bool(uint64_t)> hides; game_sonobuoys::Habits buoys{}; double highest_drop_m = 0.0; air_war::Settings air_war{}; };
     void set_waters(Waters waters) { waters_ = std::move(waters); }
 
     bool due(double now) const { return now >= next_think_sec_; }
@@ -83,6 +85,7 @@ private:
         uint64_t told_of = 0; // The first missile of the attack this unit has heard about and answers.
         uint8_t radar_before = 0;
         double speed_before = 0.0;
+        double shelled_sec = -1.0, no_missiles_until = -1.0; // GR-125.
         std::vector<std::pair<float, float>> lane_points; // Those added to its route.
         std::vector<SeaUse::Point> beat; // The lane that a patrol sails, or the way to its area.
         size_t beat_at = 0;
@@ -285,13 +288,53 @@ private:
 
     // Aircraft aboard (GR-086)
 
-    struct AirTask { uint64_t target = 0; bool strike = false; double ordered_sec = 0.0, seen_sec = 0.0, lon = 0.0, lat = 0.0; bool look = false, launched = true; };
+    struct AirTask { uint64_t target = 0; bool strike = false; double ordered_sec = 0.0, seen_sec = 0.0, lon = 0.0, lat = 0.0; bool look = false, launched = true;
+        // GR-125: the target is a base. weapons: what it sets out with for it, until they are gone.
+        BasePart part = BasePart::Automatic; unsigned raid = 0; int weapons = 0; double run_sec = -1.0; int runs = 0; };
     std::map<uint64_t, AirTask> air_tasks_; // By aircraft, from the order to launch until it turns for home.
     double next_air_plan_sec_ = 0.0;
     void launch_aircraft(const SnapshotPacket& picture);
     void launch_searchers(const SnapshotPacket& picture);
     bool fly_task(const TrackState& unit);
     bool fly_look(const TrackState& unit, AirTask& task);
+
+    // Hostile bases (GR-125, bases.cpp). Where they are is on the chart. All else is what the side itself has sent and seen.
+    struct BaseNotes {
+        double shot_sec = -1.0, flew_sec = -1.0;                // Somebody near it was fired at; aircraft were seen over it.
+        std::array<int, static_cast<size_t>(BasePart::Count)> sent{};      // Own weapons, by the part they were meant for,
+        std::array<double, static_cast<size_t>(BasePart::Count)> arrive{}; // and when the last of them were due.
+        double again_sec = 0.0, salvo_sec = -1.0;
+        int rounds = 0; // How often all of its parts have had enough.
+        int& at(BasePart part) { return sent[static_cast<size_t>(part)]; }
+        int at(BasePart part) const { return sent[static_cast<size_t>(part)]; }
+        double& due(BasePart part) { return arrive[static_cast<size_t>(part)]; }
+    };
+    struct Shot { uint64_t unit = 0, base = 0; uint8_t weapon = 0; uint32_t before = 0; int count = 0; BasePart part = BasePart::Automatic; double sec = 0.0; };
+    struct Raid { uint64_t base = 0; double go_by_sec = 0.0; std::vector<uint64_t> strikers; bool under_way = false; };
+    std::vector<const TrackState*> bases_;
+    std::map<uint64_t, BaseNotes> base_notes_;
+    std::vector<Shot> shots_; // Orders to fire at a base whose outcome is not known yet.
+    std::map<uint64_t, geo::Place> flying_; // Own aircraft a moment ago.
+    std::vector<uint64_t> leaving_;         // Aircraft aboard that have been told to launch.
+    std::map<unsigned, Raid> raids_;
+    unsigned last_raid_ = 0;
+    bool has_bombers_ = false, has_guided_ = false;
+    void note_bases(const SnapshotPacket& picture);
+    static air_war::Bases rule_for_bases(const TrackState& unit);
+    bool may_attack_base(const TrackState& unit, const Strategy& orders, const TrackState& base) const;
+    bool base_shoots(const TrackState& base) const;
+    int still_wanted(const TrackState& base, BasePart part) const;
+    enum class Attack : uint8_t { Missiles, GuidedBombs, FreeBombs, LightWeapons };
+    std::optional<BasePart> part_to_attack(const TrackState& base, Attack with, bool careful);
+    void count_sent(uint64_t base, BasePart part, int weapons, double arrives_sec);
+    std::pair<const TrackState*, BasePart> base_to_attack(const TrackState& from, const Strategy& orders, Attack with, const std::function<bool(const TrackState&)>& reached);
+    void fire_at_bases(const TrackState& unit, Unit& memory);
+    void shell_base(const TrackState& unit, Unit& memory);
+    bool go_and_shell(const TrackState& unit, const Unit& memory);
+    double shelling_reach(const TrackState& unit) const;
+    void launch_raid(const SnapshotPacket& picture, const TrackState& host);
+    bool fly_raid(const TrackState& unit, AirTask& task);
+    bool order_home(const TrackState& unit, const char* why);
 
     // Movement
 

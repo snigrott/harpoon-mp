@@ -32,6 +32,8 @@ The scenario sets the style of each side. Whoever starts the game can choose ano
 
 Join as BLUE or RED, and after 20 seconds the computer commands the other side if nobody else has joined it. When a player joins that side, the computer hands over at once and puts its rules of engagement back as they were. If a player drops out, it takes over after the same 20 seconds. Join as NEUTRAL to watch the computer play both sides. Start the server with `--computer=off` to leave empty sides without a commander.
 
+**It attacks your bases** when it has bombers or missiles for land, and shells them with its ships ([GR-125](../../rules/GR-125-computer-attacks-bases.md)). Give your bases air defences and fighters. It does not know what is left of a base either: it counts what it has sent. A *Sneaky* or *Conservative* side uses only missiles from far away. The rule is **Computer attacks bases** in the rules of engagement; on *Never* it leaves them alone. The same rule counts for ships that you hand over to the computer.
+
 The computer sees only what a player on its side would see, and in the supplied scenarios fires only at ships it has positively identified or that have attacked it.
 
 Your own ships defend themselves: when attacked they switch on their radars, shoot down missiles and return fire at contacts known to be hostile, even on Hold. Ships and submarines also turn away from torpedoes, aircraft from missiles, and damaged ships and submarines withdraw ([GR-048](../../rules/GR-048-evading-and-withdrawing.md)). The log tells you when. Order a new course to take the helm back. Change this with **Evade when attacked**, **Return fire** and **Radar on when attacked** in the rules of engagement.

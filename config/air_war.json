@@ -1,0 +1,38 @@
+{
+  "_comment": "How the computer makes war from the air and on bases (GR-125). Read when a game is loaded. To change something, put only that in player/air_war.json. Whether it attacks bases at all is the rule of engagement attack_bases.",
+  "bases": {
+    "_comment": "enough: so many of its own weapons are sent at a part of a base before it takes the next. first: the parts in turn, when the base neither shoots nor has aircraft flying. Free-falling bombs are for the large ones. Light weapons are retarded and cluster bombs and rockets, which make no hole in a runway.",
+    "enough": { "runway": 6, "shelters": 8, "buildings": 12, "defences": 6, "radar": 2 },
+    "first": ["radar", "shelters", "buildings", "runway"],
+    "first_with_free_bombs": ["runway", "shelters", "buildings"],
+    "first_with_light_weapons": ["shelters", "buildings"],
+    "afar_nm": 30,
+    "missiles_from_one_ship": 8,
+    "look_after_min": 10,
+    "flying_seen_nm": 25,
+    "flying_seen_min": 60,
+    "shoots_nm": 40,
+    "shoots_min": 240,
+    "runway_again_min": 180
+  },
+  "raids": {
+    "_comment": "Aircraft that attack a base together. Those that can leave within leave_within_min of the first go with it, and it waits so long for them in the air.",
+    "aircraft": 4,
+    "leave_within_min": 15,
+    "wait_min": 15,
+    "bombing_run_nm": 25,
+    "free_bombs_from_m": 3000,
+    "light_weapons_from_m": 1000,
+    "guided_bombs_from_m": 6000
+  },
+  "shelling": {
+    "_comment": "Ships that fire their guns at a base. A ship goes out of its way for it by detour_nm at most, not nearer to the shore than off_shore_nm, and not with a known enemy within enemy_nm.",
+    "every_sec": 30,
+    "shells_kept_percent": 50,
+    "detour_nm": 15,
+    "detour_pressing_nm": 40,
+    "range_percent": 80,
+    "off_shore_nm": 2,
+    "enemy_nm": 40
+  }
+}

@@ -214,6 +214,10 @@
           "enum": ["free", "laser", "satellite", "retarded", "cluster", "rocket"],
           "description": "GR-118, GR-122. Dropped by an aircraft that flies to the target."
         },
+        "nuclear": {
+          "type": "boolean",
+          "description": "GR-125. A nuclear warhead. The computer never fires it."
+        },
         "cep_m": {
           "type": "number",
           "exclusiveMinimum": 0,
