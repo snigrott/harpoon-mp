@@ -48,8 +48,8 @@ found farther out; sea-skimmers and quiet submarines much closer.
 
 ## Not shown
 
-- **Land:** it can shorten a radar's reach in one direction. Terrain screens
-  stay private to the server, so rings ignore them.
+- **Land:** hills ([GR-120](GR-120-land-that-blocks-radar.md)) and terrain screens can shorten a radar's reach
+  in one direction. Rings ignore both.
 - **Convergence zones, bottom bounce and blind arcs astern.**
 - **ESM:** reach depends on the other side's radar.
 

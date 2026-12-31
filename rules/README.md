@@ -109,6 +109,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-115](GR-115-anti-radiation-missiles.md) | Anti-radiation missiles, and home on jam | Implemented; live acceptance pending |
 | [GR-116](GR-116-salvo-leader.md) | One of a salvo flies ahead | Implemented; live acceptance pending |
 | [GR-117](GR-117-strikes-on-bases.md) | Strikes on bases | Implemented; live acceptance pending |
+| [GR-120](GR-120-land-that-blocks-radar.md) | Land that blocks radar, radio and sight | Implemented; live acceptance pending |
 
 The [handoff page](../HANDOFF.md) tracks open work. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the punch list.
 
