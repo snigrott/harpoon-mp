@@ -344,6 +344,24 @@
       "source": "https://www.navypedia.org/ships/germany/ger_cr_deutschland.htm",
       "full_t": 14290,
       "standard_t": 10600
+    },
+    {
+      "record": "ships/ark_royal_1940.json",
+      "standard_t": 22000,
+      "full_t": 27720,
+      "source": "https://www.navypedia.org/ships/uk/brit_cv1_ark_royal.htm"
+    },
+    {
+      "record": "ships/glorious_1940.json",
+      "standard_t": 22500,
+      "full_t": 27400,
+      "source": "https://www.navypedia.org/ships/uk/brit_cv1_courageous.htm"
+    },
+    {
+      "record": "ships/furious_1940.json",
+      "standard_t": 22810,
+      "full_t": 26900,
+      "source": "https://navypedia.org/ships/uk/brit_bb1_furious.htm"
     }
   ],
   "radars": [
@@ -1061,6 +1079,24 @@
       "record": "weapons/999000025_mk48_mod_7_adcap_cbass.json",
       "generation": 4,
       "seeker_by_generation": true
+    },
+    {
+      "record": "weapons/999000536_mark_xii_air_torpedo.json",
+      "straight": true,
+      "charge_kg": 176,
+      "explosive": "tnt",
+      "fuze": "contact",
+      "settings": [
+        [
+          3500,
+          37
+        ],
+        [
+          1500,
+          40
+        ]
+      ],
+      "source": "https://www.navweaps.com/Weapons/WTBR_WWII.php"
     }
   ],
   "sonars": [

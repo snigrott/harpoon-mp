@@ -1,0 +1,109 @@
+{
+  "aircraft_id": 999000539,
+  "name": "Roc I [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "category": "fixed_wing",
+  "role": "fighter",
+  "map_symbol": "01110104",
+  "operator_country": "United Kingdom",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.britishaircraft.co.uk/aircraft/blackburn/roc/302/"
+  },
+  "description": "Roc I [1940], period Fleet Air Arm profile.",
+  "notes": "Published 700 nm is with long-range tank; conservative 550 statute mile (478 nm) internal estimate from Dinger discussion. Fuel weight estimated. Turret only; no fictitious forward gun. GR-049: DP, radar size, maneuver and runway length are estimates; minimum speed and fuel consumption provisional. GR-100: flight physics data. No radar.",
+  "characteristics": {
+    "crew": 2,
+    "length_m": 10.85,
+    "wingspan_m": 14.02,
+    "height_m": 3.68,
+    "empty_weight_kg": 2776,
+    "max_takeoff_weight_kg": 3606,
+    "engine_model": "Bristol Perseus XII",
+    "engine_count": 1,
+    "fuel_kg": 420
+  },
+  "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "max_speed_kts": 194,
+    "max_range_nm": 478,
+    "climb_rate_mps": 7.6,
+    "max_altitude_ft": 18000,
+    "damage_points": 4,
+    "agility": 2,
+    "radar_signature": "small",
+    "role": "fighter",
+    "flight": {
+      "engine": "propeller",
+      "size": "small",
+      "maneuver_rating": 1.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 117,
+          "full_military": 194
+        }
+      },
+      "cruise_range_nm": 478,
+      "minimum_speed_kts": 68,
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 28.8,
+        "max_load_factor_g": 4.5,
+        "load_kg": 260,
+        "power_each_kw": 660,
+        "fuel_g_per_kwh": 315,
+        "top_speed_at_m": 3000,
+        "full_power_to_m": 3000,
+        "estimated": [
+          "fuel_kg",
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kwh",
+          "full_power_to_m"
+        ]
+      },
+      "runway_m": 350,
+      "carrier_gear": true
+    },
+    "gun_mounts": [
+      {
+        "name": "Four-gun dorsal turret",
+        "rounds": 2400,
+        "rounds_per_minute": 4600,
+        "muzzle_velocity_mps": 740,
+        "shell_g": 11.3,
+        "estimated": [
+          "rounds_per_minute",
+          "muzzle_velocity_mps",
+          "shell_g",
+          "arc_deg"
+        ],
+        "aimed": "power",
+        "faces_deg": 180,
+        "arc_deg": 180
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "www.britishaircraft.co.uk",
+      "url": "https://www.britishaircraft.co.uk/aircraft/blackburn/roc/302/"
+    },
+    {
+      "title": "en.wikipedia.org",
+      "url": "https://en.wikipedia.org/wiki/Blackburn_Roc"
+    },
+    {
+      "title": "dingeraviation.net",
+      "url": "https://dingeraviation.net/skuaroc/blackburn_roc.htm"
+    }
+  ],
+  "sensors": [],
+  "weapons": []
+}

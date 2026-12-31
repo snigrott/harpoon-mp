@@ -1,0 +1,144 @@
+[
+  {
+    "record": "database/aircraft/999000537_swordfish_i_1940.json",
+    "source": "https://www.warbirdsresourcegroup.org/AARG/swordfish.html",
+    "other_sources": [
+      "https://www.britishaircraft.co.uk/aircraft/fairey/swordfish/68/",
+      "https://ibccdigitalarchive.lincoln.ac.uk/aircraft"
+    ],
+    "maximum_speed_kts": 120,
+    "range_nm": 474,
+    "cruise_kts": 90,
+    "wing_area_m2": 56.4,
+    "empty_weight_kg": 2134,
+    "representative_gross_weight_kg": 3410,
+    "power_kw": 515,
+    "fuel_kg": 500,
+    "estimated": [
+      "fuel_kg",
+      "max_load_factor_g",
+      "load_kg",
+      "fuel_g_per_kwh",
+      "full_power_to_m",
+      "damage_points",
+      "radar_signature",
+      "maneuver_rating",
+      "runway_m",
+      "minimum_speed_kts",
+      "top_speed_at_m"
+    ],
+    "notes": "Loaded range and speed use early Mk I data; cruise estimated at 75% top speed, top-speed altitude not given (sea level assumed). Wing area from British Aircraft. Fuel and load weights provisional. Torpedo standard fit; optional GP bombs; no later radar."
+  },
+  {
+    "record": "database/aircraft/999000538_skua_ii_1940.json",
+    "source": "https://en.wikipedia.org/wiki/Blackburn_Skua",
+    "other_sources": [
+      "https://dingeraviation.net/skuaroc/blackburn_skua.htm"
+    ],
+    "maximum_speed_kts": 196,
+    "range_nm": 660,
+    "cruise_kts": 99,
+    "wing_area_m2": 29.6,
+    "empty_weight_kg": 2493,
+    "representative_gross_weight_kg": 3732,
+    "power_kw": 660,
+    "fuel_kg": 534,
+    "estimated": [
+      "fuel_kg",
+      "max_load_factor_g",
+      "load_kg",
+      "fuel_g_per_kwh",
+      "full_power_to_m",
+      "damage_points",
+      "radar_signature",
+      "maneuver_rating",
+      "runway_m",
+      "minimum_speed_kts"
+    ],
+    "notes": "Economical cruise 114 mph (99 kt), fuel 741 L converted at 0.72 kg/L. Historical dive-bomber; game supports level free-bomb release only; 250 lb GP is documented alternative to SAP 500 lb."
+  },
+  {
+    "record": "database/aircraft/999000539_roc_i_1940.json",
+    "source": "https://www.britishaircraft.co.uk/aircraft/blackburn/roc/302/",
+    "other_sources": [
+      "https://en.wikipedia.org/wiki/Blackburn_Roc",
+      "https://dingeraviation.net/skuaroc/blackburn_roc.htm"
+    ],
+    "maximum_speed_kts": 194,
+    "range_nm": 478,
+    "cruise_kts": 117,
+    "wing_area_m2": 28.8,
+    "empty_weight_kg": 2776,
+    "representative_gross_weight_kg": 3606,
+    "power_kw": 660,
+    "fuel_kg": 420,
+    "estimated": [
+      "fuel_kg",
+      "max_load_factor_g",
+      "load_kg",
+      "fuel_g_per_kwh",
+      "full_power_to_m",
+      "damage_points",
+      "radar_signature",
+      "maneuver_rating",
+      "runway_m",
+      "minimum_speed_kts"
+    ],
+    "notes": "Published 700 nm is with long-range tank; conservative 550 statute mile (478 nm) internal estimate from Dinger discussion. Fuel weight estimated. Turret only; no fictitious forward gun."
+  },
+  {
+    "record": "database/aircraft/999000540_sea_gladiator_1940.json",
+    "source": "https://airpages.ru/eng/uk/glad.shtml",
+    "other_sources": [
+      "https://www.baesystems.com/heritage/page/gloster-gladiator"
+    ],
+    "maximum_speed_kts": 220,
+    "range_nm": 361,
+    "cruise_kts": 165,
+    "wing_area_m2": 30.01,
+    "empty_weight_kg": 1612,
+    "representative_gross_weight_kg": 2277,
+    "power_kw": 619,
+    "fuel_kg": 270,
+    "estimated": [
+      "fuel_kg",
+      "max_load_factor_g",
+      "load_kg",
+      "fuel_g_per_kwh",
+      "full_power_to_m",
+      "damage_points",
+      "radar_signature",
+      "maneuver_rating",
+      "runway_m",
+      "minimum_speed_kts"
+    ],
+    "notes": "Sea variant weights/speed/range from Airpages, ceiling and climb representative of Sea/land Mk II. Cruise estimated at 75% top speed; fuel and minimum speed estimated."
+  },
+  {
+    "record": "database/aircraft/999000541_walrus_1940.json",
+    "source": "https://en.wikipedia.org/wiki/Supermarine_Walrus",
+    "other_sources": [
+      "https://en.wikipedia.org/wiki/Supermarine_Walrus",
+      "https://en.wikipedia.org/wiki/Bristol_Pegasus"
+    ],
+    "maximum_speed_kts": 117,
+    "range_nm": 521,
+    "cruise_kts": 80,
+    "wing_area_m2": 56.7,
+    "empty_weight_kg": 2223,
+    "representative_gross_weight_kg": 3651,
+    "power_kw": 560,
+    "fuel_kg": 505,
+    "estimated": [
+      "fuel_kg",
+      "max_load_factor_g",
+      "load_kg",
+      "full_power_to_m",
+      "damage_points",
+      "radar_signature",
+      "maneuver_rating",
+      "minimum_speed_kts"
+    ],
+    "notes": "Same source-derived flight specifications as existing Walrus I, early war visual-only fit and no runway."
+  }
+]

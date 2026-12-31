@@ -41,8 +41,13 @@ These turn by their maneuver rating and burn fuel by the rulebook's factors, as 
 | MQ-8B Fire Scout | fuel weight, g limit, weight of the load, fuel use of the engine, usual turn |
 | May | fuel weight, g limit, weight of the load, fuel use of the engine, height of the top speed, usual turn |
 | P-3C Orion Update III | g limit, weight of the load, height of the top speed, usual turn |
+| Roc I [1940] | fuel weight, g limit, weight of the load, fuel use of the engine, height to which the engine keeps its power |
 | SH-2F Seasprite [USN LAMPS I] | g limit, weight of the load, usual turn |
 | SH-3H Sea King | rotor, fuel weight, g limit, weight of the load, usual turn |
 | SH-60B Seahawk [LAMPS III] | g limit, weight of the load, usual turn |
+| Sea Gladiator [1940] | fuel weight, g limit, weight of the load, fuel use of the engine, height to which the engine keeps its power |
+| Skua II [1940] | fuel weight, g limit, weight of the load, fuel use of the engine, height to which the engine keeps its power |
 | Sunderland I | g limit, weight of the load, height to which the engine keeps its power, usual turn |
+| Swordfish I [1940] | fuel weight, g limit, weight of the load, fuel use of the engine, height to which the engine keeps its power, height of the top speed |
 | Walrus I | fuel weight, g limit, weight of the load, height to which the engine keeps its power |
+| Walrus I [1940] | fuel weight, g limit, weight of the load, height to which the engine keeps its power |

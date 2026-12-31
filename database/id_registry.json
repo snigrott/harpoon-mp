@@ -5,7 +5,7 @@
     "last": 999999999
   },
   "allocation_policy": "Sequential, globally unique across ships, sensors, weapons, and other catalogue entities. Never recycle an allocated ID.",
-  "next_id": 999000536,
+  "next_id": 999000545,
   "allocated": [
     {
       "id": 999000000,
@@ -2393,6 +2393,69 @@
       "path": "database/ships/lutzow_1940.json",
       "name": "Lützow (ex-Deutschland) [1940]",
       "purpose": "Norway 1940 public historical facts and GR-032/069 game estimates."
+    },
+    {
+      "id": 999000536,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000536_mark_xii_air_torpedo.json",
+      "name": "18-inch Mark XII (aircraft)",
+      "purpose": "Norway 1940 aviation; sourced history and provisional game estimates."
+    },
+    {
+      "id": 999000537,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000537_swordfish_i_1940.json",
+      "name": "Swordfish I [1940]",
+      "purpose": "Norway 1940 aviation; sourced history and provisional game estimates."
+    },
+    {
+      "id": 999000538,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000538_skua_ii_1940.json",
+      "name": "Skua II [1940]",
+      "purpose": "Norway 1940 aviation; sourced history and provisional game estimates."
+    },
+    {
+      "id": 999000539,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000539_roc_i_1940.json",
+      "name": "Roc I [1940]",
+      "purpose": "Norway 1940 aviation; sourced history and provisional game estimates."
+    },
+    {
+      "id": 999000540,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000540_sea_gladiator_1940.json",
+      "name": "Sea Gladiator [1940]",
+      "purpose": "Norway 1940 aviation; sourced history and provisional game estimates."
+    },
+    {
+      "id": 999000541,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000541_walrus_1940.json",
+      "name": "Walrus I [1940]",
+      "purpose": "Norway 1940 aviation; sourced history and provisional game estimates."
+    },
+    {
+      "id": 999000542,
+      "entity_type": "ship",
+      "path": "database/ships/ark_royal_1940.json",
+      "name": "Ark Royal [1940]",
+      "purpose": "Norway 1940 aviation; sourced history and provisional game estimates."
+    },
+    {
+      "id": 999000543,
+      "entity_type": "ship",
+      "path": "database/ships/glorious_1940.json",
+      "name": "Glorious [1940]",
+      "purpose": "Norway 1940 aviation; sourced history and provisional game estimates."
+    },
+    {
+      "id": 999000544,
+      "entity_type": "ship",
+      "path": "database/ships/furious_1940.json",
+      "name": "Furious [1940]",
+      "purpose": "Norway 1940 aviation; sourced history and provisional game estimates."
     }
   ]
 }

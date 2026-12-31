@@ -79,7 +79,7 @@ Historical roster context: [Naval-History.net, Norwegian Campaign](https://www.n
 ## Remaining catalogue and scenario work
 
 - Other German and Allied cruiser/destroyer variants; further research for period fit, including Lützow AA chronology and Repulse secondary fit.
-- Carriers Glorious, Furious and Ark Royal, period air groups/loads, and Norwegian air and coastal assets. Eidsvold/Norge armor and hull figures are available but the [NavWeaps 21 cm Pattern C page](https://navweaps.com/Weapons/WNNOR_83-44_EOC.php) explicitly lacks ballistic facts; do not fabricate required gun formula inputs. Find another credible source. No Norwegian combat units asserted in this tranche.
+- Norwegian air and coastal assets; follow-up aviation work below. Eidsvold/Norge armor and hull figures are available but the [NavWeaps 21 cm Pattern C page](https://navweaps.com/Weapons/WNNOR_83-44_EOC.php) explicitly lacks ballistic facts; do not fabricate required gun formula inputs. Find another credible source. No Norwegian combat units asserted in this tranche.
 - German and British submarines, period ASDIC and sonar, mines and depth charges (unrated in these records pending support/source data), aircraft-directed gunfire, and full campaign logistics. Some individual scout aircraft are represented by existing catalogue records; there are no carrier air groups. British air-warning radar and small-caliber AA are omitted. Supply auxiliaries remain generic profiles with radar off; turn-on would be anachronistic. Some exact weapons magazine, armor and fit values remain illustrative estimates; the records explicitly flag this.
 - The new surface data is useful for a playable campaign-inspired encounter but does not constitute every combatant/ship class or actual April–June 1940 order of battle. Rebalance through playtesting.
 
@@ -107,3 +107,17 @@ Seven new ship profiles and eight mount variants from public ship specifications
 | 999000526 | 6-inch/50 BL Mk XXIII (twin) | [technical data](https://www.navweaps.com/Weapons/WNBR_6-50_mk23.php) |
 | 999000527 | 28 cm/52 SK C/28 (triple) | [technical data](https://www.navweaps.com/Weapons/WNGER_11-52_skc28.php) |
 | 999000528 | 8.8 cm/78 SK C/31 (twin) | [technical data](https://www.navweaps.com/Weapons/WNGER_88mm-78_skc31.php) |
+
+## Naval aviation expansion
+
+Three carrier hulls and five aircraft profiles, including early Walrus, plus the Mark XII aerial torpedo, are source-backed. The historical April groups of Ark Royal and Glorious and May group of Furious are recorded as catalogue capacity and aircraft entries. The scenario starts with Ark Royal and Glorious and ten representative aircraft (40 total units) rather than all aircraft of their historical groups. No land-based German aircraft added in this tranche.
+
+| Carrier | Historical air group | Deck |
+|---|---|---|
+| Ark Royal | 5 Roc, 18 Skua, 21 Swordfish, 1 Walrus | 2 catapults, straight deck |
+| Glorious | 18 Sea Gladiator, 11 Skua | 2 catapults, straight deck |
+| Furious | 24 Swordfish | Straight deck, no confirmed catapult; not in scenario |
+
+Carrier data: [Ark Royal](https://www.navypedia.org/ships/uk/brit_cv1_ark_royal.htm), [Glorious](https://www.navypedia.org/ships/uk/brit_cv1_courageous.htm), [Furious](https://navypedia.org/ships/uk/brit_bb1_furious.htm). Aircraft raw inputs: tools/data/norway_1940_aircraft_facts.json. Aircraft data are converted to game units and flight physics uses GR-100, with estimates explicitly flagged. GR-049 has no aircraft DP or maneuver-rating equation. Published ranges may be representative loaded or economical ranges rather than combat radii.
+
+Game restrictions: ordinary deck-run launch not supported by GR-057; no invented catapult on Furious. Aircraft torpedo release uses the generic simulation, not a dedicated historical envelope; Skua uses documented 250 lb GP alternative, no dive-bombing logic or SAP bomb model added. Ship light AA remains unmodeled. The scenario is a counterfactual composite; play balance and flight operations need live validation.

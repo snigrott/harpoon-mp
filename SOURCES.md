@@ -183,9 +183,9 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
 
 ## Every page used, and by what
 
-Written by `tools/sources.py --write`; do not edit by hand. 500 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
+Written by `tools/sources.py --write`; do not edit by hand. 522 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
 
-<details><summary>en.wikipedia.org (179)</summary>
+<details><summary>en.wikipedia.org (183)</summary>
 
 | Page | Used by |
 |---|---|
@@ -211,11 +211,13 @@ Written by `tools/sources.py --write`; do not edit by hand. 500 pages. To update
 | <https://en.wikipedia.org/wiki/Benson-class_destroyer> | ships/benson_1942 |
 | <https://en.wikipedia.org/wiki/Bergen_Airport,_Flesland> | facilities/bergen_flesland |
 | <https://en.wikipedia.org/wiki/Bismarck-class_battleship> | ships/bismarck_1941, ships/tirpitz_1942 |
+| <https://en.wikipedia.org/wiki/Blackburn_Roc> | aircraft/999000539_roc_i_1940, tools/data/norway_1940_aircraft_facts.json |
+| <https://en.wikipedia.org/wiki/Blackburn_Skua> | aircraft/999000538_skua_ii_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://en.wikipedia.org/wiki/Bodø_Main_Air_Station> | facilities/bodo |
 | <https://en.wikipedia.org/wiki/Boeing_EA-18G_Growler> | aircraft/999000454_ea_18g_growler |
 | <https://en.wikipedia.org/wiki/Boeing_F/A-18E/F_Super_Hornet> | aircraft/999000272_fa_18e_super_hornet, sensors/an_alr_67_v3 |
 | <https://en.wikipedia.org/wiki/Boeing_KC-135_Stratotanker> | GR-056, aircraft/999000117_kc135r_stratotanker |
-| <https://en.wikipedia.org/wiki/Bristol_Pegasus> | aircraft/999000230_walrus, aircraft/999000232_sunderland_1941 |
+| <https://en.wikipedia.org/wiki/Bristol_Pegasus> | aircraft/999000230_walrus, aircraft/999000232_sunderland_1941, aircraft/999000541_walrus_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://en.wikipedia.org/wiki/Buk_missile_system> | weapons/999000075_9m38m1_uragan |
 | <https://en.wikipedia.org/wiki/Buyan-class_corvette> | sensors/pozitiv_m, ships/buyan_m_project_21631 |
 | <https://en.wikipedia.org/wiki/CBU-100_Cluster_Bomb> | weapons/999000296_mk_20_rockeye |
@@ -235,6 +237,8 @@ Written by `tools/sources.py --write`; do not edit by hand. 500 pages. To update
 | <https://en.wikipedia.org/wiki/Grumman_A-6_Intruder> | aircraft/999000125_a_6e_intruder, sensors/an_alr_67, sensors/an_apq_156 |
 | <https://en.wikipedia.org/wiki/Grumman_F-14_Tomcat> | aircraft/10_f_14a_tomcat |
 | <https://en.wikipedia.org/wiki/H/PJ-45_130mm_naval_gun> | weapons/999000086_h_pj_45 |
+| <https://en.wikipedia.org/wiki/HMS_Furious_(47)> | ships/furious_1940 |
+| <https://en.wikipedia.org/wiki/HMS_Glorious> | ships/glorious_1940 |
 | <https://en.wikipedia.org/wiki/HMS_Hood> | ships/hood_1941 |
 | <https://en.wikipedia.org/wiki/HMS_Norfolk_(78)> | ships/norfolk_1941 |
 | <https://en.wikipedia.org/wiki/HMS_Renown_(1916)> | docs/NORWAY_1940_CATALOG.md, ships/renown_1940, tools/data/public_facts.json |
@@ -336,7 +340,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 500 pages. To update
 | <https://en.wikipedia.org/wiki/Stornoway_Airport> | facilities/stornoway |
 | <https://en.wikipedia.org/wiki/Sukhoi_Su-27> | aircraft/2156_flanker_b |
 | <https://en.wikipedia.org/wiki/Sukhoi_Su-35> | aircraft/999000273_su_35s, sensors/l_150_pastel |
-| <https://en.wikipedia.org/wiki/Supermarine_Walrus> | aircraft/999000230_walrus |
+| <https://en.wikipedia.org/wiki/Supermarine_Walrus> | aircraft/999000230_walrus, aircraft/999000541_walrus_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://en.wikipedia.org/wiki/Takao-class_cruiser> | ships/takao_1942 |
 | <https://en.wikipedia.org/wiki/Thrust-specific_fuel_consumption> | aircraft/999000098_mq4c_triton, aircraft/999000117_kc135r_stratotanker, aircraft/999000281_generic_airliner, aircraft/999000282_generic_wide_body_airliner |
 | <https://en.wikipedia.org/wiki/Tomahawk_missile> | weapons/999000234_rgm_109b_tasm, weapons/999000235_rgm_109c_tlam_c |
@@ -452,7 +456,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 500 pages. To update
 
 </details>
 
-<details><summary>navweaps.com (67)</summary>
+<details><summary>navweaps.com (68)</summary>
 
 | Page | Used by |
 |---|---|
@@ -522,6 +526,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 500 pages. To update
 | <https://www.navweaps.com/Weapons/WNGER_59-60_skc25.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000515_15cm_60_skc25 |
 | <https://www.navweaps.com/Weapons/WNGER_88mm-76_skc32.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000516_8_8cm_76_skc32 |
 | <https://www.navweaps.com/Weapons/WNGER_88mm-78_skc31.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000528_8_8cm_78_skc31_twin |
+| <https://www.navweaps.com/Weapons/WTBR_WWII.php> | tools/data/public_facts.json, weapons/999000536_mark_xii_air_torpedo |
 | <https://www.navweaps.com/Weapons/WTRussian_post-WWII.php> | weapons/999000038_vtt_1_strizh |
 
 </details>
@@ -579,18 +584,21 @@ Written by `tools/sources.py --write`; do not edit by hand. 500 pages. To update
 
 </details>
 
-<details><summary>navypedia.org (9)</summary>
+<details><summary>navypedia.org (12)</summary>
 
 | Page | Used by |
 |---|---|
 | <https://navypedia.org/ships/germany/ger_cr_hipper.htm> | docs/NORWAY_1940_CATALOG.md, ships/admiral_hipper_1940, tools/data/public_facts.json |
 | <https://navypedia.org/ships/russia/ru_es_grad_sviyazhsk.htm> | ships/buyan_m_project_21631 |
+| <https://navypedia.org/ships/uk/brit_bb1_furious.htm> | docs/NORWAY_1940_CATALOG.md, ships/furious_1940, tools/data/public_facts.json |
 | <https://navypedia.org/ships/uk/brit_bb1_nelson.htm> | docs/NORWAY_1940_CATALOG.md, ships/rodney_1940, tools/data/public_facts.json |
 | <https://www.navypedia.org/ships/germany/ger_bb_scharnhorst.htm> | docs/NORWAY_1940_CATALOG.md, ships/scharnhorst_1940, tools/data/public_facts.json |
 | <https://www.navypedia.org/ships/germany/ger_cr_deutschland.htm> | docs/NORWAY_1940_CATALOG.md, ships/lutzow_1940, tools/data/public_facts.json |
 | <https://www.navypedia.org/ships/germany/ger_cr_konigsberg.htm> | docs/NORWAY_1940_CATALOG.md, ships/konigsberg_1940, tools/data/public_facts.json |
 | <https://www.navypedia.org/ships/russia/ru_cv_kiev.htm> | tools/data/public_facts.json |
 | <https://www.navypedia.org/ships/uk/brit_cr_arethusa.htm> | docs/NORWAY_1940_CATALOG.md, ships/arethusa_1940, ships/aurora_1940, tools/data/public_facts.json |
+| <https://www.navypedia.org/ships/uk/brit_cv1_ark_royal.htm> | docs/NORWAY_1940_CATALOG.md, ships/ark_royal_1940, tools/data/public_facts.json |
+| <https://www.navypedia.org/ships/uk/brit_cv1_courageous.htm> | docs/NORWAY_1940_CATALOG.md, ships/glorious_1940, tools/data/public_facts.json |
 | <https://www.navypedia.org/ships/usa/us_bb_iowa.htm> | ships/iowa_class_1943 |
 
 </details>
@@ -620,7 +628,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 500 pages. To update
 
 </details>
 
-<details><summary>Other sites (114)</summary>
+<details><summary>Other sites (128)</summary>
 
 | Page | Used by |
 |---|---|
@@ -629,21 +637,29 @@ Written by `tools/sources.py --write`; do not edit by hand. 500 pages. To update
 | <https://aerospaceweb.org/aircraft/fighter/f18ef> | aircraft/999000272_fa_18e_super_hornet |
 | <https://www.aerospaceweb.org/aircraft/bomber/tu22m/> | aircraft/999000248_backfire_c |
 | <https://www.af.mil/News/Article-Display/Article/104516/rq-4-global-hawk/> | aircraft/999000098_mq4c_triton |
+| <https://airpages.ru/eng/uk/glad.shtml> | aircraft/999000540_sea_gladiator_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://airwing.midway.org/acft/SH2.html> | aircraft/999000022_sh2f_seasprite_usn |
 | <https://www.armyrecognition.com/military-products/navy/weapons-systems/missiles/3m14-biryuza-ss-n-30a> | weapons/999000082_yj_18a, weapons/999000250_kalibr_3m54, weapons/999000251_kalibr_3m14, weapons/999000252_club_3m54e, weapons/999000253_club_3m54e1, weapons/999000254_club_3m14e |
 | <https://www.atr-aircraft.com/wp-content/uploads/2020/07/Factsheets_-_ATR_72-600.pdf> | aircraft/999000283_generic_regional_airliner |
 | <https://ausairpower.net/APA-Backfire.html> | aircraft/999000248_backfire_c |
+| <https://www.baesystems.com/heritage/page/gloster-gladiator> | aircraft/999000540_sea_gladiator_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://www.boeing.com/resources/boeingdotcom/features/innovation-quarterly/2023/10/IQ_2023_XLUUV_space_to_sea.pdf> | sensors/orca_forward_looking_sonar |
+| <https://www.britishaircraft.co.uk/aircraft/blackburn/roc/302/> | aircraft/999000539_roc_i_1940, tools/data/norway_1940_aircraft_facts.json |
+| <https://www.britishaircraft.co.uk/aircraft/fairey/swordfish/68/> | aircraft/999000537_swordfish_i_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://www.cia.gov/readingroom/node/2062242> | GR-098 |
 | <https://coast.noaa.gov/arcgis/rest/services/Hosted/DangerZonesRestrictedAreas/FeatureServer/0> | tools/map_import/generate_sea_use.py |
 | <https://command-index.com> | docs/DATABASE_FORMULAS.md, sensors/generic_sonar_flank_array, sensors/orca_forward_looking_sonar, ships/orca_xluuv |
 | <https://command.matrixgames.com/?page_id=2697> | GR-034 |
 | <https://command.matrixgames.com/?page_id=2920> | GR-034 |
 | <https://command.matrixgames.com/?page_id=6041> | GR-001 |
+| <https://www.corporatehistories.org.uk/pdf/MTS-2023.pdf> | ships/furious_1940 |
 | <https://data.norge.no/nlod/en> | GR-091 |
 | <https://www.defensemedianetwork.com/stories/chinas-eagle-strike-eight-anti-ship-cruise-missiles-the-yj-83-c803-and-the-family-tree/> | GR-036, weapons/999000081_yj_83 |
+| <https://deriv.nls.uk/dcn23/1939/7130/193971305.23.pdf> | ships/furious_1940 |
 | <https://designation-systems.net/dusrm/m-109.html> | weapons/999000234_rgm_109b_tasm, weapons/999000235_rgm_109c_tlam_c |
 | <https://dic.academic.ru/dic.nsf/ruwiki/58271> | aircraft/5_may |
+| <https://dingeraviation.net/skuaroc/blackburn_roc.htm> | aircraft/999000539_roc_i_1940, tools/data/norway_1940_aircraft_facts.json |
+| <https://dingeraviation.net/skuaroc/blackburn_skua.htm> | aircraft/999000538_skua_ii_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://discmaster.textfiles.com/file/22568/GAMBLERCD29B.BIN/DATA.Z/WSCENEDT.HLP/WSCENEDT.pdf> | docs/SCENARIO_TOOLS_REVIEW.md |
 | <https://discmaster.textfiles.com/view/22568/GAMBLERCD29B.BIN/README.TXT> | GR-034 |
 | <https://doi.org/10.25921/fd45-gt74> | GR-046 |
@@ -667,6 +683,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 500 pages. To update
 | <https://hdl.handle.net/10945/36571> | GR-028 |
 | <https://www.historyofwar.org/articles/weapons_HMS_Valiant.html> | docs/NORWAY_1940_CATALOG.md, ships/valiant_1940, tools/data/public_facts.json |
 | <https://www.historyofwar.org/articles/weapons_short_sunderland_I.html> | aircraft/999000232_sunderland_1941 |
+| <https://ibccdigitalarchive.lincoln.ac.uk/aircraft> | aircraft/999000537_swordfish_i_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://www.ibiblio.org/hyperwar/NHC/NewPDFs/USSR/USSR%20Battle%20Damage%20to%20Surface%20Ships%20WWII.pdf> | ships/repulse_1940 |
 | <https://iho-ohi.github.io/S-102-Product-Specification/documents/2.2.0/document.pdf> | GR-006 |
 | <https://informationtechniciantraining.tpub.com/14226/css/Radiotelephone-Call-Signs-50.htm> | GR-111 |
@@ -695,6 +712,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 500 pages. To update
 | <https://msi.nga.mil/api/publications/download?key=16693975%2FSFH00000%2FBowditch_Vol_1_LoRes.pdf&type=view> | GR-007 |
 | <https://naciscdn.org/naturalearth/10m/physical/ne_10m_land.zip> | maps/README.md |
 | <https://nationalinterest.org/blog/buzz/us-navys-orca-drone-traveled-1000-miles-last-month-ps-081826> | ships/orca_xluuv |
+| <https://www.nature.com/articles/143592c0> | ships/ark_royal_1940 |
 | <https://www.navair.navy.mil/product/MQ-4C> | aircraft/999000098_mq4c_triton |
 | <https://naval-encyclopedia.com/ww2/germany/1934a-type-destroyers.php> | docs/NORWAY_1940_CATALOG.md, ships/type_1934a_1940, tools/data/public_facts.json |
 | <https://www.naval-history.net/xDKWW2-4004-13APR01.htm> | docs/NORWAY_1940_CATALOG.md |
@@ -715,6 +733,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 500 pages. To update
 | <https://www.radartutorial.eu/19.kartei/07.naval/karte046.en.html> | tools/data/public_facts.json |
 | <https://rdl.train.army.mil/catalog-ws/view/100.ATSC/2EDCB9CF-4F63-4DF8-BB47-FBC499B281E6-1335955960302/report.pdf> | GR-006 |
 | <https://www.rulespal.com/harpoon-v/rulebook> | GR-001 |
+| <https://www.sas.cglnm.com.ar/public/PAC/166/NavalBalance1940.pdf> | ships/glorious_1940 |
 | <https://savage.nps.edu/Savage/AircraftHelicopters/SH60SeahawkUnitedStates/SikorskySH60bMissionBrief.pdf> | aircraft/7542_sh60b_seahawk |
 | <https://www.scribd.com/document/265367810/SCS-Dangerous-Waters-Manual-PC> | GR-034 |
 | <https://www.secnav.navy.mil/rda/Pages/Programs/GCCSM.aspx> | GR-005, GR-006 |
@@ -731,8 +750,11 @@ Written by `tools/sources.py --write`; do not edit by hand. 500 pages. To update
 | <https://www.thinkdefence.co.uk/docs/harpoon-anti-ship-missile/> | GR-036, weapons/1912_rgm_84d_harpoon_ic |
 | <https://toad-design.com/migalley/?p=128> | sensors/slot_back_n019, tools/data/public_facts.json |
 | <https://tpub.com/fcv2/18.htm> | tools/data/public_facts.json |
+| <https://uboat.net/allies/warships/class.html?ID=97&navy=HMS> | ships/furious_1940 |
 | <https://www.uboat.net/allies/warships/class.html?ID=55&navy=HMS> | ships/resolution_1940 |
+| <https://www.uboat.net/allies/warships/class.html?ID=98&navy=HMS> | ships/glorious_1940 |
 | <https://www.usna.edu/NAOE/_files/documents/Courses/EN400/EN400_Course_Notes%2C_Summer_2020.pdf> | aircraft/999000022_sh2f_seasprite_usn |
+| <https://www.warbirdsresourcegroup.org/AARG/swordfish.html> | aircraft/999000537_swordfish_i_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://www.wargamevault.com/product/320161/Harpoon-V-Jumpstart> | aircraft/7542_sh60b_seahawk, ships/belknap_class_biddle_1989, ships/nanuchka_iii_project_1234_1_osa_m, ships/nanuchka_iii_project_1234_1_osa_ma, ships/oliver_hazard_perry_long_hull_1989, weapons/1410_76mm_62_he_pd_burst_4_rnds, weapons/1760_9m33m_osa_m_sa_n_4b_gecko, weapons/1912_rgm_84d_harpoon_ic, weapons/2210_mk46_neartip_mod_5, weapons/999000020_phalanx_blk0_internal, weapons/999000026_ak_630m_burst, weapons/999000027_ak_176_he_burst, weapons/999000031_rim_66e6_sm_1mr_blk_vib, weapons/999000050_rim_67_sm_2er_blk_ii, weapons/999000051_rur_5a_asroc_mk46, weapons/999000052_127mm_54_mk42_burst, weapons/999000053_p_120_malakhit, weapons/999000054_9m33m2_osa_ma |
 | <https://weaponsandwarfare.com/?p=20731> | aircraft/999000232_sunderland_1941 |
 | <https://weaponsandwarfare.com/?p=24987> | weapons/999000452_gp_250_lb |

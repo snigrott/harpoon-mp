@@ -3,7 +3,7 @@
   "scenario": {
     "id": "norwegian_campaign_1940",
     "title": "Norwegian Campaign, 1940: Northern Waters",
-    "description": "Original counterfactual, campaign-scale encounter inspired by April–June 1940. Participants from different points of the campaign are deliberately combined, including ships not concurrently available; the nominal date, deployment and objectives are fictional, not a specific battle reconstruction. Period-specific surface profiles use sourced facts and Harpoon-MP formula ratings; two generic supply ship profiles remain with radar passive. No full campaign air/land order of battle. See docs/NORWAY_1940_CATALOG.md for sources and remaining gaps."
+    "description": "Original counterfactual, campaign-scale encounter inspired by April–June 1940. Participants from different points of the campaign are deliberately combined, including ships not concurrently available; the nominal date, deployment and objectives are fictional, not a specific battle reconstruction. Period-specific surface profiles use sourced facts and Harpoon-MP formula ratings; two generic supply ship profiles remain with radar passive. No full campaign air/land order of battle. See docs/NORWAY_1940_CATALOG.md for sources and remaining gaps. Two Royal Navy carriers with a reduced representative aircraft detachment, not the full historical air groups."
   },
   "time": {
     "start_time_utc": "1940-05-30T12:00:00Z",
@@ -20,7 +20,9 @@
       "rain": "light",
       "terrain_screens": []
     },
-    "game_surface_horizon_scale_nm": 8.8
+    "game_surface_horizon_scale_nm": 8.8,
+    "wind_from_deg": 245,
+    "wind_kts": 12
   },
   "map": {
     "coordinate_system": "WGS84",
@@ -32,7 +34,7 @@
     {
       "id": "BLUE",
       "name": "Royal Navy",
-      "briefing": "Original campaign-composite scenario. Escort both fictional naval supply auxiliaries to the western rendezvous. Renown, Warspite, two light cruisers, Suffolk, Tribal and H-class destroyers provide cover; score at the six-hour limit. The fictional deployment combines participants from the campaign, not a historical simultaneous roster. Repulse, Galatea and Aurora are additional covering forces.",
+      "briefing": "Original campaign-composite scenario. Escort both fictional naval supply auxiliaries to the western rendezvous. Renown, Warspite, two light cruisers, Suffolk, Tribal and H-class destroyers provide cover; score at the six-hour limit. The fictional deployment combines participants from the campaign, not a historical simultaneous roster. Repulse, Galatea and Aurora are additional covering forces. Ark Royal and Glorious carry a reduced aviation detachment; use F6 Air Operations to prepare and launch aircraft.",
       "relations": {
         "RED": "hostile"
       },
@@ -653,6 +655,122 @@
         "speed_kts": 23
       },
       "group": 3
+    },
+    {
+      "unit_id": 35,
+      "ship_id": 999000542,
+      "name": "HMS Ark Royal",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.83,
+        "longitude": 6.3
+      },
+      "navigation": {
+        "heading_deg": 245,
+        "course_deg": 245,
+        "speed_kts": 20
+      },
+      "ready_aircraft": 2,
+      "group": 5,
+      "group_name": "Carrier group"
+    },
+    {
+      "unit_id": 36,
+      "ship_id": 999000543,
+      "name": "HMS Glorious",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.9,
+        "longitude": 6.22
+      },
+      "navigation": {
+        "heading_deg": 245,
+        "course_deg": 245,
+        "speed_kts": 20
+      },
+      "ready_aircraft": 2,
+      "group": 5,
+      "group_name": "Carrier group"
+    },
+    {
+      "unit_id": 37,
+      "ship_id": 999000537,
+      "name": "Swordfish 37",
+      "side": "BLUE",
+      "based_on": 35,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 38,
+      "ship_id": 999000537,
+      "name": "Swordfish 38",
+      "side": "BLUE",
+      "based_on": 35,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 39,
+      "ship_id": 999000538,
+      "name": "Skua 39",
+      "side": "BLUE",
+      "based_on": 35,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 40,
+      "ship_id": 999000538,
+      "name": "Skua 40",
+      "side": "BLUE",
+      "based_on": 35,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 41,
+      "ship_id": 999000539,
+      "name": "Roc 41",
+      "side": "BLUE",
+      "based_on": 35,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 42,
+      "ship_id": 999000541,
+      "name": "Walrus 42",
+      "side": "BLUE",
+      "based_on": 35,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 43,
+      "ship_id": 999000540,
+      "name": "Sea 43",
+      "side": "BLUE",
+      "based_on": 36,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 44,
+      "ship_id": 999000540,
+      "name": "Sea 44",
+      "side": "BLUE",
+      "based_on": 36,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 45,
+      "ship_id": 999000538,
+      "name": "Skua 45",
+      "side": "BLUE",
+      "based_on": 36,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 46,
+      "ship_id": 999000538,
+      "name": "Skua 46",
+      "side": "BLUE",
+      "based_on": 36,
+      "aircraft_status": "parked"
     }
   ]
 }
