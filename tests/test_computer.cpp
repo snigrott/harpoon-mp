@@ -81,6 +81,25 @@ int main() {
         CHECK(forward >= 0.0 && std::abs(std::remainder(forward - 90.0, 360.0)) <= 90.0);
     }
 
+    // K1: a ship whose missiles do not reach stays beside one whose missiles do. Alone she closes.
+    {
+        const auto course = [](bool company, uint8_t captain, float reach) {
+            ComputerCommander c;
+            auto ship = own_ship(1, 0, 0), big = own_ship(2, -8, 0);
+            ship.heading_deg = ship.ordered_heading_deg = 0;
+            ship.weapon_range_nm = reach; ship.weapons[0].reach_nm = ship.weapons[0].range_nm = reach; ship.doctrine[DoctrineField::Aggressiveness] = captain;
+            big.weapon_range_nm = 200.0f;
+            const auto enemy = contact(0x100000009ULL, 60, 0, ContactAffiliation::Hostile);
+            std::vector<TrackState> all{ship, enemy}; if (company) all.push_back(big);
+            double last = -1.0;
+            for (double now = 0.0; now <= 12.0; now += 4.0)
+                if (const double ordered = course_of(c.think(picture(now, all)), 1); ordered >= 0.0) last = ordered;
+            return std::abs(std::remainder(last - 90.0, 360.0)); // From the bearing to the enemy.
+        };
+        CHECK(course(true, 1, 22.0f) > 170.0);  // To her companion, astern.
+        CHECK(course(true, 2, 22.0f) > 170.0 && course(false, 1, 22.0f) < 45.0);
+    }
+
     // GR-048: a ship that withdraws from missiles first turns enough to fire back, if it may and can. Without launchers that need it, it just runs.
     {
         const auto course = [](uint16_t arc, float uncertainty, bool lost) {

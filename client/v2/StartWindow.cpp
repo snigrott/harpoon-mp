@@ -1,4 +1,5 @@
 #include "scenario_document.hpp"
+#include "scenario_hunt.hpp"
 #include "StyleChoice.hpp"
 #include "game_strategy.hpp"
 #include "ClientSettings.hpp"
@@ -24,6 +25,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QShortcut>
@@ -254,6 +256,14 @@ QWidget* StartWindow::buildNewGame() {
     edit_ = new QPushButton("Edit…", left);
     editRow->addWidget(fresh);
     editRow->addWidget(edit_);
+    auto* hunt = new QPushButton("Random Hunt", left);
+    hunt->setToolTip("Makes a new scenario: BLUE looks for a RED warship near a shipping lane, which may hide among the merchants.\nIt is kept under My scenarios until the next one is made.");
+    hunt->setEnabled(!root_.empty());
+    auto* hunts = new QMenu(hunt);
+    for (const auto& [text, task] : {std::pair{"Any task", scenario_hunt::Task::Any}, {"RED escorts a convoy", scenario_hunt::Task::Convoy}, {"RED runs a ferry", scenario_hunt::Task::Ferry}, {"RED patrols", scenario_hunt::Task::Patrol}})
+        connect(hunts->addAction(text), &QAction::triggered, this, [this, task = static_cast<int>(task)] { makeHunt(task); });
+    hunt->setMenu(hunts);
+    editRow->addWidget(hunt);
     editRow->addStretch(1);
     leftColumn->addLayout(editRow);
     advancedOnly_.insert(advancedOnly_.end(), {fresh, edit_});
@@ -494,6 +504,19 @@ void StartWindow::readScenarios(const QString& wanted) {
     }
     list_->fill(scenarios_, wanted, search_->text());
     showScenario();
+}
+
+// GR-097: the same as sim_server --random-hunt.
+void StartWindow::makeHunt(int task) {
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    QString problem;
+    try { scenario_hunt::write(root_, static_cast<scenario_hunt::Task>(task)); }
+    catch (const std::exception& error) { problem = QString::fromUtf8(error.what()); }
+    QApplication::restoreOverrideCursor();
+    if (!problem.isEmpty()) return void(QMessageBox::warning(this, "Random Hunt", "No hunt could be made: " + problem));
+    search_->clear();
+    wantedSide_ = Side::Blue; // She hunts.
+    readScenarios(QStringLiteral("user/") + scenario_hunt::FILE_NAME);
 }
 
 const nlohmann::json* StartWindow::scenario() const {

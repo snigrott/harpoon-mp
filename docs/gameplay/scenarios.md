@@ -35,7 +35,7 @@ There are no victory conditions yet.
 
 ## A hunt by chance
 
-`./build/sim_server --random-hunt` makes a new scenario each time and plays it as the server: somewhere near a shipping lane a RED ship escorts a convoy, runs a ferry or patrols, and may hide among the merchants until the shooting starts. `--random-hunt=convoy`, `=ferry` or `=patrol` chooses the task and `--seed=NUMBER` repeats one. It is also kept as `player/scenarios/random_hunt.json`, under My scenarios ([GR-097](../../rules/GR-097-hiding-among-merchants.md)).
+**New Game > Random Hunt** makes a new scenario each time, and `./build/sim_server --random-hunt` does so and plays it as the server: somewhere near a shipping lane a RED ship escorts a convoy, runs a ferry or patrols, and may hide among the merchants until the shooting starts. `--random-hunt=convoy`, `=ferry` or `=patrol` chooses the task and `--seed=NUMBER` repeats one. It is also kept as `player/scenarios/random_hunt.json`, under My scenarios ([GR-097](../../rules/GR-097-hiding-among-merchants.md)).
 
 What to look for is in [Merchants, fishing boats and hidden warships](civil-traffic.md#who-is-it).
 

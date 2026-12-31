@@ -3,7 +3,11 @@
 // lane, which may hide among the merchants there, and a BLUE frigate that has to find it.
 #include "geo.hpp"
 #include "game_hailing.hpp"
+#include "player_folder.hpp"
 #include "scenario_shipping.hpp"
+#include <filesystem>
+#include <optional>
+#include <random>
 
 namespace scenario_hunt {
 
@@ -130,4 +134,22 @@ inline ScenarioDocument make(const std::map<int, scenario_files::Platform>& cata
     }
     throw std::runtime_error("no suitable place was found");
 }
+inline constexpr const char* FILE_NAME = "random_hunt.json";
+
+// Written among the player's own scenarios, to be played again or changed in the editor. Throws std::runtime_error.
+inline std::filesystem::path write(const std::filesystem::path& root, Task task, std::optional<uint64_t> seed = {}) {
+    SeaUse use;
+    Coastline coast;
+    SeaDepths depths;
+    std::string problem;
+    if (!use.load(root / SeaUse::MAP_FILE, problem) || !coast.load(root / "maps" / "regional" / "ne_10m_land.geojson", problem)) throw std::runtime_error(problem);
+    const bool deep = depths.load(root / SeaDepths::MAP_FILE, problem);
+    const uint32_t number = seed ? static_cast<uint32_t>(*seed) : std::random_device{}();
+    auto made = make(scenario_files::platforms(root), game_strategy::Catalog::load(root), {use, coast, deep ? &depths : nullptr}, {task, number});
+    const auto file = player_folder::scenarios(root) / FILE_NAME;
+    std::filesystem::create_directories(file.parent_path());
+    made.save(file);
+    return file;
+}
+
 }

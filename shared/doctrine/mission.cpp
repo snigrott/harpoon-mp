@@ -130,6 +130,7 @@ void ComputerCommander::sail(const TrackState& unit, Unit& memory) {
         const double wanted = style().keep_nm > 0.0f ? style().keep_nm : shadow ? SHADOW_NM : attack && unit.weapon_range_nm > 0.0f ? std::min<double>(unit.weapon_range_nm * share(unit, 0.7), SHIP_STANDOFF_NM)
             : attack && stopped ? unit.gun_range_nm * 0.7 : SHIP_STANDOFF_NM;
         if (attack && style().keep_nm <= 0.0f && unit.weapon_range_nm <= 0.0f && fight(unit, *enemy)) return;
+        if (attack && style().keep_nm <= 0.0f && unit.weapon_range_nm > 0.0f && !stopped && stay_with_group(unit, *enemy)) return;
         const double speed = 25.0;
         if (!attack && !shadow && distance(unit, *enemy) > SHIP_STANDOFF_NM * 1.1) return patrol(unit, memory, cruise);
         because(unit, doctrine::Stage::Fight, shadow ? "shadows" : attack && (unit.weapon_range_nm > 0.0f || stopped) ? "attacks" : "keeps its distance from", enemy);

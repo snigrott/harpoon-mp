@@ -29,6 +29,8 @@ A new doctrine setting, **Aggressiveness**, for a side, a mission or a single sh
 
 This applies to ships **without anti-ship missiles, or with none left**. Ships with missiles use only the last four rows, and fight from missile range as before ([GR-030](GR-030-computer-opponent.md)). A distance set by the side's doctrine style comes first.
 
+**A ship whose missiles do not reach the enemy** stays within 4 nm of the nearest ship of her group whose missiles reach farther, and goes where that one goes. Petrov, with 22 nm, no longer closes for half an hour under fire from Harpoons, but keeps her defences beside Slava. Of her group is who shares her group number ([GR-098](GR-098-groups.md)) or is within 15 nm. She attacks as before once the enemy is in her own reach, has stopped, or nobody beside her reaches farther. This holds for every captain (the owner's decision, December 30, 2026).
+
 ## In the scenarios
 
 Denmark Strait and both nights off Guadalcanal: *Normal* for both sides, and *Withdraw below* 25% instead of 40%.

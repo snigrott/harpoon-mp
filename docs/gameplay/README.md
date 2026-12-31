@@ -13,6 +13,8 @@ How the game plays, one page for each subject. To install and start it, or to ru
 | [Merchants, fishing boats and hidden warships](civil-traffic.md) | How civilian ships behave, how an enemy hides among them, how to find him |
 | [Scenarios](scenarios.md) | Choosing and making one, a hunt by chance, what happens in the default scenario |
 
+In the game, **Help > Player's Handbook** (Ctrl+?) opens these pages.
+
 **New here?** Play the three tutorials at the top of the list, then **Norwegian Sea**.
 
 For the exact rule behind something, with its numbers and sources, follow the GR links or open the [rules index](../../rules/README.md).

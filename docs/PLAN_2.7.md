@@ -8,12 +8,12 @@ The owner opened the 2.7 line on December 30, 2026, and all work goes there ([AG
 |---|---|
 | 1. Opening the 2.7 line | Done |
 | 2. Turrets and tail guns (A19) | Done ([GR-107](../rules/GR-107-gunners-and-damaged-aircraft.md)) |
-| 3. Interface, left from the readability work (#197): U1 to U7 | U2 and U3 done; U4 waits for the testers |
+| 3. Interface, left from the readability work (#197): U1 to U7 | U2, U3 and U7 done; U4 waits for the testers |
 | 4. Latitude and longitude for distances and movement (G1) | Done ([GR-007](../rules/GR-007-geographic-coordinate-model.md)) |
-| 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | T1, T2 and T4 are done. T5 is dropped for now |
+| 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | T1 to T4 are done. T5 is dropped for now |
 | 6. Aircraft, air combat and airliners: A20 to A25, V1 to V9 | V2, V3, V9 and A20 are done |
 | 7. The rest of the agreed order: MAD, sonobuoys, infrared, chapters 7 and 9 | Not started |
-| 8. Answering an attack from out of sight: K1 to K3 | Not started |
+| 8. Answering an attack from out of sight: K1 to K3 | K1 is done |
 | 9. Loose ends: C10, C11, U8, U9, G5, G6, O4 | Not started. Small, each on its own |
 | 10. Play styles and default rules for each side: C12 | Done ([GR-104](../rules/GR-104-play-styles.md)) |
 
@@ -69,7 +69,7 @@ The three distances above are right to 1%, the tests that GR-007 lists pass, an 
 
 - **T1. The computer becomes suspicious of a ship that does not behave like a merchant.** Done: [GR-106](../rules/GR-106-finding-out-who-it-is.md), with who goes to look, as the owner asked. *Left open:* a ship lying still where there is no field.
 - **T2. A switch for hiding in the Scenario Editor.** Done with C12: it is the rule `hide_among_merchants`, for a side, a mission or a unit.
-- **T3. "Random hunt" in the start window.** `--random-hunt` exists only on the command line of `sim_server`.
+- **T3. "Random hunt" in the start window.** Done: **New Game > Random Hunt**.
 - **T4. Hailing ships and submarines.** Done: [GR-102](../rules/GR-102-asking-who-it-is.md).
 - **T5. Pirate hunt.** Dropped for now by the owner on December 30, 2026. The idea: a mother ship that poses as a fishing boat until it closes on a merchant, in the Gulf of Aden.
 - **T6. Player's own ships hide by an order**, as the computer's do. Today **Course and Speed > Sail the Shipping Lane** gives the route, but not the speed or the silent radar, and does not end when a fight begins.
@@ -127,8 +127,7 @@ How we decide when the rulebook and our engine disagree: real physics and the en
 
 Since #207 the computer looks for whoever fired at it and fires back ([GR-030](../rules/GR-030-computer-opponent.md), [GR-075](../rules/GR-075-captains-in-surface-battles.md)). Known limits:
 
-- **K1. A ship whose missiles do not reach.** Petrov's SS-N-14 reaches 22 nm at the usual 85%, the Harpoon she is fired at with much farther. She has to
-  close for half an hour under fire. Decided by the owner on December 30, 2026: she stays with her group instead of closing alone.
+- **K1. A ship whose missiles do not reach.** Done: she stays beside a ship that reaches farther ([GR-075](../rules/GR-075-captains-in-surface-battles.md)). With nobody beside her she closes, as before.
 - **K2. No aircraft in the air.** Then only ships search. `launch_aircraft` in `shared/doctrine/air.cpp` sends aircraft up only against an
   enemy that is on the plot. It should also launch one to search after an attack.
 - **K3. Waypoints.** Harpoons sent round by waypoints lead the search the wrong way. That is fair, but a searcher that finds nothing could
