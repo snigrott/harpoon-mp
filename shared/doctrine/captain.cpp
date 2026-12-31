@@ -65,13 +65,13 @@ bool bystander_near(OwnShip& own, const Known& aimed_at, double range_nm, double
     };
     if (own.any_friend([&](const Entity& e) {
             return e.alive && !e.is_missile && e.id != ship.id && !e.is_submarine && !e.land_base && !e.vertical.altitude_m &&
-                near(e.x_nm, e.y_nm, true, e.speed_kts); })) return true;
+                near(e.lon, e.lat, true, e.speed_kts); })) return true;
     return std::any_of(own.contacts().begin(), own.contacts().end(), [&](const auto& entry) {
         const SideContact& c = entry.second;
         const Kind kind = contact_aging::kind_of(c);
         if (entry.first == aimed_at.id || c.ended || !to_be_spared(c.affiliation, free) || !is_positional(c.kind) ||
             (kind != Kind::Ship && kind != Kind::Unknown)) return false;
-        return near(c.estimated_x_nm, c.estimated_y_nm, c.motion_known, c.estimated_speed_kts);
+        return near(c.estimated_lon, c.estimated_lat, c.motion_known, c.estimated_speed_kts);
     });
 }
 
@@ -90,7 +90,7 @@ Attack under_attack(OwnShip& own) {
     const auto any = [&](bool (*attack)(const Report&)) {
         return std::any_of(own.contacts().begin(), own.contacts().end(), [&](const auto& entry) {
             const SideContact& contact = entry.second;
-            return !contact.ended && attack(report(contact, own.now(), ship.x_nm, ship.y_nm, !is_positional(contact.kind) && own.hears(entry.first)));
+            return !contact.ended && attack(report(contact, own.now(), ship.lon, ship.lat, !is_positional(contact.kind) && own.hears(entry.first)));
         });
     };
     const double hit = std::max(ship.struck_sec, ship.shelled_sec);

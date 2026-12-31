@@ -236,8 +236,8 @@ struct Entity {
     char class_name[32]{};  // From the platform record: NATO names for foreign types.
     std::string map_symbol; // GR-005, from the platform record.
 
-    double x_nm = 0.0;
-    double y_nm = 0.0;
+    double lon = 0.0;
+    double lat = 0.0;
     double heading_deg = 0.0;
     double speed_kts = 0.0;
     double max_speed_kts = 0.0;
@@ -245,7 +245,7 @@ struct Entity {
     // GR-033. Without an order the unit keeps its course and speed.
     std::optional<double> ordered_heading_deg, ordered_speed_kts;
     bool astern = false; // speed_kts is never negative.
-    struct RoutePoint { double x_nm = 0.0, y_nm = 0.0; RouteOrders orders{}; };
+    struct RoutePoint { double lon = 0.0, lat = 0.0; RouteOrders orders{}; };
     std::vector<RoutePoint> route; // GR-034: points still ahead.
     bool route_loop = false;
     uint8_t routes_finished = 0, route_passed = 0;

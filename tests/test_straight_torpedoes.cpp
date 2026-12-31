@@ -1,4 +1,5 @@
 // GR-072: torpedoes without a seeker, fired in spreads.
+#include "miles.hpp"
 #include "sim_core.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -20,10 +21,10 @@ Json side(const char* id, const char* other, const char* surface) {
     return {{"id", id}, {"relations", {{other, "hostile"}}}, {"rules_of_engagement", {{"radar", "passive"}, {"aggressiveness", "cautious"}, {"weapons_air", "hold"}, {"weapons_surface", surface}, {"self_defense", "hold"}, {"evade", false}, {"auto_guns", false}, {"return_fire", false}}}};
 }
 void load(Simulation& sim, Json units, const char* blue = "hold") {
-    const Json file{{"schema_version", "1.1"}, {"scenario", {{"id", "t"}, {"title", "T"}}}, {"environment", {{"sea_state", 1}}}, {"map", {{"center_lat", 45.0}, {"center_lon", -30.0}}},
+    const Json file{{"schema_version", "1.1"}, {"scenario", {{"id", "t"}, {"title", "T"}}}, {"environment", {{"sea_state", 1}}}, {"map", {{"center_lat", 0.0}, {"center_lon", 0.0}}},
         {"time", {{"start_time_utc", "1942-06-15T14:00:00Z"}}}, {"sides", Json::array({side("BLUE", "RED", blue), side("RED", "BLUE", "hold")})}, {"units", std::move(units)}};
     sim.use_seed(1);
-    if (!sim.load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
+    if (!miles::load_json(sim, file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
 }
 bool near(double value, double wanted, double by = 0.05) { return std::abs(value - wanted) <= by; }
 int said(const Simulation& sim, const char* text) {
@@ -67,7 +68,7 @@ void tables() {
 
 // One attack after another by a ready spread that is just about to draw level.
 double hit_rate(const char* target, double target_course, int spread, double run) {
-    Simulation sim;
+    Simulation sim; miles::map = {};
     load(sim, Json::array({unit(1, target, "BLUE", 0, 0, target_course, 15), unit(2, "fletcher_1942", "RED", 60, 0, 0, 0)}));
     const Entity fresh = ship(sim, 1);
     int hits = 0;
@@ -76,7 +77,7 @@ double hit_rate(const char* target, double target_course, int spread, double run
         ship(sim, 1) = fresh; sim.sim_time = i * 7.0;
         Entity t{};
         t.id = 9000 + i; t.is_missile = true; t.side = Side::Red; t.missile_launcher_id = 2; t.speed_kts = 45; t.fuel_remaining_nm = 9; t.missile_damage_dp = 5;
-        t.y_nm = -0.0005; t.missile_distance_travelled_nm = run;
+        to_north(t.lat) = -0.0005; t.missile_distance_travelled_nm = run;
         t.munition.kind = Munition::Torpedo; t.munition.straight = true; t.munition.spread = spread;
         sim.update_torpedo(t, 0.1);
         CHECK(t.munition.passed.size() == 1);
@@ -95,7 +96,7 @@ void attacks() {
 
 void launches() {
     // A destroyer fires at a cruiser that crosses ahead of her beam.
-    Simulation sim;
+    Simulation sim; miles::map = {};
     load(sim, Json::array({unit(1, "fletcher_1942", "BLUE", 0, 0, 0, 20), unit(2, "takao_1942", "RED", 2.0, -0.6, 0, 20), unit(3, "gleaves_1942", "BLUE", 0, -30, 0, 0)}));
     track(sim);
     auto& tubes = tubes_of(ship(sim, 1));
@@ -105,7 +106,7 @@ void launches() {
     {
         const Entity& shot = sim.entities.back();
         CHECK(shot.munition.spread == 5 && shot.speed_kts == 45.0 && tubes_of(ship(sim, 1)).quantity == 5); // The fastest setting that gets there.
-        const double bearing = Simulation::heading_to(ship(sim, 1), ship(sim, 2).x_nm, ship(sim, 2).y_nm);
+        const double bearing = Simulation::heading_to(ship(sim, 1), ship(sim, 2).lon, ship(sim, 2).lat);
         CHECK(std::remainder(shot.heading_deg - bearing, 360.0) < -10.0); // Ahead of her.
     }
     CHECK(sim.launch_single_missile(ship(sim, 1), ship(sim, 2), tubes_of(ship(sim, 1)), false)); // The other mount.
@@ -115,16 +116,16 @@ void launches() {
     CHECK(said(sim, "TORPEDO SPREAD") == 2 && said(sim, "passed #2") == 2); // She kept her course, so both met her.
 }
 void misses_who_turns_away() {
-    Simulation sim;
+    Simulation sim; miles::map = {};
     load(sim, Json::array({unit(1, "fletcher_1942", "BLUE", 0, 0, 0, 20), unit(2, "takao_1942", "RED", 3.0, 0, 0, 30)}));
     track(sim);
     { // Her first course is only a guess (GR-083). Here it is right.
         auto& known = sim.blue_contacts.at(2);
-        known.estimated_x_nm = ship(sim, 2).x_nm; known.estimated_y_nm = ship(sim, 2).y_nm; known.estimated_heading_deg = 0.0; known.estimated_speed_kts = 30.0;
+        to_east(known.estimated_lon) = east(ship(sim, 2).lon); to_north(known.estimated_lat) = north(ship(sim, 2).lat); known.estimated_heading_deg = 0.0; known.estimated_speed_kts = 30.0;
     }
     // Too far for the fast setting, and too fast a target for the others.
     CHECK(!sim.launch_single_missile(ship(sim, 1), ship(sim, 2), tubes_of(ship(sim, 1)), false) && said(sim, "would stop before it meets the target") == 1);
-    ship(sim, 2).x_nm = 2.0; ship(sim, 2).y_nm = ship(sim, 1).y_nm;
+    to_east(ship(sim, 2).lon) = 2.0; to_north(ship(sim, 2).lat) = north(ship(sim, 1).lat);
     for (int i = 0; i < 300; ++i) sim.tick(0.1);
     CHECK(sim.launch_single_missile(ship(sim, 1), ship(sim, 2), tubes_of(ship(sim, 1)), false));
     ship(sim, 2).ordered_speed_kts = 0.0; ship(sim, 2).speed_kts = 0.0;
@@ -132,7 +133,7 @@ void misses_who_turns_away() {
     CHECK(said(sim, "TORPEDO SPREAD") == 0 && said(sim, "reached the end of its run") == 1);
 }
 void reloads_and_arcs() {
-    Simulation sim;
+    Simulation sim; miles::map = {};
     load(sim, Json::array({unit(1, "kagero_1942", "BLUE", 0, 0, 0, 10), unit(2, "takao_1942", "RED", 3.0, 0, 0, 10), unit(3, "gridley_1942", "BLUE", 0, 6, 0, 10)}));
     track(sim);
     const auto fire = [&](uint32_t id) { return sim.launch_single_missile(ship(sim, id), ship(sim, 2), tubes_of(ship(sim, id)), false); };
@@ -145,7 +146,7 @@ void reloads_and_arcs() {
 }
 void nobody_in_the_lane() {
     for (const bool blocked : {false, true}) {
-        Simulation sim;
+        Simulation sim; miles::map = {};
         Json units = Json::array({unit(1, "fletcher_1942", "BLUE", 0, 0, 0, 10), unit(2, "takao_1942", "RED", 2.0, 0, 0, 10)});
         if (blocked) units.push_back(unit(3, "gleaves_1942", "BLUE", 1.0, 0, 0, 10));
         load(sim, std::move(units), "tight");

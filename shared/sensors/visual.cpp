@@ -59,7 +59,7 @@ void Simulation::sight_conditions(const Entity& observer, const Entity& target, 
         if (target.speed_kts <= 10.0 && std::any_of(game_sensor_environment.terrain_screens.begin(),
                 game_sensor_environment.terrain_screens.end(), [&](const GameTerrainScreen& land) {
                     return land.land_clutter > 0 && geo::distance(target, geo::Place{
-                        std::clamp(target.x_nm, land.min_x_nm, land.max_x_nm), std::clamp(target.y_nm, land.min_y_nm, land.max_y_nm)}) <= 3.0;
+                        std::clamp(target.lon, land.min_lon, land.max_lon), std::clamp(target.lat, land.min_lat, land.max_lat)}) <= 3.0;
                 }))
             result.sight_bonus -= (small ? 0.20 : 0.10) + (result.night ? 0.10 : 0.0);
         const double aspect = std::abs(std::sin((geo::bearing(target, observer) - target.heading_deg) * game_esm::rad));
@@ -90,7 +90,7 @@ void Simulation::look_for_wake(const Entity& spread) {
         if (!first && ship.wake_spread_id != spread.id && ship.wake_range_nm < away) continue;
         ship.wake_spread_id = spread.id; ship.wake_range_nm = away;
         ship.wake_until_sec = sim_time + wake::WARNED_SEC;
-        ship.wake_bearing_deg = std::fmod(heading_to(ship, spread.x_nm, spread.y_nm) + error + 360.0, 360.0);
+        ship.wake_bearing_deg = std::fmod(heading_to(ship, spread.lon, spread.lat) + error + 360.0, 360.0);
         ship.wake_track_deg = std::fmod(spread.heading_deg + error + 360.0, 360.0);
         if (first) {
             char text[160]{};

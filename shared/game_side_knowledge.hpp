@@ -111,7 +111,7 @@ inline double angular_residual_deg(double a, double b) {
 // target truth, missile state, affiliation, or launcher identity.
 inline std::pair<std::vector<game_esm::Bearing>, RadarEsmCorrelation>
 correlate_radar_esm(const std::vector<game_esm::Bearing>& observations,
-                    double radar_x_nm, double radar_y_nm,
+                    double radar_lon, double radar_lat,
                     double radar_time_sec, double now_sec) {
     constexpr double MAX_MEASUREMENT_AGE_SEC = 30.0;
     constexpr double MAX_TIME_SKEW_SEC = 15.0;
@@ -129,7 +129,7 @@ correlate_radar_esm(const std::vector<game_esm::Bearing>& observations,
                 std::max(MAX_TIME_SKEW_SEC, bearing.valid_sec))
             continue;
         ++result.candidates;
-        const auto there = geo::offset(bearing, geo::Place{radar_x_nm, radar_y_nm});
+        const auto there = geo::offset(bearing, geo::Place{radar_lon, radar_lat});
         const double range_nm = there.nm();
         if (!std::isfinite(range_nm) || range_nm <= 0.0 ||
             (bearing.limit > 0.0 && range_nm > bearing.limit + 1e-9))
@@ -170,15 +170,15 @@ inline RadarFusion fuse_radar(const std::vector<RadarObservation>& samples,
         total = total + weight;
         result.total_weight += 1.0;
         if (observation.observer_id == observer_id && observation.sensor_id == sensor_id) {
-            result.primary_x = estimate.x_nm;
-            result.primary_y = estimate.y_nm;
+            result.primary_x = estimate.lon;
+            result.primary_y = estimate.lat;
             result.primary_range = observation.measured_range_nm;
         }
     }
     if (result.total_weight > 0.0) {
         const Matrix covariance = total.inverse();
         const auto at = geo::moved(*middle, {covariance.xx * weighted.east + covariance.xy * weighted.north, covariance.yx * weighted.east + covariance.yy * weighted.north});
-        result.x = at.x_nm; result.y = at.y_nm;
+        result.x = at.lon; result.y = at.lat;
         result.error = game_uncertainty::ellipse(covariance);
     }
     return result;
@@ -186,7 +186,7 @@ inline RadarFusion fuse_radar(const std::vector<RadarObservation>& samples,
 
 struct SonarBearingFix {
     bool valid = false;
-    double x_nm = 0.0, y_nm = 0.0;
+    double lon = 0.0, lat = 0.0;
     double uncertainty_major_nm = 0.0, uncertainty_minor_nm = 0.0;
     SonarObservation first{}, second{};
 };
@@ -226,24 +226,12 @@ inline SonarBearingFix select_sonar_bearing_fix(
         for (size_t j = i + 1; j < independent.size(); ++j) {
             const auto& a = independent[i]; const auto& b = independent[j];
             if (std::abs(a.time_sec - b.time_sec) > MAX_SKEW_SEC) continue;
-            const double aa = a.measured_bearing_deg * RAD;
-            const double ba = b.measured_bearing_deg * RAD;
-            const double adx = std::sin(aa), ady = std::cos(aa);
-            const double bdx = std::sin(ba), bdy = std::cos(ba);
-            const double cross = adx * bdy - ady * bdx;
-            const double acute = std::asin(std::min(1.0, std::abs(cross))) / RAD;
-            if (acute < MIN_CROSSING_DEG) continue;
-            const auto [qx, qy] = geo::offset(geo::observer(a), geo::observer(b));
-            if (std::abs(cross) < 1e-9) continue;
-            const double ta = (qx * bdy - qy * bdx) / cross;
-            const double tb = (qx * ady - qy * adx) / cross;
-            if (!(ta > 0.0) || !(tb > 0.0) ||
-                !std::isfinite(ta) || !std::isfinite(tb)) continue;
-            const double geometry = std::abs(cross);
-            if (geometry <= best_geometry) continue;
+            const auto meet = geo::crossing(geo::observer(a), a.measured_bearing_deg, geo::observer(b), b.measured_bearing_deg);
+            if (!meet || meet->sine < std::sin(MIN_CROSSING_DEG * RAD) || meet->sine <= best_geometry) continue;
+            const double geometry = meet->sine, ta = meet->from_a, tb = meet->from_b;
             best_geometry = geometry;
             best.valid = true;
-            geo::put(best, geo::moved(geo::observer(a), {ta * adx, ta * ady}));
+            geo::put(best, meet->at);
             const double sa = std::max(0.1, a.bearing_sigma_deg) * RAD;
             const double sb = std::max(0.1, b.bearing_sigma_deg) * RAD;
             const double sigma = std::max(0.15,

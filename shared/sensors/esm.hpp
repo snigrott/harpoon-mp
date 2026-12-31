@@ -98,8 +98,8 @@ std::optional<game_esm::Bearing> detect(
         static_cast<uint32_t>(receiver.sensor_id);
     game_esm::Bearing bearing{};
     bearing.observer = sensor.id;
-    bearing.x = sensor.x_nm;
-    bearing.y = sensor.y_nm;
+    bearing.x = sensor.lon;
+    bearing.y = sensor.lat;
     bearing.degrees = game_esm::measure(angle, receiver.bearing_error_deg,
         measurement_key, scan_time);
     bearing.error = receiver.bearing_error_deg;

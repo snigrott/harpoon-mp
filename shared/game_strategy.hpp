@@ -4,6 +4,7 @@
 #include "player_folder.hpp"
 #include "game_doctrine.hpp"
 #include "protocol.hpp"
+#include "scenario_places.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <array>
@@ -24,7 +25,6 @@
 namespace game_strategy {
 
 inline constexpr float MIN_RADIUS_NM = 2.0f, MAX_RADIUS_NM = 200.0f, MAX_PURSUIT_NM = 200.0f;
-inline constexpr double MAX_COORDINATE_NM = 10000.0;
 
 // The choices of each setting: scenario name, and what the player reads.
 struct Choice { const char* key; const char* label; };
@@ -75,15 +75,14 @@ inline std::string problem(const DoctrineStyle& d) {
     return {};
 }
 
-inline double line_radius_nm(const Strategy& s) { return geo::distance(s, geo::Place{s.to_x_nm, s.to_y_nm}); }
+inline double line_radius_nm(const Strategy& s) { return geo::distance(s, geo::Place{s.to_lon, s.to_lat}); }
 
 // Empty when the orders make sense, otherwise what is wrong with them.
 inline std::string problem(const Strategy& s) {
     if (std::memchr(s.style.key, '\0', sizeof(s.style.key)) == nullptr || std::memchr(s.style.name, '\0', sizeof(s.style.name)) == nullptr) return "a name is too long";
     if (const std::string wrong = problem(s.style); !wrong.empty()) return wrong;
     if (!game_doctrine::valid_rules(s)) return "a rule of engagement has an unknown value";
-    for (const float value : {s.x_nm, s.y_nm, s.to_x_nm, s.to_y_nm})
-        if (!std::isfinite(value) || std::abs(value) > MAX_COORDINATE_NM) return "a position is out of range";
+    if (!geo::valid(geo::place(s)) || !geo::valid({s.to_lon, s.to_lat})) return "a position is out of range";
     if (!std::isfinite(s.radius_nm) || s.radius_nm < MIN_RADIUS_NM || s.radius_nm > MAX_RADIUS_NM) return "the radius must be 2 to 200 nm";
     if (!std::isfinite(s.pursuit_nm) || s.pursuit_nm < 0.0f || s.pursuit_nm > MAX_PURSUIT_NM) return "the pursuit distance must be 0 to 200 nm";
     if (shape_info(s.style.shape).to[0] && line_radius_nm(s) < MIN_RADIUS_NM) return "the two points are too close together";
@@ -96,7 +95,7 @@ inline double outside_nm(const Strategy& s, double x, double y) {
     double from_center = geo::distance(s, geo::Place{x, y}), reach = s.radius_nm;
     if (s.style.shape == DoctrineShape::Line) reach = line_radius_nm(s);
     if (s.style.shape == DoctrineShape::Route) {
-        from_center = geo::passes(s, geo::Place{s.to_x_nm, s.to_y_nm}, geo::Place{x, y});
+        from_center = geo::passes(s, geo::Place{s.to_lon, s.to_lat}, geo::Place{x, y});
     }
     return std::max(0.0, from_center - reach);
 }
@@ -106,11 +105,11 @@ inline bool concerns(const Strategy& s, double x, double y) { return outside_nm(
 struct Point { double x = 0.0, y = 0.0; };
 inline Point middle(const Strategy& s) {
     if (s.style.shape == DoctrineShape::Route) {
-        const auto [x, y] = geo::between(s, geo::Place{s.to_x_nm, s.to_y_nm}, 0.5);
+        const auto [x, y] = geo::between(s, geo::Place{s.to_lon, s.to_lat}, 0.5);
         return {x, y};
     }
-    if (s.style.shape == DoctrineShape::Line) return {s.to_x_nm, s.to_y_nm};
-    return {s.x_nm, s.y_nm};
+    if (s.style.shape == DoctrineShape::Line) return {s.to_lon, s.to_lat};
+    return {s.lon, s.lat};
 }
 
 // Whom the orders are about. A contact of unknown kind could be a ship or a submarine.
@@ -129,13 +128,13 @@ inline Point station(const Strategy& s, size_t index, size_t count, unsigned leg
         return Point{x, y};
     };
     if (s.style.shape == DoctrineShape::Line) {
-        const double middle = geo::bearing(s, geo::Place{s.to_x_nm, s.to_y_nm}), reach = s.style.arc_deg;
+        const double middle = geo::bearing(s, geo::Place{s.to_lon, s.to_lat}), reach = s.style.arc_deg;
         return from_center(middle - reach + 2.0 * reach * share + (leg % 2 ? 0.8 : -0.8) * reach / ships, line_radius_nm(s));
     }
-    if (s.style.travel_first && leg == 0) return {s.x_nm, s.y_nm};
+    if (s.style.travel_first && leg == 0) return {s.lon, s.lat};
     if (s.style.shape == DoctrineShape::Route) {
         const bool back = s.style.travel_first ? leg % 2 == 0 : (leg + index) % 2 != 0;
-        return back ? Point{s.x_nm, s.y_nm} : Point{s.to_x_nm, s.to_y_nm};
+        return back ? Point{s.lon, s.lat} : Point{s.to_lon, s.to_lat};
     }
     return from_center(360.0 * share + 90.0 * leg, 0.6 * s.radius_nm);
 }
@@ -407,7 +406,7 @@ private:
             d.user = user;
             read_rules(entry, d);
             Strategy orders;
-            orders.style = d.style; orders.to_x_nm = 20.0f;
+            orders.style = d.style; orders.to_lon = 0.3f; // Some way off.
             orders.radius_nm = d.radius_nm = entry.value("radius_nm", d.radius_nm);
             orders.pursuit_nm = d.pursuit_nm = entry.value("pursuit_nm", d.pursuit_nm);
             if (const std::string wrong = problem(orders); !wrong.empty()) throw std::runtime_error("doctrine '" + std::string(d.style.key) + "': " + wrong);
@@ -418,7 +417,7 @@ private:
 };
 
 // Scenario form:
-//   { "strategy": "raid", "point": {"x_nm": 0, "y_nm": 0}, "to": {...}, "radius_nm": 15, "pursuit_nm": 10 }
+//   { "strategy": "raid", "point": {"latitude": 61.5, "longitude": 2.8}, "to": {...}, "radius_nm": 15, "pursuit_nm": 10 }
 // with a "definition" when the doctrine is not one that comes with the game. Takes its
 // own keys out of `object`: older files keep rules of engagement in the same place.
 template<class Json>
@@ -446,13 +445,12 @@ Strategy read(Json& object, const Catalog& catalog) {
             if (needed) throw std::runtime_error("doctrine '" + std::string(s.style.key) + "' needs \"" + key + "\"");
             return;
         }
-        const auto& at = object.at(key);
-        if (!at.is_object() || !at.contains("x_nm") || !at.contains("y_nm")) throw std::runtime_error(std::string("doctrine: ") + key + " needs x_nm and y_nm");
-        x = number(at, "x_nm", 0.0f); y = number(at, "y_nm", 0.0f);
+        const auto at = scenario_places::read(object.at(key), std::string("doctrine: ") + key);
+        x = static_cast<float>(at.lon); y = static_cast<float>(at.lat);
     };
     const auto& shape = shape_info(s.style.shape);
-    place("point", shape.point[0] != '\0', s.x_nm, s.y_nm);
-    place("to", shape.to[0] != '\0', s.to_x_nm, s.to_y_nm);
+    place("point", shape.point[0] != '\0', s.lon, s.lat);
+    place("to", shape.to[0] != '\0', s.to_lon, s.to_lat);
     s.radius_nm = number(object, "radius_nm", s.radius_nm);
     s.pursuit_nm = number(object, "pursuit_nm", s.pursuit_nm);
     if (object.contains("rules_of_engagement")) { s.rules = {}; s.rules_set = game_doctrine::read(object.at("rules_of_engagement"), s.rules); }
@@ -467,9 +465,9 @@ Json write(const Strategy& s, const Catalog& catalog) {
     const auto& shape = shape_info(s.style.shape);
     Json object = Json::object();
     object["strategy"] = std::string(s.style.key);
-    const auto place = [](float x, float y) { Json at = Json::object(); at["x_nm"] = tidy(x); at["y_nm"] = tidy(y); return at; };
-    if (shape.point[0]) object["point"] = place(s.x_nm, s.y_nm);
-    if (shape.to[0]) object["to"] = place(s.to_x_nm, s.to_y_nm);
+    const auto place = [](float x, float y) { Json at = Json::object(); scenario_places::write(at, {x, y}); return at; };
+    if (shape.point[0]) object["point"] = place(s.lon, s.lat);
+    if (shape.to[0]) object["to"] = place(s.to_lon, s.to_lat);
     if (shape.radius[0]) object["radius_nm"] = tidy(s.radius_nm);
     if (bounded(s)) object["pursuit_nm"] = tidy(s.pursuit_nm);
     const bool supplied = catalog.supplied(s.style);

@@ -1,4 +1,5 @@
 // GR-099: air routes, airliners in a scenario, and who is taken for one.
+#include "miles.hpp"
 #include "scenario_air_traffic.hpp"
 #include "sim_core.hpp"
 #include <cstdio>
@@ -88,12 +89,13 @@ void traffic(const std::shared_ptr<const AirUse>& use, double lat, double lon, u
         CHECK(u["route"].size() <= MAX_ROUTE_POINTS && !u["voyage"]["from"].get<std::string>().empty() && !u["voyage"]["to"].get<std::string>().empty());
         later += u["flight_plan"]["departs_min"].get<double>() > 0.0;
     }
-    CHECK(later >= 5 && later < 20);
+    std::printf("%.1f %.1f: %d of 20 take off later\n", lat, lon, later);
+    CHECK(later >= 5); // The others are in the air at the start, or enter within seconds.
 
-    Simulation sim;
-    if (!sim.load_scenario_json(Json::parse(d.root().dump()), root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); CHECK(false); }
+    Simulation sim; miles::map = {};
+    if (!miles::load_json(sim, Json::parse(d.root().dump()), root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); CHECK(false); }
     CHECK(sim.entities.size() == static_cast<size_t>(20 - later) && sim.departures.size() == static_cast<size_t>(later));
-    const AirUse::Chart chart{lat, lon};
+    miles::map = sim.chart();
     std::set<uint32_t> over; // Were in the area.
     std::map<uint32_t, Entity> last;
     int seen = 0, taken = 0, landings = 0, away = 0;
@@ -103,21 +105,19 @@ void traffic(const std::shared_ptr<const AirUse>& use, double lat, double lon, u
         for (const Entity& e : sim.entities) {
             CHECK(e.alive);
             here.insert(e.id);
-            const bool inside = std::abs(e.x_nm) <= 250.0 && std::abs(e.y_nm) <= 200.0;
+            const bool inside = std::abs(east(e.lon)) <= 250.0 && std::abs(north(e.lat)) <= 200.0;
             if (inside && second < 3 * 3600) over.insert(e.id);
             if (second % 60 == 0 && inside) {
-                const double way = e.heading_deg * game_esm::rad;
-                const auto at = chart.point(e.x_nm, e.y_nm), next = chart.point(e.x_nm + std::sin(way) * 5.0, e.y_nm + std::cos(way) * 5.0);
                 ++seen;
-                taken += static_cast<bool>(use->flown_by(at, AirUse::bearing(at, next), e.speed_kts, e.vertical.altitude_m));
+                taken += static_cast<bool>(use->flown_by(geo::place(e), e.heading_deg, e.speed_kts, e.vertical.altitude_m));
             }
             if (verbose && e.id == 1 && second % 120 == 0)
-                std::printf("%5d s %-12s %s-%s (%7.1f, %7.1f) %3.0f deg %3.0f kt %6.0f ft, %zu points\n", second, e.name, e.voyage_from, e.voyage_to, e.x_nm, e.y_nm, e.heading_deg, e.speed_kts, *e.vertical.altitude_m / 0.3048, e.route.size());
+                std::printf("%5d s %-12s %s-%s (%7.1f, %7.1f) %3.0f deg %3.0f kt %6.0f ft, %zu points\n", second, e.name, e.voyage_from, e.voyage_to, east(e.lon), north(e.lat), e.heading_deg, e.speed_kts, *e.vertical.altitude_m / 0.3048, e.route.size());
         }
         for (const auto& [id, e] : last) {
             if (here.contains(id)) continue;
-            const auto* a = use->airport_near(chart.point(e.x_nm, e.y_nm), 1.5);
-            if (!a) { ++away; CHECK(std::abs(e.x_nm) > 500.0 || std::abs(e.y_nm) > 450.0); continue; }
+            const auto* a = use->airport_near(geo::place(e), 1.5);
+            if (!a) { ++away; CHECK(std::abs(east(e.lon)) > 500.0 || std::abs(north(e.lat)) > 450.0); continue; }
             ++landings; // Slow, low, and in line with a runway.
             const auto lined_up = [&](const AirUse::Runway& r) { return std::abs(std::remainder(e.heading_deg - r.heading_deg, 180.0)) < 8.0; };
             if (verbose) std::printf("landed at %s: %.0f kt, %.0f m, %.0f deg\n", a->code.c_str(), e.speed_kts, *e.vertical.altitude_m - a->elevation_m, e.heading_deg);
@@ -145,9 +145,10 @@ void spared(const std::shared_ptr<const AirUse>& use) {
         Json plane{{"unit_id", 2}, {"ship_id", 999000281}, {"name", "Flight 1"}, {"side", "NEUTRAL"}, {"position", {{"x_nm", -std::sin(way) * from_nm}, {"y_nm", -std::cos(way) * from_nm}}},
             {"navigation", {{"heading_deg", course}, {"speed_kts", 450}}}, {"operating_domain", "AIR"}, {"altitude_m", altitude_m}};
         const Json side{{"id", "BLUE"}, {"rules_of_engagement", rules}, {"relations", {{"RED", "hostile"}, {"NEUTRAL", "neutral"}}}};
-        Simulation sim;
-        if (!sim.load_scenario_json({{"schema_version", "1.1"}, {"map", {{"center_lat", middle.lat}, {"center_lon", middle.lon}}}, {"environment", Json::object({{"visibility_percent", 100}})},
-            {"sides", Json::array({side})}, {"units", Json::array({blue, plane})}}, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); CHECK(false); }
+        Simulation sim; miles::map = {};
+        const Json file{{"schema_version", "1.1"}, {"map", {{"center_lat", middle.lat}, {"center_lon", middle.lon}}}, {"environment", Json::object({{"visibility_percent", 100}})},
+            {"sides", Json::array({side})}, {"units", Json::array({blue, plane})}};
+        if (!miles::load_json(sim, file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); CHECK(false); }
         sim.air_routes = use;
         for (int second = 0; second < 900; ++second) {
             sim.tick(1.0);

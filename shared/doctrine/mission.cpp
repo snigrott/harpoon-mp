@@ -9,16 +9,16 @@ bool ComputerCommander::concerns(const TrackState& c) const {
     if (travelling_) return scouting_;
     // Without an area of its own it leaves another fight, out of its reach, to others.
     if (!game_strategy::bounded(task_)) return !commanded_ || distance(*commanded_, c) <= std::max<double>(game_doctrine::SAME_FIGHT_NM, commanded_->weapon_range_nm);
-    return game_strategy::concerns(task_, c.x_nm, c.y_nm);
+    return game_strategy::concerns(task_, c.lon, c.lat);
 }
 
 bool ComputerCommander::chased_too_far(const TrackState& unit) const {
     return !travelling_ && game_strategy::bounded(task_) &&
-        game_strategy::outside_nm(task_, unit.x_nm, unit.y_nm) > task_.pursuit_nm + 1.0;
+        game_strategy::outside_nm(task_, unit.lon, unit.lat) > task_.pursuit_nm + 1.0;
 }
 
 void ComputerCommander::steer(const TrackState& unit, Unit& memory) {
-    memory.arrived = memory.arrived || game_strategy::outside_nm(task_, unit.x_nm, unit.y_nm) <= 0.0;
+    memory.arrived = memory.arrived || game_strategy::outside_nm(task_, unit.lon, unit.lat) <= 0.0;
     travelling_ = style().travel_first && !memory.arrived;
     scouting_ = travelling_ && unit.is_aircraft;
     may_look_ = style().look_on_hold || allowed(unit) != WeaponControlStatus::Hold;
@@ -53,7 +53,7 @@ void ComputerCommander::hold_station(const TrackState& unit, Unit& memory, doubl
     auto at = game_strategy::station(orders, index, count, memory.leg);
     const double reach = orders.style.travel_first && memory.leg == 0 ? std::max(STATION_NM, 0.5 * orders.radius_nm) : STATION_NM;
     if (geo::distance(unit, at) <= reach) at = game_strategy::station(orders, index, count, ++memory.leg);
-    go(unit, bearing(unit.x_nm, unit.y_nm, at.x, at.y), speed, elevation);
+    go(unit, bearing(unit.lon, unit.lat, at.x, at.y), speed, elevation);
 }
 
 // Takes up what is left of a route that a fight has interrupted.
@@ -108,9 +108,9 @@ void ComputerCommander::patrol(const TrackState& unit, Unit& memory, double spee
     if (unit.route_count > 0) return start_route(unit, speed); // It has been told where to go.
     if (back_on_route(unit, memory)) return go(unit, unit.ordered_heading_deg, speed);
     const double away = geo::distance(geo::Place{memory.home_x, memory.home_y}, unit);
-    if (away > PATROL_LIMIT_NM) return go(unit, bearing(unit.x_nm, unit.y_nm, memory.home_x, memory.home_y), speed);
+    if (away > PATROL_LIMIT_NM) return go(unit, bearing(unit.lon, unit.lat, memory.home_x, memory.home_y), speed);
     // Keeps going back towards the start until it is well inside the area.
-    const double back = bearing(unit.x_nm, unit.y_nm, memory.home_x, memory.home_y);
+    const double back = bearing(unit.lon, unit.lat, memory.home_x, memory.home_y);
     if (away > PATROL_LIMIT_NM / 3.0 && std::abs(turn(unit.heading_deg, back)) < 30.0) return go(unit, back, speed);
     go(unit, away > PATROL_LIMIT_NM / 3.0 || !memory.home_speed ? unit.ordered_heading_deg : memory.home_course, speed);
 }
@@ -220,7 +220,7 @@ void ComputerCommander::fly(const TrackState& unit, Unit& memory) {
     // Search around the ships it works with, or over the area when it is there alone.
     double x = memory.home_x, y = memory.home_y, radius = SEARCH_RADIUS_NM;
     const auto ship = std::find_if(own_.begin(), own_.end(), [&](const TrackState* t) { return !t->is_aircraft && !t->is_submarine && t->mission == unit.mission; });
-    if (ship != own_.end()) { x = (*ship)->x_nm; y = (*ship)->y_nm; }
+    if (ship != own_.end()) { x = (*ship)->lon; y = (*ship)->lat; }
     else if (game_strategy::bounded(task_)) {
         const auto middle = game_strategy::middle(task_);
         x = middle.x; y = middle.y; radius = std::clamp<double>(task_.radius_nm * 0.7, 3.5, SEARCH_RADIUS_NM);

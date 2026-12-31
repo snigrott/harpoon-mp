@@ -61,8 +61,8 @@ public:
                         // Restore only the historical positional geometry. Preserve
                         // the latest label, affiliation and classification.
                         const auto& position = record.last_positional_track;
-                        record.track.x_nm = position.x_nm;
-                        record.track.y_nm = position.y_nm;
+                        record.track.lon = position.lon;
+                        record.track.lat = position.lat;
                         record.track.solution = position.solution;
                     }
                 }

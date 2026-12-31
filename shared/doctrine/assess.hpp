@@ -82,7 +82,7 @@ inline Report report(const SideContact& c, double now, double unit_x, double uni
     r.lost = !current(c, now); r.plotted = is_positional(c.kind); r.heard = heard;
     r.range_nm = geo::distance(geo::Place{unit_x, unit_y}, geo::estimated(c));
     r.motion_known = c.motion_known; r.speed_kts = c.estimated_speed_kts;
-    r.off_deg = course_off(c.estimated_heading_deg, c.estimated_x_nm, c.estimated_y_nm, unit_x, unit_y);
+    r.off_deg = course_off(c.estimated_heading_deg, c.estimated_lon, c.estimated_lat, unit_x, unit_y);
     return r;
 }
 inline Report report(const TrackState& c, const TrackState& unit) {
@@ -95,7 +95,7 @@ inline Report report(const TrackState& c, const TrackState& unit) {
     r.heard = !r.plotted && geo::distance(unit, geo::bearing_origin(c)) <= 1.0; // Another ship's bearing says nothing about this one.
     r.range_nm = geo::distance(unit, c);
     r.motion_known = c.motion_known; r.speed_kts = c.speed_kts;
-    r.off_deg = course_off(c.heading_deg, c.x_nm, c.y_nm, unit.x_nm, unit.y_nm);
+    r.off_deg = course_off(c.heading_deg, c.lon, c.lat, unit.lon, unit.lat);
     return r;
 }
 

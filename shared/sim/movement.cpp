@@ -99,7 +99,7 @@ void Simulation::check_collisions() {
             close.insert(pair);
             if (already || !a.alive || !b.alive) continue;
             const auto vessel = [&](const Entity& own, const Entity& other) {
-                return crash::Vessel{own.hull().size, own.speed_kts, own.course_made_good_deg(), heading_to(own, other.x_nm, other.y_nm),
+                return crash::Vessel{own.hull().size, own.speed_kts, own.course_made_good_deg(), heading_to(own, other.lon, other.lat),
                     static_cast<double>(own.max_dp), own.merchant_hull, own.damage.bridge_out, own.damage.rudder_jammed || own.damage.rudder_disabled};
             };
             const auto one = vessel(a, b), two = vessel(b, a);
@@ -177,13 +177,13 @@ bool Simulation::followed_motion(const Entity& e, uint32_t id, game_follow::Moti
     double course = 0.0, speed = 0.0;
     if (const Entity* unit = find_by_id(id); unit && unit->side == e.side) {
         if (!unit->alive) return false;
-        motion.x_nm = unit->x_nm; motion.y_nm = unit->y_nm;
+        motion.lon = unit->lon; motion.lat = unit->lat;
         course = unit->course_made_good_deg(); speed = unit->speed_kts;
         motion.course_deg = unit->heading_deg;
     } else {
         const SideContact* contact = contact_for(e.side, id);
         if (!contact || !is_positional(contact->kind)) return false;
-        motion.x_nm = contact->estimated_x_nm; motion.y_nm = contact->estimated_y_nm;
+        motion.lon = contact->estimated_lon; motion.lat = contact->estimated_lat;
         if (contact->motion_known) { course = contact->estimated_heading_deg; speed = contact->estimated_speed_kts; }
         motion.course_deg = course;
     }
@@ -209,8 +209,8 @@ void Simulation::keep_formations() {
         // An escort with escorts of its own cannot outrun those.
         const double able = e.formation_limit_kts >= 0.0 ? std::min(speed_limit_kts(e, false), e.formation_limit_kts) : speed_limit_kts(e, false);
         if (able < game_follow::LEFT_BEHIND_KTS) continue;
-        const auto place = game_follow::station({guide->x_nm, guide->y_nm, 0.0, 0.0, guide->heading_deg}, e.follow_nm, e.station_deg, e.station == Station::Relative);
-        const double limit = game_follow::guide_limit_kts(able, e.x_nm, e.y_nm, place);
+        const auto place = game_follow::station({guide->lon, guide->lat, 0.0, 0.0, guide->heading_deg}, e.follow_nm, e.station_deg, e.station == Station::Relative);
+        const double limit = game_follow::guide_limit_kts(able, e.lon, e.lat, place);
         const auto known = std::find_if(paces.begin(), paces.end(), [&](const Pace& p) { return p.guide == guide; });
         if (known == paces.end()) paces.push_back({guide, limit, e.id});
         else if (limit < known->limit_kts) { known->limit_kts = limit; known->slowest = e.id; }
@@ -306,15 +306,15 @@ void Simulation::follow_others(Entity& e) {
     const double closing_kts = e.is_submarine ? game_follow::SUBMARINE_CLOSING_KTS : 1.0e9;
     const bool stationed = e.station != Station::AnySide; // GR-089.
     const auto place = stationed ? game_follow::station(middle, e.follow_nm, e.station_deg, e.station == Station::Relative) : middle;
-    const auto helm = stationed ? game_follow::steer_to(e.x_nm, e.y_nm, e.heading_deg, place, closing_sec, fastest, closing_kts)
-        : game_follow::steer(e.x_nm, e.y_nm, e.heading_deg, middle, e.follow_nm, closing_sec, fastest, closing_kts);
+    const auto helm = stationed ? game_follow::steer_to(e.lon, e.lat, e.heading_deg, place, closing_sec, fastest, closing_kts)
+        : game_follow::steer(e.lon, e.lat, e.heading_deg, middle, e.follow_nm, closing_sec, fastest, closing_kts);
     e.ordered_speed_kts = helm.speed_kts;
     // GR-049: too slow to stay beside it, an aeroplane flies circles around it.
     // On patrol a helicopter does so as well: hovering takes more fuel (GR-092).
     const double loiter = e.flight.fitted() ? game_flight::LOITER_SPEED * e.flight.spec.bands[game_flight::band_index(altitude_of(e))].cruise : 0.0;
     if (e.flight.fitted() && helm.speed_kts < (e.patrol ? std::max(loiter, minimum_kts(e)) : minimum_kts(e))) {
         e.ordered_speed_kts = loiter;
-        return circle(e, place.x_nm, place.y_nm, stationed ? 1.0 : std::max(1.0, e.follow_nm));
+        return circle(e, place.lon, place.lat, stationed ? 1.0 : std::max(1.0, e.follow_nm));
     }
     if (e.steers_gradually()) { e.ordered_heading_deg = helm.course_deg; return; }
     if (!e.damage.rudder_jammed) e.heading_deg = helm.course_deg;
@@ -437,14 +437,14 @@ void Simulation::end_hold(Entity& e, bool resume) {
 // Keeps going round the point, at a distance it can turn in.
 void Simulation::circle_point(Entity& e) {
     if (e.speed_kts < 0.5 || e.astern) return;
-    circle(e, e.route.front().x_nm, e.route.front().y_nm, 1.0);
+    circle(e, e.route.front().lon, e.route.front().lat, 1.0);
 }
 
-void Simulation::circle(Entity& e, double x_nm, double y_nm, double radius) {
+void Simulation::circle(Entity& e, double lon, double lat, double radius) {
     if (e.handles_as_ship())
         radius = std::max(radius, 2.0 * units::m_to_nm(game_ship_handling::turning(e.hull(), e.submerged(), false).advance_yd * game_ship_handling::YARD_M));
     else if (e.flight.fitted()) radius = std::max(radius, 2.0 * turn_radius_nm(e));
-    const auto way = geo::offset(e, geo::Place{x_nm, y_nm});
+    const auto way = geo::offset(e, geo::Place{lon, lat});
     const double course = std::fmod(way.course() + 90.0 * std::min(1.5, radius / std::max(0.01, way.nm())), 360.0);
     steer_vehicle(e, course);
 }
@@ -564,14 +564,13 @@ void Simulation::obey_depth_limit(Entity& e) {
     tell_damage(e, "HELM", deepest > 0.0 ? "must come shallow" : "must surface");
 }
 
-double Simulation::heading_to(const Entity& from, double x_nm, double y_nm) {
-    return geo::bearing(from, geo::Place{x_nm, y_nm});
+double Simulation::heading_to(const Entity& from, double lon, double lat) {
+    return geo::bearing(from, geo::Place{lon, lat});
 }
 
 std::optional<double> Simulation::shore_between(geo::Place from, geo::Place to) const {
     if (!coastline) return std::nullopt;
-    const auto a = chart().point(from), b = chart().point(to);
-    return coastline->shore_between(a.lat, a.lon, b.lat, a.lon + globe::wrapped(b.lon - a.lon));
+    return coastline->shore_between(from.lat, from.lon, to.lat, geo::onto_side_of(from, to));
 }
 
 // Distance to land on a course, at most reach.
@@ -583,13 +582,12 @@ double Simulation::sea_room_nm(double x, double y, double course_deg, double rea
 std::optional<DepthBand> Simulation::water_at(geo::Place at) const {
     if (sonar_conditions.water_depth_m > 0.0) return DepthBand{sonar_conditions.water_depth_m, sonar_conditions.water_depth_m};
     if (!sea_depths) return std::nullopt;
-    const auto here = chart().point(at);
-    return sea_depths->at(here.lat, here.lon);
+    return sea_depths->at(at.lat, at.lon);
 }
 
 // Zero where it is unknown, which counts as deep but gives no long sonar paths.
-double Simulation::water_depth_m(double x_nm, double y_nm) const {
-    const auto water = water_at({x_nm, y_nm});
+double Simulation::water_depth_m(double lon, double lat) const {
+    const auto water = water_at({lon, lat});
     return water ? water->middle_m() : 0.0;
 }
 
@@ -614,7 +612,7 @@ void Simulation::mind_sea_floor(Entity& e, bool under_way) {
 // How far a vessel can go this way: to the shore, or for a submerged boat to
 // water it cannot stay submerged in.
 double Simulation::room_nm(const Entity& e, double course_deg, double reach_nm) const {
-    double room = sea_room_nm(e.x_nm, e.y_nm, course_deg, reach_nm);
+    double room = sea_room_nm(e.lon, e.lat, course_deg, reach_nm);
     if (!e.submerged() || sonar_conditions.water_depth_m > 0.0 || !sea_depths) return room;
     for (double nm = 0.5; nm < room; nm += 0.5) {
         const auto water = water_at(geo::ahead(e, course_deg, nm));
@@ -670,7 +668,7 @@ void Simulation::keep_lookout(Entity& e) {
         [&](double way, double nm) { return room_nm(e, way, nm); });
     e.lookout_course_deg = e.lookout_side || course != wanted ? course : -1.0;
     const double ahead = room_nm(e, e.heading_deg, 3.0);
-    const double astern = sea_room_nm(e.x_nm, e.y_nm, e.heading_deg + 180.0, 0.5);
+    const double astern = sea_room_nm(e.lon, e.lat, e.heading_deg + 180.0, 0.5);
     const bool must_turn = std::abs(game_ship_handling::turn_between(e.heading_deg, course)) > 10.0;
     e.lookout_backing = !e.is_submarine && must_turn && astern > 0.2 && ahead < (e.lookout_backing ? ground::BACKED_OFF_NM : ground::BACK_OFF_NM);
     e.lookout_limit_kts = ahead < 3.0 ? ground::safe_speed_kts(ahead) : 0.0;
@@ -678,9 +676,9 @@ void Simulation::keep_lookout(Entity& e) {
 
 // The last step took it from the water onto the shore.
 void Simulation::meet_shore(Entity& e, double from_x, double from_y) {
-    if (!coastline || !e.handles_as_ship() || (e.x_nm == from_x && e.y_nm == from_y) || !shore_between({from_x, from_y}, geo::place(e))) return;
+    if (!coastline || !e.handles_as_ship() || (e.lon == from_x && e.lat == from_y) || !shore_between({from_x, from_y}, geo::place(e))) return;
     if (!ashore(e)) return; // One that started on land gets off it.
-    e.x_nm = from_x; e.y_nm = from_y;
+    e.lon = from_x; e.lat = from_y;
     const double speed = e.speed_kts;
     e.speed_kts = 0.0;
     e.aground_until_sec = sim_time + game_grounding::aground_sec(damage_die(e, 6), damage_die(e, 6));
@@ -693,6 +691,5 @@ void Simulation::meet_shore(Entity& e, double from_x, double from_y) {
 // Whether a ship or submarine is on land, as far as the coastline can tell.
 bool Simulation::ashore(const Entity& e) const {
     if (!coastline || e.is_missile || e.land_base || e.vertical.domain == OperatingDomain::Air) return false;
-    const auto here = chart().point(geo::place(e));
-    return coastline->is_land(here.lat, here.lon);
+    return coastline->is_land(e.lat, e.lon);
 }

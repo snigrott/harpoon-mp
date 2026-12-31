@@ -1,4 +1,5 @@
 #pragma once
+#include "geo.hpp"
 #include "protocol.hpp"
 #include <algorithm>
 #include <map>
@@ -8,7 +9,7 @@
 // network commands, sensor evidence, track state or game eligibility.
 class DisplayMotion {
 public:
-    struct Point { double x = 0.0, y = 0.0; };
+    struct Point { double x = 0.0, y = 0.0; }; // Longitude and latitude.
     void update(const SnapshotPacket& snapshot, double now_ms) {
         if (snapshot.sim_time_sec < last_sim_sec_) states_.clear();
         const double own_ms = std::clamp((snapshot.sim_time_sec - last_sim_sec_) * 1000.0, 1.0, 250.0);
@@ -21,7 +22,7 @@ public:
                 next.erase(t.id); // a reported bearing is not a position
                 continue;
             }
-            const Point target{t.x_nm, t.y_nm};
+            const Point target{t.lon, t.lat};
             const auto it = states_.find(t.id);
             if (it == states_.end() || (it->second.own != (t.solution == ContactSolution::Exact))) {
                 next.insert_or_assign(t.id, Segment{target, target, now_ms, 1.0, t.solution == ContactSolution::Exact});
@@ -39,7 +40,7 @@ public:
     Point position(const TrackState& track, double now_ms) const {
         const auto it = states_.find(track.id);
         if (track.solution == ContactSolution::BearingOnly || it == states_.end())
-            return {track.x_nm, track.y_nm};
+            return {track.lon, track.lat};
         return sample(it->second, now_ms);
     }
 private:
@@ -50,7 +51,7 @@ private:
     };
     static Point sample(const Segment& s, double now_ms) {
         const double alpha = std::clamp((now_ms - s.start_ms) / s.duration_ms, 0.0, 1.0);
-        return {s.from.x + (s.to.x - s.from.x) * alpha,
+        return {globe::wrapped(s.from.x + globe::wrapped(s.to.x - s.from.x) * alpha), // Short ways, across 180 degrees too.
                 s.from.y + (s.to.y - s.from.y) * alpha};
     }
     std::map<uint64_t, Segment> states_;
@@ -64,8 +65,8 @@ class DisplayBearingMotion {
 public:
     struct Bearing { double x, y, degrees; };
     static Bearing raw(const TrackState& t, unsigned slot) {
-        return slot == 0 ? Bearing{t.bearing_origin_x_nm, t.bearing_origin_y_nm, t.bearing_deg}
-            : Bearing{t.esm_bearing2_origin_x_nm, t.esm_bearing2_origin_y_nm, t.esm_bearing2_deg};
+        return slot == 0 ? Bearing{t.bearing_origin_lon, t.bearing_origin_lat, t.bearing_deg}
+            : Bearing{t.esm_bearing2_origin_lon, t.esm_bearing2_origin_lat, t.esm_bearing2_deg};
     }
     void update(const SnapshotPacket& snapshot, double now_ms) {
         if (snapshot.sim_time_sec < last_sim_sec_) states_.clear();
@@ -107,7 +108,7 @@ private:
     static Bearing sample(const Segment& s, double now_ms) {
         const double u = std::clamp((now_ms - s.start_ms) / 800.0, 0.0, 1.0);
         const double angle = s.from.degrees + std::remainder(s.to.degrees - s.from.degrees, 360.0) * u;
-        return {s.from.x + (s.to.x-s.from.x)*u, s.from.y + (s.to.y-s.from.y)*u,
+        return {globe::wrapped(s.from.x + globe::wrapped(s.to.x-s.from.x)*u), s.from.y + (s.to.y-s.from.y)*u,
                 std::fmod(angle+360.0, 360.0)};
     }
     std::map<Key, Segment> states_;

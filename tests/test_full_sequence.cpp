@@ -1,5 +1,6 @@
 // #16: whole battles, watched from the inside. The order of play within each step, what each
 // side is told, and that a battle comes out the same when it is saved or played in turns.
+#include "miles.hpp"
 #include "decision_windows.hpp"
 #include "game_journal.hpp"
 #include <cstdio>
@@ -22,7 +23,7 @@ void load(Simulation& sim, const std::string& battle) {
     sim.use_seed(16);
     auto file = root / "scenarios" / (battle + ".json");
     if (!std::filesystem::exists(file)) file = root / "tests" / "scenarios" / (battle + ".json");
-    if (!sim.load_scenario(file.string().c_str(), root)) FAIL("%s", sim.load_error.c_str());
+    if (!miles::load(sim, file.string().c_str(), root)) FAIL("%s", sim.load_error.c_str());
 }
 const std::map<uint32_t, SideContact>& contacts(const Simulation& sim, Side side) {
     return side == Side::Blue ? sim.blue_contacts : side == Side::Red ? sim.red_contacts : sim.neutral_contacts;
@@ -172,7 +173,7 @@ struct Orders {
 constexpr double STEP = 0.5;
 
 Result play(const std::string& battle, double seconds, GameJournal* journal, bool in_turns, bool watched) {
-    Simulation sim; load(sim, battle);
+    Simulation sim; miles::map = {}; load(sim, battle);
     ComputerPlayers computer(true);
     DecisionWindows windows = in_turns ? DecisionWindows(DecisionWindows::Options{10.0, 5.0, DecisionWindows::Missed::StandingOrders}) : DecisionWindows();
     windows.join(Side::Red);
@@ -207,7 +208,7 @@ Result play(const std::string& battle, double seconds, GameJournal* journal, boo
 
 // Whatever a client sends, it must not touch another side's units or stop the game.
 void hostile_clients() {
-    Simulation sim; load(sim, "russia_china");
+    Simulation sim; miles::map = {}; load(sim, "russia_china");
     ComputerPlayers computer(true);
     for (int i = 0; i < 600; ++i) { computer.update(sim, {0, 1, 1}); sim.tick(1.0); }
     std::mt19937 random(16);
@@ -228,7 +229,7 @@ void hostile_clients() {
     }
     CHECK(before == orders_of(Side::Red));
     for (int i = 0; i < 120; ++i) sim.tick(1.0);
-    for (const auto& e : sim.entities) CHECK(std::isfinite(e.x_nm) && std::isfinite(e.y_nm) && std::isfinite(e.heading_deg) && std::isfinite(e.speed_kts));
+    for (const auto& e : sim.entities) CHECK(std::isfinite(east(e.lon)) && std::isfinite(north(e.lat)) && std::isfinite(e.heading_deg) && std::isfinite(e.speed_kts));
     for (const Side side : SIDES) CHECK(!encode_snapshot(sim.build_snapshot(side)).empty());
 }
 } // namespace
@@ -248,7 +249,7 @@ int main(int argc, char** argv) {
 
     // Restarted from its file: the same events in the same order, and the same end.
     Result again;
-    { Simulation sim; load(sim, battle); ComputerPlayers computer(true); GameJournal saved; std::string problem;
+    { Simulation sim; miles::map = {}; load(sim, battle); ComputerPlayers computer(true); GameJournal saved; std::string problem;
       if (!saved.resume(file, sim, computer, problem, [&](const Simulation& at) { again.events.insert(again.events.end(), at.event_log.begin(), at.event_log.end()); })) FAIL("%s", problem.c_str());
       again.digest = GameJournal::digest(sim); }
     CHECK(again.digest == live.digest && again.events == live.events);

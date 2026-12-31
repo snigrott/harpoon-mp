@@ -29,3 +29,7 @@ Range rings belong to the unit under command: one radar, one active sonar, the g
 **Map > Airways and Airports** shows the airways of the world as on a chart of 2013, airports with their runways and, closer in, waypoints. It is off at first. The bar at the bottom of the map names what is under the pointer. In the Scenario Editor, **Add Air Traffic…** (Ctrl+Shift+A) puts airliners on them ([GR-099](../../rules/GR-099-airways-and-civil-flights.md)).
 
 **Map > Latitude and Longitude Grid** draws the lines in every theme: Automatic, which gets finer as you zoom in, or a fixed step from 30 degrees to 5 minutes. Small marks divide the space between the lines, as on a chart. A fixed grid gets coarser while its lines would be too close together to read.
+
+## Distances
+
+Ranges, bearings and travel times are those on the globe, along the shortest way (a great circle). The map itself is flat, so far north or south of its middle a range ring is drawn too narrow from west to east. Go by the numbers: they are right everywhere.

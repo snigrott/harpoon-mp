@@ -8,14 +8,14 @@ namespace doctrine {
 
 struct Opponent {
     uint32_t id = 0;
-    double x_nm = 0.0, y_nm = 0.0;
+    double lon = 0.0, lat = 0.0;
     std::optional<double> heading_deg; // Unknown until it has been watched for a while.
     double speed_kts = 0.0;
     std::optional<double> height_m;
 };
 
 struct Pilot {
-    double x_nm = 0.0, y_nm = 0.0, heading_deg = 0.0, speed_kts = 0.0;
+    double lon = 0.0, lat = 0.0, heading_deg = 0.0, speed_kts = 0.0;
     double best_kts = 0.0, military_kts = 0.0, top_kts = 0.0; // At this height. best: for a long turn.
     double turn_radius_nm = 0.0;
     bool may_attack = false;       // A fighter with missiles or shells left, and rules that let it fire.

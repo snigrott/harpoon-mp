@@ -1,4 +1,5 @@
 // GR-106: a contact that does not answer is looked into, by a helicopter or a ship and never by a carrier; and what makes one suspicious.
+#include "miles.hpp"
 #include "computer_players.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -13,7 +14,7 @@ const std::filesystem::path root = HARPOON_SOURCE_DIR;
 TrackState own_ship(uint32_t id, float x, float y) {
     TrackState t{};
     t.id = id; t.solution = ContactSolution::Exact; t.affiliation = ContactAffiliation::Friendly;
-    t.x_nm = x; t.y_nm = y; t.heading_deg = t.ordered_heading_deg = 270; t.speed_kts = t.ordered_speed_kts = 15; t.dp = t.max_dp = 100;
+    to_east(t.lon) = x; to_north(t.lat) = y; t.heading_deg = t.ordered_heading_deg = 270; t.speed_kts = t.ordered_speed_kts = 15; t.dp = t.max_dp = 100;
     t.weapon_range_nm = 60; t.gun_range_nm = 8; t.esm_range_nm = 200; t.radio = RadioState::Reports;
     WeaponState missile{};
     missile.weapon_type = 1; missile.ammo = missile.max_ammo = 8; missile.ready = 1; missile.range_nm = missile.reach_nm = 60; missile.speed_kts = 550;
@@ -26,7 +27,7 @@ TrackState unknown(float x, float y, uint64_t handle = WHO) {
     TrackState t{};
     t.id = handle; t.solution = ContactSolution::RadarTrack; t.fcs_quality = FireControlQuality::Positional;
     t.affiliation = ContactAffiliation::Unknown; t.platform_domain = PlatformDomain::Surface; t.classified = 1;
-    t.x_nm = x; t.y_nm = y; t.motion_known = 1; t.speed_kts = 12; t.heading_deg = 90; t.uncertainty_major_nm = 0.5f;
+    to_east(t.lon) = x; to_north(t.lat) = y; t.motion_known = 1; t.speed_kts = 12; t.heading_deg = 90; t.uncertainty_major_nm = 0.5f;
     std::snprintf(t.label, sizeof(t.label), "SKUNK-%03u", static_cast<unsigned>(handle % 1000));
     return t;
 }
@@ -190,8 +191,8 @@ void for_real() {
                 Json{{"unit_id", 3}, {"ship_id", 7542}, {"name", "Helix"}, {"side", "RED"}, {"based_on", 1}, {"aircraft_status", "ready"}}})},
             {"sides", Json::array({{{"id", "BLUE"}, {"rules_of_engagement", {{"answer_calls", "stay_silent"}, {"weapons_surface", "hold"}, {"weapons_air", "hold"}, {"self_defense", "hold"}, {"radar", "passive"}}}},
                 {{"id", "RED"}, {"rules_of_engagement", {{"radar", "active"}, {"radio", "active"}, {"weapons_surface", "hold"}}}}})}};
-        Simulation sim;
-        if (!sim.load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
+        Simulation sim; miles::map = {};
+        if (!miles::load_json(sim, file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
         CHECK(!sim.aboard.empty());
         ComputerPlayers computer(true);
         double launched = -1.0, known = -1.0, home = -1.0;

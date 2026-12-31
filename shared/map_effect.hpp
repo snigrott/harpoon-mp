@@ -22,7 +22,7 @@ struct MapEffect {
     uint8_t from_known = 0; // Otherwise only the fall of shot is seen.
     uint8_t hit = 0;
     uint8_t size = 0;       // 0 below 75 mm, 1 below 200 mm, 2 for heavier guns.
-    float from_x_nm = 0.0f, from_y_nm = 0.0f, to_x_nm = 0.0f, to_y_nm = 0.0f;
+    float from_lon = 0.0f, from_lat = 0.0f, to_lon = 0.0f, to_lat = 0.0f;
 };
 #pragma pack(pop)
 

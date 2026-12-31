@@ -4,14 +4,6 @@
 #include "commander.hpp"
 #include "../sea_way.hpp"
 
-SeaUse::Point ComputerCommander::on_globe(double x, double y) const {
-    return geo::Chart{center_lat_, center_lon_}.point({x, y});
-}
-std::pair<double, double> ComputerCommander::on_map(SeaUse::Point p) const {
-    const auto [x, y] = geo::Chart{center_lat_, center_lon_}.place(p);
-    return {x, y};
-}
-
 // Once shots have been exchanged where this ship knows of it, everybody looks for a warship. It never hides again.
 void ComputerCommander::watch_for_fight(const TrackState& unit, Unit& memory) {
     if (memory.fought) return;
@@ -63,7 +55,7 @@ void ComputerCommander::leave_lane(const TrackState& unit, Unit& memory, bool in
     const auto strip = [&](RoutePacket& route) {
         const uint8_t before = route.count;
         for (size_t i = route.count; i-- > 0;)
-            if (std::find(memory.lane_points.begin(), memory.lane_points.end(), std::pair{route.x_nm[i], route.y_nm[i]}) != memory.lane_points.end()) game_route::erase(route, i);
+            if (std::find(memory.lane_points.begin(), memory.lane_points.end(), std::pair{route.lon[i], route.lat[i]}) != memory.lane_points.end()) game_route::erase(route, i);
         return route.count != before;
     };
     RoutePacket route = game_route::from_track(unit);
@@ -78,7 +70,7 @@ bool ComputerCommander::seek_cover(const TrackState& unit, Unit& memory) {
     if (!waters_.use || !waters_.hides || !waters_.hides(unit.id) || unit.is_aircraft || unit.is_submarine) return false;
     watch_for_fight(unit, memory);
     if (memory.fought || unit.follow_count > 0 || unit.bridge_out) { leave_lane(unit, memory); return false; }
-    if (game_strategy::bounded(task_)) memory.arrived = memory.arrived || game_strategy::outside_nm(task_, unit.x_nm, unit.y_nm) <= 0.0;
+    if (game_strategy::bounded(task_)) memory.arrived = memory.arrived || game_strategy::outside_nm(task_, unit.lon, unit.lat) <= 0.0;
     travelling_ = style().travel_first && !memory.arrived;
     scouting_ = false;
     // Its orders come first: with an enemy to go after it has better things to do.
@@ -89,16 +81,15 @@ bool ComputerCommander::seek_cover(const TrackState& unit, Unit& memory) {
         if (memory.beat_known && memory.beat_travels == travels) return false;
         memory.beat_known = true; memory.beat_travels = travels;
         std::vector<SeaUse::Point> way;
-        const auto from = on_globe(unit.x_nm, unit.y_nm);
+        const auto from = geo::place(unit);
         if (travels || style().shape == DoctrineShape::Route) {
-            const auto a = travels ? from : on_globe(task_.x_nm, task_.y_nm), b = travels ? on_globe(task_.x_nm, task_.y_nm) : on_globe(task_.to_x_nm, task_.to_y_nm);
+            const auto a = travels ? from : geo::Place{task_.lon, task_.lat}, b = travels ? geo::Place{task_.lon, task_.lat} : geo::Place{task_.to_lon, task_.to_lat};
             way = sea_way::through_lane(*waters_.use, waters_.coast, a, b);
             if (!way.empty() && !travels) { way.insert(way.begin(), a); way.push_back(b); }
         } else {
             const auto middle = game_strategy::middle(task_);
-            way = sea_way::lane_inside(*waters_.use, on_globe(middle.x, middle.y), 100.0 + task_.radius_nm, [&](SeaUse::Point p) {
-                const auto [x, y] = on_map(p);
-                return game_strategy::outside_nm(task_, x, y) <= 0.0; });
+            way = sea_way::lane_inside(*waters_.use, geo::Place{middle.x, middle.y}, 100.0 + task_.radius_nm, [&](SeaUse::Point p) {
+                return game_strategy::outside_nm(task_, p.lon, p.lat) <= 0.0; });
         }
         if (way.size() < 2) { leave_lane(unit, memory); return false; }
         memory.beat = std::move(way);
@@ -115,7 +106,7 @@ bool ComputerCommander::seek_cover(const TrackState& unit, Unit& memory) {
     if (memory.hiding) {
         const RoutePacket now = game_route::from_track(unit);
         for (size_t i = 0; i < now.count; ++i)
-            if (std::find(memory.lane_points.begin(), memory.lane_points.end(), std::pair{now.x_nm[i], now.y_nm[i]}) != memory.lane_points.end()) return false;
+            if (std::find(memory.lane_points.begin(), memory.lane_points.end(), std::pair{now.lon[i], now.lat[i]}) != memory.lane_points.end()) return false;
         if (unit.route_count == 0 && memory.resume_route.count > 0) return false; // Interrupted: it goes back to it.
         leave_lane(unit, memory);
         return false;
@@ -128,26 +119,25 @@ bool ComputerCommander::seek_cover(const TrackState& unit, Unit& memory) {
     next.count = 0;
     size_t spare = MAX_ROUTE_POINTS - plotted.count;
     std::vector<std::pair<float, float>> lane;
-    const auto put = [&](float x, float y, const RouteOrders& orders) { next.x_nm[next.count] = x; next.y_nm[next.count] = y; next.orders[next.count++] = orders; };
+    const auto put = [&](float x, float y, const RouteOrders& orders) { next.lon[next.count] = x; next.lat[next.count] = y; next.orders[next.count++] = orders; };
     const auto round = [&](SeaUse::Point a, SeaUse::Point b) {
         const auto way = sea_way::through_lane(*waters_.use, waters_.coast, a, b);
         if (way.empty() || way.size() > spare) return;
         spare -= way.size();
         for (const auto& p : way) {
-            const auto [x, y] = on_map(p);
-            lane.push_back({static_cast<float>(x), static_cast<float>(y)});
+            lane.push_back({static_cast<float>(p.lon), static_cast<float>(p.lat)});
             put(lane.back().first, lane.back().second, {});
         }
     };
-    auto at = on_globe(unit.x_nm, unit.y_nm);
+    auto at = geo::place(unit);
     for (size_t i = 0; i < plotted.count; ++i) {
-        const auto to = on_globe(plotted.x_nm[i], plotted.y_nm[i]);
+        const auto to = geo::Place{plotted.lon[i], plotted.lat[i]};
         round(at, to);
-        put(plotted.x_nm[i], plotted.y_nm[i], plotted.orders[i]);
+        put(plotted.lon[i], plotted.lat[i], plotted.orders[i]);
         at = to;
     }
     // A ferry also has a way back to its first point.
-    if (plotted.loop && plotted.count > 1) round(at, on_globe(plotted.x_nm[0], plotted.y_nm[0]));
+    if (plotted.loop && plotted.count > 1) round(at, geo::Place{plotted.lon[0], plotted.lat[0]});
     if (lane.empty()) return false;
     next.append = 0; next.edit = 0; next.loop = plotted.loop;
     routes_.push_back(next);
@@ -167,10 +157,9 @@ bool ComputerCommander::walk_lane(const TrackState& unit, Unit& memory, double s
         auto way = memory.beat;
         if (memory.beat_back) std::reverse(way.begin(), way.end());
         const auto at = sea_way::beside(way, 1.0)[memory.beat_back ? last - memory.beat_at : memory.beat_at];
-        const auto [x, y] = on_map(at);
-        if (geo::distance(unit, geo::Place{x, y}) > STATION_NM) {
+        if (geo::distance(unit, at) > STATION_NM) {
             because(unit, doctrine::Stage::Mission, "hides in a shipping lane");
-            go(unit, bearing(unit.x_nm, unit.y_nm, x, y), std::clamp(speed, LANE_LOW_KTS, LANE_HIGH_KTS));
+            go(unit, bearing(unit.lon, unit.lat, at.lon, at.lat), std::clamp(speed, LANE_LOW_KTS, LANE_HIGH_KTS));
             return true;
         }
         if (memory.beat_at == (memory.beat_back ? 0 : last)) {

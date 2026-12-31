@@ -116,7 +116,7 @@ void Simulation::attack_with_torpedo(Entity& torpedo, Entity& target) {
     }
     if (evaded || profile.decoy_generation > 0) ++profile.solution_lost;
     ++profile.reattacks;
-    const double water = water_depth_m(target.x_nm, target.y_nm);
+    const double water = water_depth_m(target.lon, target.lat);
     const int in_ten = rules::reattack_chance(profile.solution_lost, wake, target.is_submarine && target.anechoic_coating,
         water > 0.0 && water < game_weapon_employment::SHALLOW_WATER_M, profile.guidance_generation);
     profile.lost_target_id = weapon_roll(torpedo, target.id, 8) * 10.0 < in_ten ? 0 : target.id;
@@ -141,33 +141,33 @@ bool Simulation::torpedo_can_home(const Entity& torpedo, const Entity& target) c
 }
 
 // GR-025: search on the target's side of the layer. Zero without a layer.
-double Simulation::torpedo_search_depth_m(const MunitionProfile& torpedo, bool against_submarine, double at_x_nm, double at_y_nm) const {
+double Simulation::torpedo_search_depth_m(const MunitionProfile& torpedo, bool against_submarine, double at_lon, double at_lat) const {
     namespace rules = game_weapon_employment;
     if (thermal_layer == ThermalLayer::None) return 0.0;
     if (!against_submarine && rules::lists(torpedo.target_domains, "surface"))
         return game_vertical_motion::TORPEDO_RUN_DEPTH_M;
     double depth = game_acoustic_layer::layer_depth_m(thermal_layer) + rules::TORPEDO_BELOW_LAYER_M;
     if (torpedo.max_target_depth_m > 0.0) depth = std::min(depth, torpedo.max_target_depth_m);
-    const double water = water_depth_m(at_x_nm, at_y_nm);
+    const double water = water_depth_m(at_lon, at_lat);
     return water > 0.0 ? std::min(depth, water) : depth;
 }
 
 // 7.5.2: above or below the layer, as the player wants. It means nothing without a layer.
-void Simulation::order_search_layer(MunitionProfile& torpedo, SearchLayer layer, double at_x_nm, double at_y_nm) const {
+void Simulation::order_search_layer(MunitionProfile& torpedo, SearchLayer layer, double at_lon, double at_lat) const {
     if (layer == SearchLayer::Automatic || thermal_layer == ThermalLayer::None || torpedo.straight) return;
     torpedo.search_layer = static_cast<int>(layer);
     const double boundary = game_acoustic_layer::layer_depth_m(thermal_layer);
     double depth = layer == SearchLayer::Above ? std::min(0.5 * boundary, game_vertical_motion::TORPEDO_RUN_DEPTH_M)
         : boundary + game_weapon_employment::TORPEDO_BELOW_LAYER_M;
     if (torpedo.max_target_depth_m > 0.0) depth = std::min(depth, torpedo.max_target_depth_m);
-    const double water = water_depth_m(at_x_nm, at_y_nm);
+    const double water = water_depth_m(at_lon, at_lat);
     torpedo.search_depth_m = water > 0.0 ? std::min(depth, water) : depth;
 }
 
 double Simulation::torpedo_reach_nm(const Entity& torpedo, const Entity& target) const {
     const bool hears = !torpedo.munition.wake_homing_only; // A wake is followed, not heard.
     if (!hears) return torpedo.munition.seeker_range_nm;
-    const double water = water_depth_m(target.x_nm, target.y_nm);
+    const double water = water_depth_m(target.lon, target.lat);
     return torpedo_rules.seeker.reach_nm(torpedo.munition.seeker_range_nm, torpedo.munition.guidance_generation,
             sonar_sensor::noise_of(target, sim_time).value_or(0), target.is_submarine && target.anechoic_coating,
             water > 0.0 && water < game_weapon_employment::SHALLOW_WATER_M) *
@@ -216,7 +216,7 @@ double Simulation::interference_nm(const MunitionProfile& torpedo) const {
 }
 
 // Why the next one has to wait: it would home on one of its kind that is still close. Only what the side itself has fired.
-std::string Simulation::torpedo_ahead(const Entity& ship, const WeaponInventoryItem& weapon, Munition kind, double course_deg, double aim_x_nm, double aim_y_nm) const {
+std::string Simulation::torpedo_ahead(const Entity& ship, const WeaponInventoryItem& weapon, Munition kind, double course_deg, double aim_lon, double aim_lat) const {
     const bool carried = kind == Munition::AswCarrier, dropped = carried || ship.vertical.domain == OperatingDomain::Air;
     MunitionProfile next = weapon.payload;
     next.wake_homing_only = weapon.wake_homing_only;
@@ -225,7 +225,7 @@ std::string Simulation::torpedo_ahead(const Entity& ship, const WeaponInventoryI
     const double apart = interference_nm(next);
     if (apart <= 0.0) return {};
     const std::string& name = carried ? weapon.payload.payload_name : weapon.name;
-    const double x = carried ? aim_x_nm : ship.x_nm, y = carried ? aim_y_nm : ship.y_nm;
+    const double x = carried ? aim_lon : ship.lon, y = carried ? aim_lat : ship.lat;
     for (const auto& other : entities) {
         if (!other.alive || !other.is_missile || other.side != ship.side) continue;
         const bool on_its_way = other.munition.kind == Munition::AswCarrier && other.munition.payload_name == name;
@@ -253,7 +253,7 @@ bool Simulation::meets_its_own_kind(Entity& torpedo) {
         if (distance(torpedo, other) >= within || (!circles && std::abs(std::remainder(torpedo.missile_launch.bearing_deg -
                 other.missile_launch.bearing_deg, 360.0)) >= torpedo_rules.search.apart_deg)) continue;
         if (other.missile_guidance == MissileGuidance::Midcourse) continue; // Silent until it searches.
-        if (std::abs(std::remainder(heading_to(torpedo, other.x_nm, other.y_nm) - torpedo.heading_deg, 360.0)) > rules::TORPEDO_SEEKER_HALF_ANGLE_DEG) continue;
+        if (std::abs(std::remainder(heading_to(torpedo, other.lon, other.lat) - torpedo.heading_deg, 360.0)) > rules::TORPEDO_SEEKER_HALF_ANGLE_DEG) continue;
         torpedo.alive = false;
         const bool both = other.missile_guidance == MissileGuidance::Search;
         if (both) other.alive = false; // One that has found its target goes on to it.
@@ -270,8 +270,8 @@ std::string Simulation::aim_spread(const Entity& ship, uint32_t target_id, Weapo
                        MissileLaunchSolution& solution, bool automatic, game_firing_arcs::Mount*& tubes) const {
     namespace straight = game_straight_torpedo;
     if (!solution.bearing_only) {
-        std::tie(solution.aim_x_nm, solution.aim_y_nm) = game_missile_guidance::predicted_aim_point(ship.x_nm, ship.y_nm,
-            contact.estimated_x_nm, contact.estimated_y_nm, contact.motion_known, contact.estimated_heading_deg, contact.estimated_speed_kts, setting.kts);
+        std::tie(solution.aim_lon, solution.aim_lat) = game_missile_guidance::predicted_aim_point(ship.lon, ship.lat,
+            contact.estimated_lon, contact.estimated_lat, contact.motion_known, contact.estimated_heading_deg, contact.estimated_speed_kts, setting.kts);
         if (contact.motion_known && contact.estimated_speed_kts >= setting.kts) { // Slower than its target: it meets only one that comes closer.
             const auto there = geo::offset(ship, geo::estimated(contact));
             const double sec = game_missile_guidance::intercept_seconds(there.east, there.north,
@@ -280,7 +280,7 @@ std::string Simulation::aim_spread(const Entity& ship, uint32_t target_id, Weapo
             const double nm = contact.estimated_speed_kts * sec / 3600.0;
             geo::put_aim(solution, geo::ahead(geo::estimated(contact), contact.estimated_heading_deg, nm));
         }
-        solution.bearing_deg = heading_to(ship, solution.aim_x_nm, solution.aim_y_nm);
+        solution.bearing_deg = heading_to(ship, solution.aim_lon, solution.aim_lat);
         const double run = geo::distance(ship, geo::aim(solution));
         if (run > setting.range_nm + 0.01) return "would stop before it meets the target";
         if (automatic && run > straight::AUTOMATIC_RUN_NM) return "is kept for a shorter run";
@@ -408,7 +408,7 @@ void Simulation::update_torpedo(Entity& torpedo, double dt_sec) {
                 attack_with_torpedo(torpedo, *target);
                 return;
             }
-            torpedo.heading_deg = heading_to(torpedo, target->x_nm, target->y_nm);
+            torpedo.heading_deg = heading_to(torpedo, target->lon, target->lat);
             game_vertical_motion::advance_torpedo(torpedo.vertical, target->vertical.depth_m,
                 units::knots_to_mps(torpedo.speed_kts), dt_sec);
             advance_munition(torpedo, dt_sec, wake ? rules::WAKE_SPEED_MADE_GOOD : 1.0);
@@ -421,20 +421,20 @@ void Simulation::update_torpedo(Entity& torpedo, double dt_sec) {
         const SideContact* contact = contact_for(torpedo.side, profile.intended_target_id);
         if (wire_holds(torpedo, find_by_id(torpedo.missile_launcher_id)) && contact && contact->fcs_quality >= FireControlQuality::Positional &&
                  contact->last_evidence_sec > launch.launched_sec) {
-            double from_x = torpedo.x_nm, from_y = torpedo.y_nm, before = 0.0;
+            double from_x = torpedo.lon, from_y = torpedo.lat, before = 0.0;
             for (const auto& [x, y] : launch.path) { before += geo::distance(geo::Place{from_x, from_y}, geo::Place{x, y}); from_x = x; from_y = y; }
-            std::tie(launch.aim_x_nm, launch.aim_y_nm) = game_missile_guidance::predicted_aim_point(
-                from_x, from_y, contact->estimated_x_nm, contact->estimated_y_nm,
+            std::tie(launch.aim_lon, launch.aim_lat) = game_missile_guidance::predicted_aim_point(
+                from_x, from_y, contact->estimated_lon, contact->estimated_lat,
                 contact->motion_known, contact->estimated_heading_deg, contact->estimated_speed_kts, torpedo.speed_kts, before);
             launch.aim_reached = false;
         }
     }
-    const auto leg = game_missile_guidance::follow_path(launch, torpedo.x_nm, torpedo.y_nm, torpedo.speed_kts * dt_sec / 3600.0);
+    const auto leg = game_missile_guidance::follow_path(launch, torpedo.lon, torpedo.lat, torpedo.speed_kts * dt_sec / 3600.0);
     if (leg) torpedo.heading_deg = *leg;
-    const double to_aim = game_missile_guidance::remaining_nm(launch, torpedo.x_nm, torpedo.y_nm);
+    const double to_aim = game_missile_guidance::remaining_nm(launch, torpedo.lon, torpedo.lat);
     if (!leg && !launch.bearing_only && !launch.aim_reached) {
         if (to_aim <= torpedo.speed_kts * dt_sec / 3600.0) launch.aim_reached = true;
-        else torpedo.heading_deg = heading_to(torpedo, launch.aim_x_nm, launch.aim_y_nm);
+        else torpedo.heading_deg = heading_to(torpedo, launch.aim_lon, launch.aim_lat);
     }
     if (torpedo.missile_guidance == MissileGuidance::Midcourse &&
         (launch.bearing_only ? torpedo.missile_distance_travelled_nm >= rules::TORPEDO_ENABLE_DISTANCE_NM
@@ -455,7 +455,7 @@ void Simulation::update_torpedo(Entity& torpedo, double dt_sec) {
             for (const auto& target : entities) {
                 if (target.id == profile.lost_target_id || !torpedo_can_home(torpedo, target)) continue;
                 const double range = distance(torpedo, target);
-                if (range > best || range > torpedo_reach_nm(torpedo, target) || std::abs(std::remainder(heading_to(torpedo, target.x_nm, target.y_nm) -
+                if (range > best || range > torpedo_reach_nm(torpedo, target) || std::abs(std::remainder(heading_to(torpedo, target.lon, target.lat) -
                         torpedo.heading_deg, 360.0)) > rules::TORPEDO_SEEKER_HALF_ANGLE_DEG) continue;
                 if (weapon_roll(torpedo, target.id, 4) >= rules::TORPEDO_ACQUISITION_PROBABILITY) continue;
                 chosen = &target; best = range;
@@ -502,13 +502,13 @@ std::optional<Entity> Simulation::update_asw_flight(Entity& shot, double dt_sec)
     auto& launch = shot.missile_launch;
     const double to_aim = geo::distance(shot, geo::aim(launch));
     if (to_aim > shot.speed_kts * dt_sec / 3600.0) {
-        shot.heading_deg = heading_to(shot, launch.aim_x_nm, launch.aim_y_nm);
+        shot.heading_deg = heading_to(shot, launch.aim_lon, launch.aim_lat);
         game_vertical_motion::advance_missile(shot.vertical, units::knots_to_mps(shot.speed_kts), dt_sec, -1.0);
         advance_munition(shot, dt_sec);
         return std::nullopt;
     }
     shot.alive = false;
-    shot.x_nm = launch.aim_x_nm; shot.y_nm = launch.aim_y_nm;
+    shot.lon = launch.aim_lon; shot.lat = launch.aim_lat;
     if (shot.munition.kind == Munition::AswRocket) {
         bool hit_any = false;
         for (auto& target : entities) {
@@ -531,7 +531,7 @@ std::optional<Entity> Simulation::update_asw_flight(Entity& shot, double dt_sec)
     torpedo.is_missile = true;
     torpedo.radar_signature = RadarSignature::VerySmall;
     std::snprintf(torpedo.name, sizeof(torpedo.name), "%s", shot.munition.payload_name.c_str());
-    torpedo.x_nm = shot.x_nm; torpedo.y_nm = shot.y_nm;
+    torpedo.lon = shot.lon; torpedo.lat = shot.lat;
     torpedo.heading_deg = shot.heading_deg;
     torpedo.speed_kts = shot.munition.payload_speed_kts;
     torpedo.missile_damage_dp = std::max(1, static_cast<int>(std::lround(shot.munition.payload_damage_dp)));
@@ -555,7 +555,7 @@ std::optional<Entity> Simulation::update_asw_flight(Entity& shot, double dt_sec)
     make_torpedo_body(torpedo);
     if (const Entity* aimed = find_by_id(torpedo.munition.intended_target_id)) watch_target(torpedo.munition, *aimed);
     torpedo.vertical.depth_m = game_vertical_motion::TORPEDO_RUN_DEPTH_M;
-    torpedo.munition.search_depth_m = torpedo_search_depth_m(torpedo.munition, true, torpedo.x_nm, torpedo.y_nm);
+    torpedo.munition.search_depth_m = torpedo_search_depth_m(torpedo.munition, true, torpedo.lon, torpedo.lat);
     log_event("ASW PAYLOAD: #%u %s released #%u %s", shot.id, shot.name, torpedo.id, torpedo.name);
     side_weapon_event(shot.side, std::string("ASW PAYLOAD: ") + torpedo.name + " in the water");
     return torpedo;

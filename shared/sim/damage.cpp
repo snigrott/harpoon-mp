@@ -98,7 +98,7 @@ game_critical_hits::Source Simulation::impact_source(const Entity& shot, const E
         source.on_deck = shot.popped || shot.vertical.altitude_m.value_or(0.0) > game_vertical_motion::VERY_LOW_ALTITUDE_M;
     }
     source.contact_fuze = shot.munition.contact_fuze;
-    source.from_bow_deg = heading_to(target, shot.x_nm, shot.y_nm) - target.heading_deg;
+    source.from_bow_deg = heading_to(target, shot.lon, shot.lat) - target.heading_deg;
     return source;
 }
 
@@ -141,7 +141,7 @@ void Simulation::apply_hull_damage(Entity& tgt, double damage, const char* sourc
                        game_critical_hits::Source source) {
     if (!tgt.alive) return; // Fired at in the belief that it still is there (GR-079).
     using game_critical_hits::Cause;
-    if (source.cause != Cause::None && source.cause != Cause::Collision && damage > 0.0 && !tgt.submerged()) note_fight(tgt.x_nm, tgt.y_nm); // GR-105: fire and smoke.
+    if (source.cause != Cause::None && source.cause != Cause::Collision && damage > 0.0 && !tgt.submerged()) note_fight(tgt.lon, tgt.lat); // GR-105: fire and smoke.
     const bool aircraft = tgt.vertical.domain == OperatingDomain::Air && !tgt.is_missile;
     int dmg_dp = 0;
     if (!aircraft && !tgt.land_base && !source.keel_broken) damage = damage_past_armor(tgt, damage, source);

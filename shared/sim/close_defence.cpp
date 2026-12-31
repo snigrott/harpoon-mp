@@ -101,7 +101,7 @@ void Simulation::defend_close_in(Entity& ship) {
                 (m->gun_attacks == best->gun_attacks && arrival(*m) < arrival(*best)))) best = m;
         return best;
     };
-    const auto off_bow = [&](const Entity& m) { return heading_to(ship, m.x_nm, m.y_nm) - ship.heading_deg; };
+    const auto off_bow = [&](const Entity& m) { return heading_to(ship, m.lon, m.lat) - ship.heading_deg; };
 
     // Guns with directors come first: the self-directed ones have a second shot for what is left.
     const auto busy = channels_guiding(ship);

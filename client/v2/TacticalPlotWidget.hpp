@@ -1,5 +1,6 @@
 #pragma once
 
+#include "geo.hpp"
 #include "link_presentation.hpp"
 #include "protocol.hpp"
 #include "display_history.hpp"
@@ -69,6 +70,7 @@ public:
     void setCadrgLand(bool on); // Paper-chart land tints instead of the scheme's own.
     void setSymbolFill(SymbolFill fill);
     SymbolFill symbolFill() const { return symbolFill_; }
+    // Places are longitude and latitude, x and y, wherever a name says "world".
     QPointF screenToWorld(const QPointF& screen) const;
     uint64_t hitTest(const QPointF& point) const; // The unit there, or 0.
     void setReference(bool on); // Names of places, borders, rivers and lakes.
@@ -77,7 +79,7 @@ public:
     void setAirRoutes(bool on); // GR-099.
     const AirUse* airUse() const { return airRouteMap_.data(); } // Null without a file.
     const SeaUse* seaUse() const { return seaUse_.data(); } // Null without a file.
-    QRectF shownNm() const; // The part of the world on the screen, south at the top as Qt counts.
+    QRectF shownNm() const; // The part of the world on the screen, in miles from the middle of the map, south at the top as Qt counts.
     void setGrid(int minutes) { grid_ = minutes; update(); } // Of arc between the lines, or see Graticule.hpp.
     void setLinkLines(link_presentation::Lines lines) { linkLines_ = lines; update(); }
     void setContactDisplayOptions(const ContactDisplayOptions& options);
@@ -89,8 +91,8 @@ public:
     void setAreas(std::vector<MapArea> areas);
     // For the scenario editor: dragging the commanded unit moves it.
     void setEditing(bool on) { editing_ = on; }
-    QPointF viewCenter() const { return panNm_; }
-    bool onLand(const QPointF& worldNm); // As drawn at this scale; false without a map.
+    QPointF viewCenter() const { return screenToWorld(QPointF(rect().center())); }
+    bool onLand(const QPointF& world); // As drawn at this scale; false without a map.
     void setTool(MapTool tool); // Leaving PlotCourse gives the route drawn so far.
     // Draws a route for the commanded unit, from its position or on from the end
     // of the given one. Nothing is ordered until it is finished with a point added.
@@ -103,11 +105,11 @@ public:
     void hideWeaponPath();
     MapTool tool() const { return tool_; }
     // Start measuring from a point, or from a track that may move.
-    void startMeasurement(const QPointF& worldNm, uint64_t trackId = 0);
+    void startMeasurement(const QPointF& world, uint64_t trackId = 0);
     bool cancelDrag();       // Drops a course being dragged. False when there was none.
     bool clearMeasurement(); // False when there was nothing to clear.
     QPointF worldFromGlobal(const QPoint& globalPosition) const;
-    void centerOn(const QPointF& worldNm);
+    void centerOn(const QPointF& world);
     bool centerOnTrack(uint64_t id); // False for a contact without a position.
     void ensureTrackVisible(uint64_t id);
     void setFollowedId(uint64_t id); // Zero stops following.
@@ -123,12 +125,12 @@ signals:
     void contactActivated(uint64_t id); // Double-clicked.
     void unitsBoxed(const std::vector<uint64_t>& own, bool add); // Own units inside a box drawn around them.
     void unitToggled(uint64_t id); // Clicked with Ctrl or Shift.
-    void coursePlotted(double worldXNm, double worldYNm);
+    void coursePlotted(double lon, double lat);
     void routePlotted(const RoutePacket& route); // Drawn, or changed on the map.
     void weaponPathPlotted(const WeaponPath& path); // Without points: straight there.
     void waypointActivated(int index);           // Double-clicked; of the commanded unit.
     void waypointMenuRequested(int index, const QPoint& globalPosition);
-    void pointPicked(double worldXNm, double worldYNm);
+    void pointPicked(double lon, double lat);
     void toolChanged(MapTool tool);
     void followChanged(uint64_t id);
     void contextMenuRequested(uint64_t id, const QPoint& globalPosition);
@@ -145,13 +147,17 @@ protected:
     void wheelEvent(QWheelEvent* event) override;
 
 private:
-    QPointF worldToScreen(float xNm, float yNm) const;
+    geo::Chart chart() const;
+    QPointF flat(const QPointF& world) const;    // Miles from the middle of the map, where the map is drawn.
+    QPointF flatAt(const QPointF& screen) const;
+    void centerOnFlat(const QPointF& nm);
+    QPointF worldToScreen(double lon, double lat) const;
     std::optional<QPointF> trackPosition(uint64_t id) const;
     std::optional<QPointF> trackPosition(const TrackState& track) const;
     QColor trackColor(const TrackState& track) const;
     MapInks inks() const; // Colors that stand out from the chart in use.
     QRectF overviewRect() const;
-    void drawToolLine(QPainter& painter, const QPointF& fromNm, const QPointF& toNm, const QString& label) const;
+    void drawToolLine(QPainter& painter, const QPointF& from, const QPointF& to, const QString& label) const;
     void drawToolText(QPainter& p, const QRectF& box, const QString& text, const QColor& ink) const;
     void drawScale(QPainter& p) const;
     void drawTools(QPainter& painter);
@@ -260,7 +266,7 @@ private:
     size_t bentPoint_{0};
     bool bentInsert_{false};              // The point is new, pulled out of a leg.
 
-    struct Anchor { QPointF worldNm; uint64_t trackId{0}; }; // Follows its track while that is held.
+    struct Anchor { QPointF world; uint64_t trackId{0}; }; // Follows its track while that is held.
     MapTool tool_{MapTool::Select};
     QPointF cursor_{};
     std::optional<Anchor> measureFrom_{}, measureTo_{};

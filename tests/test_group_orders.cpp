@@ -1,3 +1,4 @@
+#include "miles.hpp"
 #include "GroupOrders.hpp"
 #include "Formation.hpp"
 #include "Graticule.hpp"
@@ -9,8 +10,8 @@
 
 int main() {
     TrackState lead{}, slow{}, escort{}, plane{};
-    lead.id = 1; lead.max_speed_kts = 30.0f; lead.ordered_speed_kts = 12.0f; lead.x_nm = 10.0f; lead.y_nm = 10.0f;
-    slow.id = 2; slow.max_speed_kts = 18.0f; slow.ordered_speed_kts = 7.0f; slow.ordered_heading_deg = 45.0f; slow.x_nm = 12.0f; slow.y_nm = 7.0f;
+    lead.id = 1; lead.max_speed_kts = 30.0f; lead.ordered_speed_kts = 12.0f; to_east(lead.lon) = 10.0f; to_north(lead.lat) = 10.0f;
+    slow.id = 2; slow.max_speed_kts = 18.0f; slow.ordered_speed_kts = 7.0f; slow.ordered_heading_deg = 45.0f; to_east(slow.lon) = 12.0f; to_north(slow.lat) = 7.0f;
     escort.id = 3; escort.max_speed_kts = 32.0f; escort.ordered_speed_kts = 12.0f; escort.follow_count = 1; escort.follow[0] = 1;
     plane.id = 4; plane.is_aircraft = 1; plane.max_speed_kts = 500.0f; plane.ordered_speed_kts = 300.0f;
     const group_orders::Units group{&lead, &slow, &escort, &plane};
@@ -54,25 +55,25 @@ int main() {
     // The same legs beside the leader's.
     RoutePacket route{};
     route.controlled_id = 1; route.count = 2;
-    route.x_nm[0] = 50.0f; route.y_nm[0] = 10.0f; route.x_nm[1] = 50.0f; route.y_nm[1] = 60.0f;
+    to_east(route.lon[0]) = 50.0f; to_north(route.lat[0]) = 10.0f; to_east(route.lon[1]) = 50.0f; to_north(route.lat[1]) = 60.0f;
     route.orders[1].set_speed = 1; route.orders[1].speed_kts = 9.0f;
     auto legs = group_orders::route_for(route, lead, slow, group);
-    CHECK(legs && legs->controlled_id == 2 && legs->count == 2 && legs->x_nm[0] == 52.0f && legs->y_nm[0] == 7.0f && legs->orders[1].speed_kts == 9.0f);
+    CHECK(legs && legs->controlled_id == 2 && legs->count == 2 && std::abs(east(legs->lon[0]) - 52.0) < 0.001 && std::abs(north(legs->lat[0]) - 7.0) < 0.001 && legs->orders[1].speed_kts == 9.0f);
     CHECK(!group_orders::route_for(route, lead, escort, group) && !group_orders::route_for(route, lead, plane, group));
     // A changed route: points the leader has passed meanwhile are left out, also on a patrol.
     route.edit = 1; route.based_on = 255; lead.route_passed = 0;
     legs = group_orders::route_for(route, lead, slow, group);
-    CHECK(legs && !legs->edit && legs->count == 1 && legs->y_nm[0] == 57.0f);
+    CHECK(legs && !legs->edit && legs->count == 1 && std::abs(north(legs->lat[0]) - 57.0) < 0.001);
     route.loop = 1;
     legs = group_orders::route_for(route, lead, slow, group);
-    CHECK(legs && legs->count == 2 && legs->y_nm[0] == 57.0f && legs->y_nm[1] == 7.0f);
+    CHECK(legs && legs->count == 2 && std::abs(north(legs->lat[0]) - 57.0) < 0.001 && std::abs(north(legs->lat[1]) - 7.0) < 0.001);
     RoutePacket clear{};
     clear.controlled_id = 1;
     legs = group_orders::route_for(clear, lead, slow, group);
     CHECK(legs && legs->count == 0);
 
     // Places in a formation: from the bow or from north, and back.
-    lead.heading_deg = 90.0f; escort.x_nm = 14.0f; escort.y_nm = 10.0f; // Four miles ahead of it.
+    lead.heading_deg = 90.0f; to_east(escort.lon) = 14.0f; to_north(escort.lat) = 10.0f; // Four miles ahead of it.
     auto place = formation::now(escort, lead, true);
     CHECK(place.nm == 4.0 && place.deg == 0.0 && formation::now(escort, lead, false).deg == 90.0);
     CHECK(formation::recount(place, 90.0, false).deg == 90.0 && formation::recount({4.0, 10.0}, 90.0, true).deg == 280.0);
@@ -98,7 +99,7 @@ int main() {
         std::vector<TrackState> fleet;
         const auto add = [&](const char* symbol, float x, float y) {
             TrackState t{};
-            t.id = 10 + fleet.size(); t.x_nm = x; t.y_nm = y; t.speed_limit_kts = 25.0f;
+            t.id = 10 + fleet.size(); to_east(t.lon) = x; to_north(t.lat) = y; t.speed_limit_kts = 25.0f;
             std::snprintf(t.symbol, sizeof(t.symbol), "%s", symbol);
             t.is_submarine = symbol[1] == '5'; t.is_aircraft = symbol[0] == '0';
             fleet.push_back(t);

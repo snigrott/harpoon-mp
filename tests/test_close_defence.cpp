@@ -1,4 +1,5 @@
 // GR-058 point defense and GR-059 countermeasures.
+#include "miles.hpp"
 #include "sim_core.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -21,13 +22,13 @@ void load(Simulation& sim, int ship) {
     scenario["units"][0]["ship_id"] = ship;
     const auto path = std::filesystem::temp_directory_path() / "harpoon_close_defence.json";
     std::ofstream(path) << scenario.dump();
-    CHECK(sim.load_scenario(path.string().c_str(), root));
+    CHECK(miles::load(sim, path.string().c_str(), root));
     Entity& own = sim.entities[0];
     own.side = Side::Blue; own.heading_deg = 0.0; own.radar_active = true;
     for (auto& radar : own.radars) { radar.mode_overridden = false; }
     own.doctrine.set_self_defense(DoctrinePosture::Free);
     sim.entities[1].side = Side::Neutral;
-    sim.entities[1].x_nm = own.x_nm + 500.0;
+    to_east(sim.entities[1].lon) = east(own.lon) + 500.0;
 }
 
 // A missile already locked on the first ship, at a bearing and distance from it.
@@ -37,7 +38,7 @@ Entity& attack(Simulation& sim, double bearing, double range, double knots, doub
     m.id = sim.next_id++; m.side = Side::Red; m.is_missile = true; m.target_id = own.id;
     m.vertical.domain = OperatingDomain::Air; m.vertical.altitude_m = height;
     m.radar_signature = RadarSignature::Small; m.missile_damage_dp = 45;
-    m.x_nm = own.x_nm + range * std::sin(bearing * game_esm::rad); m.y_nm = own.y_nm + range * std::cos(bearing * game_esm::rad);
+    to_east(m.lon) = east(own.lon) + range * std::sin(bearing * game_esm::rad); to_north(m.lat) = north(own.lat) + range * std::cos(bearing * game_esm::rad);
     m.heading_deg = std::fmod(bearing + 180.0, 360.0); m.speed_kts = knots; m.fuel_remaining_nm = 50.0;
     std::snprintf(m.name, sizeof(m.name), "Test missile");
     SideContact seen{}; // GR-081: guns with a director fire only at what somebody has reported.
@@ -87,7 +88,7 @@ void tables() {
 
 void saturation() {
     { // Biddle: one Phalanx a side. Two shots in 30 seconds, however many missiles come.
-        Simulation sim; load(sim, 999000055);
+        Simulation sim; miles::map = {}; load(sim, 999000055);
         Entity& own = sim.entities[0];
         for (auto& radar : own.radars) radar.fire_control_director = false;
         for (int i = 0; i < 8; ++i) attack(sim, 90.0, 2.0 + 0.1 * i, 594.0);
@@ -117,22 +118,22 @@ void saturation() {
         CHECK(attacks(sim) == dry);
     }
     { // Two guns, one director: one attack with both, then nothing for 30 seconds.
-        Simulation sim; load(sim, 999000057);
+        Simulation sim; miles::map = {}; load(sim, 999000057);
         const Entity fresh = sim.entities[0];
         for (int i = 0; i < 4; ++i) attack(sim, 180.0, 2.0 + 0.1 * i, 561.0);
         for (int i = 0; i < 290; ++i) { sim.defend_close_in(sim.entities[0]); sim.sim_time += 0.1; }
         CHECK(attacks(sim) == 1 && said(sim, "AK-176") == 1 && said(sim, " and ") >= 1);
         CHECK(gun(sim.entities[0], "AK-630").quantity == 4 && gun(sim.entities[0], "AK-176").quantity == 152 - 20);
         { // Nobody has reported these. Only a mount with a radar of its own finds them.
-            Simulation dark; load(dark, 999000057); attack(dark, 180.0, 2.0, 561.0, 100.0, false); dark.defend_close_in(dark.entities[0]);
+            Simulation dark; miles::map = {}; load(dark, 999000057); attack(dark, 180.0, 2.0, 561.0, 100.0, false); dark.defend_close_in(dark.entities[0]);
             CHECK(attacks(dark) == 0);
-            Simulation alone; load(alone, 999000055); for (auto& radar : alone.entities[0].radars) radar.fire_control_director = false;
+            Simulation alone; miles::map = {}; load(alone, 999000055); for (auto& radar : alone.entities[0].radars) radar.fire_control_director = false;
             attack(alone, 90.0, 2.0, 594.0, 100.0, false); alone.defend_close_in(alone.entities[0]);
             CHECK(attacks(alone) == 1);
         }
         // Nothing without the director, and nothing dead ahead, where the guns do not point.
         for (const bool blind : {true, false}) {
-            Simulation other; load(other, 999000057);
+            Simulation other; miles::map = {}; load(other, 999000057);
             if (blind) other.entities[0].radars.clear();
             attack(other, blind ? 180.0 : 0.0, 2.0, 561.0);
             other.defend_close_in(other.entities[0]);
@@ -140,14 +141,14 @@ void saturation() {
         }
     }
     { // Three directors, three missiles at once: Sovremenny.
-        Simulation sim; load(sim, 999000090);
+        Simulation sim; miles::map = {}; load(sim, 999000090);
         for (int i = 0; i < 9; ++i) attack(sim, 90.0, 2.0 + 0.1 * i, 561.0);
         for (int i = 0; i < 290; ++i) { sim.defend_close_in(sim.entities[0]); sim.sim_time += 0.1; }
         CHECK(attacks(sim) == 3);
         CHECK(std::count_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.gun_attacks == 1; }) == 3);
     }
     { // A director that guides a missile cannot aim a gun.
-        Simulation sim; load(sim, 1769);
+        Simulation sim; miles::map = {}; load(sim, 1769);
         Entity& own = sim.entities[0];
         gun(own, "Phalanx").quantity = 0;
         int guides = 0;
@@ -175,7 +176,7 @@ void saturation() {
 void debris() {
     int struck = 0;
     constexpr int games = 200;
-    Simulation sim; load(sim, 1769);
+    Simulation sim; miles::map = {}; load(sim, 1769);
     const Entity fresh = sim.entities[0];
     for (int n = 0; n < games; ++n) {
         sim.entities.resize(2); sim.entities[0] = fresh; sim.sim_time += 1.0;
@@ -191,13 +192,13 @@ void debris() {
     const size_t lines = sim.event_log.size();
     for (int n = 0; n < 40; ++n) {
         Entity missile = attack(sim, 90.0, 5.0, 2003.0); sim.strike_with_debris(missile, 20.0);
-        missile.x_nm = sim.entities[0].x_nm; missile.missile_guidance = MissileGuidance::Search; sim.strike_with_debris(missile, 20.0);
+        to_east(missile.lon) = east(sim.entities[0].lon); missile.missile_guidance = MissileGuidance::Search; sim.strike_with_debris(missile, 20.0);
     }
     CHECK(sim.event_log.size() == lines);
 }
 
 void deception() {
-    Simulation sim; load(sim, 1769);
+    Simulation sim; miles::map = {}; load(sim, 1769);
     Entity missile = attack(sim, 90.0, 0.1, 561.0);
     missile.missile_guidance = MissileGuidance::Terminal;
     Entity& ship = sim.entities[0];
@@ -223,16 +224,16 @@ void deception() {
     for (const double dt : {0.1, 0.02}) {
         int missed = 0, second = 0;
         for (int game = 0; game < 40; ++game) {
-            Simulation other;
+            Simulation other; miles::map = {};
             Entity a{}; a.id = 1; a.side = Side::Blue; a.dp = a.max_dp = 1000; a.radar_signature = RadarSignature::Small;
             a.ecm_generation = 4; a.jammer_fitted = true; a.chaff_timer_sec = 60.0;
-            Entity b = a; b.id = 2; b.x_nm = -2.5; b.jammer_fitted = false; b.chaff_timer_sec = 0.0;
+            Entity b = a; b.id = 2; to_east(b.lon) = -2.5; b.jammer_fitted = false; b.chaff_timer_sec = 0.0;
             other.entities = {a, b}; other.next_id = 100 + game;
             Entity& shot = attack(other, 90.0, 1.0, 561.0, 10.0);
             shot.missile_guidance = MissileGuidance::Terminal; shot.fuel_remaining_nm = 12.0; shot.missile_launcher_id = 50;
             shot.missile_seeker.active_radar = true; shot.missile_seeker.generation = 2; shot.missile_seeker.detection_range_nm = 15.0;
             shot.missile_seeker.activation_phase = MissileSeekerActivationPhase::Launch; shot.missile_seeker_emitting = true;
-            shot.missile_launch.aim_x_nm = 0.0; shot.missile_launch.aim_reached = true;
+            to_east(shot.missile_launch.aim_lon) = 0.0; shot.missile_launch.aim_reached = true;
             for (int i = 0; i < 90.0 / dt && other.entities.back().alive; ++i) other.tick(dt);
             CHECK(!other.entities.back().alive);
             const auto throws = said(other, "SEEKER HIT") + said(other, "SEEKER MISS");
@@ -254,7 +255,7 @@ void jammer_shown() {
             for (size_t n = 0; n < view.tracks[i].sensor_count; ++n) if (view.tracks[i].sensors[n].family == SensorFamily::Jammer) return view.tracks[i].sensors[n];
         return std::nullopt;
     };
-    Simulation sim; load(sim, 1169); // Iowa.
+    Simulation sim; miles::map = {}; load(sim, 1169); // Iowa.
     sim.entities[0].doctrine.set_self_defense(DoctrinePosture::Free);
     sim.tick(0.1);
     CHECK(row(sim) && std::string(row(sim)->name) == "AN/SLQ-32(V)3" && row(sim)->mode == EmconMode::Active && !row(sim)->emitting);
@@ -280,7 +281,7 @@ void jammer_shown() {
     sim.run_jammers();
     CHECK(!row(sim)->emitting);
     // The short-hull Perry has a set that only listens.
-    Simulation frigate; load(frigate, 1769);
+    Simulation frigate; miles::map = {}; load(frigate, 1769);
     CHECK(!row(frigate));
 }
 } // namespace

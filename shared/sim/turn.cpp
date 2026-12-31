@@ -317,8 +317,7 @@ void Simulation::tick(double dt_sec) {
     // Move all existing platforms before taking observations at sim_time.
     for (auto& e : entities) {
         if (!e.alive || e.is_missile) continue;
-        // Transitional boundary: ordinary platform movement executes in SI
-        // while the existing flat-map state and packet fields remain legacy.
+        // Vertical movement is in metres.
         mind_unmanned(e);
         follow_route(e, dt_sec);
         follow_ram(e);
@@ -329,7 +328,7 @@ void Simulation::tick(double dt_sec) {
         if (e.handles_as_ship()) { handle_ship(e, dt_sec); pound(e, dt_sec); }
         else if (e.flight.fitted()) handle_aircraft(e, dt_sec);
         if (!e.alive) continue;
-        const double from_x = e.x_nm, from_y = e.y_nm;
+        const double from_x = e.lon, from_y = e.lat;
         const double made_good = e.speed_kts * (e.steers_evasively() ? game_ship_handling::EVASIVE_ADVANCE : 1.0);
         geo::put(e, geo::ahead(e, e.course_made_good_deg(), made_good * dt_sec / 3600.0));
         meet_shore(e, from_x, from_y);
@@ -432,7 +431,9 @@ void Simulation::tick(double dt_sec) {
         }
 
         double dist_nm = e.speed_kts * (dt_sec / 3600.0);
-        geo::put(e, geo::ahead(e, e.heading_deg, dist_nm));
+        const auto there = geo::ahead(e, e.heading_deg, dist_nm);
+        e.heading_deg = geo::onward(e, e.heading_deg, there); // Straight on, as the bearing it was fired on goes.
+        geo::put(e, there);
         game_vertical_motion::advance_missile(e.vertical, units::knots_to_mps(e.speed_kts), dt_sec,
             tgt && e.speed_kts > 0.0
                 ? geo::distance(e, *tgt) / e.speed_kts * 3600.0 : -1.0);
@@ -442,7 +443,7 @@ void Simulation::tick(double dt_sec) {
             const Entity* seeker_target = find_by_id(e.target_id);
             if (e.missile_guidance != MissileGuidance::Direct) {
                 e.update_missile_seeker_emission(game_missile_guidance::activation_distance(
-                    e.missile_launch, e.x_nm, e.y_nm, e.missile_distance_travelled_nm,
+                    e.missile_launch, e.lon, e.lat, e.missile_distance_travelled_nm,
                     e.missile_enable_distance_nm));
             } else if (seeker_target && seeker_target->alive) {
                 const double target_range_nm = geo::distance(e, *seeker_target);
@@ -473,7 +474,7 @@ void Simulation::print_debug_telemetry() const {
      for (const auto& e : entities) {
         if (!e.alive) continue;
         std::printf("  #%u [%-4s] %-26s Pos:(%6.2f,%6.2f) HDG:%03.0f SPD:%5.1f DP:%d/%d Radar:%s Def:%s WRA:%s\n",
-                    e.id, side_str(e.side), e.name, e.x_nm, e.y_nm,
+                    e.id, side_str(e.side), e.name, e.lon, e.lat,
                     e.heading_deg, e.speed_kts, e.dp, e.max_dp,
                     e.has_current_radar_emission() ? "ON " : "OFF",
                     posture_str(e.doctrine.self_defense()),

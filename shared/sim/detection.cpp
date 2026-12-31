@@ -11,7 +11,7 @@ GameDetectionEnvironment Simulation::evaluate_detection_environment(
         target.vertical, target.game_horizon_category,
         game_horizon_catalog, game_surface_horizon_scale_nm);
     const auto terrain = game_sensor_environment.terrain_factors(
-        observer.x_nm, observer.y_nm, target.x_nm, target.y_nm, horizon.near_surface_pair);
+        geo::place(observer), geo::place(target), horizon.near_surface_pair);
     GameDetectionEnvironment result{observer.vertical.domain, target.vertical.domain, horizon.applicable,
         terrain.radar, terrain.esm,
         horizon.limit_nm};

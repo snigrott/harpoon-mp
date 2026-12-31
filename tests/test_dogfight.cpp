@@ -1,4 +1,5 @@
 // GR-094: what pilots do at close range.
+#include "miles.hpp"
 #include "computer_players.hpp"
 #include "doctrine/dogfight.hpp"
 #include <cstdio>
@@ -20,7 +21,7 @@ doctrine::Pilot pilot() {
     p.may_attack = p.may_break = p.may_leave = true;
     return p;
 }
-doctrine::Opponent at(double x, double y, double heading, uint32_t id = 7) { return {id, x, y, heading, 480.0, 6000.0}; }
+doctrine::Opponent at(double x, double y, double heading, uint32_t id = 7) { const auto p = miles::at(x, y); return {id, p.lon, p.lat, heading, 480.0, 6000.0}; }
 
 void decisions() {
     const auto s = settings();
@@ -64,7 +65,7 @@ void load(Simulation& sim, Json units, const char* weapons = "free") {
     const Json rules{{"weapons_air", weapons}, {"radar", "active"}};
     const Json file{{"schema_version", "1.1"}, {"environment", {{"sea_state", 1}}}, {"units", std::move(units)}, {"sides", Json::array({
         {{"id", "BLUE"}, {"relations", {{"RED", "hostile"}}}, {"rules_of_engagement", rules}}, {{"id", "RED"}, {"relations", {{"BLUE", "hostile"}}}, {"rules_of_engagement", rules}}})}};
-    if (!sim.load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
+    if (!miles::load_json(sim, file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
 }
 void run(Simulation& sim, double seconds, bool may_fire = false) {
     for (const double end = sim.sim_time + seconds; sim.sim_time < end;) {
@@ -76,14 +77,14 @@ Entity& at(Simulation& sim, uint32_t id) { for (auto& e : sim.entities) if (e.id
 
 void in_flight() {
     // He leaves his orders for the fight, and goes back to them afterwards.
-    Simulation sim; load(sim, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), unit(2, FLANKER, "RED", 1, 8, 180)}));
+    Simulation sim; miles::map = {}; load(sim, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), unit(2, FLANKER, "RED", 1, 8, 180)}));
     at(sim, 1).ordered_heading_deg = 270.0; at(sim, 1).ordered_speed_kts = 450.0; at(sim, 1).vertical.ordered_elevation_m = 3000.0;
     run(sim, 40.0);
     Entity& eagle = at(sim, 1);
     CHECK(eagle.dogfight.plan.move == Move::Attack && eagle.ordered_heading_deg == 270.0 && eagle.ordered_speed_kts == 450.0 && *eagle.vertical.ordered_elevation_m > 4000.0);
     // They do not lose each other in clear daylight, and stay close.
     double farthest = 0.0;
-    for (int i = 0; i < 120; ++i) { run(sim, 1.0); farthest = std::max(farthest, std::hypot(at(sim, 1).x_nm - at(sim, 2).x_nm, at(sim, 1).y_nm - at(sim, 2).y_nm)); }
+    for (int i = 0; i < 120; ++i) { run(sim, 1.0); farthest = std::max(farthest, geo::distance(at(sim, 1), at(sim, 2))); }
     CHECK(farthest < 6.0 && at(sim, 1).dogfight.plan.move == Move::Attack && at(sim, 2).dogfight.plan.move == Move::Attack);
     // The player's order comes first, for a while.
     CommandPacket order{};
@@ -97,7 +98,7 @@ void in_flight() {
 void who_does_not() {
     // Weapons held, and nobody behind him: he keeps to his orders. So does a bomber.
     for (const int record : {EAGLE, INTRUDER}) {
-        Simulation sim; load(sim, Json::array({unit(1, record, "BLUE", 0, 0, 0), unit(2, FLANKER, "RED", 1, 8, 180)}), record == EAGLE ? "hold" : "free");
+        Simulation sim; miles::map = {}; load(sim, Json::array({unit(1, record, "BLUE", 0, 0, 0), unit(2, FLANKER, "RED", 1, 8, 180)}), record == EAGLE ? "hold" : "free");
         run(sim, 5.0);
         CHECK(at(sim, 1).dogfight.plan.move != Move::Attack && (record == EAGLE || !at(sim, 1).dogfight.plan.active()));
     }
@@ -121,16 +122,16 @@ void no_missiles(Simulation& sim, uint32_t id) { for (auto& w : at(sim, id).weap
 
 void guns() {
     // Close behind an aircraft that suspects nothing: a few bursts bring it down, and use up shells.
-    Simulation sim; load(sim, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), unit(2, INTRUDER, "RED", 0, 1.0, 0)}));
+    Simulation sim; miles::map = {}; load(sim, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), unit(2, INTRUDER, "RED", 0, 1.0, 0)}));
     no_missiles(sim, 1);
     CHECK(at(sim, 1).dogfight.gun.name == "M61A1" && at(sim, 1).dogfight.rounds == 940);
     for (int i = 0; i < 180 && at(sim, 2).alive; ++i) run(sim, 1.0);
     CHECK(!at(sim, 2).alive && at(sim, 1).dogfight.rounds < 940 && at(sim, 1).dogfight.rounds % 100 == 40);
     // Far off he does not go after anybody with the gun alone, and with his weapons held not at all.
-    Simulation far; load(far, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), unit(2, INTRUDER, "RED", 0, 7.0, 0)}));
+    Simulation far; miles::map = {}; load(far, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), unit(2, INTRUDER, "RED", 0, 7.0, 0)}));
     no_missiles(far, 1); run(far, 5.0);
     CHECK(at(far, 1).dogfight.plan.move == Move::Leave);
-    Simulation held; load(held, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), unit(2, INTRUDER, "RED", 0, 0.3, 0)}), "hold");
+    Simulation held; miles::map = {}; load(held, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), unit(2, INTRUDER, "RED", 0, 0.3, 0)}), "hold");
     run(held, 30.0);
     CHECK(at(held, 1).dogfight.rounds == 940);
 }
@@ -139,7 +140,7 @@ void guns() {
 void of_1941() {
     constexpr int ARADO = 999000231, WALRUS = 999000230, HUDSON = 999000233, SUNDERLAND = 999000232;
     const auto fight = [](int hunter, int prey) {
-        Simulation sim; load(sim, Json::array({unit(1, hunter, "BLUE", 0, 0, 0), unit(2, prey, "RED", 0, 0.8, 0)}));
+        Simulation sim; miles::map = {}; load(sim, Json::array({unit(1, hunter, "BLUE", 0, 0, 0), unit(2, prey, "RED", 0, 0.8, 0)}));
         for (auto& e : sim.entities) { e.vertical.altitude_m = 1000.0; e.vertical.ordered_elevation_m = 1000.0; e.speed_kts = e.id == 1 ? 160.0 : 90.0; e.ordered_speed_kts = e.speed_kts; }
         const int full = at(sim, 1).dogfight.rounds;
         for (int i = 0; i < 300 && at(sim, 2).alive; ++i) run(sim, 1.0);
@@ -152,11 +153,11 @@ void of_1941() {
 
 void nose_and_back() {
     // A Sidewinder needs the target near the nose; the newest can be fired far to the side.
-    Simulation sim; load(sim, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), unit(2, FLANKER, "RED", 0, 6, 180), unit(3, 999000272, "BLUE", 0, 0, 0)}));
+    Simulation sim; miles::map = {}; load(sim, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), unit(2, FLANKER, "RED", 0, 6, 180), unit(3, 999000272, "BLUE", 0, 0, 0)}));
     run(sim, 5.0);
     const auto refusal = [&](uint32_t id, double heading, int weapon) {
         Entity& e = at(sim, id);
-        e.heading_deg = sim.heading_to(e, at(sim, 2).x_nm, at(sim, 2).y_nm) + heading; e.sam_cooldown_sec = 0.0;
+        e.heading_deg = sim.heading_to(e, at(sim, 2).lon, at(sim, 2).lat) + heading; e.sam_cooldown_sec = 0.0;
         for (auto& w : e.weapon_inventory) if (w.catalogue_id == weapon) return sim.gr017_refusal(e, at(sim, 2), w, Munition::Sam, false);
         return std::string("not carried");
     };
@@ -165,7 +166,7 @@ void nose_and_back() {
     CHECK(refusal(3, 45, AIM_9X).empty() && !refusal(3, 120, AIM_9X).empty());
     // Nobody looks through his own tail.
     Entity& eagle = at(sim, 1);
-    const double there = sim.heading_to(eagle, at(sim, 2).x_nm, at(sim, 2).y_nm);
+    const double there = sim.heading_to(eagle, at(sim, 2).lon, at(sim, 2).lat);
     eagle.heading_deg = there + 180.0;
     CHECK(sim.behind_his_back(eagle, at(sim, 2)) && !sim.keeps_eyes_on(eagle, at(sim, 2)));
     eagle.heading_deg = there + 120.0;

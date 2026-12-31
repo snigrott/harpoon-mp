@@ -1,4 +1,5 @@
 // The same scenario, seed and orders give the same game (GR-062).
+#include "miles.hpp"
 #include "computer_players.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -17,9 +18,9 @@ struct Game {
 // The computer plays both sides, and a player gives BLUE an order on the way.
 Game play(uint64_t seed, const char* file, double seconds) {
     const auto root = std::filesystem::path(HARPOON_SOURCE_DIR);
-    Simulation sim;
+    Simulation sim; miles::map = {};
     sim.use_seed(seed);
-    CHECK(sim.load_scenario((root / "tests" / "scenarios" / file).string().c_str(), root) && sim.seed() == seed);
+    CHECK(miles::load(sim, (root / "tests" / "scenarios" / file).string().c_str(), root) && sim.seed() == seed);
     ComputerPlayers computer(true);
     Game game;
     for (const auto& e : sim.entities) game.flags.push_back(e.nationality);
@@ -37,7 +38,7 @@ Game play(uint64_t seed, const char* file, double seconds) {
         if (std::fmod(sim.sim_time, 60.0) != 0.0) continue;
         for (const auto& e : sim.entities) {
             char line[160];
-            std::snprintf(line, sizeof(line), "%u %a %a %a %a %d %d", e.id, e.x_nm, e.y_nm, e.heading_deg, e.speed_kts, e.dp, e.alive);
+            std::snprintf(line, sizeof(line), "%u %a %a %a %a %d %d", e.id, e.lon, e.lat, e.heading_deg, e.speed_kts, e.dp, e.alive);
             game.positions.push_back(line);
         }
         for (const Side side : {Side::Blue, Side::Red}) {
@@ -59,8 +60,8 @@ int main() {
     const auto other = play(8, "russia_china.json", 300.0);
     for (const uint64_t handle : other.handles) CHECK(!first.handles.count(handle));
     const auto root = std::filesystem::path(HARPOON_SOURCE_DIR);
-    Simulation one, two;
-    CHECK(one.load_scenario((root / "tests" / "scenarios" / "twoship.json").string().c_str(), root) && two.load_scenario((root / "tests" / "scenarios" / "twoship.json").string().c_str(), root));
+    Simulation one, two; miles::map = {};
+    CHECK(miles::load(one, (root / "tests" / "scenarios" / "twoship.json").string().c_str(), root) && miles::load(two, (root / "tests" / "scenarios" / "twoship.json").string().c_str(), root));
     CHECK(one.seed() != two.seed());
     std::puts("repeatable: ok");
     return 0;

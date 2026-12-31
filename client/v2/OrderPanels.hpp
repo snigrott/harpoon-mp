@@ -1,5 +1,6 @@
 #pragma once
 
+#include "StaffPicture.hpp"
 #include "game_doctrine.hpp"
 #include "game_strategy.hpp"
 #include "DoctrineEditor.hpp"
@@ -184,7 +185,7 @@ public:
             const bool placed = game_strategy::bounded(strategy_);
             game_strategy::Catalog::choose(strategy_, DoctrineStore::instance().catalog().find(strategy_.style.key), *chosen);
             // Something to see at once; the points can then be moved.
-            if (!placed) { strategy_.x_nm = static_cast<float>(suggestion_.x()); strategy_.y_nm = static_cast<float>(suggestion_.y()); }
+            if (!placed) { strategy_.lon = static_cast<float>(suggestion_.x()); strategy_.lat = static_cast<float>(suggestion_.y()); }
             complete();
             refresh();
             emit edited();
@@ -211,10 +212,10 @@ public:
     }
     // Rules of engagement changed elsewhere while this is being edited.
     void takeRules(const Strategy& from) { strategy_.rules = from.rules; strategy_.rules_set = from.rules_set; refresh(); }
-    void suggest(const QPointF& worldNm) { suggestion_ = worldNm; } // Where a new area starts out.
+    void suggest(const QPointF& world) { suggestion_ = world; } // Where a new area starts out.
     void setPoint(int which, double x, double y) {
-        (which ? strategy_.to_x_nm : strategy_.x_nm) = static_cast<float>(x);
-        (which ? strategy_.to_y_nm : strategy_.y_nm) = static_cast<float>(y);
+        (which ? strategy_.to_lon : strategy_.lon) = static_cast<float>(x);
+        (which ? strategy_.to_lat : strategy_.lat) = static_cast<float>(y);
         refresh();
         emit edited();
     }
@@ -235,7 +236,8 @@ private:
     }
     void complete() { // A second point, where the shape needs one and there is none.
         if (game_strategy::shape_info(strategy_.style.shape).to[0] && game_strategy::line_radius_nm(strategy_) < 5.0) {
-            strategy_.to_x_nm = strategy_.x_nm + 20.0f; strategy_.to_y_nm = strategy_.y_nm;
+            const auto to = geo::ahead(strategy_, 90.0, 20.0);
+            strategy_.to_lon = static_cast<float>(to.lon); strategy_.to_lat = static_cast<float>(to.lat);
         }
     }
     void refresh() {
@@ -260,15 +262,13 @@ private:
         fitSummary();
         radius_->setValue(strategy_.radius_nm);
         pursuit_->setValue(strategy_.pursuit_nm);
-        const float xs[] = {strategy_.x_nm, strategy_.to_x_nm}, ys[] = {strategy_.y_nm, strategy_.to_y_nm};
+        const float xs[] = {strategy_.lon, strategy_.to_lon}, ys[] = {strategy_.lat, strategy_.to_lat};
         for (int i : {0, 1}) {
             const QString name = pointName(style.shape, i);
             pointName_[i]->setText(name);
             pointName_[i]->setVisible(!name.isEmpty());
             pointRow_[i]->setVisible(!name.isEmpty());
-            pointText_[i]->setText(QString("%1 nm %2, %3 nm %4").arg(std::abs(xs[i]), 0, 'f', 1).arg(xs[i] < 0 ? "west" : "east")
-                .arg(std::abs(ys[i]), 0, 'f', 1).arg(ys[i] < 0 ? "south" : "north"));
-            pointText_[i]->setToolTip("From the center of the scenario map");
+            pointText_[i]->setText(QString::fromStdString(staff::place_text(xs[i], ys[i])));
         }
         radiusName_->setText(shape.radius);
         radiusName_->setVisible(shape.radius[0]);

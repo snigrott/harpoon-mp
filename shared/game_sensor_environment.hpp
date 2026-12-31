@@ -1,5 +1,6 @@
 #pragma once
 
+#include "geo.hpp"
 #include "game_horizon.hpp"
 #include "sensors/sonar_layers.hpp"
 #include "sensors/sonar_rules.hpp"
@@ -22,13 +23,28 @@ struct GameSensorFactors {
 };
 
 struct GameTerrainScreen {
-    double min_x_nm, max_x_nm, min_y_nm, max_y_nm;
+    double min_lon, max_lon, min_lat, max_lat;
     GameSensorFactors factors;
     int land_clutter = 0; // GR-020: value for shipboard surface-search radars.
 
-    // Intersection in the fictional scenario's flat map coordinates.
-    // A boundary touch is inclusive; no geographic/elevation data is used.
-    bool intersects(double x0, double y0, double x1, double y1) const {
+    // A box of longitude and latitude, and the way from one place to another, in pieces short enough to
+    // be straight on it. A boundary touch is inclusive; no elevation data is used.
+    bool intersects(geo::Place from, geo::Place to) const {
+        const int pieces = std::max(1, static_cast<int>(std::ceil(geo::distance(from, to) / 50.0)));
+        const double middle = (min_lon + max_lon) / 2.0;
+        const auto near = [&](geo::Place p) { p.lon = geo::onto_side_of({middle, 0.0}, p); return p; };
+        geo::Place a = near(from);
+        for (int i = 1; i <= pieces; ++i) {
+            geo::Place b = near(i == pieces ? to : geo::between(from, to, static_cast<double>(i) / pieces));
+            b.lon = geo::onto_side_of(a, b);
+            if (crosses(a.lon, a.lat, b.lon, b.lat)) return true;
+            a = near(b);
+        }
+        return false;
+    }
+
+private:
+    bool crosses(double x0, double y0, double x1, double y1) const {
         double enter = 0.0, leave = 1.0;
         auto clip = [&](double start, double end, double lo, double hi) {
             const double delta = end - start;
@@ -40,8 +56,8 @@ struct GameTerrainScreen {
             leave = std::min(leave, b);
             return enter <= leave;
         };
-        return clip(x0, x1, min_x_nm, max_x_nm) &&
-               clip(y0, y1, min_y_nm, max_y_nm);
+        return clip(x0, x1, min_lon, max_lon) &&
+               clip(y0, y1, min_lat, max_lat);
     }
 };
 
@@ -214,13 +230,13 @@ struct GameSensorEnvironment {
         for (const auto& screen : screens) {
             if (!screen.is_object()) throw std::runtime_error("game terrain screen must be an object");
             GameTerrainScreen entry{
-                read_number(screen, "min_x_nm"), read_number(screen, "max_x_nm"),
-                read_number(screen, "min_y_nm"), read_number(screen, "max_y_nm"),
+                read_number(screen, "min_longitude"), read_number(screen, "max_longitude"),
+                read_number(screen, "min_latitude"), read_number(screen, "max_latitude"),
                 {read_number(screen, "radar_scale"), read_number(screen, "esm_scale")}
             };
             if (screen.contains("land_clutter"))
                 entry.land_clutter = game_radar_altitude::land_clutter(screen.at("land_clutter").get<std::string>());
-            if (entry.min_x_nm >= entry.max_x_nm || entry.min_y_nm >= entry.max_y_nm ||
+            if (entry.min_lon >= entry.max_lon || entry.min_lat >= entry.max_lat ||
                 entry.factors.radar < 0 || entry.factors.radar > 1 ||
                 entry.factors.esm < 0 || entry.factors.esm > 1)
                 throw std::runtime_error("invalid game terrain bounds or factor");
@@ -231,24 +247,22 @@ struct GameSensorEnvironment {
 
     // 5.2.9.3: land within 5 degrees of the target's bearing, in front of or
     // behind it, out to the given reach.
-    int land_clutter(double x0, double y0, double x1, double y1, double reach_nm) const {
+    int land_clutter(geo::Place from, geo::Place to, double reach_nm) const {
         int result = 0;
-        const double bearing = std::atan2(x1 - x0, y1 - y0);
+        const double bearing = terrain_screens.empty() ? 0.0 : geo::bearing(from, to);
         for (const auto& screen : terrain_screens)
             if (screen.land_clutter > result)
-                for (const double offset : {-0.0873, 0.0, 0.0873})
-                    if (screen.intersects(x0, y0, x0 + reach_nm * std::sin(bearing + offset),
-                            y0 + reach_nm * std::cos(bearing + offset)))
+                for (const double offset : {-5.0, 0.0, 5.0})
+                    if (screen.intersects(from, geo::ahead(from, bearing + offset, reach_nm)))
                         result = screen.land_clutter;
         return result;
     }
 
-    GameSensorFactors terrain_factors(double x0, double y0, double x1, double y1,
-                                      bool surface_pair) const {
+    GameSensorFactors terrain_factors(geo::Place from, geo::Place to, bool surface_pair) const {
         GameSensorFactors result;
         if (!surface_pair) return result;
         for (const auto& screen : terrain_screens) {
-            if (!screen.intersects(x0, y0, x1, y1)) continue;
+            if (!screen.intersects(from, to)) continue;
             // Use the strongest authored restriction, not cumulative stacking.
             result.radar = std::min(result.radar, screen.factors.radar);
             result.esm = std::min(result.esm, screen.factors.esm);

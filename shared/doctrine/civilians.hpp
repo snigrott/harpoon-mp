@@ -10,7 +10,7 @@
 // It gets only the places its crew knows of, never the fight itself.
 namespace doctrine {
 
-struct Spot { double x_nm = 0.0, y_nm = 0.0; };
+using Spot = geo::Place;
 struct Danger { Spot at; double keep_off_nm = 0.0; };
 
 inline double apart(Spot a, Spot b) { return geo::distance(b, a); }
@@ -34,8 +34,7 @@ inline std::vector<Spot> way_round(Spot from, Spot to, const std::vector<Danger>
     std::vector<Spot> nodes{from, to};
     for (const Danger& d : dangers)
         for (int i = 0; i < AROUND; ++i) {
-            const auto [x, y] = geo::ahead(d.at, i * 360.0 / AROUND, d.keep_off_nm * MARGIN);
-            const Spot p{x, y};
+            const Spot p = geo::ahead(d.at, i * 360.0 / AROUND, d.keep_off_nm * MARGIN);
             if (safe(p, dangers)) nodes.push_back(p);
         }
     std::vector<double> cost(nodes.size(), 1e18);

@@ -31,10 +31,10 @@ std::vector<doctrine::Opponent> Simulation::opponents_of(const Entity& e) const 
         doctrine::Opponent o;
         const Entity* seen = find_by_id(id);
         if (seen && seen->alive && keeps_eyes_on(e, *seen)) { // He looks at it: no need to guess.
-            found.push_back({id, seen->x_nm, seen->y_nm, seen->heading_deg, seen->speed_kts, seen->vertical.altitude_m});
+            found.push_back({id, seen->lon, seen->lat, seen->heading_deg, seen->speed_kts, seen->vertical.altitude_m});
             continue;
         }
-        o.id = id; o.x_nm = contact->estimated_x_nm; o.y_nm = contact->estimated_y_nm;
+        o.id = id; o.lon = contact->estimated_lon; o.lat = contact->estimated_lat;
         if (contact->motion_known) { o.heading_deg = contact->estimated_heading_deg; o.speed_kts = contact->estimated_speed_kts; }
         if (contact->height_time_sec >= 0.0 && sim_time - contact->height_time_sec <= CONTACT_HEIGHT_VALID_SEC) o.height_m = contact->height_m;
         found.push_back(o);
@@ -62,7 +62,7 @@ bool Simulation::mind_dogfight(Entity& e) {
     const double altitude = altitude_of(e);
     const auto& band = spec.bands[flying::band_index(altitude)];
     doctrine::Pilot pilot;
-    pilot.x_nm = e.x_nm; pilot.y_nm = e.y_nm; pilot.heading_deg = e.heading_deg; pilot.speed_kts = e.speed_kts;
+    pilot.lon = e.lon; pilot.lat = e.lat; pilot.heading_deg = e.heading_deg; pilot.speed_kts = e.speed_kts;
     pilot.top_kts = speed_limit_kts(e); pilot.military_kts = std::min(band.military, pilot.top_kts);
     pilot.best_kts = spec.performance.fitted() ? flying::long_turn_kts(spec.performance, e.flight.mass_kg(), altitude) : pilot.military_kts;
     pilot.turn_radius_nm = turn_radius_nm(e);
@@ -109,7 +109,7 @@ double Simulation::turn_g(const Entity& e) {
 
 // Nobody in a fighter sees what is right behind it.
 bool Simulation::behind_his_back(const Entity& pilot, const Entity& other) const {
-    return is_fighter(pilot, false) && std::abs(std::remainder(heading_to(pilot, other.x_nm, other.y_nm) - pilot.heading_deg, 360.0)) > 180.0 - dogfights.blind_deg;
+    return is_fighter(pilot, false) && std::abs(std::remainder(heading_to(pilot, other.lon, other.lat) - pilot.heading_deg, 360.0)) > 180.0 - dogfights.blind_deg;
 }
 
 // Seen by himself, close, and not lost behind him since: a pilot does not take his eyes off it.
@@ -146,7 +146,7 @@ void Simulation::mind_gun(Entity& e) {
     note_shot(e, *target);
     state.fires_again_sec = sim_time + skill.burst_sec + skill.pause_sec;
     const auto& body = target->dogfight;
-    const double off_tail = std::abs(std::remainder(target->heading_deg - heading_to(e, target->x_nm, target->y_nm), 360.0)), g = turn_g(*target);
+    const double off_tail = std::abs(std::remainder(target->heading_deg - heading_to(e, target->lon, target->lat), 360.0)), g = turn_g(*target);
     const double area = gunnery::area_m2(body.length_m > 0.0 ? body.length_m : 18.0, body.span_m > 0.0 ? body.span_m : 12.0, body.height_m > 0.0 ? body.height_m : 4.5, off_tail, g);
     const double expected = fired * gunnery::share_of_hits(skill, range, flight, g, area);
     const int hits = gunnery::hits(expected, weapon_roll(e, target->id, 60));

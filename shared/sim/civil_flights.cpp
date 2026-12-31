@@ -27,14 +27,14 @@ void Simulation::run_civil_flights() {
             flight.at_sec = sim_time + 60.0;
             continue;
         }
-        log_event("FLIGHT: %s begins at (%.1f, %.1f)", flight.unit.name, flight.unit.x_nm, flight.unit.y_nm);
+        log_event("FLIGHT: %s begins at (%.1f, %.1f)", flight.unit.name, flight.unit.lon, flight.unit.lat);
         entities.push_back(flight.unit);
     }
     std::erase_if(departures, [&](const Departure& flight) { return sim_time >= flight.at_sec; });
     // Nobody shot it down: like an aircraft that lands on its ship, it is simply no longer there.
     std::erase_if(entities, [&](const Entity& e) {
         if (!e.alive || !e.route.empty() || !e.routes_finished || !civil_flights.contains(e.id)) return false; // A route can also end by an order.
-        log_event("FLIGHT: %s ends at (%.1f, %.1f)", e.name, e.x_nm, e.y_nm);
+        log_event("FLIGHT: %s ends at (%.1f, %.1f)", e.name, e.lon, e.lat);
         civil_flights.erase(e.id);
         return true;
     });
@@ -51,9 +51,7 @@ bool Simulation::flies_like_an_airliner(Side side, const SideContact& c) const {
     if (!height && (first.origin_sec < 0.0 || std::any_of(entities.begin(), entities.end(), [&](const Entity& e) {
             if (!e.alive || e.is_missile || e.side != side) return false;
             return geo::distance(geo::origin(first), e) < (e.vertical.domain == OperatingDomain::Air ? LOOKS_DOWN_NM : SKIMMERS_HIDDEN_NM); }))) return false;
-    const AirUse::Chart chart{map_center_lat, map_center_lon};
-    const auto at = chart.point(geo::estimated(c)), next = chart.point(geo::ahead(geo::estimated(c), c.estimated_heading_deg, 5.0));
-    return static_cast<bool>(air_routes->flown_by(at, AirUse::bearing(at, next), c.estimated_speed_kts, height));
+    return static_cast<bool>(air_routes->flown_by(geo::estimated(c), c.estimated_heading_deg, c.estimated_speed_kts, height));
 }
 
 // GR-105: it has flown like an airliner, has left the airway, and still flies as high and as fast, towards none of our ships or bases.
@@ -84,10 +82,10 @@ void Simulation::look_for_airliners(Side side, std::map<uint32_t, SideContact>& 
 // ---- GR-105: out of the way of a fight ----
 
 // Something was fired there, or hit.
-void Simulation::note_fight(double x_nm, double y_nm) {
+void Simulation::note_fight(double lon, double lat) {
     for (Fight& f : fights)
-        if (geo::distance(geo::Place{x_nm, y_nm}, f) <= civilians.same_fight_nm) { f.last_sec = sim_time; f.fresh = true; return; }
-    fights.push_back({x_nm, y_nm, sim_time});
+        if (geo::distance(geo::Place{lon, lat}, f) <= civilians.same_fight_nm) { f.last_sec = sim_time; f.fresh = true; return; }
+    fights.push_back({lon, lat, sim_time});
 }
 
 // It has seen it, or has been warned: whoever sees it tells the controllers, and they tell everybody who listens.
@@ -110,7 +108,7 @@ void Simulation::watch_fights() {
             f.seen_by.insert(e.id);
             if (f.warned_sec >= 0.0 || !radio_works(e)) continue;
             f.warned_sec = sim_time + civilians.warned_after_sec;
-            log_event("CIVIL: %s reports a fight at (%.1f, %.1f)", e.name, f.x_nm, f.y_nm);
+            log_event("CIVIL: %s reports a fight at (%.1f, %.1f)", e.name, f.lon, f.lat);
             side_weapon_event(Side::Neutral, std::string("RADIO: [NEUTRAL] ") + e.name + " reports shooting and warns everybody");
         }
     }
@@ -119,13 +117,13 @@ void Simulation::watch_fights() {
 }
 
 void Simulation::keep_clear_of_fights(Entity& e) {
-    const doctrine::Spot at{e.x_nm, e.y_nm};
+    const doctrine::Spot at{e.lon, e.lat};
     std::vector<doctrine::Danger> dangers;
     for (const Fight& f : fights)
-        if (geo::distance(e, f) <= civilians.aircraft_look_ahead_nm && knows_of(f, e)) dangers.push_back({{f.x_nm, f.y_nm}, civilians.aircraft_keep_off_nm});
+        if (geo::distance(e, f) <= civilians.aircraft_look_ahead_nm && knows_of(f, e)) dangers.push_back({{f.lon, f.lat}, civilians.aircraft_keep_off_nm});
     if (dangers.empty()) return;
     std::vector<doctrine::Spot> planned;
-    for (const auto& p : e.route) planned.push_back({p.x_nm, p.y_nm});
+    for (const auto& p : e.route) planned.push_back({p.lon, p.lat});
     // A turn cuts a corner: a little too close is no reason to plan again.
     doctrine::Detour detour;
     auto nearly = dangers;
@@ -141,7 +139,7 @@ void Simulation::keep_clear_of_fights(Entity& e) {
             if (o.set_speed) { missed.set_speed = 1; missed.speed_kts = o.speed_kts; }
             if (o.set_elevation) { missed.set_elevation = 1; missed.elevation_m = o.elevation_m; }
         }
-        for (const auto& p : detour.around) { way.push_back({p.x_nm, p.y_nm, missed}); missed = {}; }
+        for (const auto& p : detour.around) { way.push_back({p.lon, p.lat, missed}); missed = {}; }
         way.insert(way.end(), e.route.begin() + static_cast<std::ptrdiff_t>(detour.resume), e.route.end());
         e.route = std::move(way);
         e.route_hold_until_sec = -1.0;
@@ -154,7 +152,7 @@ void Simulation::keep_clear_of_fights(Entity& e) {
     geo::Offset away;
     for (const auto& d : dangers) away = away + geo::offset(d.at, e) * (1.0 / static_cast<double>(dangers.size()));
     const auto there = geo::ahead(e, away.nm() > 0.1 ? away.course() : 0.0, 400.0);
-    e.route.assign(1, {there.x_nm, there.y_nm, {}});
+    e.route.assign(1, {there.lon, there.lat, {}});
     log_event("CIVIL: %s turns away from a fight and leaves", e.name);
 }
 
@@ -162,54 +160,49 @@ void Simulation::keep_clear_of_fights(Entity& e) {
 bool Simulation::land_elsewhere(Entity& e, const std::vector<doctrine::Danger>& dangers) {
     constexpr double FARTHEST_NM = 400.0, RUNWAY_M = 1800.0, LINING_UP_NM = 25.0;
     if (!air_routes) return false;
-    const AirUse::Chart chart{map_center_lat, map_center_lon};
     const double height = e.vertical.altitude_m.value_or(0.0), middle = std::clamp(height, 1000.0, air_arrival::TEN_THOUSAND_FT_M);
     const double down = 30.0 + std::max(0.0, height - middle) / air_arrival::THREE_DEGREES_M;
     const AirUse::Airport* best = nullptr;
     std::vector<doctrine::Spot> way;
     double least = FARTHEST_NM;
     for (const auto& a : air_routes->airports) {
-        const auto [x, y] = chart.place(a.at);
-        const doctrine::Spot field{x, y};
-        if (a.traffic == 0 || a.runways.empty() || a.runways.front().length_m < RUNWAY_M || geo::distance(e, geo::Place{x, y}) >= least) continue;
+        const doctrine::Spot field = a.at;
+        if (a.traffic == 0 || a.runways.empty() || a.runways.front().length_m < RUNWAY_M || geo::distance(e, field) >= least) continue;
         // With room to line up on any side of it.
         if (std::any_of(dangers.begin(), dangers.end(), [&](const auto& d) { return doctrine::apart(field, d.at) < d.keep_off_nm + LINING_UP_NM; })) continue;
-        const auto there = doctrine::way_round({e.x_nm, e.y_nm}, field, dangers);
+        const auto there = doctrine::way_round({e.lon, e.lat}, field, dangers);
         if (there.empty()) continue;
         double nm = 0.0;
-        for (size_t i = 0; i < there.size(); ++i) nm += doctrine::apart(i ? there[i - 1] : doctrine::Spot{e.x_nm, e.y_nm}, there[i]);
+        for (size_t i = 0; i < there.size(); ++i) nm += doctrine::apart(i ? there[i - 1] : doctrine::Spot{e.lon, e.lat}, there[i]);
         if (nm >= least || nm < down + 5.0) continue;
         least = nm; best = &a; way = there;
     }
     if (!best) return false;
     const auto at = [&](double s) {
-        doctrine::Spot from{e.x_nm, e.y_nm};
+        doctrine::Spot from{e.lon, e.lat};
         for (const auto& to : way) {
             const double leg = doctrine::apart(from, to);
-            if (s <= leg && leg > 0.0) {
-                const auto [x, y] = geo::between(from, to, s / leg);
-                return air_arrival::Place{x, y};
-            }
+            if (s <= leg && leg > 0.0) return geo::between(from, to, s / leg);
             s -= leg; from = to;
         }
-        return air_arrival::Place{from.x_nm, from.y_nm};
+        return from;
     };
     const auto& kind = air_arrival::kind_of(e.max_speed_kts < 350.0 ? AirUse::Size::Propeller : AirUse::Size::Narrow);
     std::vector<air_arrival::Step> steps;
     const double last = std::max(1.0, least - down);
     double sum = 0.0;
     for (size_t i = 0; i + 1 < way.size(); ++i) {
-        sum += doctrine::apart(i ? way[i - 1] : doctrine::Spot{e.x_nm, e.y_nm}, way[i]);
-        if (sum < last - 2.0) steps.push_back({{way[i].x_nm, way[i].y_nm}, {}, {}});
+        sum += doctrine::apart(i ? way[i - 1] : doctrine::Spot{e.lon, e.lat}, way[i]);
+        if (sum < last - 2.0) steps.push_back({{way[i].lon, way[i].lat}, {}, {}});
     }
-    air_arrival::arrive(steps, *best, kind, chart.place(best->at), at, least, last, middle, wind_from_deg);
+    air_arrival::arrive(steps, *best, kind, best->at, at, least, last, middle, wind_from_deg);
     e.route.clear();
     e.route_hold_until_sec = -1.0;
     for (const auto& step : steps) {
         RouteOrders o{};
         if (step.altitude_m) { o.set_elevation = 1; o.elevation_m = static_cast<float>(*step.altitude_m); }
         if (step.speed_kts) { o.set_speed = 1; o.speed_kts = static_cast<float>(std::min(*step.speed_kts, e.max_speed_kts)); }
-        e.route.push_back({step.at[0], step.at[1], o});
+        e.route.push_back({step.at.lon, step.at.lat, o});
     }
     std::snprintf(e.voyage_to, sizeof(e.voyage_to), "%s", best->city.c_str());
     log_event("CIVIL: %s turns away from a fight and lands at %s instead", e.name, best->city.c_str());

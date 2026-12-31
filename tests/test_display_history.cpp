@@ -1,3 +1,4 @@
+#include "miles.hpp"
 #include "display_history.hpp"
 #include "display_motion.hpp"
 #include "snapshot_diagnostics.hpp"
@@ -16,28 +17,28 @@ int main() {
         frame.track_count = 1;
         frame.tracks[0].id = 42;
         frame.tracks[0].solution = ContactSolution::RadarTrack;
-        frame.tracks[0].x_nm = 0;
+        to_east(frame.tracks[0].lon) = 0;
         frame.sim_time_sec = 1.0;
         motion.update(frame, 0.0);
-        frame.tracks[0].x_nm = 8;
+        to_east(frame.tracks[0].lon) = 8;
         frame.sim_time_sec = 1.1;
         motion.update(frame, 100.0);
-        CHECK(motion.position(frame.tracks[0], 500.0).x == 4.0);
-        frame.tracks[0].x_nm = 12;
+        CHECK(std::abs(east(motion.position(frame.tracks[0], 500.0).x) - 4.0) < 1e-6);
+        to_east(frame.tracks[0].lon) = 12;
         frame.sim_time_sec = 1.5;
         motion.update(frame, 500.0);
-        CHECK(motion.position(frame.tracks[0], 500.0).x == 4.0);
-        CHECK(motion.position(frame.tracks[0], 900.0).x == 8.0);
+        CHECK(std::abs(east(motion.position(frame.tracks[0], 500.0).x) - 4.0) < 1e-6);
+        CHECK(std::abs(east(motion.position(frame.tracks[0], 900.0).x) - 8.0) < 1e-6);
         frame.sim_time_sec = 1.9;
         motion.update(frame, 900.0); // duplicate geometry cannot stall its animation
-        CHECK(motion.position(frame.tracks[0], 1300.0).x == 12.0);
-        CHECK(frame.tracks[0].x_nm == 12.0);
+        CHECK(std::abs(east(motion.position(frame.tracks[0], 1300.0).x) - 12.0) < 1e-6);
+        CHECK(std::abs(east(frame.tracks[0].lon) - 12.0) < 1e-4);
         frame.tracks[0].solution = ContactSolution::BearingOnly;
         motion.update(frame, 1300.0);
         frame.tracks[0].solution = ContactSolution::RadarTrack;
-        frame.tracks[0].x_nm = 20;
+        to_east(frame.tracks[0].lon) = 20;
         motion.update(frame, 1400.0);
-        CHECK(motion.position(frame.tracks[0], 1400.0).x == 20.0);
+        CHECK(std::abs(east(motion.position(frame.tracks[0], 1400.0).x) - 20.0) < 1e-6);
         CHECK(!contact_quality_allows_engagement(nullptr));
         frame.tracks[0].fcs_quality = FireControlQuality::BearingOnly;
         CHECK(!contact_quality_allows_engagement(&frame.tracks[0]));
@@ -100,7 +101,7 @@ int main() {
         auto& lob = f.tracks[1];
         lob.id = 43;
         lob.solution = ContactSolution::BearingOnly;
-        lob.x_nm = 999;
+        to_east(lob.lon) = 999;
         DisplayMotion motion;
         DisplayDiagnosticSampler diagnostics;
         motion.update(f, 0);
@@ -110,22 +111,22 @@ int main() {
         CHECK(first.find("999") == std::string::npos);
         CHECK(diagnostics.sample(f, motion, 50).empty());
         f.sim_time_sec = 2.0;
-        t.x_nm = 8;
+        to_east(t.lon) = 8;
         motion.update(f, 600);
         auto line = diagnostics.sample(f, motion, 1000);
-        CHECK(line.find("rx=(8.000,0.000)") != std::string::npos);
-        CHECK(line.find("plot=(4.000,0.000)") != std::string::npos);
-        CHECK(line.find("display_gap=4.000") != std::string::npos);
-        CHECK(line.find("rx_step=8.000") != std::string::npos);
-        CHECK(line.find("plot_step=4.000") != std::string::npos);
+        CHECK(line.find("rx=(0.13333,0.00000)") != std::string::npos);
+        CHECK(line.find("plot=(0.06667,0.00000)") != std::string::npos);
+        CHECK(line.find("display_gap=4.00000") != std::string::npos);
+        CHECK(line.find("rx_step=8.00000") != std::string::npos);
+        CHECK(line.find("plot_step=4.00000") != std::string::npos);
         SnapshotDiagnosticSampler tx, rx;
         const auto published = tx.sample(f);
         CHECK(published == rx.sample(f));
         CHECK(published.find("frame=2.000000") != std::string::npos);
-        CHECK(published.find("pos=(8.000,0.000)") != std::string::npos);
+        CHECK(published.find("pos=(0.13333,0.00000)") != std::string::npos);
         CHECK(published.find("#43 LOB") != std::string::npos);
         CHECK(published.find("999") == std::string::npos);
-        CHECK(t.x_nm == 8);
+        CHECK(std::abs(east(t.lon) - 8) < 1e-4);
         f.sim_time_sec = 0; // a new scenario must reset diagnostic history
         const auto reset = diagnostics.sample(f, motion, 1010);
         CHECK(reset.find("plot_step=unavailable") != std::string::npos);
@@ -148,11 +149,11 @@ int main() {
         packet.sim_time_sec = 1;
         packet.track_count = 1;
         t.id = 19;
-        t.x_nm = 4;
+        to_east(t.lon) = 4;
         packet.tracks[0] = t;
         history.update(packet);
         packet.tracks[0].solution = ContactSolution::BearingOnly;
-        packet.tracks[0].x_nm = 99;
+        to_east(packet.tracks[0].lon) = 99;
         packet.sim_time_sec = 2;
         history.update(packet);
         packet.track_count = 0;
@@ -160,7 +161,7 @@ int main() {
         history.update(packet);
         const auto& record = history.records.at(19);
         CHECK(record.track.solution == ContactSolution::ActiveSonarEcho);
-        CHECK(record.track.x_nm == 4);
+        CHECK(std::abs(east(record.track.lon) - 4) < 1e-4);
     }
     // A partial packet must not reset an ongoing display animation.
     {
@@ -172,7 +173,7 @@ int main() {
         t.solution = ContactSolution::ActiveSonarEcho;
         frame.sim_time_sec = 1;
         motion.update(frame, 0);
-        t.x_nm = 8;
+        to_east(t.lon) = 8;
         frame.sim_time_sec = 2;
         motion.update(frame, 1000);
         frame.track_count = 0; // truncated, not lost
@@ -180,16 +181,16 @@ int main() {
         motion.update(frame, 1100);
         frame.track_count = 1;
         t.solution = ContactSolution::PassiveFix;
-        t.x_nm = 12;
+        to_east(t.lon) = 12;
         frame.sim_time_sec = 2.2;
         motion.update(frame, 1200);
-        CHECK(motion.position(t, 1200).x == 2.0);
-        CHECK(t.x_nm == 12);
+        CHECK(std::abs(east(motion.position(t, 1200).x) - 2.0) < 1e-6);
+        CHECK(std::abs(east(t.lon) - 12) < 1e-4);
         frame.track_count = 0;
         frame.total_visible_tracks = 0; // complete, contact is absent
         frame.sim_time_sec = 3;
         motion.update(frame, 2000);
-        CHECK(motion.position(t, 2000).x == 12);
+        CHECK(std::abs(east(motion.position(t, 2000).x) - 12) < 1e-6);
     }
     // GR-078: a ship that the server has given up stays as a ghost for half an hour. It keeps
     // its place, the area where it may be grows, and it says how old it is.
@@ -200,7 +201,7 @@ int main() {
             s.sim_time_sec = time; s.track_count = s.total_visible_tracks = 1;
             TrackState blank{};
             auto& t = s.tracks[0]; t = blank;
-            t.id = id; t.x_nm = x; t.solution = ContactSolution::RadarTrack; t.aging = static_cast<uint8_t>(kind);
+            t.id = id; to_east(t.lon) = x; t.solution = ContactSolution::RadarTrack; t.aging = static_cast<uint8_t>(kind);
             t.motion_known = 1; t.speed_kts = 30.0f; t.uncertainty_major_nm = t.uncertainty_minor_nm = 0.5f;
             h.update(s);
         };
@@ -208,12 +209,12 @@ int main() {
         see(Kind::Ship, 100, 4);
         CHECK(!std::strcmp(h.status(h.records.at(7)), "CURRENT") && contact_aging::opacity(h.records.at(7).track) == 1.0);
         nothing(101);
-        CHECK(!h.records.at(7).current && h.records.at(7).track.lost && h.records.at(7).track.x_nm == 4);
+        CHECK(!h.records.at(7).current && h.records.at(7).track.lost && std::abs(east(h.records.at(7).track.lon) - 4) < 1e-4);
         CHECK(!std::strcmp(h.status(h.records.at(7)), "CONTACT LOST"));
         const double first = contact_aging::opacity(h.records.at(7).track);
         nothing(101 + 1200);
         const auto& ghost = h.records.at(7).track;
-        CHECK(ghost.x_nm == 4 && std::abs(ghost.uncertainty_major_nm - 10.5f) < 0.01f);
+        CHECK(std::abs(east(ghost.lon) - 4) < 1e-4 && std::abs(ghost.uncertainty_major_nm - 10.5f) < 0.01f);
         CHECK(contact_aging::opacity(ghost) < first && contact_aging::opacity(ghost) > 0.25);
         CHECK(map_contact_short_name(ghost) == " (lost 20 min)" && show_position_uncertainty(ghost));
         nothing(100 + 1801);
@@ -247,13 +248,13 @@ int main() {
         t.id = 42;
         t.solution = ContactSolution::RadarTrack;
         t.affiliation = ContactAffiliation::Unknown;
-        t.x_nm = 12; t.y_nm = 7;
+        to_east(t.lon) = 12; to_north(t.lat) = 7;
         t.uncertainty_major_nm = 2;
         std::strcpy(t.label, "CONTACT-001");
         history.update(packet);
         packet.sim_time_sec = 11;
         t.solution = ContactSolution::BearingOnly;
-        t.x_nm = 99; t.y_nm = 99;
+        to_east(t.lon) = 99; to_north(t.lat) = 99;
         t.affiliation = affiliation;
         t.classified = 1;
         t.esm_live_bearing_count = 1;
@@ -264,7 +265,7 @@ int main() {
         history.update(packet);
         const auto& lost = history.records.at(42);
         CHECK(!lost.current);
-        CHECK(lost.track.x_nm == 12 && lost.track.y_nm == 7);
+        CHECK(std::abs(east(lost.track.lon) - 12) < 1e-4 && std::abs(north(lost.track.lat) - 7) < 1e-4);
         CHECK(lost.track.solution == ContactSolution::RadarTrack);
         CHECK(lost.track.uncertainty_major_nm == 2);
         CHECK(lost.track.affiliation == affiliation);
@@ -277,12 +278,12 @@ int main() {
         packet.track_count = 1;
         packet.sim_time_sec = 14;
         t.solution = ContactSolution::PassiveFix;
-        t.x_nm = 20; t.y_nm = 9;
+        to_east(t.lon) = 20; to_north(t.lat) = 9;
         t.affiliation = ContactAffiliation::Unknown;
         history.update(packet);
         CHECK(history.records.size() == 1);
         CHECK(history.records.at(42).current);
-        CHECK(history.records.at(42).track.x_nm == 20);
+        CHECK(std::abs(east(history.records.at(42).track.lon) - 20) < 1e-4);
         CHECK(history.records.at(42).track.affiliation == ContactAffiliation::Unknown);
         CHECK(contact_aging::opacity(history.records.at(42).track) == 1.0);
     }

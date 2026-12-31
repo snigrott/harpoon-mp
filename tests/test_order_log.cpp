@@ -1,4 +1,5 @@
 // GR-066: every order of a player is written down, with what became of it, for their side alone.
+#include "miles.hpp"
 #include "game_journal.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -12,7 +13,7 @@ const auto root = std::filesystem::path(HARPOON_SOURCE_DIR);
 
 void load(Simulation& sim, const char* scenario) {
     sim.use_seed(5);
-    if (!sim.load_scenario((root / "tests" / "scenarios" / scenario).string().c_str(), root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
+    if (!miles::load(sim, (root / "tests" / "scenarios" / scenario).string().c_str(), root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
 }
 Entity& ship_of(Simulation& sim, Side side) { for (auto& e : sim.entities) if (e.side == side && e.handles_as_ship() && !e.is_submarine) return e; std::exit(2); }
 Record last(const Simulation& sim, Side side) { const auto all = sim.player_orders.since(side, 0); CHECK(!all.empty()); return all.back(); }
@@ -24,7 +25,7 @@ CommandPacket keep(const Entity& e) {
 bool has(const std::string& text, const char* part) { return text.find(part) != std::string::npos; }
 
 void results() {
-    Simulation sim; load(sim, "russia_china.json");
+    Simulation sim; miles::map = {}; load(sim, "russia_china.json");
     Entity& ship = ship_of(sim, Side::Blue);
     CommandPacket c = keep(ship);
     c.new_course = 1; c.target_heading_deg = 77.0f; c.target_speed_kts = 11.0f;
@@ -46,7 +47,7 @@ void results() {
 
     // Refused at once, with the unit's own answer.
     ship.damage.bridge_out = true;
-    RoutePacket route{}; route.controlled_id = ship.id; route.count = 1; route.x_nm[0] = 5.0f;
+    RoutePacket route{}; route.controlled_id = ship.id; route.count = 1; to_east(route.lon[0]) = 5.0f;
     CHECK(!sim.give_route(Side::Blue, route));
     r = last(sim, Side::Blue);
     CHECK(r.order == "Route of 1 point" && r.status == Status::Refused && has(r.result, "bridge is out of action") && !has(r.result, "[BLUE]"));
@@ -76,7 +77,7 @@ void results() {
 }
 
 void aircraft() {
-    Simulation sim; load(sim, "two_carriers.json");
+    Simulation sim; miles::map = {}; load(sim, "two_carriers.json");
     const auto picture = sim.build_snapshot(Side::Blue);
     CHECK(!picture.aircraft.empty());
     CommandPacket c{}; c.controlled_id = picture.aircraft[0].id; c.air_order = AirOrder::Launch;
@@ -90,7 +91,7 @@ void saved() {
     std::filesystem::remove_all(folder); std::filesystem::create_directories(folder);
     std::vector<Record> first;
     {
-        Simulation sim; load(sim, "russia_china.json");
+        Simulation sim; miles::map = {}; load(sim, "russia_china.json");
         ComputerPlayers computer(true); GameJournal journal;
         CHECK(journal.create(folder / "game", {"russia_china.json", "test", {}, 5, true}));
         const std::array<int, 3> players{0, 1, 0};
@@ -104,7 +105,7 @@ void saved() {
         first = sim.player_orders.since(Side::Blue, 0);
         CHECK(first.size() == 4 && sim.player_orders.since(Side::Red, 0).empty());
     }
-    Simulation sim; load(sim, "russia_china.json");
+    Simulation sim; miles::map = {}; load(sim, "russia_china.json");
     { ComputerPlayers computer(true); GameJournal journal; std::string problem; CHECK(journal.resume(folder / "game", sim, computer, problem)); }
     const auto again = sim.player_orders.since(Side::Blue, 0);
     CHECK(again.size() == first.size());
@@ -115,7 +116,7 @@ void saved() {
 }
 // Somebody who was away still gets what matters, however often the sensors have reported.
 void messages() {
-    Simulation sim; load(sim, "russia_china.json");
+    Simulation sim; miles::map = {}; load(sim, "russia_china.json");
     const auto count = [&] { return sim.events_for_side(Side::Blue).size(); };
     sim.queue_side_event(Side::Blue, "[T+0001.0s] DAMAGE: [BLUE] hit");
     for (int i = 0; i < 5000; ++i) sim.queue_side_event(Side::Blue, "[T+0002.0s] RADAR OBSERVATION [BLUE]: SKUNK-001");

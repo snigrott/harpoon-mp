@@ -108,8 +108,7 @@ bool Simulation::order_route(Side side, const RoutePacket& order, bool by_comput
     if (!unit || !unit->alive || unit->is_missile || unit->land_base || unit->side != side) return false;
     if (by_computer && (unit->flight.returning_to || unit->flight.refuel_from)) return false; // GR-049: it is going home for fuel.
     for (size_t i = 0; i < order.count; ++i)
-        if (!std::isfinite(order.x_nm[i]) || !std::isfinite(order.y_nm[i]) ||
-            std::hypot(order.x_nm[i], order.y_nm[i]) > 10000.0 || !game_route::valid(order.orders[i])) return false;
+        if (!geo::valid({order.lon[i], order.lat[i]}) || !game_route::valid(order.orders[i])) return false;
     if (unit->damage.bridge_out) {
         log_event("HELM REJECTED: [%s] %s bridge is out of action", side_str(side), unit->name);
         return false;
@@ -130,7 +129,7 @@ bool Simulation::order_route(Side side, const RoutePacket& order, bool by_comput
     }
     std::vector<Entity::RoutePoint> next;
     if (order.append) next = unit->route;
-    for (size_t i = 0; i < order.count; ++i) next.push_back({order.x_nm[i], order.y_nm[i], order.orders[i]});
+    for (size_t i = 0; i < order.count; ++i) next.push_back({order.lon[i], order.lat[i], order.orders[i]});
     const bool loop = order.append && !unit->route.empty() ? unit->route_loop : order.loop && !order.append;
     if (order.edit && !order.append)
         for (uint8_t passed = static_cast<uint8_t>(unit->route_passed - order.based_on); passed && !next.empty(); --passed) {
@@ -138,8 +137,8 @@ bool Simulation::order_route(Side side, const RoutePacket& order, bool by_comput
             next.erase(next.begin());
         }
     // A stay goes on unless its point was changed.
-    const bool same = !next.empty() && !unit->route.empty() && next.front().x_nm == unit->route.front().x_nm &&
-        next.front().y_nm == unit->route.front().y_nm && game_route::same(next.front().orders, unit->route.front().orders);
+    const bool same = !next.empty() && !unit->route.empty() && next.front().lon == unit->route.front().lon &&
+        next.front().lat == unit->route.front().lat && game_route::same(next.front().orders, unit->route.front().orders);
     if (!same) end_hold(*unit, !next.empty() && !unit->route.empty());
     unit->route = std::move(next);
     unit->route_loop = loop;
@@ -148,12 +147,12 @@ bool Simulation::order_route(Side side, const RoutePacket& order, bool by_comput
     if (order.count) stop_returning(*unit);
     if (!by_computer) set_computer_command(*unit, false);
     if (unit->handles_as_ship() && !unattended.contains(side)) {
-        double x = unit->x_nm, y = unit->y_nm;
+        double x = unit->lon, y = unit->lat;
         auto legs = unit->route;
         if (loop && !legs.empty()) legs.push_back(legs.front());
         for (const auto& point : legs) {
             if (shore_between({x, y}, geo::place(point))) { tell_damage(*unit, "HELM", "the route crosses land"); break; }
-            x = point.x_nm; y = point.y_nm;
+            x = point.lon; y = point.lat;
         }
     }
     return true;
@@ -536,12 +535,12 @@ void Simulation::order_torpedo_speed(Side side, const CommandPacket& cmd) {
     const Entity* launcher = find_by_id(torpedo->missile_launcher_id);
     if (cmd.set_path) { // GR-047.
         auto& launch = torpedo->missile_launch;
-        const auto shape = game_weapon_path::measure(cmd.path, torpedo->x_nm, torpedo->y_nm, launch.aim_x_nm, launch.aim_y_nm);
+        const auto shape = game_weapon_path::measure(cmd.path, torpedo->lon, torpedo->lat, launch.aim_lon, launch.aim_lat);
         const std::string why = !torpedo->munition.wire_guided || !launcher || !launcher->alive ? "is no longer on its wire"
             : game_weapon_path::problem(cmd.path, shape, game_weapon_path::WIRE_POINTS, torpedo->fuel_remaining_nm, 0.0);
         if (why.empty()) {
             std::vector<std::pair<double, double>> points;
-            for (size_t i = 0; i < cmd.path.count; ++i) points.emplace_back(cmd.path.x_nm[i], cmd.path.y_nm[i]);
+            for (size_t i = 0; i < cmd.path.count; ++i) points.emplace_back(cmd.path.lon[i], cmd.path.lat[i]);
             take_path(launch, cmd.path, std::move(points));
         }
         side_weapon_event(side, std::string("TORPEDO: ") + torpedo->name + " " + (why.empty() ? "takes its new path" : why));
@@ -549,7 +548,7 @@ void Simulation::order_torpedo_speed(Side side, const CommandPacket& cmd) {
     }
     if (cmd.path.search_layer != SearchLayer::Automatic) { // GR-087.
         const bool held = torpedo->munition.wire_guided && launcher && launcher->alive;
-        if (held) order_search_layer(torpedo->munition, cmd.path.search_layer, torpedo->x_nm, torpedo->y_nm);
+        if (held) order_search_layer(torpedo->munition, cmd.path.search_layer, torpedo->lon, torpedo->lat);
         side_weapon_event(side, std::string("TORPEDO: ") + torpedo->name + (!held ? " is no longer on its wire"
             : thermal_layer == ThermalLayer::None ? " stays at its depth: there is no layer here"
             : cmd.path.search_layer == SearchLayer::Above ? " searches above the layer" : " searches below the layer"));

@@ -220,6 +220,15 @@ inline RangeBearing range_bearing(double from_x, double from_y, double to_x, dou
     return {way.nm(), way.course()};
 }
 
+// 69°17.6'N 16°08.6'E
+inline std::string place_text(double lon, double lat) {
+    char text[64];
+    const auto half = [](double degrees) { const long tenths = std::lround(std::abs(degrees) * 600.0); return std::pair(static_cast<int>(tenths / 600), static_cast<double>(tenths % 600) / 10.0); };
+    const auto [d, m] = half(lat); const auto [e, n] = half(globe::wrapped(lon));
+    std::snprintf(text, sizeof(text), "%02d°%04.1f'%c %03d°%04.1f'%c", d, m, lat < 0.0 ? 'S' : 'N', e, n, globe::wrapped(lon) < 0.0 ? 'W' : 'E');
+    return text;
+}
+
 // The course field holds one decimal and stops at 359.9, so 359.96 is north.
 inline double orderable_course(double degrees) {
     double course = std::fmod(degrees, 360.0);
@@ -240,18 +249,18 @@ inline double travel_minutes(double range_nm, double speed_kts) {
 
 // Minutes until each point of a route, at the speeds planned for it. Negative from
 // where the unit would lie still until told otherwise.
-inline std::vector<double> route_minutes(const TrackState& unit, double x_nm, double y_nm, const RoutePacket& route) {
+inline std::vector<double> route_minutes(const TrackState& unit, double lon, double lat, const RoutePacket& route) {
     std::vector<double> times;
     const double limit = unit.speed_limit_kts > 0.0f ? unit.speed_limit_kts : 1e9;
     double speed = std::min<double>(unit.ordered_speed_kts > 0.0f ? unit.ordered_speed_kts : unit.speed_kts, limit), time = 0.0;
     for (size_t i = 0; i < route.count && i < MAX_ROUTE_POINTS; ++i) {
         const bool there = i == 0 && unit.route_hold_min > 0.0f;
         if (!there && time >= 0.0) {
-            const double leg = travel_minutes(geo::distance(geo::Place{x_nm, y_nm}, geo::Place{route.x_nm[i], route.y_nm[i]}), speed);
+            const double leg = travel_minutes(geo::distance(geo::Place{lon, lat}, geo::Place{route.lon[i], route.lat[i]}), speed);
             time = leg < 0.0 ? -1.0 : time + leg;
         }
         times.push_back(time);
-        x_nm = route.x_nm[i]; y_nm = route.y_nm[i];
+        lon = route.lon[i]; lat = route.lat[i];
         const RouteOrders orders = route.orders[i];
         if (!there && orders.set_speed && (orders.speed_kts > 0.0f || !orders.hold_min)) speed = std::min<double>(orders.speed_kts, limit);
         if (time >= 0.0) time += there ? unit.route_hold_min : orders.hold_min;

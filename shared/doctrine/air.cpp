@@ -47,7 +47,7 @@ void ComputerCommander::launch_aircraft(const SnapshotPacket& picture) {
                 order.controlled_id = plane->id;
                 order.air_order = AirOrder::Launch;
                 orders_.push_back(order);
-                air_tasks_[plane->id] = {target->id, strike, now_, now_, target->x_nm, target->y_nm};
+                air_tasks_[plane->id] = {target->id, strike, now_, now_, target->lon, target->lat};
                 reasons_.push_back(std::string("DECISION: ") + plane->name + " " + doctrine::name(doctrine::Stage::Mission) + ": launched " +
                     (strike ? "to strike " : "to intercept ") + target->label);
             }
@@ -63,7 +63,7 @@ bool ComputerCommander::fly_task(const TrackState& unit) {
     if (task.look) return fly_look(unit, task);
     const auto known = std::find_if(contacts_.begin(), contacts_.end(), [&](const TrackState* c) { return c->id == task.target; });
     const TrackState* target = known != contacts_.end() && plotted(**known) && doctrine::current(**known) ? *known : nullptr;
-    if (target) { task.seen_sec = now_; task.x_nm = target->x_nm; task.y_nm = target->y_nm; }
+    if (target) { task.seen_sec = now_; task.lon = target->lon; task.lat = target->lat; }
     double reach = task.strike ? unit.weapon_range_nm : 0.0;
     if (!task.strike) for (size_t i = 0; i < unit.weapon_count; ++i)
         if (unit.weapons[i].ammo > 0) reach = std::max<double>(reach, unit.weapons[i].air_run_nm);
@@ -79,7 +79,7 @@ bool ComputerCommander::fly_task(const TrackState& unit) {
     const double speed = task.strike ? unit.cruise_kts : std::max(unit.cruise_kts, unit.military_kts);
     if (!target) {
         because(unit, doctrine::Stage::Mission, "flies to where its target was last reported");
-        go(unit, bearing(unit.x_nm, unit.y_nm, task.x_nm, task.y_nm), speed);
+        go(unit, bearing(unit.lon, unit.lat, task.lon, task.lat), speed);
         return true;
     }
     because(unit, doctrine::Stage::Fight, task.strike ? "flies to strike" : "intercepts", target);

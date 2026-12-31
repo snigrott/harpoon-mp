@@ -90,13 +90,6 @@ public:
     static double bearing(Point a, Point b) { return globe::bearing(a, b); }
     static std::vector<Point> great_circle(Point a, Point b) { return globe::great_circle(a, b); }
 
-    // The flat map of a game around its middle, in miles.
-    struct Chart : geo::Chart {
-        using geo::Chart::point;
-        Point point(double x_nm, double y_nm) const { return geo::Chart::point({x_nm, y_nm}); }
-        std::array<double, 2> place(Point p) const { const auto [x, y] = geo::Chart::place(p); return {x, y}; }
-    };
-
     // ---- Questions ----
 
     const Airport* airport_near(Point p, double nm, bool with_airlines = false) const {

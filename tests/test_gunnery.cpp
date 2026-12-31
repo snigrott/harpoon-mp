@@ -1,4 +1,5 @@
 // GR-069: surface gunnery.
+#include "miles.hpp"
 #include "sim_core.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -51,7 +52,7 @@ struct Duel {
     Entity& other() { return *find(b); }
     explicit Duel(double range_nm, bool radar) {
         const auto root = std::filesystem::path(HARPOON_SOURCE_DIR);
-        CHECK(sim.load_scenario((root / "scenarios" / "default.json").string().c_str(), root));
+        CHECK(miles::load(sim, (root / "scenarios" / "default.json").string().c_str(), root));
         a = named(sim, "Iowa").id; b = named(sim, "New Jersey").id;
         sim.entities.erase(std::remove_if(sim.entities.begin(), sim.entities.end(),
             [&](const Entity& e) { return e.id != a && e.id != b; }), sim.entities.end());
@@ -66,13 +67,13 @@ struct Duel {
             e->emcon_mode = radar ? EmconMode::Active : EmconMode::Passive;
             e->radar_active = radar;
         }
-        other().x_nm = iowa().x_nm + range_nm; other().y_nm = iowa().y_nm;
+        geo::put(other(), geo::ahead(iowa(), 90.0, range_nm));
         know(iowa(), other());
     }
     void know(const Entity& from, const Entity& target) {
         auto& contacts = from.side == Side::Blue ? sim.blue_contacts : sim.red_contacts;
         SideContact& c = contacts[target.id];
-        c.estimated_x_nm = target.x_nm; c.estimated_y_nm = target.y_nm;
+        to_east(c.estimated_lon) = east(target.lon); to_north(c.estimated_lat) = north(target.lat);
         c.fcs_quality = FireControlQuality::Positional; c.kind = ContactKind::ActiveRadar;
         c.contact_type = "surface"; c.affiliation = ContactAffiliation::Hostile;
         c.last_evidence_sec = sim.sim_time;
@@ -153,7 +154,7 @@ void penetration() {
 void others_nearby() {
     Duel d(8.0, true);
     Entity escort = d.other();
-    escort.id = 9001; escort.x_nm = d.iowa().x_nm + 8.5;
+    escort.id = 9001; geo::put(escort, geo::ahead(d.iowa(), 90.0, 8.5));
     std::snprintf(escort.name, sizeof(escort.name), "Escort");
     d.sim.entities.push_back(escort);
     for (int i = 0; i < 200 && !said(d.sim, "GUNFIRE ASTRAY"); ++i) {
@@ -164,9 +165,9 @@ void others_nearby() {
     // The same ship as a friend in between stops the guns.
     auto& friendly = *d.find(9001);
     auto& gun = gun_of(d.iowa(), "5-inch");
-    friendly.side = d.iowa().side; friendly.x_nm = d.iowa().x_nm + 4.0; friendly.alive = true;
+    friendly.side = d.iowa().side; to_east(friendly.lon) = east(d.iowa().lon) + 4.0; friendly.alive = true;
     CHECK(d.sim.in_line_of_fire(d.iowa(), gun, d.other()) == &friendly && !d.sim.gun_can_fire_at(d.iowa(), gun, d.other(), 8.0));
-    friendly.y_nm += 1.0;
+    to_north(friendly.lat) += 1.0;
     CHECK(!d.sim.in_line_of_fire(d.iowa(), gun, d.other()));
 }
 
@@ -184,15 +185,15 @@ void battle() { // By eye alone, and with both batteries.
 
 void history() { // GR-071: the battles of the Second World War begin as they should.
     const auto root = std::filesystem::path(HARPOON_SOURCE_DIR);
-    const auto start = [&](Simulation& sim, const char* battle) { sim.use_seed(1); CHECK(sim.load_scenario((root / "scenarios" / battle).string().c_str(), root)); };
+    const auto start = [&](Simulation& sim, const char* battle) { sim.use_seed(1); CHECK(miles::load(sim, (root / "scenarios" / battle).string().c_str(), root)); };
     {
-        Simulation sim; start(sim, "denmark_strait_1941.json");
+        Simulation sim; miles::map = {}; start(sim, "denmark_strait_1941.json");
         for (int i = 0; i < 3000; ++i) sim.tick(0.1); // Five minutes: all four ships fire, and by eye.
         for (const char* gun : {"15-inch/42 Mk I ", "14-inch/45 Mk VII (quadruple) ", "38 cm/52 SK C/34 ", "20.3 cm/60 SK C/34 "}) CHECK(said(sim, gun) > 0);
         CHECK(said(sim, "range, optical") > 0 && said(sim, "range, radar") == 0);
     }
     {
-        Simulation sim; start(sim, "guadalcanal_1942.json");
+        Simulation sim; miles::map = {}; start(sim, "guadalcanal_1942.json");
         CHECK(sim.sighting.is_night(sim.sim_time, sim.map_center_lat, sim.map_center_lon));
         for (int i = 0; i < 300; ++i) sim.tick(0.1); // The Americans fire first, by radar.
         CHECK(said(sim, "GUNFIRE") > 0 && said(sim, "range, optical") == 0 && said(sim, "16-inch/45 Mk 6 ") > 0);
@@ -200,7 +201,7 @@ void history() { // GR-071: the battles of the Second World War begin as they sh
         CHECK(said(sim, "36 cm/45 41st Year Type ") > 0 && said(sim, "range, optical") > 0); // At the flashes.
     }
     {
-        Simulation sim; start(sim, "guadalcanal_first_night_1942.json");
+        Simulation sim; miles::map = {}; start(sim, "guadalcanal_first_night_1942.json");
         CHECK(sim.sighting.is_night(sim.sim_time, sim.map_center_lat, sim.map_center_lon));
         for (int i = 0; i < 3000; ++i) sim.tick(0.1); // Five minutes: battleships, cruisers and destroyers of both sides.
         for (const char* gun : {"8-inch/55 Mk 9 ", "6-inch/47 Mk 16 ", "5-inch/38 Mk 12 ", "36 cm/45 41st Year Type ", "14 cm/50 3rd Year Type ", "12.7 cm/50 3rd Year Type (twin) ", "10 cm/65 Type 98 "}) CHECK(said(sim, gun) > 0);

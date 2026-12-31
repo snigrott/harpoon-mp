@@ -135,7 +135,7 @@ void Simulation::apply_side_knowledge(Side side, const game_side_knowledge::Asse
     for (const auto& e : entities)
         if (e.alive && e.side == side && (!e.is_missile || e.munition.kind == Munition::AntiShip))
             if (const auto each_sec = geo::along(e.course_made_good_deg(), e.speed_kts / 3600.0); true)
-                (e.is_missile ? own_missiles : own).push_back({e.x_nm, e.y_nm, each_sec.east, each_sec.north, e.shelled_sec});
+                (e.is_missile ? own_missiles : own).push_back({e.lon, e.lat, each_sec.east, each_sec.north, e.shelled_sec});
     for (auto& [id, contact] : contacts)
         if (contact.platform_identified && !contact.automatic.known_unarmed) {
             const Entity* ship = find_by_id(id);
@@ -233,7 +233,7 @@ void Simulation::describe_threat(Side side, const SideContact& contact, TrackSta
         }
         if (!closing || !contact.motion_known) continue;
         const auto each_sec = geo::along(unit.course_made_good_deg(), unit.speed_kts / 3600.0);
-        const classify::OwnUnit own{unit.x_nm, unit.y_nm, each_sec.east, each_sec.north};
+        const classify::OwnUnit own{unit.lon, unit.lat, each_sec.east, each_sec.north};
         if (!classify::on_collision_course(contact, own)) continue;
         const double vx = contact.velocity_x - own.vx_nm_sec, vy = contact.velocity_y - own.vy_nm_sec;
         const double seconds = -(x * vx + y * vy) / (vx * vx + vy * vy);
@@ -298,8 +298,8 @@ void Simulation::mark_sunk(Side side, const Entity& e, SideContact* contact) {
     const std::string label = contact ? sunk_name(e, *contact) : std::string(e.name);
     const std::string domain = contact ? contact->contact_type : e.contact_type;
     marker.id = contact ? contact->public_handle : e.id;
-    marker.x_nm = static_cast<float>(contact ? contact->estimated_x_nm : e.x_nm);
-    marker.y_nm = static_cast<float>(contact ? contact->estimated_y_nm : e.y_nm);
+    marker.lon = static_cast<float>(contact ? contact->estimated_lon : e.lon);
+    marker.lat = static_cast<float>(contact ? contact->estimated_lat : e.lat);
     marker.affiliation = contact ? contact->affiliation : ContactAffiliation::Friendly;
     marker.domain = e.land_base ? PlatformDomain::Land : !contact && e.is_submarine ? PlatformDomain::Subsurface :
         domain == "subsurface" ? PlatformDomain::Subsurface : domain == "surface" ? PlatformDomain::Surface : PlatformDomain::Unknown;
@@ -317,7 +317,7 @@ void Simulation::learn_of_sinking(const Entity& listener, const Entity& hull, co
     SideContact* contact = known == contacts.end() ? nullptr : &known->second;
     if (contact && contact->ended) return;
     if (contact && is_positional(contact->kind) && game_sinking::same_place(heard.measured_bearing_deg, heard.bearing_sigma_deg,
-            heading_to(listener, contact->estimated_x_nm, contact->estimated_y_nm),
+            heading_to(listener, contact->estimated_lon, contact->estimated_lat),
             geo::distance(listener, geo::estimated(*contact)), contact->uncertainty_major_nm)) {
         side_weapon_event(listener.side, "SUNK: " + sunk_name(hull, *contact) + " was heard breaking up by " + listener.name);
         mark_sunk(listener.side, hull, contact);

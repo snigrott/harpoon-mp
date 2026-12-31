@@ -1,6 +1,7 @@
 // Setup. Loading a scenario: units, weapons, sensors and the map around them.
 // Part of class Simulation (sim_core.hpp).
 #include "../geo.hpp"
+#include "../scenario_places.hpp"
 #include "sim_core.hpp"
 #include "comms_settings.hpp"
 
@@ -128,7 +129,7 @@ void Simulation::chart_bases() {
             c.classified = c.platform_identified = c.automatic.identity_assessed = true;
             c.kind = ContactKind::PassiveFix;
             c.fcs_quality = FireControlQuality::Positional;
-            c.estimated_x_nm = base.x_nm; c.estimated_y_nm = base.y_nm;
+            c.estimated_lon = base.lon; c.estimated_lat = base.lat;
             c.uncertainty_major_nm = c.uncertainty_minor_nm = 0.0;
             c.velocity_x = c.velocity_y = 0.0; c.velocity_var = -1.0;
             c.motion_known = false;
@@ -207,6 +208,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
     try {
         if (!root.is_object()) throw std::runtime_error("scenario JSON root must be an object");
         scenario_units::adapt_scenario(root);
+        scenario_places::convert(root, false);
         if (!root.contains("units") || !root["units"].is_array() || root["units"].empty())
             throw std::runtime_error("scenario JSON must contain a non-empty units array");
         doctrines = game_strategy::Catalog::load(project_root);
@@ -507,11 +509,10 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
             const bool starts_aboard = based && !unit.contains("altitude_m") && unit.value("operating_domain", std::string{}) != "AIR" &&
                 unit.value("navigation", nlohmann::json::object()).value("speed_kts", 0.0) <= 0.0;
             nlohmann::json position = unit.value("position", nlohmann::json::object());
-            if (position.empty() && starts_aboard) position = {{"x_nm", 0.0}, {"y_nm", 0.0}}; // Where its host is.
+            if (position.empty() && starts_aboard) position = {{"latitude", 0.0}, {"longitude", 0.0}}; // Where its host is.
             if (position.empty() && ent.land_base) position = ship.at("location");
             if (position.empty()) throw std::runtime_error("unit requires position: " + name);
-            if (position.contains("x_nm") && position.contains("y_nm")) { ent.x_nm = position.at("x_nm").get<double>(); ent.y_nm = position.at("y_nm").get<double>(); }
-            else { const double lat = position.at("latitude").get<double>(), lon = position.at("longitude").get<double>(); geo::put(ent, chart().place({lon, lat})); }
+            geo::put(ent, scenario_places::read(position, "the position of " + name));
             const auto nav = unit.value("navigation", nlohmann::json::object()); ent.heading_deg = nav.value("heading_deg", nav.value("course_deg",0.0)); ent.speed_kts = nav.value("speed_kts",0.0);
             const auto attrs = ship.value("game_attributes", nlohmann::json::object());
             ent.esm_share = unit.value("esm_share", true);
@@ -1051,7 +1052,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
             const auto emcon = unit.value("emcon", nlohmann::json::object());
             sonar_sensor::start_emcon(ent, emcon, name);
             radar_sensor::start_emcon(ent, emcon, name);
-            if (!std::isfinite(ent.x_nm)||!std::isfinite(ent.y_nm)||!std::isfinite(ent.heading_deg)||!std::isfinite(ent.speed_kts)||ent.heading_deg<0.0||ent.heading_deg>=360.0||ent.speed_kts<0.0) throw std::runtime_error("scenario unit has invalid position or navigation state: "+name);
+            if (!std::isfinite(ent.lon)||!std::isfinite(ent.lat)||!std::isfinite(ent.heading_deg)||!std::isfinite(ent.speed_kts)||ent.heading_deg<0.0||ent.heading_deg>=360.0||ent.speed_kts<0.0) throw std::runtime_error("scenario unit has invalid position or navigation state: "+name);
             ent.doctrine_own = 0;
             for (const char* key : {"doctrine", "rules_of_engagement"}) // The first is the older name.
                 if (unit.contains(key)) ent.doctrine_own |= game_doctrine::read(unit.at(key), ent.doctrine);
@@ -1059,10 +1060,8 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                 if (!unit.at("route").is_array() || unit.at("route").size() > MAX_ROUTE_POINTS)
                     throw std::runtime_error("route must be a list of at most " + std::to_string(MAX_ROUTE_POINTS) + " points for unit " + name);
                 for (const auto& point : unit.at("route")) {
-                    const double x = point.at("x_nm").get<double>(), y = point.at("y_nm").get<double>();
-                    if (!std::isfinite(x) || !std::isfinite(y) || std::hypot(x, y) > game_strategy::MAX_COORDINATE_NM)
-                        throw std::runtime_error("route point out of range for unit " + name);
-                    ent.route.push_back({x, y, game_route::read(point)});
+                    const auto at = scenario_places::read(point, "a route point of unit " + name);
+                    ent.route.push_back({at.lon, at.lat, game_route::read(point)});
                 }
                 if (unit.value("route_repeat", false)) {
                     if (!game_route::can_repeat(ent.route)) throw std::runtime_error("route is too small to repeat for unit " + name);
@@ -1139,7 +1138,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
             if (unit.contains("aircraft_status")) throw std::runtime_error("aircraft_status is only for an aircraft on deck: " + name);
             if (awaits_departure(ent, unit)) continue; // GR-099.
             entities.push_back(ent);
-            log_event("SCENARIO: [%s] %s at (%.2f, %.2f) HDG %.1f SPD %.1f kts",side_str(ent.side),ent.name,ent.x_nm,ent.y_nm,ent.heading_deg,ent.speed_kts);
+            log_event("SCENARIO: [%s] %s at (%.2f, %.2f) HDG %.1f SPD %.1f kts",side_str(ent.side),ent.name,ent.lon,ent.lat,ent.heading_deg,ent.speed_kts);
         }
         if (!reserved_ids.empty()) next_id = std::max(next_id, *reserved_ids.rbegin() + 1);
         for (const Entity& e : entities) for (const uint32_t id : e.following) {

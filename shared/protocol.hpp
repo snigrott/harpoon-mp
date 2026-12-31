@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 93;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 94;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 enum class GroupOrder : uint8_t { None = 0, Join = 1, Leave = 2, Split = 3 };
@@ -186,11 +186,11 @@ struct DoctrineStyle {
     float arc_deg = 50.0f;      // How far a line reaches to each side.
     bool operator==(const DoctrineStyle&) const = default;
 };
-// What units have been told to do, and where, in scenario coordinates.
+// What units have been told to do, and where, in degrees.
 struct Strategy {
     DoctrineStyle style;
-    float x_nm = 0.0f, y_nm = 0.0f;       // Center, or start of a route.
-    float to_x_nm = 0.0f, to_y_nm = 0.0f; // End of a route, or middle of a line.
+    float lon = 0.0f, lat = 0.0f;       // Center, or start of a route.
+    float to_lon = 0.0f, to_lat = 0.0f; // End of a route, or middle of a line.
     float radius_nm = 15.0f;
     float pursuit_nm = 10.0f;             // How far outside the area a contact is still followed.
     Doctrine rules;         // GR-044: rules of engagement for the units with these orders.
@@ -341,8 +341,8 @@ struct RoutePacket {
     uint8_t edit = 0;
     uint8_t based_on = 0;
     uint8_t count = 0;
-    float x_nm[MAX_ROUTE_POINTS]{};
-    float y_nm[MAX_ROUTE_POINTS]{};
+    float lon[MAX_ROUTE_POINTS]{};
+    float lat[MAX_ROUTE_POINTS]{};
     RouteOrders orders[MAX_ROUTE_POINTS]{};
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
@@ -371,8 +371,8 @@ struct WeaponPath {
     uint8_t popup = 0;                    // GR-051: climbs and dives at the end. Goes with or without points.
     SearchLayer search_layer = SearchLayer::Automatic; // Torpedoes. Goes with or without points, and by itself to one on its wire.
     float seeker_nm = 0.0f;               // Way left to the target then, for SEEKER_AT_DISTANCE.
-    float x_nm[MAX_WEAPON_POINTS]{};
-    float y_nm[MAX_WEAPON_POINTS]{};
+    float lon[MAX_WEAPON_POINTS]{};
+    float lat[MAX_WEAPON_POINTS]{};
 };
 
 // What keeps a loaded weapon from its full range at the moment (GR-023).
@@ -546,8 +546,8 @@ struct TrackState {
     float uncertainty_minor_nm;
     float uncertainty_axis_deg = 0.0f; // GR-083: true bearing of the major axis.
     float settling_sec = 0.0f;         // How much longer it has to be tracked until its position is good.
-    float bearing_origin_x_nm;
-    float bearing_origin_y_nm;
+    float bearing_origin_lon;
+    float bearing_origin_lat;
     uint8_t esm_bearing_count;       // Persisted geometry for plotting/history
     uint8_t esm_live_bearing_count;  // Current valid observations (0, 1 or 2)
     // Side-owned receiver provenance for display-only line continuity.
@@ -557,10 +557,10 @@ struct TrackState {
     char emitter[32]{}; // Radar type named by ESM; empty when unknown.
     float esm_lob_max_range_nm;
     float esm_bearing2_deg;
-    float esm_bearing2_origin_x_nm;
-    float esm_bearing2_origin_y_nm;
-    float x_nm;
-    float y_nm;
+    float esm_bearing2_origin_lon;
+    float esm_bearing2_origin_lat;
+    double lon; // Of the unit, or where a contact is thought to be. A float would be a few feet off in the east.
+    double lat;
     float heading_deg;
     float speed_kts;
     // GR-033. Own units only: the orders being carried out and what is possible now.
@@ -596,8 +596,8 @@ struct TrackState {
     uint8_t route_loop = 0;
     uint8_t route_passed = 0;    // Counts up at every point; wraps round.
     float route_hold_min = 0.0f; // Left of the stay at the first point; zero when not there.
-    float route_x_nm[MAX_ROUTE_POINTS]{};
-    float route_y_nm[MAX_ROUTE_POINTS]{};
+    float route_lon[MAX_ROUTE_POINTS]{};
+    float route_lat[MAX_ROUTE_POINTS]{};
     RouteOrders route_orders[MAX_ROUTE_POINTS]{};
     // GR-049. Own aircraft with flight data only.
     uint8_t has_flight = 0;
@@ -734,7 +734,7 @@ inline constexpr size_t MAX_SUNK_MARKERS = 512;
 struct SunkMarker {
     uint64_t id = 0; // What its track had.
     double time_sec = 0.0;
-    float x_nm = 0.0f, y_nm = 0.0f;
+    float lon = 0.0f, lat = 0.0f;
     ContactAffiliation affiliation = ContactAffiliation::Unknown;
     PlatformDomain domain = PlatformDomain::Surface;
     char label[32]{}, symbol[13]{}; // As far as the side knew it.
@@ -814,7 +814,7 @@ inline bool decode_effects(const uint8_t* data, size_t size, uint16_t game, std:
     effects.resize(header.count);
     if (header.count) std::memcpy(effects.data(), data + sizeof(header), header.count * sizeof(MapEffect));
     return std::all_of(effects.begin(), effects.end(), [](const MapEffect& e) {
-        return std::isfinite(e.from_x_nm) && std::isfinite(e.from_y_nm) && std::isfinite(e.to_x_nm) && std::isfinite(e.to_y_nm); });
+        return std::isfinite(e.from_lon) && std::isfinite(e.from_lat) && std::isfinite(e.to_lon) && std::isfinite(e.to_lat); });
 }
 
 inline constexpr uint16_t MAX_SNAPSHOT_TRACKS = 512;
@@ -940,7 +940,7 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
     if (header.sunk_count) std::memcpy(decoded.sunk.data(), static_cast<const uint8_t*>(data) + length -
         header.sunk_count * sizeof(SunkMarker), header.sunk_count * sizeof(SunkMarker));
     for (auto& marker : decoded.sunk) {
-        if (!std::isfinite(marker.x_nm) || !std::isfinite(marker.y_nm)) return false;
+        if (!std::isfinite(marker.lon) || !std::isfinite(marker.lat)) return false;
         marker.label[sizeof(marker.label) - 1] = marker.symbol[sizeof(marker.symbol) - 1] = '\0';
     }
     for (auto& plane : decoded.aircraft) plane.name[sizeof(plane.name) - 1] = plane.class_name[sizeof(plane.class_name) - 1] = '\0';

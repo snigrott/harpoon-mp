@@ -26,8 +26,8 @@ platform movement calls the SI helper. The eventual authoritative runtime is SI.
 | unit | `voyage` | `from` and `to` of a merchant, 23 letters each, shown once it is identified ([GR-091](../rules/GR-091-shipping-traffic.md)) |
 | unit | `callsign` | How it is called on the radio, 23 letters; without one it gets an invented one ([GR-102](../rules/GR-102-asking-who-it-is.md)) |
 | unit | `hides_in_traffic` | The older way to write the rule `hide_among_merchants` for one ship: `true` lets the computer take it through a shipping lane, among the merchants, until a fight begins; `false` keeps it from that ([GR-097](../rules/GR-097-hiding-among-merchants.md)) |
-| unit.position | `latitude`, `longitude` | Decimal degrees; both required if geographic |
-| unit.position | `x_nm`, `y_nm` | Preferred flat-map local offsets, signed, both required |
+| unit.position | `latitude`, `longitude` | Preferred. Decimal degrees, both required. The editor writes these |
+| unit.position | `x_nm`, `y_nm` | The older way: miles east and north of the middle of the map, both required |
 | unit.position | `x_m`, `y_m` | Alternative signed local offsets in metres, both required |
 | unit.navigation | `heading_deg`, `course_deg` | [0,360); heading takes precedence; default 0 |
 | unit.navigation | `speed_kts` or `speed_mps` | Nonnegative; default 0 |
@@ -41,13 +41,18 @@ platform movement calls the SI helper. The eventual authoritative runtime is SI.
 | environment.game_sensor_environment | `radar_duct` | none/evaporative/surface; default none; not allowed with rain (GR-020) |
 | environment.game_sensor_environment | `radar_duct_size` | periscope/very_small/small/medium/large; default small. Largest ship that can use an evaporative duct |
 | environment.game_sensor_environment | `terrain_screens` | Optional array of authored abstract game screens |
-| terrain screen | `min_x_nm`, `max_x_nm`, `min_y_nm`, `max_y_nm` (or corresponding `_m`) | Each bound specified once, finite, min < max |
+| terrain screen | `min_longitude`, `max_longitude`, `min_latitude`, `max_latitude`, or the older `min_x_nm`, `max_x_nm`, `min_y_nm`, `max_y_nm` (or corresponding `_m`) | Each bound specified once, finite, min < max |
 | terrain screen | `radar_scale`, `esm_scale` | Required factors 0–1 |
 | terrain screen | `land_clutter` | Optional flat/light_woods/heavy_woods/hills/mountains. Reduces radar range against targets within 5° of this land |
 
-Only one complete position representation is allowed per unit. Geographic
-positions currently project onto the existing local flat map; this is not
-spherical navigation. Negative local coordinates are valid.
+Only one complete position representation is allowed per unit. The
+game knows only latitude and longitude, and measures along great circles
+([GR-007](../rules/GR-007-geographic-coordinate-model.md)). Miles are turned
+into degrees when a file is read, for units, routes, areas and screens alike:
+60 to a degree of latitude, and to a degree of longitude as many as at the
+middle of the map. So far north or south of the middle, miles to the east are
+not true miles: use latitude and longitude there.
+
 Visual detection (GR-021) reads these optional fields:
 
 - `environment.visibility_percent` (2–100) overrides everything below.
@@ -101,7 +106,7 @@ Iowa class; anything else, or a list of its own stores, is refused
 ([GR-038](../rules/GR-038-doctrine-and-scenario-tools.md)), `missions`
 ([GR-044](../rules/GR-044-missions-and-inheritance.md)), `rules_of_engagement` and
 `relations` ([GR-029](../rules/GR-029-doctrine.md)). A unit may have a `mission`, its own
-`rules_of_engagement`, and a `route` of up to 16 points with `x_nm` and `y_nm`.
+`rules_of_engagement`, and a `route` of up to 16 points with `latitude` and `longitude` (or `x_nm` and `y_nm`).
 A point may add what the unit does there: `speed_kts`, `elevation_m` (negative is depth),
 `radar` and `sonar` (`active`, `passive`, `intermittent`, or `follow` for what its mission or
 side says), `hold_min`, its own `rules_of_engagement`, and `rules_follow` with the names of rules

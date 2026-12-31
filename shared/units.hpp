@@ -22,7 +22,7 @@ constexpr double kelvin_to_celsius(double kelvin) { return kelvin - 273.15; }
 
 struct PlanarPositionM { double x_m = 0.0; double y_m = 0.0; };
 
-// Existing flat-map movement only; spherical geometry is a separate milestone.
+// Flat, for the tests of the conversions only. Movement is in geo.hpp.
 inline PlanarPositionM advance_planar(PlanarPositionM position, double heading_rad,
                                      double speed_mps, double elapsed_sec) {
     const double distance_m = speed_mps * elapsed_sec;

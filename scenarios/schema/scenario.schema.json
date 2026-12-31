@@ -10,15 +10,16 @@
   "$defs": {
     "point": {
       "type": "object",
-      "required": ["x_nm", "y_nm"],
-      "properties": { "x_nm": { "type": "number", "minimum": -10000, "maximum": 10000 }, "y_nm": { "type": "number", "minimum": -10000, "maximum": 10000 } },
+      "oneOf": [{ "required": ["latitude", "longitude"] }, { "required": ["x_nm", "y_nm"] }],
+      "properties": { "latitude": { "type": "number", "minimum": -90, "maximum": 90 }, "longitude": { "type": "number", "minimum": -180, "exclusiveMaximum": 180 }, "x_nm": { "type": "number", "minimum": -10000, "maximum": 10000 }, "y_nm": { "type": "number", "minimum": -10000, "maximum": 10000 } },
       "additionalProperties": false
     },
     "route_point": {
       "type": "object",
       "description": "A point of a route, and what the unit does when it gets there (GR-034). Settings left out stay as they are.",
-      "required": ["x_nm", "y_nm"],
+      "oneOf": [{ "required": ["latitude", "longitude"] }, { "required": ["x_nm", "y_nm"] }],
       "properties": {
+        "latitude": { "type": "number", "minimum": -90, "maximum": 90 }, "longitude": { "type": "number", "minimum": -180, "exclusiveMaximum": 180 },
         "x_nm": { "type": "number", "minimum": -10000, "maximum": 10000 },
         "y_nm": { "type": "number", "minimum": -10000, "maximum": 10000 },
         "speed_kts": { "type": "number", "minimum": 0, "maximum": 2000 },
@@ -334,16 +335,16 @@
                       },
                       "min_x_nm": {
                         "type": "number"
-                      },
+                      }, "min_longitude": { "type": "number" },
                       "max_x_nm": {
                         "type": "number"
-                      },
+                      }, "max_longitude": { "type": "number" },
                       "min_y_nm": {
                         "type": "number"
-                      },
+                      }, "min_latitude": { "type": "number" },
                       "max_y_nm": {
                         "type": "number"
-                      },
+                      }, "max_latitude": { "type": "number" },
                       "radar_scale": {
                         "type": "number",
                         "minimum": 0,
@@ -380,7 +381,7 @@
                             "required": [
                               "min_x_nm"
                             ]
-                          }
+                          }, { "required": ["min_longitude"] }
                         ]
                       },
                       {
@@ -394,7 +395,7 @@
                             "required": [
                               "max_x_nm"
                             ]
-                          }
+                          }, { "required": ["max_longitude"] }
                         ]
                       },
                       {
@@ -408,7 +409,7 @@
                             "required": [
                               "min_y_nm"
                             ]
-                          }
+                          }, { "required": ["min_latitude"] }
                         ]
                       },
                       {
@@ -422,7 +423,7 @@
                             "required": [
                               "max_y_nm"
                             ]
-                          }
+                          }, { "required": ["max_latitude"] }
                         ]
                       }
                     ]

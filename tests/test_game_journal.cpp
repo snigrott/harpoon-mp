@@ -1,4 +1,5 @@
 // GR-063: a game read back from its file is the same game, and goes on as it would have.
+#include "miles.hpp"
 #include "game_journal.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -16,7 +17,7 @@ struct Table {
 
     void load(const GameJournal::Start& start) {
         sim.use_seed(start.seed);
-        CHECK(sim.load_scenario_json(start.scenario, root));
+        CHECK(miles::load_json(sim, start.scenario, root));
         sim.event_log.clear();
     }
     // One step, as the server takes it.
@@ -46,7 +47,7 @@ void play(Table& t, int from, int to) {
         }
         if (i == 150) {
             RoutePacket route{};
-            route.controlled_id = t.first(Side::Red); route.count = 1; route.x_nm[0] = 30.0f; route.y_nm[0] = -12.5f;
+            route.controlled_id = t.first(Side::Red); route.count = 1; to_east(route.lon[0]) = 30.0f; to_north(route.lat[0]) = -12.5f;
             t.send(Side::Red, route);
         }
         if (i == 160) {

@@ -216,7 +216,7 @@ ScenarioEditor::ScenarioEditor(QWidget* parent)
     connect(plot_, &TacticalPlotWidget::contactActivated, this, [this](uint64_t) { tabs_->setCurrentIndex(0); name_->setFocus(); name_->selectAll(); }, Qt::QueuedConnection);
     connect(plot_, &TacticalPlotWidget::coursePlotted, this, [this](double x, double y) {
         document_->pause();
-        edit("", [&] { if (auto* unit = document_->unit(selected_)) document_->set_place(*unit, x, y); });
+        edit("", [&] { if (auto* unit = document_->unit(selected_)) document_->set_place(*unit, {x, y}); });
         refreshUnit();
     });
     connect(plot_, &TacticalPlotWidget::pointPicked, this, &ScenarioEditor::picked);
@@ -822,7 +822,7 @@ void ScenarioEditor::refreshPicture() {
         const auto platform = catalog_->platforms.find(unit.value("ship_id", 0));
         if (platform != catalog_->platforms.end())
             std::snprintf(t.symbol, sizeof(t.symbol), "%s", platform->second.symbol.c_str());
-        t.x_nm = static_cast<float>(at.x); t.y_nm = static_cast<float>(at.y);
+        geo::put(t, at);
         t.heading_deg = static_cast<float>(ScenarioDocument::course(unit));
         t.speed_kts = static_cast<float>(ScenarioDocument::speed(unit));
         t.max_speed_kts = platform == catalog_->platforms.end() ? 200.0f : static_cast<float>(platform->second.max_speed_kts);
@@ -840,8 +840,8 @@ void ScenarioEditor::refreshPicture() {
             for (const auto& point : unit["route"]) {
                 if (t.route_count >= MAX_ROUTE_POINTS) break;
                 try { t.route_orders[t.route_count] = game_route::read(point); } catch (const std::exception&) {} // The checks report it.
-                t.route_x_nm[t.route_count] = static_cast<float>(number_of(point, "x_nm", 0.0));
-                t.route_y_nm[t.route_count++] = static_cast<float>(number_of(point, "y_nm", 0.0));
+                t.route_lon[t.route_count] = static_cast<float>(number_of(point, "longitude", 0.0));
+                t.route_lat[t.route_count++] = static_cast<float>(number_of(point, "latitude", 0.0));
             }
         t.route_loop = t.route_count && unit.contains("route_repeat") && unit["route_repeat"] == true ? 1 : 0;
         std::snprintf(t.label, sizeof(t.label), "%s", text_of(unit, "name").toUtf8().constData());
@@ -966,8 +966,7 @@ void ScenarioEditor::refreshUnit() {
             unitRules_->setText(own & ~game_doctrine::EMCON_FIELDS ? "Its own in part…" : mission.isEmpty() ? "Same as its side…" : "Same as its mission and side…");
         });
         const auto at = document_->place(*unit);
-        place_->setText(QString("%1 nm %2, %3 nm %4").arg(std::abs(at.x), 0, 'f', 1).arg(at.x < 0 ? "west" : "east")
-            .arg(std::abs(at.y), 0, 'f', 1).arg(at.y < 0 ? "south" : "north"));
+        place_->setText(QString::fromStdString(staff::place_text(at.lon, at.lat)));
         const size_t points = unit->contains("route") && (*unit)["route"].is_array() ? (*unit)["route"].size() : 0;
         routeText_->setText(points == 0 ? "None: keeps its course" : QString("%1 point%2").arg(points).arg(points == 1 ? "" : "s"));
         clearRoute_->setEnabled(points > 0);
@@ -1084,13 +1083,12 @@ void ScenarioEditor::runChecks() {
     try {
         found = document_->check(dataRoot(), catalog_->platforms);
         const SeaUse* use = plot_->seaUse();
-        const scenario_shipping::Chart chart(*document_);
         for (const auto& unit : document_->units()) {
             const auto at = document_->place(unit);
-            if (ScenarioDocument::domain(unit, catalog_->platforms) != PlatformDomain::Air && ScenarioDocument::domain(unit, catalog_->platforms) != PlatformDomain::Land && plot_->onLand({at.x, at.y}))
+            if (ScenarioDocument::domain(unit, catalog_->platforms) != PlatformDomain::Air && ScenarioDocument::domain(unit, catalog_->platforms) != PlatformDomain::Land && plot_->onLand({at.lon, at.lat}))
                 found.push_back({false, text_of(unit, "name").toStdString() + " starts on land.", unit.value("unit_id", 0u)});
             if (!use || unit.value("side", std::string("NEUTRAL")) != "NEUTRAL" || ScenarioDocument::domain(unit, catalog_->platforms) != PlatformDomain::Surface) continue;
-            if (const auto* range = use->area_at(chart.point(at.x, at.y), true))
+            if (const auto* range = use->area_at(at, true))
                 found.push_back({false, text_of(unit, "name").toStdString() + " starts in a military range (" + range->name + "), where civilian ships do not belong.", unit.value("unit_id", 0u)});
         }
     } catch (const std::exception& problem) { found.push_back({true, problem.what(), 0}); }
@@ -1131,7 +1129,7 @@ void ScenarioEditor::picked(double x, double y) {
     }
     if (what == Pick::CopyUnit) {
         uint32_t id = 0;
-        edit("", [&] { id = document_->copy(selected_, x, y); });
+        edit("", [&] { id = document_->copy(selected_, {x, y}); });
         select(id);
         plot_->setSelectedId(id);
     }
@@ -1160,7 +1158,7 @@ void ScenarioEditor::storeRoute(const RoutePacket& route) {
         unit->erase("route_repeat");
         if (route.count) unit->erase("follow"); // One or the other (GR-045).
         for (size_t i = 0; i < route.count; ++i)
-            (*unit)["route"].push_back(game_route::write<Json>(route.x_nm[i], route.y_nm[i], route.orders[i]));
+            (*unit)["route"].push_back(game_route::write<Json>(route.lon[i], route.lat[i], route.orders[i]));
         if (route.loop && game_route::can_repeat(route)) (*unit)["route_repeat"] = true;
     });
     refreshUnit();
@@ -1289,7 +1287,7 @@ void ScenarioEditor::addUnit(double x, double y) {
     const auto platform = catalog_->platforms.find(newPlatform_);
     if (platform == catalog_->platforms.end()) return;
     uint32_t id = 0;
-    edit("", [&] { id = document_->add(platform->second, newSide_.toStdString(), x, y); });
+    edit("", [&] { id = document_->add(platform->second, newSide_.toStdString(), {x, y}); });
     select(id);
     tabs_->setCurrentIndex(0);
 }
@@ -1491,12 +1489,11 @@ void ScenarioEditor::addLaneItems(QMenu& menu) {
     if (!unit || !use || unit->is_base || (unit->platform_domain != PlatformDomain::Surface && unit->platform_domain != PlatformDomain::Subsurface)) return;
     const auto* entry = document_->unit(selected_);
     if (!entry || ScenarioDocument::on_deck(*entry)) return;
-    const auto at = document_->place(*entry);
-    const SeaUse::Point ship = scenario_shipping::Chart(*document_).point(at.x, at.y);
+    const SeaUse::Point ship = document_->place(*entry);
     lane_menu::add(menu, use, ship, [this] { return readSea() ? coast_.get() : nullptr; }, [this](const lane_menu::Way& way) {
         if (way.empty()) { statusBar()->showMessage("There is land between the ship and the lane. Move it closer.", 8000); return; }
         document_->pause();
-        edit("", [&] { if (auto* unit = document_->unit(selected_)) scenario_shipping::set_way(*unit, scenario_shipping::Chart(*document_), way); });
+        edit("", [&] { if (auto* unit = document_->unit(selected_)) scenario_shipping::set_way(*unit, way); });
         refreshUnit();
     });
 }

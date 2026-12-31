@@ -61,7 +61,7 @@ struct Memory {
     Sound sound = Sound::None;
     bool fixed_wing = false;
     double closing_since_sec = -1.0;
-    double origin_x_nm = 0.0, origin_y_nm = 0.0, origin_sigma_nm = 0.0, origin_sec = -1.0;
+    double origin_lon = 0.0, origin_lat = 0.0, origin_sigma_nm = 0.0, origin_sec = -1.0;
     double firing_seen_sec = -1.0;
     uint32_t seeker_observer = 0;
     double seeker_bearing_deg = 0.0, seeker_since_sec = -1.0;
@@ -69,7 +69,7 @@ struct Memory {
 };
 
 struct OwnUnit {
-    double x_nm = 0.0, y_nm = 0.0, vx_nm_sec = 0.0, vy_nm_sec = 0.0;
+    double lon = 0.0, lat = 0.0, vx_nm_sec = 0.0, vy_nm_sec = 0.0;
     double shelled_sec = -1.0; // Last time gunfire landed on or near it.
 };
 
@@ -191,7 +191,7 @@ std::vector<HostileAct> assess(Contacts& contacts, const Logs& logs, const std::
         }
         const bool plotted = c.last_position_sec >= 0.0 && now - c.last_position_sec <= EVIDENCE_AGE_SEC;
         if (plotted && memory.origin_sec < 0.0) {
-            memory.origin_x_nm = c.estimated_x_nm; memory.origin_y_nm = c.estimated_y_nm;
+            memory.origin_lon = c.estimated_lon; memory.origin_lat = c.estimated_lat;
             memory.origin_sigma_nm = c.uncertainty_major_nm; memory.origin_sec = now;
         }
         if (c.contact_type == "subsurface" || c.contact_type == "torpedo") continue;

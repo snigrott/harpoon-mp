@@ -24,7 +24,7 @@ inline double cruise_ft(const Kind& kind, double nm, double course_deg) {
 struct Flight { Place from{}; double altitude_m = 0.0, speed_kts = 0.0; std::vector<Step> steps; };
 
 // The whole flight from one airport to the other. Nothing where the map cannot show it: across its edge, or too short.
-inline std::optional<Flight> plan(const AirUse& use, const AirUse::Chart& chart, const AirUse::Route& route, bool forward, std::optional<double> wind_from_deg) {
+inline std::optional<Flight> plan(const AirUse& use, const AirUse::Route& route, bool forward, std::optional<double> wind_from_deg) {
     const auto& a = use.airports[forward ? route.from : route.to];
     const auto& b = use.airports[forward ? route.to : route.from];
     const Kind& kind = kind_of(route.size);
@@ -35,7 +35,7 @@ inline std::optional<Flight> plan(const AirUse& use, const AirUse::Chart& chart,
     std::vector<Place> way;
     std::vector<double> sum{0.0};
     for (size_t i = 0; i < airway.size(); ++i) {
-        way.push_back(chart.place(airway[i]));
+        way.push_back(airway[i]);
         if (i == 0) continue;
         const double leg = apart(way[i - 1], way[i]);
         if (leg > 1500.0) return std::nullopt;
@@ -45,7 +45,7 @@ inline std::optional<Flight> plan(const AirUse& use, const AirUse::Chart& chart,
     const auto at = [&](double s) {
         const size_t i = std::clamp<size_t>(static_cast<size_t>(std::upper_bound(sum.begin(), sum.end(), s) - sum.begin()), 1, sum.size() - 1);
         const double part = std::clamp((s - sum[i - 1]) / std::max(1e-6, sum[i] - sum[i - 1]), 0.0, 1.0);
-        return Place{way[i - 1][0] + part * (way[i][0] - way[i - 1][0]), way[i - 1][1] + part * (way[i][1] - way[i - 1][1])};
+        return geo::between(way[i - 1], way[i], part);
     };
     const double middle = std::min(high, TEN_THOUSAND_FT_M), slow = std::min(kind.cruise_kts, SLOW_KTS);
 
@@ -92,8 +92,7 @@ inline std::vector<Moment> fly(const Flight& f, const Kind& kind) {
 inline void thin(std::vector<Step>& steps, size_t most) {
     const auto off = [&](size_t i) {
         const Place a = steps[i - 1].at, b = steps[i + 1].at, p = steps[i].at;
-        const double long_nm = apart(a, b);
-        return long_nm < 0.01 ? apart(a, p) : std::abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / long_nm;
+        return apart(a, b) < 0.01 ? apart(a, p) : std::abs(geo::seen_from(a, course(a, b), p).right);
     };
     while (steps.size() > 2) {
         size_t least = 0;
@@ -106,10 +105,10 @@ inline void thin(std::vector<Step>& steps, size_t most) {
 }
 
 inline int add(ScenarioDocument& document, const std::map<int, scenario_files::Platform>& catalog, const AirUse& use, const Order& order) {
-    const AirUse::Chart chart{document.center_lat(), document.center_lon()};
+    const geo::Chart chart = document.chart();
     std::mt19937 dice(order.seed);
     const auto chance = [&](double low, double high) { return low + (high - low) * static_cast<double>(dice()) / 4294967296.0; };
-    const auto within = [&](Place p, double more) { return p[0] >= order.west - more && p[0] <= order.east + more && p[1] >= order.south - more && p[1] <= order.north + more; };
+    const auto within = [&](Place p, double more) { const auto [x, y] = chart.miles(p); return x >= order.west - more && x <= order.east + more && y >= order.south - more && y <= order.north + more; };
     const auto platform = [&](const Kind& kind) {
         const scenario_files::Platform* found = nullptr;
         for (const auto& [id, p] : catalog) if (p.name == kind.platform) found = &p;
@@ -125,9 +124,9 @@ inline int add(ScenarioDocument& document, const std::map<int, scenario_files::P
         const auto& line = use.routes[i].line;
         bool crosses = false;
         for (size_t k = 0; k + 1 < line.size() && !crosses; ++k) {
-            const Place a = chart.place(line[k]), b = chart.place(line[k + 1]);
+            const Place a = line[k], b = line[k + 1];
             if (apart(a, b) > 1500.0) continue;
-            for (int part = 0; part <= 12 && !crosses; ++part) crosses = within({a[0] + (b[0] - a[0]) * part / 12.0, a[1] + (b[1] - a[1]) * part / 12.0}, 0.0);
+            for (int part = 0; part <= 12 && !crosses; ++part) crosses = within(geo::between(a, b, part / 12.0), 0.0);
         }
         if (crosses) over.push_back({i, weight += use.routes[i].airlines});
     }
@@ -140,7 +139,7 @@ inline int add(ScenarioDocument& document, const std::map<int, scenario_files::P
         const bool forward = dice() & 1u;
         const Kind& kind = kind_of(route.size);
         const auto* aircraft = platform(kind);
-        const auto flight = plan(use, chart, route, forward, wind);
+        const auto flight = plan(use, route, forward, wind);
         if (!aircraft || !flight) continue;
         const auto log = fly(*flight, kind);
         // It is over the area at a moment of the scenario, any moment as likely as another.
@@ -165,13 +164,13 @@ inline int add(ScenarioDocument& document, const std::map<int, scenario_files::P
             RouteOrders o{};
             if (altitude) { o.set_elevation = 1; o.elevation_m = static_cast<float>(std::round(*altitude)); }
             if (speed) { o.set_speed = 1; o.speed_kts = static_cast<float>(std::round(std::min(*speed, aircraft->max_speed_kts))); }
-            points.push_back(game_route::write<Json>(at[0], at[1], o));
+            points.push_back(game_route::write<Json>(at.lon, at.lat, o));
         }
         if (points.empty() || points.size() > MAX_ROUTE_POINTS) continue;
 
         std::string name;
         do name = "Flight " + std::to_string(100 + dice() % 8900); while (!used.insert(name).second);
-        Json& unit = *document.unit(document.add(*aircraft, "NEUTRAL", begin->at[0], begin->at[1]));
+        Json& unit = *document.unit(document.add(*aircraft, "NEUTRAL", begin->at));
         unit["name"] = name;
         ScenarioDocument::set_elevation(unit, PlatformDomain::Air, std::round(begin->altitude_m));
         ScenarioDocument::set_speed(unit, std::round(std::min(begin->speed_kts, aircraft->max_speed_kts)));
