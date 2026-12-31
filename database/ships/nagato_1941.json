@@ -8,7 +8,7 @@
     "original_id": null,
     "url": "https://en.wikipedia.org/wiki/Nagato-class_battleship"
   },
-  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 39,130 t standard. As rebuilt in the 1930s, without radar. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 39,130 t standard. As rebuilt in the 1930s, without radar. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship. 15% off for a ship laid down before 1925 (GR-026).",
   "class_name": "Nagato",
   "hull_number": null,
   "ship_type": "Battleship",
@@ -112,13 +112,13 @@
     "armor": {
       "belt_cm": 30.5,
       "deck_cm": 14.4,
-      "torpedo_protection_dp": 100,
+      "torpedo_protection_dp": 85,
       "basis": "estimated",
       "notes": "Belt 305 mm; decks 69 + 75 mm (https://en.wikipedia.org/wiki/Nagato-class_battleship). PROVISIONAL: torpedo protection, as a share of the damage points; no public damage figure was found."
     },
     "game_horizon_category": "battleship",
     "max_speed_kts": 25,
-    "damage_points": 983,
+    "damage_points": 836,
     "in_service_year": 1920,
     "acoustic_model": {
       "passive_noise_class": "loud",

@@ -8,7 +8,7 @@
     "original_id": null,
     "url": "https://navypedia.org/ships/uk/brit_bb1_nelson.htm"
   },
-  "notes": "Full load includes buoyancy compartments; three main turrets forward; 622 mm torpedo system not substituted with a different weapon. Representative magazine quantities and simplified arcs are estimates unless documented; gunnery standard 4; DP from GR-032. Light AA not modeled.",
+  "notes": "Full load includes buoyancy compartments; three main turrets forward; 622 mm torpedo system not substituted with a different weapon. Representative magazine quantities and simplified arcs are estimates unless documented; gunnery standard 4; DP from GR-032. Light AA not modeled. 15% off for a ship laid down before 1925 (GR-026).",
   "class_name": "Nelson",
   "hull_number": null,
   "ship_type": "Battleship",
@@ -114,11 +114,11 @@
       "deck_cm": 12.7,
       "basis": "estimated",
       "notes": "Representative maximum belt and typical deck from source; simplified whole-ship rating.",
-      "torpedo_protection_dp": 90
+      "torpedo_protection_dp": 75
     },
     "game_horizon_category": "battleship",
     "max_speed_kts": 23,
-    "damage_points": 890,
+    "damage_points": 757,
     "in_service_year": 1927,
     "acoustic_model": {
       "passive_noise_class": "loud",

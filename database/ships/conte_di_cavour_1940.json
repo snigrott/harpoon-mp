@@ -8,7 +8,7 @@
     "original_id": null,
     "url": "https://en.wikipedia.org/wiki/Conte_di_Cavour-class_battleship"
   },
-  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 26,560 t standard. As rebuilt in the 1930s. Ammunition from NavWeaps; that of the 120 mm guns is the load of a destroyer class. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 26,560 t standard. As rebuilt in the 1930s. Ammunition from NavWeaps; that of the 120 mm guns is the load of a destroyer class. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship. 15% off for a ship laid down before 1925 (GR-026).",
   "class_name": "Conte di Cavour",
   "hull_number": null,
   "ship_type": "Battleship",
@@ -112,13 +112,13 @@
     "armor": {
       "belt_cm": 25,
       "deck_cm": 15,
-      "torpedo_protection_dp": 75,
+      "torpedo_protection_dp": 65,
       "basis": "estimated",
       "notes": "Belt 250 mm; deck 135 to 166 mm, the middle is used (https://en.wikipedia.org/wiki/Conte_di_Cavour-class_battleship). PROVISIONAL: torpedo protection, as a share of the damage points; no public damage figure was found."
     },
     "game_horizon_category": "battleship",
     "max_speed_kts": 27,
-    "damage_points": 759,
+    "damage_points": 645,
     "in_service_year": 1915,
     "acoustic_model": {
       "passive_noise_class": "loud",

@@ -215,7 +215,8 @@ Notes in the [plan for 2.7](docs/PLAN_2.7.md).
 | G4 | Replace estimates marked PROVISIONAL when published figures turn up |  |  |  |  |
 | G5 | Author and license of 95 pictures in `database/images` |  |  |  |  |
 | G6 | A scenario with the Kalibr ships; the 91R anti-submarine missile |  |  |  |  |
-| G7 | Take 15% off the damage points of ships laid down before 1925, as the publisher does (GR-026): Hood, Renown, Repulse, Warspite, Valiant, Resolution, Rodney, Nagato, Kongo, Conte di Cavour, Nagara, Sendai | 14.1 | S |  | **Owner decides:** it changes the balance of the WWII scenarios |
+| G7 | Furious and Glorious (#269) were laid down before 1925: add `laid_down_before_1925` to their facts and recompute (GR-026) | 14.1 | S | Norway aviation | 14 other records are done |
+| G8 | The publisher counts an aluminum superstructure (−15%) for the Fubuki, Akatsuki and Takao; our records do not. Check it and the other Japanese ships | 14.1 | S |  | Weakens Japan further at Guadalcanal: owner decides |
 
 ### Operation
 
@@ -500,3 +501,4 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Lunhoa (mines session) | Mines, stage 1 (X4, GR-113): six mines, fields in scenarios, laying by ships, submarines and aircraft. The training scenarios moved off Kaohsiung, with three merchants on a shipping lane, and a fourth one for mines. Catalogue ids 999000300 to 999000305. |
 | 2026-12-31 | Claude, for Dale (Harpoon sources) | All ship modifiers of the publisher's Damage Point Summary in the formulas, tested against ten published classes (GR-026). No record changed; G7 is new. |
 | 2026-12-31 | Claude, for Lunhoa (mines session) | Recorded the owner's decision: merge when all tests pass on your own machine, without waiting for GitHub's check. |
+| 2026-12-31 | Claude, for Dale (Harpoon sources) | 14 records of ships laid down before 1925 have 15% fewer damage points, as the publisher rates them (GR-026, owner's decision). |
