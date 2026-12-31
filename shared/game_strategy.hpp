@@ -1,5 +1,6 @@
 #pragma once
 
+#include "geo.hpp"
 #include "player_folder.hpp"
 #include "game_doctrine.hpp"
 #include "protocol.hpp"
@@ -74,7 +75,7 @@ inline std::string problem(const DoctrineStyle& d) {
     return {};
 }
 
-inline double line_radius_nm(const Strategy& s) { return std::hypot(s.to_x_nm - s.x_nm, s.to_y_nm - s.y_nm); }
+inline double line_radius_nm(const Strategy& s) { return geo::distance(s, geo::Place{s.to_x_nm, s.to_y_nm}); }
 
 // Empty when the orders make sense, otherwise what is wrong with them.
 inline std::string problem(const Strategy& s) {
@@ -92,12 +93,10 @@ inline std::string problem(const Strategy& s) {
 // How far a position is outside the area. Zero inside it, and without an area.
 inline double outside_nm(const Strategy& s, double x, double y) {
     if (!bounded(s)) return 0.0;
-    double from_center = std::hypot(x - s.x_nm, y - s.y_nm), reach = s.radius_nm;
+    double from_center = geo::distance(s, geo::Place{x, y}), reach = s.radius_nm;
     if (s.style.shape == DoctrineShape::Line) reach = line_radius_nm(s);
     if (s.style.shape == DoctrineShape::Route) {
-        const double dx = s.to_x_nm - s.x_nm, dy = s.to_y_nm - s.y_nm;
-        const double part = std::clamp(((x - s.x_nm) * dx + (y - s.y_nm) * dy) / std::max(1e-6, dx * dx + dy * dy), 0.0, 1.0);
-        from_center = std::hypot(x - (s.x_nm + part * dx), y - (s.y_nm + part * dy));
+        from_center = geo::passes(s, geo::Place{s.to_x_nm, s.to_y_nm}, geo::Place{x, y});
     }
     return std::max(0.0, from_center - reach);
 }
@@ -106,7 +105,10 @@ inline bool concerns(const Strategy& s, double x, double y) { return outside_nm(
 
 struct Point { double x = 0.0, y = 0.0; };
 inline Point middle(const Strategy& s) {
-    if (s.style.shape == DoctrineShape::Route) return {(s.x_nm + s.to_x_nm) / 2.0, (s.y_nm + s.to_y_nm) / 2.0};
+    if (s.style.shape == DoctrineShape::Route) {
+        const auto [x, y] = geo::between(s, geo::Place{s.to_x_nm, s.to_y_nm}, 0.5);
+        return {x, y};
+    }
     if (s.style.shape == DoctrineShape::Line) return {s.to_x_nm, s.to_y_nm};
     return {s.x_nm, s.y_nm};
 }
@@ -121,13 +123,13 @@ inline bool about(const DoctrineStyle& d, PlatformDomain domain) {
 // Where a ship should go while nothing happens. Ship number `index` of `count`
 // alternates between the points of its own beat as `leg` counts up.
 inline Point station(const Strategy& s, size_t index, size_t count, unsigned leg) {
-    const double pi = 3.14159265358979323846;
     const double ships = static_cast<double>(std::max<size_t>(1, count)), share = (static_cast<double>(index) + 0.5) / ships;
     const auto from_center = [&](double degrees, double distance) {
-        return Point{s.x_nm + std::sin(degrees * pi / 180.0) * distance, s.y_nm + std::cos(degrees * pi / 180.0) * distance};
+        const auto [x, y] = geo::ahead(s, degrees, distance);
+        return Point{x, y};
     };
     if (s.style.shape == DoctrineShape::Line) {
-        const double middle = std::atan2(s.to_x_nm - s.x_nm, s.to_y_nm - s.y_nm) * 180.0 / pi, reach = s.style.arc_deg;
+        const double middle = geo::bearing(s, geo::Place{s.to_x_nm, s.to_y_nm}), reach = s.style.arc_deg;
         return from_center(middle - reach + 2.0 * reach * share + (leg % 2 ? 0.8 : -0.8) * reach / ships, line_radius_nm(s));
     }
     if (s.style.travel_first && leg == 0) return {s.x_nm, s.y_nm};

@@ -1,5 +1,6 @@
 #pragma once
 // GR-095: puts merchants on the shipping lanes and fishing boats beside them, and sends ships along a lane.
+#include "geo.hpp"
 #include "game_coastline.hpp"
 #include "game_sea_depth.hpp"
 #include "scenario_document.hpp"
@@ -21,11 +22,11 @@ inline constexpr double SHORE_NM = 2.0;
 inline constexpr double FISHING_DEPTH_M = 600.0;
 
 struct Chart { // Between the scenario's miles and the globe.
-    double lat, lon, nm_per_degree;
-    Chart(double latitude, double longitude) : lat(latitude), lon(longitude), nm_per_degree(std::max(0.5, 60.0 * std::cos(latitude * 3.14159265358979323846 / 180.0))) {}
+    geo::Chart map;
+    Chart(double latitude, double longitude) : map{latitude, longitude} {}
     explicit Chart(const ScenarioDocument& d) : Chart(d.center_lat(), d.center_lon()) {}
-    ScenarioDocument::Place place(SeaUse::Point p) const { return {SeaUse::wrapped(p.lon - lon) * nm_per_degree, (p.lat - lat) * 60.0}; }
-    SeaUse::Point point(double x, double y) const { return {SeaUse::wrapped(lon + x / nm_per_degree), lat + y / 60.0}; }
+    ScenarioDocument::Place place(SeaUse::Point p) const { const auto [x, y] = map.place(p); return {x, y}; }
+    SeaUse::Point point(double x, double y) const { return map.point({x, y}); }
 };
 
 using sea_way::clear, sea_way::open_water, sea_way::beside, sea_way::thinned;
@@ -103,7 +104,7 @@ inline Added add(ScenarioDocument& document, const std::map<int, scenario_files:
         if (ScenarioDocument::domain(unit, catalog) != PlatformDomain::Air) taken.push_back(document.place(unit));
         used.insert(unit.value("name", std::string{}));
     }
-    const auto room = [&](ScenarioDocument::Place p, double nm) { return std::none_of(taken.begin(), taken.end(), [&](const auto& t) { return std::hypot(t.x - p.x, t.y - p.y) < nm; }); };
+    const auto room = [&](ScenarioDocument::Place p, double nm) { return std::none_of(taken.begin(), taken.end(), [&](const auto& t) { return geo::distance(p, t) < nm; }); };
     const auto put = [&](const scenario_files::Platform& kind, const char* title, ScenarioDocument::Place at, double knots) -> Json& {
         std::string name = std::string(title) + " " + Names[dice() % std::size(Names)];
         for (int n = 2; !used.insert(name).second; ++n) name = std::string(title) + " " + Names[dice() % std::size(Names)] + (n > 12 ? " " + std::to_string(n) : "");

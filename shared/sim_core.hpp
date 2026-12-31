@@ -1,4 +1,5 @@
 #pragma once
+#include "geo.hpp"
 #include "air_use.hpp"
 #include "fire_control_settings.hpp"
 #include "torpedo_settings.hpp"
@@ -36,6 +37,7 @@ public:
     std::shared_ptr<const Coastline> coastline; // Set by the server; empty when there is no map.
     std::shared_ptr<const AirUse> air_routes; // GR-099. The same.
     std::shared_ptr<const SeaUse> sea_use; // GR-097. Set by the server, as the coastline. For skippers and commanders only.
+    geo::Chart chart() const { return {map_center_lat, map_center_lon}; }
     double map_center_lat = 0.0;
     game_visual::Conditions sighting; // GR-021 light, visibility and clouds.
     double map_center_lon = 0.0;
@@ -276,9 +278,9 @@ public:
     void run_battery(Entity& e, double dt_sec);
     void obey_depth_limit(Entity& e);
     static double heading_to(const Entity& from, double x_nm, double y_nm);
-    std::optional<double> shore_between(double x1, double y1, double x2, double y2) const;
+    std::optional<double> shore_between(geo::Place from, geo::Place to) const;
     double sea_room_nm(double x, double y, double course_deg, double reach_nm) const;
-    std::optional<DepthBand> water_at(double x_nm, double y_nm) const;
+    std::optional<DepthBand> water_at(geo::Place at) const;
     double water_depth_m(double x_nm, double y_nm) const;
     void mind_sea_floor(Entity& e, bool under_way = true);
     double room_nm(const Entity& e, double course_deg, double reach_nm) const;
@@ -372,7 +374,7 @@ public:
     bool turned_away(Side side, const SideContact& c) const;
     void look_for_airliners(Side side, std::map<uint32_t, SideContact>& contacts) const;
     static bool fired_anything(const Entity& e);
-    DepthBand ground_at(double x_nm, double y_nm) const;
+    DepthBand ground_at(geo::Place at) const;
     bool over_land(const Entity& e) const;
     static double minimum_kts(const Entity& e);
     bool sees_the_ground(const Entity& e) const;
@@ -518,7 +520,7 @@ public:
     double air_missile_chance(const Entity& missile, const Entity& target) const;
     static int fighter_radar_generation(const Entity& aircraft);
     const Entity* friendly_beside(const Entity& ship, const WeaponInventoryItem& sam, const Entity& target) const;
-    bool land_draws(const MissileSeekerRuntime& seeker, double from_x_nm, double from_y_nm, double heading_deg, double target_x_nm, double target_y_nm) const;
+    bool land_draws(const MissileSeekerRuntime& seeker, geo::Place from, double heading_deg, geo::Place target) const;
     std::string aim_spread(const Entity& ship, uint32_t target_id, WeaponInventoryItem& weapon, const SideContact& contact, const TorpedoSetting& setting,
                            MissileLaunchSolution& solution, bool automatic, game_firing_arcs::Mount*& tubes) const;
     bool lane_blocked(const Entity& ship, uint32_t target_id, double course_deg, const TorpedoSetting& setting, int spread) const;
@@ -677,7 +679,7 @@ private:
     }
 
     static double distance(const Entity& a, const Entity& b) {
-        return std::hypot(a.x_nm - b.x_nm, a.y_nm - b.y_nm);
+        return geo::distance(b, a);
     }
     Entity* find_by_id(uint32_t id) {
         for (auto& e : entities) if (e.id == id) return &e;

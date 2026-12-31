@@ -1,5 +1,6 @@
 // The turn. The order of a turn (GR-014), the clock and the log.
 // Part of class Simulation (sim_core.hpp).
+#include "../geo.hpp"
 #include "sim_core.hpp"
 
 std::vector<Simulation::ContactProgress> Simulation::contact_progress() const {
@@ -290,7 +291,6 @@ void Simulation::tick(double dt_sec) {
         radar_sensor::run_emcon(ship, dt_sec);
     }
 
-    constexpr double DEG2RAD = 3.14159265358979323846 / 180.0;
     constexpr double RAD2DEG = 180.0 / 3.14159265358979323846;
 
     for (auto& e : entities) {
@@ -331,12 +331,7 @@ void Simulation::tick(double dt_sec) {
         if (!e.alive) continue;
         const double from_x = e.x_nm, from_y = e.y_nm;
         const double made_good = e.speed_kts * (e.steers_evasively() ? game_ship_handling::EVASIVE_ADVANCE : 1.0);
-        const auto next = units::advance_planar(
-            {units::nm_to_m(e.x_nm), units::nm_to_m(e.y_nm)},
-            units::degrees_to_rad(e.course_made_good_deg()),
-            units::knots_to_mps(made_good), dt_sec);
-        e.x_nm = units::m_to_nm(next.x_m);
-        e.y_nm = units::m_to_nm(next.y_m);
+        geo::put(e, geo::ahead(e, e.course_made_good_deg(), made_good * dt_sec / 3600.0));
         meet_shore(e, from_x, from_y);
         mind_sea_floor(e);
         if (e.flight.fitted() && e.vertical_limits.controllable && e.vertical.domain == OperatingDomain::Air) fly_over_ground(e, dt_sec);
@@ -410,9 +405,7 @@ void Simulation::tick(double dt_sec) {
             e.missile_guidance == MissileGuidance::Terminal ? find_by_id(e.target_id) : nullptr;
         mind_popup(e, tgt);
         if (tgt && tgt->alive) {
-            double dx = tgt->x_nm - e.x_nm;
-            double dy = tgt->y_nm - e.y_nm;
-            double dist = std::hypot(dx, dy);
+            const double dist = geo::distance(e, *tgt);
 
             // A fast missile must not step across the impact radius.
             if (dist < std::max(0.25, e.speed_kts * dt_sec / 3600.0) && !missile_hits(e, *tgt)) {
@@ -439,11 +432,10 @@ void Simulation::tick(double dt_sec) {
         }
 
         double dist_nm = e.speed_kts * (dt_sec / 3600.0);
-        e.x_nm += std::sin(e.heading_deg * DEG2RAD) * dist_nm;
-        e.y_nm += std::cos(e.heading_deg * DEG2RAD) * dist_nm;
+        geo::put(e, geo::ahead(e, e.heading_deg, dist_nm));
         game_vertical_motion::advance_missile(e.vertical, units::knots_to_mps(e.speed_kts), dt_sec,
             tgt && e.speed_kts > 0.0
-                ? std::hypot(tgt->x_nm - e.x_nm, tgt->y_nm - e.y_nm) / e.speed_kts * 3600.0 : -1.0);
+                ? geo::distance(e, *tgt) / e.speed_kts * 3600.0 : -1.0);
 
         if (e.is_missile) {
             e.missile_distance_travelled_nm += dist_nm;
@@ -453,8 +445,7 @@ void Simulation::tick(double dt_sec) {
                     e.missile_launch, e.x_nm, e.y_nm, e.missile_distance_travelled_nm,
                     e.missile_enable_distance_nm));
             } else if (seeker_target && seeker_target->alive) {
-                const double target_range_nm = std::hypot(
-                    seeker_target->x_nm - e.x_nm, seeker_target->y_nm - e.y_nm);
+                const double target_range_nm = geo::distance(e, *seeker_target);
                 e.update_missile_seeker_emission(target_range_nm);
             } else {
                 e.update_missile_seeker_emission(

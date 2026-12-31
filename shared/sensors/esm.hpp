@@ -2,6 +2,7 @@
 // ESM: receivers that hear other units' radars and take a bearing.
 // All ESM logic is here and in esm.cpp; the tables are in esm_rules.hpp (GR-011, GR-020).
 
+#include "../geo.hpp"
 #include "radar.hpp"
 #include <cstdio>
 
@@ -92,8 +93,7 @@ std::optional<game_esm::Bearing> detect(
         return std::nullopt;
     }
 
-    const double angle = std::atan2(target.x_nm - sensor.x_nm,
-        target.y_nm - sensor.y_nm) / game_esm::rad;
+    const double angle = geo::bearing(sensor, target);
     const uint32_t measurement_key = sensor.id * 65537u ^
         static_cast<uint32_t>(receiver.sensor_id);
     game_esm::Bearing bearing{};

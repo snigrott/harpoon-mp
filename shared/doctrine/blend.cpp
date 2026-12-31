@@ -1,13 +1,15 @@
 // GR-097: a ship on its way, or on patrol, hides among the merchants of a shipping lane.
 // Part of class ComputerCommander (commander.hpp).
+#include "../geo.hpp"
 #include "commander.hpp"
 #include "../sea_way.hpp"
 
 SeaUse::Point ComputerCommander::on_globe(double x, double y) const {
-    return {SeaUse::wrapped(center_lon_ + x / std::max(0.5, 60.0 * std::cos(center_lat_ * 3.14159265358979323846 / 180.0))), center_lat_ + y / 60.0};
+    return geo::Chart{center_lat_, center_lon_}.point({x, y});
 }
 std::pair<double, double> ComputerCommander::on_map(SeaUse::Point p) const {
-    return {SeaUse::wrapped(p.lon - center_lon_) * std::max(0.5, 60.0 * std::cos(center_lat_ * 3.14159265358979323846 / 180.0)), (p.lat - center_lat_) * 60.0};
+    const auto [x, y] = geo::Chart{center_lat_, center_lon_}.place(p);
+    return {x, y};
 }
 
 // Once shots have been exchanged where this ship knows of it, everybody looks for a warship. It never hides again.
@@ -166,7 +168,7 @@ bool ComputerCommander::walk_lane(const TrackState& unit, Unit& memory, double s
         if (memory.beat_back) std::reverse(way.begin(), way.end());
         const auto at = sea_way::beside(way, 1.0)[memory.beat_back ? last - memory.beat_at : memory.beat_at];
         const auto [x, y] = on_map(at);
-        if (std::hypot(x - unit.x_nm, y - unit.y_nm) > STATION_NM) {
+        if (geo::distance(unit, geo::Place{x, y}) > STATION_NM) {
             because(unit, doctrine::Stage::Mission, "hides in a shipping lane");
             go(unit, bearing(unit.x_nm, unit.y_nm, x, y), std::clamp(speed, LANE_LOW_KTS, LANE_HIGH_KTS));
             return true;

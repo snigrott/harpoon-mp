@@ -1,6 +1,7 @@
 #pragma once
 // GR-095: where ships usually sail and where the military practises, from maps/regional/sea_use.json.
 // For drawing and for making scenarios; the game itself does not ask it.
+#include "globe.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
@@ -13,7 +14,7 @@
 
 class SeaUse {
 public:
-    struct Point { double lon = 0.0, lat = 0.0; };
+    using Point = globe::Point;
     enum class LaneKind { Major, Middle, Minor, Recommended, Estimate };
     struct Lane { LaneKind kind = LaneKind::Minor; std::string name; std::vector<Point> line; };
     struct Shape {

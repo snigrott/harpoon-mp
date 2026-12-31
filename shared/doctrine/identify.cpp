@@ -1,5 +1,6 @@
 // Who is that? What gives a contact away, and who goes to take a look.
 // Part of class ComputerCommander (commander.hpp).
+#include "../geo.hpp"
 #include "commander.hpp"
 
 bool ComputerCommander::civil_radar(const std::string& name) {
@@ -74,7 +75,7 @@ std::optional<double> ComputerCommander::own_bearing(const TrackState& unit, con
         (c.solution != ContactSolution::PassiveFix || c.uncertainty_major_nm <= ROUGH_NM))) return {};
     if (c.esm_bearing_count >= 2 && c.esm_observer2_id == unit.id) return c.esm_bearing2_deg;
     if (c.esm_bearing_count >= 1 && c.esm_observer1_id == unit.id) return c.bearing_deg;
-    if (c.solution == ContactSolution::BearingOnly && std::hypot(c.bearing_origin_x_nm - unit.x_nm, c.bearing_origin_y_nm - unit.y_nm) < 1.0) return c.bearing_deg;
+    if (c.solution == ContactSolution::BearingOnly && geo::distance(unit, geo::bearing_origin(c)) < 1.0) return c.bearing_deg;
     return {};
 }
 
@@ -117,7 +118,7 @@ bool ComputerCommander::cross_bearing(const TrackState& unit, double speed, std:
             c->solution == ContactSolution::BearingOnly && doctrine::current(*c) && !torpedo(*c) &&
             c->affiliation != ContactAffiliation::Neutral && c->affiliation != ContactAffiliation::Friendly &&
             c->platform_domain != PlatformDomain::Air &&
-            std::hypot(c->bearing_origin_x_nm - unit.x_nm, c->bearing_origin_y_nm - unit.y_nm) < 1.0) {
+            geo::distance(unit, geo::bearing_origin(*c)) < 1.0) {
             const double right = wrap(c->bearing_deg + 40.0), left = wrap(c->bearing_deg - 40.0);
             because(unit, doctrine::Stage::Identify, "cuts across the bearing to", c);
             go(unit, std::abs(turn(unit.heading_deg, right)) <= std::abs(turn(unit.heading_deg, left)) ? right : left, speed, depth);
@@ -130,7 +131,7 @@ bool ComputerCommander::cross_bearing(const TrackState& unit, double speed, std:
 void ComputerCommander::note_attack(const TrackState& unit, Unit& memory) {
     if (!unit.is_aircraft && !unit.is_submarine)
         if (const TrackState* missile = incoming_missile(unit)) {
-            auto trail = std::find_if(trails_.begin(), trails_.end(), [&](const Trail& t) { return std::hypot(t.x - unit.x_nm, t.y - unit.y_nm) <= SAME_FIGHT_NM; });
+            auto trail = std::find_if(trails_.begin(), trails_.end(), [&](const Trail& t) { return geo::distance(unit, t) <= SAME_FIGHT_NM; });
             // A new attack by somebody still unknown gives a fresh direction.
             if (trail != trails_.end() && !trail->enemy && now_ - trail->alarm > ALERT_SEC) { trails_.erase(trail); trail = trails_.end(); }
             if (trail == trails_.end()) {
@@ -142,7 +143,7 @@ void ComputerCommander::note_attack(const TrackState& unit, Unit& memory) {
             trail->alarm = now_;
         }
     for (const Trail& trail : trails_) // One far away is for others to answer.
-        if (std::hypot(trail.x - unit.x_nm, trail.y - unit.y_nm) <= ANSWERS_NM && std::any_of(contacts_.begin(), contacts_.end(), [&](const TrackState* c) { return c->id == trail.missile; })) memory.told_of = trail.missile;
+        if (geo::distance(unit, trail) <= ANSWERS_NM && std::any_of(contacts_.begin(), contacts_.end(), [&](const TrackState* c) { return c->id == trail.missile; })) memory.told_of = trail.missile;
 }
 
 // The attack this unit answers, if its orders let it look for anybody.
@@ -167,7 +168,7 @@ const TrackState* ComputerCommander::suspect_on(const Trail& trail, const TrackS
     return nearest(unit, [&](const TrackState& c) {
         return unknown_vessel(c) && c.platform_domain != PlatformDomain::Subsurface && concerns(c) && evidence(c).civil_since < 0.0 &&
             (!unit.is_aircraft || evidence(c).looked_sec < LOOK_SEC) &&
-            (trail.enemy ? std::hypot(c.x_nm - trail.seen_x, c.y_nm - trail.seen_y) <= 2.0 * TRAIL_AROUND_NM
+            (trail.enemy ? geo::distance(geo::Place{trail.seen_x, trail.seen_y}, c) <= 2.0 * TRAIL_AROUND_NM
                          : std::abs(turn(trail.bearing_deg, bearing(trail.x, trail.y, c.x_nm, c.y_nm))) <= TRAIL_DEG); });
 }
 
@@ -192,25 +193,22 @@ bool ComputerCommander::find_attacker(const TrackState& unit, Unit& memory) {
         go(unit, course_to_look(unit, memory, *suspect, 2.0, speed), speed, height);
         return true;
     }
-    double x = 0.0, y = 0.0;
+    geo::Place to;
+    const geo::Place attacked{trail->x, trail->y};
     if (trail->enemy) { // Around the place where it was.
         because(unit, doctrine::Stage::Identify, "searches where the enemy was last seen");
-        const auto corner = [&] {
-            const double radians = memory.search_bearing * 3.14159265358979323846 / 180.0;
-            x = trail->seen_x + std::sin(radians) * TRAIL_AROUND_NM; y = trail->seen_y + std::cos(radians) * TRAIL_AROUND_NM;
-        };
+        const auto corner = [&] { to = geo::ahead(geo::Place{trail->seen_x, trail->seen_y}, memory.search_bearing, TRAIL_AROUND_NM); };
         corner();
-        if (std::hypot(x - unit.x_nm, y - unit.y_nm) < 3.0) { memory.search_bearing = wrap(memory.search_bearing + 60.0); corner(); }
+        if (geo::distance(unit, to) < 3.0) { memory.search_bearing = wrap(memory.search_bearing + 60.0); corner(); }
     } else { // Out along the line and back.
         because(unit, doctrine::Stage::Identify, "searches where the missiles came from");
-        const double radians = trail->bearing_deg * 3.14159265358979323846 / 180.0, east = std::sin(radians), north = std::cos(radians);
-        const double along = (unit.x_nm - trail->x) * east + (unit.y_nm - trail->y) * north;
+        const double along = geo::along_track(attacked, trail->bearing_deg, unit);
         if (along >= TRAIL_NM) trail->back = true;
         else if (along <= 5.0) trail->back = false;
         const double next = trail->back ? along - 10.0 : std::max(along, 0.0) + 10.0;
-        x = trail->x + east * next; y = trail->y + north * next;
+        to = geo::ahead(attacked, trail->bearing_deg, next);
     }
-    go(unit, bearing(unit.x_nm, unit.y_nm, x, y), speed, height);
+    go(unit, geo::bearing(unit, to), speed, height);
     return true;
 }
 
@@ -219,14 +217,14 @@ bool ComputerCommander::pursue_attacker(const TrackState& unit, Unit& memory) {
     if (aggressiveness(unit) == game_surface_tactics::Aggressiveness::Cautious || allowed(unit) == WeaponControlStatus::Hold) return false;
     Trail* trail = trail_of(unit, memory);
     if (!trail || enemy_on(*trail, unit)) return false; // With an enemy on the plot it fights as usual.
-    double x = trail->seen_x, y = trail->seen_y;
+    geo::Place to{trail->seen_x, trail->seen_y};
     if (!trail->enemy) {
-        const double radians = trail->bearing_deg * 3.14159265358979323846 / 180.0, east = std::sin(radians), north = std::cos(radians);
-        const double along = (unit.x_nm - trail->x) * east + (unit.y_nm - trail->y) * north;
+        const geo::Place attacked{trail->x, trail->y};
+        const double along = geo::along_track(attacked, trail->bearing_deg, unit);
         if (along >= TRAIL_NM) return false;
-        x = trail->x + east * (std::max(along, 0.0) + 10.0); y = trail->y + north * (std::max(along, 0.0) + 10.0);
-    } else if (std::hypot(x - unit.x_nm, y - unit.y_nm) < TRAIL_AROUND_NM) return false; // Nobody there any more.
+        to = geo::ahead(attacked, trail->bearing_deg, std::max(along, 0.0) + 10.0);
+    } else if (geo::distance(unit, to) < TRAIL_AROUND_NM) return false; // Nobody there any more.
     because(unit, doctrine::Stage::Fight, trail->enemy ? "goes where the enemy was last seen" : "goes after whoever fired at it");
-    go(unit, bearing(unit.x_nm, unit.y_nm, x, y), game_surface_tactics::FIGHTING_KTS);
+    go(unit, geo::bearing(unit, to), game_surface_tactics::FIGHTING_KTS);
     return true;
 }

@@ -80,7 +80,7 @@ void near_land() {
     std::filesystem::remove(file);
     auto& harpoon = weapon(sim.entities[0], "Harpoon");
     auto seeker = game_missile_guidance::seeker_from_catalogue(harpoon.catalogue_attributes, harpoon.max_range_nm);
-    const auto drawn = [&](double x, double y, double heading, double target_y) { return sim.land_draws(seeker, x, y, heading, 0, target_y); };
+    const auto drawn = [&](double x, double y, double heading, double target_y) { return sim.land_draws(seeker, {x, y}, heading, {0, target_y}); };
     CHECK(!drawn(0, 20, 0, 30)); // No coastline known.
     sim.coastline = island;
     CHECK(drawn(0, 20, 0, 30));

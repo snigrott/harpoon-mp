@@ -1,5 +1,6 @@
 // Which aircraft leave their deck or base, what for, and when they come back (GR-086).
 // Part of class ComputerCommander (commander.hpp).
+#include "../geo.hpp"
 #include "commander.hpp"
 
 namespace {
@@ -66,7 +67,7 @@ bool ComputerCommander::fly_task(const TrackState& unit) {
     double reach = task.strike ? unit.weapon_range_nm : 0.0;
     if (!task.strike) for (size_t i = 0; i < unit.weapon_count; ++i)
         if (unit.weapons[i].ammo > 0) reach = std::max<double>(reach, unit.weapons[i].air_run_nm);
-    const bool lost = !target && (now_ - task.seen_sec > TARGET_LOST_SEC || std::hypot(task.x_nm - unit.x_nm, task.y_nm - unit.y_nm) < 5.0);
+    const bool lost = !target && (now_ - task.seen_sec > TARGET_LOST_SEC || geo::distance(unit, task) < 5.0);
     if (reach <= 0.0 || lost) {
         because(unit, doctrine::Stage::Mission, reach <= 0.0 ? "has fired its missiles, goes home" : "finds nobody there, goes home");
         CommandPacket order = blank(&unit);

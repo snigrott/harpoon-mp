@@ -1,4 +1,5 @@
 // GR-097: merchants keep to the lanes, fishing boats keep out of them.
+#include "../geo.hpp"
 #include "../civil_skippers.hpp"
 #include "../sea_way.hpp"
 #include "../game_sea_depth.hpp"
@@ -7,11 +8,11 @@
 namespace {
 constexpr double Pi = 3.14159265358979323846;
 struct Chart {
-    double lat, lon, nm_per_degree;
-    explicit Chart(const Simulation& s) : lat(s.map_center_lat), lon(s.map_center_lon), nm_per_degree(std::max(0.5, 60.0 * std::cos(s.map_center_lat * Pi / 180.0))) {}
-    SeaUse::Point globe(double x, double y) const { return {SeaUse::wrapped(lon + x / nm_per_degree), lat + y / 60.0}; }
-    double x(SeaUse::Point p) const { return SeaUse::wrapped(p.lon - lon) * nm_per_degree; }
-    double y(SeaUse::Point p) const { return (p.lat - lat) * 60.0; }
+    geo::Chart map;
+    explicit Chart(const Simulation& s) : map(s.chart()) {}
+    SeaUse::Point globe(double x, double y) const { return map.point({x, y}); }
+    double x(SeaUse::Point p) const { return map.place(p).x_nm; }
+    double y(SeaUse::Point p) const { return map.place(p).y_nm; }
 };
 // From 0 to 1, always the same for a ship and a question. The game's dice are for the game.
 double whim(uint32_t ship, uint32_t question) {
@@ -53,8 +54,8 @@ void CivilSkippers::merchant(Simulation& sim, const Entity& e) {
     for (size_t i = 1; i < way.size(); ++i) {
         if (SeaUse::miles(way[i - 1], way[i]) > 40.0 && strayed.size() + way.size() - i < MAX_ROUTE_POINTS) {
             const SeaUse::Point half{SeaUse::wrapped(way[i - 1].lon + SeaUse::wrapped(way[i].lon - way[i - 1].lon) / 2.0), (way[i - 1].lat + way[i].lat) / 2.0};
-            const double nm = 0.8 + 0.7 * whim(e.id, static_cast<uint32_t>(i)), side = (SeaUse::bearing(way[i - 1], way[i]) + (whim(e.id, static_cast<uint32_t>(100 + i)) < 0.5 ? 90.0 : -90.0)) * Pi / 180.0;
-            strayed.push_back(chart.globe(chart.x(half) + std::sin(side) * nm, chart.y(half) + std::cos(side) * nm));
+            const double nm = 0.8 + 0.7 * whim(e.id, static_cast<uint32_t>(i)), side = SeaUse::bearing(way[i - 1], way[i]) + (whim(e.id, static_cast<uint32_t>(100 + i)) < 0.5 ? 90.0 : -90.0);
+            strayed.push_back(chart.map.point(geo::ahead(chart.map.place(half), side, nm)));
         }
         strayed.push_back(way[i]);
     }
@@ -95,11 +96,11 @@ void CivilSkippers::fishing_boat(Simulation& sim, const Entity& e) {
         const double first = boat.any ? 4.0 + 5.0 * whim(e.id, 20 + boat.moves) : 0.0, turn = 360.0 * whim(e.id, 40 + boat.moves);
         for (double nm = first; !found && nm <= 45.0; nm += nm < 12.0 ? 3.0 : 6.0)
             for (int k = 0; !found && k < (nm > 0.0 ? 12 : 1); ++k) {
-                const double way = (turn + 30.0 * k) * Pi / 180.0, x = e.x_nm + std::sin(way) * nm, y = e.y_nm + std::cos(way) * nm;
-                if (!good(chart.globe(x, y))) continue;
+                const auto spot = geo::ahead(e, turn + 30.0 * k, nm);
+                if (!good(chart.map.point(spot))) continue;
                 boat.ground = Strategy{};
                 boat.ground.style.shape = DoctrineShape::Circle;
-                boat.ground.x_nm = static_cast<float>(x); boat.ground.y_nm = static_cast<float>(y); boat.ground.radius_nm = static_cast<float>(radius);
+                geo::put(boat.ground, spot); boat.ground.radius_nm = static_cast<float>(radius);
                 found = true;
             }
         if (!found) { boat.again_sec = sim.sim_time + LOOK_AGAIN_SEC; return; } // Nowhere to fish: it goes on.
@@ -110,10 +111,10 @@ void CivilSkippers::fishing_boat(Simulation& sim, const Entity& e) {
         sim.log_event("DECISION: %s Mission: goes fishing [NEUTRAL]", e.name);
     }
     auto at = game_strategy::station(boat.ground, 0, 1, boat.leg);
-    if (std::hypot(at.x - e.x_nm, at.y - e.y_nm) < 0.7) at = game_strategy::station(boat.ground, 0, 1, ++boat.leg);
+    if (geo::distance(e, at) < 0.7) at = game_strategy::station(boat.ground, 0, 1, ++boat.leg);
     const bool trawls = game_strategy::outside_nm(boat.ground, e.x_nm, e.y_nm) <= 0.0;
     // A little off the straight line, first to one side and then to the other.
-    double course = std::atan2(at.x - e.x_nm, at.y - e.y_nm) * 180.0 / Pi + 12.0 * std::sin(sim.sim_time / 900.0 + 6.28 * whim(e.id, 3));
+    double course = geo::bearing(e, at) + 12.0 * std::sin(sim.sim_time / 900.0 + 6.28 * whim(e.id, 3));
     course = std::fmod(course + 720.0, 360.0);
     const double speed = std::min(e.max_speed_kts, trawls ? 3.0 + 1.5 * whim(e.id, 5) : 8.0);
     if (std::abs(std::remainder(course - e.ordered_heading_deg.value_or(e.heading_deg), 360.0)) < 5.0 && std::abs(speed - e.ordered_speed_kts.value_or(e.speed_kts)) < 0.5) return;

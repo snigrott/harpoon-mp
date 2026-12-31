@@ -1,5 +1,6 @@
 #pragma once
 
+#include "geo.hpp"
 #include "game_flight.hpp"
 #include "game_missile_guidance.hpp"
 #include <algorithm>
@@ -30,14 +31,15 @@ inline double run_factor(const Shooter& from) {
 // closer may be fired at sooner, but only if the missile meets it before the end of its run.
 inline double launch_limit_nm(const Shooter& from, const Target& target, double run_nm, double missile_kts) {
     if (!target.motion_known || target.speed_kts <= 0.0 || run_nm <= 0.0 || missile_kts <= 0.0) return run_nm;
-    const double x = target.x_nm - from.x_nm, y = target.y_nm - from.y_nm, range = std::hypot(x, y);
+    const auto there = geo::offset(from, target);
+    const double range = there.nm();
     if (range < 1e-6) return run_nm;
-    const double off_deg = std::abs(std::remainder(target.heading_deg - std::atan2(-x, -y) / game_esm::rad, 360.0)); // Zero: straight at us.
+    const double off_deg = std::abs(std::remainder(target.heading_deg - geo::bearing(target, from), 360.0)); // Zero: straight at us.
     if (from.airborne && off_deg >= 180.0 - AIR_CONE_DEG) return run_nm * 0.5;
     if (off_deg > (from.airborne ? AIR_CONE_DEG : SHIP_CONE_DEG)) return run_nm;
     const double closing = target.speed_kts + (from.airborne ? from.speed_kts : 0.0);
     const double factor = closing >= FAST_CLOSING_KTS ? 2.0 : closing >= CLOSING_KTS ? 1.5 : 1.0;
-    const double seconds = game_missile_guidance::intercept_seconds(x, y, target.heading_deg, target.speed_kts, missile_kts);
+    const double seconds = game_missile_guidance::intercept_seconds(there.east, there.north, target.heading_deg, target.speed_kts, missile_kts);
     if (seconds <= 0.0) return run_nm;
     return std::clamp(run_nm * range / (missile_kts * seconds / 3600.0), run_nm, run_nm * factor);
 }

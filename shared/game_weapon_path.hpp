@@ -1,5 +1,6 @@
 #pragma once
 
+#include "geo.hpp"
 #include "protocol.hpp"
 #include <algorithm>
 #include <cmath>
@@ -31,9 +32,9 @@ inline Shape measure(const WeaponPath& p, double from_x, double from_y, double t
     bool under_way = false;
     for (size_t i = 0; i <= p.count && i <= MAX_WEAPON_POINTS; ++i) {
         const double next_x = i < p.count ? p.x_nm[i] : to_x, next_y = i < p.count ? p.y_nm[i] : to_y;
-        const double leg = std::hypot(next_x - x, next_y - y);
+        const double leg = geo::distance(geo::Place{x, y}, geo::Place{next_x, next_y});
         if (leg < 0.01) continue;
-        const double heading = std::atan2(next_x - x, next_y - y) * 180.0 / 3.14159265358979323846;
+        const double heading = geo::bearing(geo::Place{x, y}, geo::Place{next_x, next_y});
         if (under_way) shape.sharpest_deg = std::max(shape.sharpest_deg, std::abs(std::remainder(heading - course, 360.0)));
         shape.length_nm += leg;
         course = heading; under_way = true;

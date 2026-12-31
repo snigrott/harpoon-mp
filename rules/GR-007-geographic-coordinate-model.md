@@ -1,6 +1,8 @@
 # GR-007 — WGS 84 geographic coordinates and spherical game Earth
 
-Decision: 2026-12-17. Status: approved design; implementation and acceptance pending.
+Decision: 2026-12-17. Status: approved design; step 1 of 3 implemented ([plan](../docs/PLAN_2.7.md)).
+
+**December 30, 2026:** the owner confirmed great circles on a sphere for everything in the game, for simplicity and speed. Against Vincenty's formula on the ellipsoid that is at most about 0.5% off, which matters over oceans and not at tactical distances. All of it is in `shared/geo.hpp` and `shared/globe.hpp`. There one nautical mile is one minute of arc.
 
 ## Coordinate standard
 - WGS 84 (EPSG:4326) is the horizontal geographic reference. Store authoritative positions in decimal-degree latitude and longitude, using named latitude/longitude fields and double precision; latitude north positive, longitude east positive. GeoJSON RFC 7946 uses longitude, latitude coordinate arrays. Latitude must be finite and within [-90, 90]; canonical longitude is [-180, 180), with wrap handled explicitly.

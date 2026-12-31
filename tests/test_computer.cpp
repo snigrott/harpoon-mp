@@ -98,6 +98,18 @@ int main() {
         const auto off = [](double ordered) { return std::abs(std::remainder(ordered - 90.0, 360.0)); }; // From the bearing to the enemy.
         const uint16_t forward = game_firing_arcs::named("PB") | game_firing_arcs::named("SB");
         CHECK(off(course(forward, 0.5f, false)) <= 90.0);
+        // With the enemy right astern both sides are as good: she turns to the nearer one, and does not change her mind.
+        for (const float heading : {330.0f, 200.0f}) {
+            ComputerCommander c;
+            auto ship = own_ship(1, 0, 0); ship.weapons[0].arc = forward; ship.heading_deg = ship.ordered_heading_deg = heading;
+            const auto enemy = contact(0x100000009ULL, 40, 0, ContactAffiliation::Hostile);
+            auto missile = contact(0x10000000AULL, 20, 0, ContactAffiliation::Hostile); missile.speed_kts = 550; missile.heading_deg = 270; missile.platform_domain = PlatformDomain::Air;
+            missile.aging = static_cast<uint8_t>(contact_aging::Kind::Missile); std::snprintf(missile.label, sizeof(missile.label), "VAMPIRE-010");
+            double last = -1.0;
+            for (double now = 0.0; now <= 40.0; now += 5.0)
+                if (const double ordered = course_of(c.think(picture(now, {ship, enemy, missile})), 1); ordered >= 0.0) last = ordered;
+            CHECK(last >= 0.0 && std::abs(std::remainder(last - heading, 360.0)) < 60.0);
+        }
         CHECK(off(course(0x0FFF, 0.5f, false)) > 170.0 && off(course(forward, 20.0f, false)) > 170.0 && off(course(forward, 0.5f, true)) > 170.0);
     }
     // GR-030: missiles from nobody on the plot. An aircraft searches where they came from, once it has heard of them, and then stays with the enemy.

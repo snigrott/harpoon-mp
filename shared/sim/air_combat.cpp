@@ -1,5 +1,6 @@
 // Air-to-air combat: the pilot at close range (GR-094), guns (GR-096) and what a missile makes of an aircraft (GR-090).
 // Part of class Simulation (sim_core.hpp). What the pilot decides is in shared/doctrine/dogfight.cpp.
+#include "../geo.hpp"
 #include "sim_core.hpp"
 #include "doctrine/assess.hpp"
 #include "doctrine/dogfight.hpp"
@@ -23,7 +24,7 @@ std::vector<doctrine::Opponent> Simulation::opponents_of(const Entity& e) const 
     const bool free = static_cast<WeaponControlStatus>(e.doctrine[DoctrineField::WeaponsAir]) == WeaponControlStatus::Free;
     for (const auto& [id, known] : contacts_of(e.side)) {
         if (known.ended || doctrine::to_be_spared(known.affiliation, free) || contact_aging::kind_of(known) != contact_aging::Kind::Aircraft ||
-            std::hypot(known.estimated_x_nm - e.x_nm, known.estimated_y_nm - e.y_nm) > 2.0 * std::max(dogfights.clear_nm, dogfights.fight_nm)) continue;
+            geo::distance(e, geo::estimated(known)) > 2.0 * std::max(dogfights.clear_nm, dogfights.fight_nm)) continue;
         const auto contact = told_of(e, id, known);
         if (!contact || !is_positional(contact->kind) || contact->uncertainty_major_nm > dogfights.vague_nm ||
             sim_time - contact->last_position_sec > dogfights.out_of_sight_sec) continue;
@@ -54,7 +55,7 @@ bool Simulation::mind_dogfight(Entity& e) {
     if (spec.rotary() || e.unmanned.fitted || !e.alive || steers_clear(e) || sim_time < state.obeys_until_sec) return state.plan.active() || state.climbs ? ends() : false;
     if (sim_time < state.next_sec) return state.plan.active();
     const auto opponents = opponents_of(e);
-    const bool close = std::any_of(opponents.begin(), opponents.end(), [&](const auto& o) { return std::hypot(o.x_nm - e.x_nm, o.y_nm - e.y_nm) <= dogfights.break_nm; });
+    const bool close = std::any_of(opponents.begin(), opponents.end(), [&](const auto& o) { return geo::distance(e, o) <= dogfights.break_nm; });
     state.next_sec = sim_time + (close ? THINKS_CLOSE_SEC : THINKS_SEC);
     if (opponents.empty()) return ends();
 
@@ -136,8 +137,7 @@ void Simulation::mind_gun(Entity& e) {
     if (range < skill.nearest_m || range > skill.farthest_m) return not_now();
     const double shell_mps = state.gun.muzzle_mps + units::knots_to_mps(e.speed_kts), flight = range / shell_mps;
     const double ahead = units::knots_to_mps(target->speed_kts) * flight / METRES_PER_NM;
-    const double lead_x = target->x_nm + std::sin(target->heading_deg * game_esm::rad) * ahead, lead_y = target->y_nm + std::cos(target->heading_deg * game_esm::rad) * ahead;
-    if (std::abs(std::remainder(heading_to(e, lead_x, lead_y) - e.heading_deg, 360.0)) > skill.aim_within_deg) return not_now();
+    if (std::abs(std::remainder(geo::bearing(e, geo::ahead(*target, target->heading_deg, ahead)) - e.heading_deg, 360.0)) > skill.aim_within_deg) return not_now();
     if (state.aims_since_sec < 0.0) state.aims_since_sec = sim_time;
     if (sim_time - state.aims_since_sec < skill.steady_sec || sim_time < state.fires_again_sec) return;
 

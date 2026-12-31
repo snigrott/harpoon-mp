@@ -1,5 +1,6 @@
 // Whom to fight, from where, and when to hold fire. Never more than the rules of engagement allow.
 // Part of class ComputerCommander (commander.hpp).
+#include "../geo.hpp"
 #include "commander.hpp"
 
 // Weapon control and range of the unit, whoever set them: itself, its mission or its side.
@@ -102,6 +103,11 @@ double ComputerCommander::unmask(const TrackState& unit, const Unit& memory, con
     const bool submerged = target.platform_domain == PlatformDomain::Subsurface;
     if ((!submerged && (memory.waiting || memory.holding)) || (!answers && allowed(unit, submerged) == WeaponControlStatus::Hold)) return course;
     const double relative = turn(course, bearing(unit, target)), range = distance(unit, target);
+    // A ship that runs has the enemy right astern, where both sides are as good. Then she goes on turning the way she does,
+    // or the last decimal would decide, anew each time.
+    const auto better = [&](double a, double b) {
+        const double less = std::abs(a) - std::abs(b);
+        return std::abs(less) > EVEN_DEG ? less < 0.0 : std::abs(turn(unit.heading_deg, course + a)) < std::abs(turn(unit.heading_deg, course + b)); };
     double best = 360.0;
     for (size_t i = 0; i < unit.weapon_count; ++i) {
         const auto& w = unit.weapons[i];
@@ -112,8 +118,10 @@ double ComputerCommander::unmask(const TrackState& unit, const Unit& memory, con
             w.ammo == 0 || range > w.reach_nm * part || !(w.arc & game_firing_arcs::ALL)) continue;
         // Well inside the arc: on its edge the next small change of the bearing would mask it again.
         const double left = game_firing_arcs::turn_to_bear(w.arc, relative - ARC_MARGIN_DEG), right = game_firing_arcs::turn_to_bear(w.arc, relative + ARC_MARGIN_DEG);
-        const double needed = left * right < 0.0 ? game_firing_arcs::turn_to_bear(w.arc, relative) : std::abs(left) > std::abs(right) ? left : right;
-        if (std::abs(needed) < std::abs(best)) best = needed;
+        const bool astride = left * right < 0.0; // One way for each side of the arc.
+        const auto fully = [](double way) { return way + std::copysign(ARC_MARGIN_DEG, way); };
+        const double needed = astride ? (better(left, right) ? fully(left) : fully(right)) : std::abs(left) > std::abs(right) ? left : right;
+        if (best == 360.0 || better(needed, best)) best = needed;
     }
     return best == 360.0 ? course : wrap(course + best);
 }
@@ -133,8 +141,8 @@ bool ComputerCommander::fight(const TrackState& unit, const TrackState& enemy) {
     // Where they meet if she keeps her course.
     double ahead = bearing(unit, enemy);
     if (enemy.motion_known && enemy.speed_kts >= 1.0f) {
-        const double hours = std::min(range / tactics::FIGHTING_KTS, 0.5), radians = enemy.heading_deg * 3.14159265358979323846 / 180.0;
-        ahead = bearing(unit.x_nm, unit.y_nm, enemy.x_nm + std::sin(radians) * enemy.speed_kts * hours, enemy.y_nm + std::cos(radians) * enemy.speed_kts * hours);
+        const double hours = std::min(range / tactics::FIGHTING_KTS, 0.5);
+        ahead = geo::bearing(unit, geo::ahead(enemy, enemy.heading_deg, enemy.speed_kts * hours));
     }
     because(unit, doctrine::Stage::Fight, plan.torpedo_run ? "goes in with torpedoes at" : "fights with guns", &enemy);
     go(unit, tactics::course(ship, plan, bearing(unit, enemy), ahead, range), plan.torpedo_run && aggressiveness(unit) == tactics::Aggressiveness::Press && range > plan.distance_nm * 1.1 ? maximum_speed() : tactics::FIGHTING_KTS);

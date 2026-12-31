@@ -1,3 +1,4 @@
+#include "geo.hpp"
 #include "FormationEditor.hpp"
 #include "CellField.hpp"
 #include "ClassicSymbols.hpp"
@@ -290,7 +291,7 @@ void FormationEditor::update(const SnapshotPacket& snapshot, bool canCommand) {
     for (const TrackState* t : own) {
         if (!guide_ || t->id == guideId_) continue;
         const bool chosen = std::find(chosen_.begin(), chosen_.end(), t->id) != chosen_.end();
-        const bool close = std::hypot(t->x_nm - guide_->x_nm, t->y_nm - guide_->y_nm) <= NearNm;
+        const bool close = geo::distance(*guide_, *t) <= NearNm;
         if (!chosen && !formation::keeps_station(*t, guideId_) && !(chosen_.empty() && close)) continue;
         const auto before = members_.find(t->id);
         next[t->id] = {*t, before != members_.end() ? before->second.wanted : std::nullopt};

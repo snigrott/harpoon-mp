@@ -1,5 +1,6 @@
 // Flight. Aircraft: handling, low flight, fuel, tankers, decks and bases.
 // Part of class Simulation (sim_core.hpp).
+#include "../geo.hpp"
 #include "sim_core.hpp"
 
 namespace { constexpr double HARD_TURN_DEG = 5.0; } // GR-093: less than this is only a correction.
@@ -230,9 +231,9 @@ void Simulation::refuel(Entity& e) {
         return other.alive && other.id != e.id && other.flight.refuel_from == ship->id && other.flight.refuel_since_sec >= 0.0; });
     const bool tanker = ship->flight.gear != 0;
     const auto& band = f.spec.bands[flying::band_index(altitude_of(e))];
-    const double course = ship->course_made_good_deg() * game_esm::rad;
+    const auto each_hour = geo::along(ship->course_made_good_deg(), ship->speed_kts);
     const auto helm = game_follow::steer(e.x_nm, e.y_nm, e.heading_deg,
-        {ship->x_nm, ship->y_nm, std::sin(course) * ship->speed_kts, std::cos(course) * ship->speed_kts},
+        {ship->x_nm, ship->y_nm, each_hour.east, each_hour.north},
         taken ? (tanker ? 1.0 : flying::REFUEL_WAIT_NM) : flying::REFUEL_BESIDE_NM, game_follow::AIRCRAFT_CLOSING_SEC,
         tanker ? std::min(band.military, std::max(band.cruise, ship->speed_kts + (distance(e, *ship) > 5.0 ? 120.0 : 40.0))) : band.cruise);
     e.ordered_heading_deg = helm.course_deg;
@@ -481,7 +482,7 @@ void Simulation::run_air_patrol(Side side, const Entity::AirPatrol& patrol) {
     }
     // Enough there already: those with the least fuel go home.
     std::vector<Entity*> there;
-    for (Entity* e : up) if (std::hypot(e->x_nm - place.x_nm, e->y_nm - place.y_nm) <= std::max(PATROL_THERE_NM, 2.5 * turn_radius_nm(*e))) there.push_back(e);
+    for (Entity* e : up) if (geo::distance(place, *e) <= std::max(PATROL_THERE_NM, 2.5 * turn_radius_nm(*e))) there.push_back(e);
     std::sort(there.begin(), there.end(), [](const Entity* a, const Entity* b) {
         const double left_a = patrol_minutes_left(*a), left_b = patrol_minutes_left(*b);
         return left_a != left_b ? left_a > left_b : a->id < b->id; });
@@ -504,7 +505,7 @@ void Simulation::run_air_patrol(Side side, const Entity::AirPatrol& patrol) {
         double ready = s.work.minutes_left(sim_time, s.unit.load, spec);
         if (s.work.status == game_air_operations::Status::Ready)
             ready = ready > 2.0 * PATROL_CHECK_SEC / 60.0 ? 0.0 : game_air_operations::alert_min(spec.size, spec.rotary()) + game_air_operations::READY_AFTER_ALERT_MIN;
-        const double way = std::hypot(host->x_nm - place.x_nm, host->y_nm - place.y_nm) / std::max(1.0, spec.bands[0].cruise) * 60.0;
+        const double way = geo::distance(place, *host) / std::max(1.0, spec.bands[0].cruise) * 60.0;
         reliefs.emplace_back(ready + way, &s);
     }
     std::sort(reliefs.begin(), reliefs.end(), [](const auto& a, const auto& b) { return a.first != b.first ? a.first < b.first : a.second->unit.id < b.second->unit.id; });
@@ -532,7 +533,8 @@ void Simulation::take_off(const Stowed& s, const Entity& host) {
     e.vertical.ordered_elevation_m = std::min(climb_to, e.vertical_limits.max_elevation_m);
     e.ordered_speed_kts = spec.bands[0].cruise;
     const double out = spec.rotary() ? 2.0 : 6.0;
-    Entity::RoutePoint hold{host.x_nm + std::sin(e.heading_deg * game_esm::rad) * out, host.y_nm + std::cos(e.heading_deg * game_esm::rad) * out, {}};
+    Entity::RoutePoint hold;
+    geo::put(hold, geo::ahead(host, e.heading_deg, out));
     hold.orders.hold_min = 600;
     e.route.assign(1, hold);
     e.route_loop = false; e.route_hold_until_sec = -1.0;
@@ -583,16 +585,15 @@ bool Simulation::fired_anything(const Entity& e) {
     return std::any_of(e.weapon_inventory.begin(), e.weapon_inventory.end(), [](const WeaponInventoryItem& w) { return w.quantity < w.max_quantity; });
 }
 
-DepthBand Simulation::ground_at(double x_nm, double y_nm) const {
-    const double lon_nm = 60.0 * std::cos(map_center_lat * game_esm::rad);
-    if (!land_heights || std::abs(lon_nm) <= 1e-6) return {};
-    return land_heights->at(map_center_lat + y_nm / 60.0, map_center_lon + x_nm / lon_nm);
+DepthBand Simulation::ground_at(geo::Place at) const {
+    const auto here = chart().point(at);
+    return land_heights ? land_heights->at(here.lat, here.lon) : DepthBand{};
 }
 
 // The coastline knows fjords and sounds that the heights call land.
 bool Simulation::over_land(const Entity& e) const {
-    return ground_at(e.x_nm, e.y_nm).to_m > 0.0 && (!coastline || coastline->is_land(map_center_lat + e.y_nm / 60.0,
-        map_center_lon + e.x_nm / (60.0 * std::cos(map_center_lat * game_esm::rad))));
+    const auto here = chart().point(geo::place(e));
+    return ground_at(geo::place(e)).to_m > 0.0 && (!coastline || coastline->is_land(here.lat, here.lon));
 }
 
 // 4.3: a helicopter hovers only at low altitude.
@@ -620,7 +621,7 @@ bool Simulation::knows_the_way(Entity& e) const {
 double Simulation::floor_ahead(const Entity& e, double ordered_m, double clearance_m) const {
     namespace low = game_low_flight;
     double needed = 0.0;
-    for (int dx = -1; dx <= 1; ++dx) for (int dy = -1; dy <= 1; ++dy) needed = std::max(needed, ground_at(e.x_nm + dx, e.y_nm + dy).to_m);
+    for (int dx = -1; dx <= 1; ++dx) for (int dy = -1; dy <= 1; ++dy) needed = std::max(needed, ground_at(geo::moved(e, {static_cast<double>(dx), static_cast<double>(dy)})).to_m);
     if (e.speed_kts > low::HOVER_KTS) {
         const double reach = e.speed_kts * low::AHEAD_SEC / 3600.0, step = std::max(low::AHEAD_STEP_NM, reach / low::AHEAD_STEPS);
         // It takes a while to begin the climb and to level off again.
@@ -628,8 +629,8 @@ double Simulation::floor_ahead(const Entity& e, double ordered_m, double clearan
         const double lost_nm = 1.0 + 1.2 * limits.climb_mps / limits.acceleration_mps2 * e.speed_kts / 3600.0;
         for (const double course : {e.heading_deg, e.ordered_heading_deg.value_or(e.heading_deg)})
             for (double nm = step; nm <= reach; nm += step) {
-                const double way = course * game_esm::rad, climbed = limits.climb_mps * low::CLIMB_SHARE * std::max(0.0, nm - lost_nm) / e.speed_kts * 3600.0;
-                const double ground = ground_at(e.x_nm + std::sin(way) * nm, e.y_nm + std::cos(way) * nm).to_m;
+                const double climbed = limits.climb_mps * low::CLIMB_SHARE * std::max(0.0, nm - lost_nm) / e.speed_kts * 3600.0;
+                const double ground = ground_at(geo::ahead(e, course, nm)).to_m;
                 if (ground > needed && ground + clearance_m - climbed > ordered_m) needed = ground;
             }
     }
@@ -644,7 +645,7 @@ void Simulation::fly_over_ground(Entity& e, double dt_sec) {
     if (sim_time >= s.next_look_sec) {
         s.next_look_sec = sim_time + low::LOOK_SEC;
         const bool land = over_land(e), known = knows_the_way(e);
-        const auto ground = land ? ground_at(e.x_nm, e.y_nm) : DepthBand{};
+        const auto ground = land ? ground_at(geo::place(e)) : DepthBand{};
         const bool sees = sees_the_ground(e), hugging = wanted <= low::OVER_LAND_M && sees;
         s.ground_m = ground.to_m;
         s.floor_m = known || !land_heights ? 0.0 : floor_ahead(e, wanted, hugging ? wanted : low::CLEARANCE_M);

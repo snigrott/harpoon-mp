@@ -1,6 +1,7 @@
 #pragma once
 // GR-097: makes a scenario by chance. A RED ship with a convoy, on a ferry run or on patrol near a shipping
 // lane, which may hide among the merchants there, and a BLUE frigate that has to find it.
+#include "geo.hpp"
 #include "game_hailing.hpp"
 #include "scenario_shipping.hpp"
 #include <numbers>
@@ -79,9 +80,9 @@ inline ScenarioDocument make(const std::map<int, scenario_files::Platform>& cata
             unit["route"].push_back(point(goal, stop));
             ScenarioDocument::set_course(unit, std::round(SeaUse::bearing(chart.point(start.x, start.y), chart.point(goal.x, goal.y))));
             if (hides) unit["hides_in_traffic"] = true;
-            const double back = (course + 180.0) * std::numbers::pi / 180.0;
             for (const auto& [kind, name, nm] : {std::tuple{&platform("Generic Product Tanker"), "Iskra", 2.0}, std::tuple{&raider, "Grom", 4.0}}) {
-                auto& other = *d.unit(put(*kind, name, "RED", {start.x + std::sin(back) * nm, start.y + std::cos(back) * nm}, 12.0));
+                const auto [x, y] = geo::ahead(start, course + 180.0, nm);
+                auto& other = *d.unit(put(*kind, name, "RED", {x, y}, 12.0));
                 ScenarioDocument::set_course(other, std::fmod(std::round(course) + 360.0, 360.0));
                 other["follow"] = {{"units", Json::array({guide})}, {"distance_nm", nm}};
             }
@@ -117,7 +118,7 @@ inline ScenarioDocument make(const std::map<int, scenario_files::Platform>& cata
         // GR-103: a ship that hides sends a merchant's name, or the only one without would be it.
         if (hides) d.set_rule(d.side("RED"), DoctrineField::AnswerCalls, static_cast<uint8_t>(game_hailing::Answer::Lie));
         const uint32_t frigate = put(platform("FFG 7 Oliver Hazard Perry"), "USS Carter Hall", "BLUE", hunter, 14.0);
-        ScenarioDocument::set_course(*d.unit(frigate), std::round(SeaUse::bearing(chart.point(hunter.x, hunter.y), {chart.lon, chart.lat})));
+        ScenarioDocument::set_course(*d.unit(frigate), std::round(SeaUse::bearing(chart.point(hunter.x, hunter.y), {chart.map.lon, chart.map.lat})));
         d.add_aboard(platform("SH-60B Seahawk"), "BLUE", frigate);
         for (auto& unit : d.units()) if (ScenarioDocument::on_deck(unit)) unit["name"] = "Hall Seahawk";
         d.side("BLUE")["briefing"] = told + " It may sail in the shipping lane like everybody else, but it is not one of them: look for a ship without a radar or an AIS signal, for ships that keep company, "

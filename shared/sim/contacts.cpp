@@ -1,5 +1,6 @@
 // Contacts. What each side knows: fused reports, tracks, classification and names.
 // Part of class Simulation (sim_core.hpp).
+#include "../geo.hpp"
 #include "sim_core.hpp"
 #include "doctrine/assess.hpp"
 
@@ -133,8 +134,8 @@ void Simulation::apply_side_knowledge(Side side, const game_side_knowledge::Asse
     std::vector<game_auto_classification::OwnUnit> own, own_missiles;
     for (const auto& e : entities)
         if (e.alive && e.side == side && (!e.is_missile || e.munition.kind == Munition::AntiShip))
-            (e.is_missile ? own_missiles : own).push_back({e.x_nm, e.y_nm, std::sin(e.course_made_good_deg() * game_esm::rad) * e.speed_kts / 3600.0,
-                std::cos(e.course_made_good_deg() * game_esm::rad) * e.speed_kts / 3600.0, e.shelled_sec});
+            if (const auto each_sec = geo::along(e.course_made_good_deg(), e.speed_kts / 3600.0); true)
+                (e.is_missile ? own_missiles : own).push_back({e.x_nm, e.y_nm, each_sec.east, each_sec.north, e.shelled_sec});
     for (auto& [id, contact] : contacts)
         if (contact.platform_identified && !contact.automatic.known_unarmed) {
             const Entity* ship = find_by_id(id);
@@ -223,7 +224,7 @@ void Simulation::describe_threat(Side side, const SideContact& contact, TrackSta
             }
             continue;
         }
-        const double x = contact.estimated_x_nm - unit.x_nm, y = contact.estimated_y_nm - unit.y_nm;
+        const auto [x, y] = geo::offset(unit, geo::estimated(contact));
         const double range = std::hypot(x, y);
         if (missile && range < nearest_nm && std::any_of(unit.weapon_inventory.begin(), unit.weapon_inventory.end(),
                 [&](const WeaponInventoryItem& w) { return w.surface_to_air && w.quantity > 0 && range <= air_launch_limit_nm(unit, w, contact); })) {
@@ -231,8 +232,8 @@ void Simulation::describe_threat(Side side, const SideContact& contact, TrackSta
             in_range_of = unit.id;
         }
         if (!closing || !contact.motion_known) continue;
-        const classify::OwnUnit own{unit.x_nm, unit.y_nm, std::sin(unit.course_made_good_deg() * game_esm::rad) * unit.speed_kts / 3600.0,
-            std::cos(unit.course_made_good_deg() * game_esm::rad) * unit.speed_kts / 3600.0};
+        const auto each_sec = geo::along(unit.course_made_good_deg(), unit.speed_kts / 3600.0);
+        const classify::OwnUnit own{unit.x_nm, unit.y_nm, each_sec.east, each_sec.north};
         if (!classify::on_collision_course(contact, own)) continue;
         const double vx = contact.velocity_x - own.vx_nm_sec, vy = contact.velocity_y - own.vy_nm_sec;
         const double seconds = -(x * vx + y * vy) / (vx * vx + vy * vy);
@@ -317,7 +318,7 @@ void Simulation::learn_of_sinking(const Entity& listener, const Entity& hull, co
     if (contact && contact->ended) return;
     if (contact && is_positional(contact->kind) && game_sinking::same_place(heard.measured_bearing_deg, heard.bearing_sigma_deg,
             heading_to(listener, contact->estimated_x_nm, contact->estimated_y_nm),
-            std::hypot(contact->estimated_x_nm - listener.x_nm, contact->estimated_y_nm - listener.y_nm), contact->uncertainty_major_nm)) {
+            geo::distance(listener, geo::estimated(*contact)), contact->uncertainty_major_nm)) {
         side_weapon_event(listener.side, "SUNK: " + sunk_name(hull, *contact) + " was heard breaking up by " + listener.name);
         mark_sunk(listener.side, hull, contact);
         return;
@@ -383,6 +384,5 @@ FireControlQuality Simulation::side_fcs_quality(Side viewer_side, const Entity& 
 double Simulation::contact_range_nm(Side viewer_side, const Entity& observer, const Entity& target) const {
     const SideContact* contact = contact_for(viewer_side, target.id);
     if (!contact) return std::numeric_limits<double>::infinity();
-    return std::hypot(contact->estimated_x_nm - observer.x_nm,
-                      contact->estimated_y_nm - observer.y_nm);
+    return geo::distance(observer, geo::estimated(*contact));
 }

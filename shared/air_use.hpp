@@ -2,6 +2,7 @@
 // GR-099: airports, their runways and who flies between them, from maps/regional/air_use.json, and the airways they use.
 // What sea_use.hpp is for ships. For the map, for making scenarios, and for telling an airliner by the way it flies.
 #include "airways.hpp"
+#include "geo.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -90,11 +91,10 @@ public:
     static std::vector<Point> great_circle(Point a, Point b) { return globe::great_circle(a, b); }
 
     // The flat map of a game around its middle, in miles.
-    struct Chart {
-        double lat = 0.0, lon = 0.0;
-        double per_degree() const { return std::max(0.5, 60.0 * std::cos(lat * Radian)); }
-        Point point(double x_nm, double y_nm) const { return {wrapped(lon + x_nm / per_degree()), lat + y_nm / 60.0}; }
-        std::array<double, 2> place(Point p) const { return {wrapped(p.lon - lon) * per_degree(), (p.lat - lat) * 60.0}; }
+    struct Chart : geo::Chart {
+        using geo::Chart::point;
+        Point point(double x_nm, double y_nm) const { return geo::Chart::point({x_nm, y_nm}); }
+        std::array<double, 2> place(Point p) const { const auto [x, y] = geo::Chart::place(p); return {x, y}; }
     };
 
     // ---- Questions ----

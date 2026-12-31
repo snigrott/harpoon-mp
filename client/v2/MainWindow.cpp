@@ -1,3 +1,4 @@
+#include "geo.hpp"
 #include "unit_command.hpp"
 #include "../../shared/game_missile_reach.hpp" // Before Qt, whose macros clash with it.
 #include "ClientSettings.hpp"
@@ -3164,11 +3165,7 @@ void MainWindow::refreshInspector() {
     } else if (own) {
         // For positional contacts, x/y is already the viewer-owned contact
         // estimate. Computing range/bearing from it cannot reveal truth state.
-        const double dx = static_cast<double>(track->x_nm) - own->x_nm;
-        const double dy = static_cast<double>(track->y_nm) - own->y_nm;
-        const double range = std::hypot(dx, dy);
-        double bearing = std::atan2(dx, dy) * 180.0 / 3.14159265358979323846;
-        if (bearing < 0.0) bearing += 360.0;
+        const double range = geo::distance(*own, *track), bearing = geo::bearing(*own, *track);
         bearingRange = QString("Bearing: %1°<br>%2: %3 nm")
                            .arg(bearing, 0, 'f', 1)
                            .arg(friendly ? "Range" : "Estimated range")
@@ -3451,7 +3448,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
                     if (t.solution == ContactSolution::Exact && !t.is_missile && t.id != id && (t.gives_fuel ? (t.gives_fuel & track->can_refuel) != 0 && !t.refuel_from
                             : (track->can_refuel & game_flight::FROM_SHIP) && !t.is_aircraft && !t.is_submarine && !t.is_base && !t.abandoned && !t.unmanned_control)) ships.push_back(&t);
                 }
-                const auto away = [&](const TrackState* t) { return std::hypot(t->x_nm - track->x_nm, t->y_nm - track->y_nm); };
+                const auto away = [&](const TrackState* t) { return geo::distance(*track, *t); };
                 std::sort(ships.begin(), ships.end(), [&](const TrackState* a, const TrackState* b) { return away(a) < away(b); });
                 if (ships.size() > 15) ships.resize(15);
                 if (ships.empty()) fuel->addAction(track->can_refuel & game_flight::FROM_SHIP ? "No ship" : "No tanker in the air")->setEnabled(false);
@@ -3875,7 +3872,7 @@ void MainWindow::addFollowItems(QMenu* menu, const TrackState& own) {
         const TrackState& t = snapshot_.tracks[i];
         if (t.id != own.id && !t.is_missile && !t.abandoned && is_positional_display_solution(t.solution)) others.push_back(&t);
     }
-    const auto away = [&](const TrackState* t) { return std::hypot(t->x_nm - own.x_nm, t->y_nm - own.y_nm); };
+    const auto away = [&](const TrackState* t) { return geo::distance(own, *t); };
     std::sort(others.begin(), others.end(), [&](const TrackState* a, const TrackState* b) { return away(a) < away(b); });
     if (others.size() > 25) others.resize(25);
     if (others.empty()) menu->addAction("Nobody to follow")->setEnabled(false);

@@ -1,5 +1,6 @@
 // Movement. Ships and submarines under way: handling, speed limits, routes, following, depth, collisions and grounding.
 // Part of class Simulation (sim_core.hpp).
+#include "../geo.hpp"
 #include "sim_core.hpp"
 
 // Top speed after hull damage, propulsion hits, steering, flooding and power loss.
@@ -164,14 +165,11 @@ void Simulation::follow_ram(Entity& e) {
         tell_damage(e, "HELM", std::string("ram broken off: ") + why);
         return;
     }
-    double x = contact->estimated_x_nm - e.x_nm, y = contact->estimated_y_nm - e.y_nm;
+    auto there = geo::offset(e, geo::estimated(*contact));
     const double course = contact->estimated_heading_deg, speed = contact->motion_known ? contact->estimated_speed_kts : 0.0;
-    const double seconds = game_missile_guidance::intercept_seconds(x, y, course, speed, e.speed_kts);
-    if (seconds > 0.0) {
-        x += std::sin(course * game_esm::rad) * speed * seconds / 3600.0;
-        y += std::cos(course * game_esm::rad) * speed * seconds / 3600.0;
-    }
-    e.ordered_heading_deg = std::fmod(std::atan2(x, y) / game_esm::rad + 360.0, 360.0);
+    const double seconds = game_missile_guidance::intercept_seconds(there.east, there.north, course, speed, e.speed_kts);
+    if (seconds > 0.0) there = there + geo::along(course, speed * seconds / 3600.0);
+    e.ordered_heading_deg = there.course();
 }
 
 // GR-045. False when it is no longer there, or no longer known where.
@@ -189,8 +187,8 @@ bool Simulation::followed_motion(const Entity& e, uint32_t id, game_follow::Moti
         if (contact->motion_known) { course = contact->estimated_heading_deg; speed = contact->estimated_speed_kts; }
         motion.course_deg = course;
     }
-    motion.east_kts = std::sin(course * game_esm::rad) * speed;
-    motion.north_kts = std::cos(course * game_esm::rad) * speed;
+    const auto each_hour = geo::along(course, speed);
+    motion.east_kts = each_hour.east; motion.north_kts = each_hour.north;
     return true;
 }
 
@@ -282,20 +280,24 @@ void Simulation::follow_others(Entity& e) {
     if (e.damage.bridge_out) return stop("the bridge is out of action");
     if (e.unmanned.fitted && !e.unmanned.link) return stop("no control link");
     game_follow::Motion middle{};
-    double heads_x = 0.0, heads_y = 0.0; // Their courses, averaged as directions.
+    geo::Offset heads, spread; // Their courses, averaged as directions; and where they are from the first of them.
+    std::optional<geo::Place> first;
     const size_t before = e.following.size();
     std::erase_if(e.following, [&](uint32_t id) {
         game_follow::Motion one{};
         if (!followed_motion(e, id, one)) return true;
-        middle.x_nm += one.x_nm; middle.y_nm += one.y_nm; middle.east_kts += one.east_kts; middle.north_kts += one.north_kts;
-        heads_x += std::sin(one.course_deg * game_esm::rad); heads_y += std::cos(one.course_deg * game_esm::rad);
+        if (!first) first = geo::place(one);
+        spread = spread + geo::offset(*first, one);
+        middle.east_kts += one.east_kts; middle.north_kts += one.north_kts;
+        heads = heads + geo::along(one.course_deg, 1.0);
         return false;
     });
     if (e.following.empty()) return stop("lost sight of it, holding course");
     if (e.following.size() < before) tell_damage(e, "HELM", "has lost one of those it follows");
     const double count = static_cast<double>(e.following.size());
-    middle.course_deg = std::atan2(heads_x, heads_y) / game_esm::rad;
-    middle.x_nm /= count; middle.y_nm /= count; middle.east_kts /= count; middle.north_kts /= count;
+    middle.course_deg = heads.course();
+    geo::put(middle, geo::moved(*first, spread * (1.0 / count)));
+    middle.east_kts /= count; middle.north_kts /= count;
     const bool ship = e.handles_as_ship();
     // An aircraft keeps up without afterburner.
     const double fastest = e.flight.fitted() ? std::min(speed_limit_kts(e), e.flight.spec.bands[game_flight::band_index(e.vertical.altitude_m.value_or(0.0))].military)
@@ -355,14 +357,14 @@ void Simulation::follow_route(Entity& e, double dt_sec) {
     }
     // Once round at most: a repeated route never runs out of points.
     for (size_t left = e.route.size(); left > 0 && !e.route.empty(); --left) {
-        const double dx = e.route.front().x_nm - e.x_nm, dy = e.route.front().y_nm - e.y_nm;
-        const double range = std::hypot(dx, dy), step = e.speed_kts * dt_sec / 3600.0;
+        const auto way = geo::offset(e, e.route.front());
+        const double range = way.nm(), step = e.speed_kts * dt_sec / 3600.0;
         double radius = 0.0;
         if (e.handles_as_ship())
             radius = units::m_to_nm(game_ship_handling::turning(e.hull(), e.submerged(), e.helm == HelmMode::Hard).advance_yd *
                 game_ship_handling::YARD_M * 4.0 / 3.14159265358979323846);
         else if (e.flight.fitted()) radius = turn_radius_nm(e);
-        const double course = std::fmod(std::atan2(dx, dy) / game_esm::rad + 360.0, 360.0);
+        const double course = way.course();
         const bool abeam = range < 2.5 * radius &&
             std::abs(game_ship_handling::turn_between(e.heading_deg, course)) > 60.0;
         if (range > std::max({0.05, radius, step * 1.5}) && !abeam) {
@@ -442,8 +444,8 @@ void Simulation::circle(Entity& e, double x_nm, double y_nm, double radius) {
     if (e.handles_as_ship())
         radius = std::max(radius, 2.0 * units::m_to_nm(game_ship_handling::turning(e.hull(), e.submerged(), false).advance_yd * game_ship_handling::YARD_M));
     else if (e.flight.fitted()) radius = std::max(radius, 2.0 * turn_radius_nm(e));
-    const double dx = x_nm - e.x_nm, dy = y_nm - e.y_nm;
-    const double course = std::fmod(std::atan2(dx, dy) / game_esm::rad + 90.0 * std::min(1.5, radius / std::max(0.01, std::hypot(dx, dy))) + 360.0, 360.0);
+    const auto way = geo::offset(e, geo::Place{x_nm, y_nm});
+    const double course = std::fmod(way.course() + 90.0 * std::min(1.5, radius / std::max(0.01, way.nm())), 360.0);
     steer_vehicle(e, course);
 }
 
@@ -454,7 +456,7 @@ double Simulation::waypoint_reach_nm(const Entity& e, double dt_sec) {
     if (e.missile_launch.path.empty()) return step;
     const double radius = game_flight::turn_radius_nm(game_missile_flight::turn_rate(e.speed_kts), e.speed_kts);
     const auto& [x, y] = e.missile_launch.path.front();
-    const double range = std::hypot(x - e.x_nm, y - e.y_nm);
+    const double range = geo::distance(e, geo::Place{x, y});
     if (range < 2.1 * radius && std::abs(std::remainder(heading_to(e, x, y) - e.heading_deg, 360.0)) > 90.0) return range + 0.01;
     return step;
 }
@@ -563,33 +565,31 @@ void Simulation::obey_depth_limit(Entity& e) {
 }
 
 double Simulation::heading_to(const Entity& from, double x_nm, double y_nm) {
-    return std::fmod(std::atan2(x_nm - from.x_nm, y_nm - from.y_nm) / game_esm::rad + 360.0, 360.0);
+    return geo::bearing(from, geo::Place{x_nm, y_nm});
 }
 
-std::optional<double> Simulation::shore_between(double x1, double y1, double x2, double y2) const {
-    const double lon_nm = 60.0 * std::cos(map_center_lat * game_esm::rad);
-    if (!coastline || std::abs(lon_nm) <= 1e-6) return std::nullopt;
-    return coastline->shore_between(map_center_lat + y1 / 60.0, map_center_lon + x1 / lon_nm,
-        map_center_lat + y2 / 60.0, map_center_lon + x2 / lon_nm);
+std::optional<double> Simulation::shore_between(geo::Place from, geo::Place to) const {
+    if (!coastline) return std::nullopt;
+    const auto a = chart().point(from), b = chart().point(to);
+    return coastline->shore_between(a.lat, a.lon, b.lat, a.lon + globe::wrapped(b.lon - a.lon));
 }
 
 // Distance to land on a course, at most reach.
 double Simulation::sea_room_nm(double x, double y, double course_deg, double reach_nm) const {
-    const double angle = course_deg * game_esm::rad;
-    return reach_nm * shore_between(x, y, x + std::sin(angle) * reach_nm, y + std::cos(angle) * reach_nm).value_or(1.0);
+    return reach_nm * shore_between({x, y}, geo::ahead(geo::Place{x, y}, course_deg, reach_nm)).value_or(1.0);
 }
 
 // GR-046: the sea here. A scenario that names a depth means it for the whole sea.
-std::optional<DepthBand> Simulation::water_at(double x_nm, double y_nm) const {
+std::optional<DepthBand> Simulation::water_at(geo::Place at) const {
     if (sonar_conditions.water_depth_m > 0.0) return DepthBand{sonar_conditions.water_depth_m, sonar_conditions.water_depth_m};
-    const double lon_nm = 60.0 * std::cos(map_center_lat * game_esm::rad);
-    if (!sea_depths || std::abs(lon_nm) <= 1e-6) return std::nullopt;
-    return sea_depths->at(map_center_lat + y_nm / 60.0, map_center_lon + x_nm / lon_nm);
+    if (!sea_depths) return std::nullopt;
+    const auto here = chart().point(at);
+    return sea_depths->at(here.lat, here.lon);
 }
 
 // Zero where it is unknown, which counts as deep but gives no long sonar paths.
 double Simulation::water_depth_m(double x_nm, double y_nm) const {
-    const auto water = water_at(x_nm, y_nm);
+    const auto water = water_at({x_nm, y_nm});
     return water ? water->middle_m() : 0.0;
 }
 
@@ -597,10 +597,9 @@ double Simulation::water_depth_m(double x_nm, double y_nm) const {
 void Simulation::mind_sea_floor(Entity& e, bool under_way) {
     if (!e.is_submarine || !e.vertical_limits.controllable || sonar_conditions.water_depth_m > 0.0 || !sea_depths) return;
     double deepest = e.hull_depth_m;
-    const double way = e.course_made_good_deg() * game_esm::rad;
     for (const double nm : {0.0, 0.5, 1.0}) {
         if (nm > 0.0 && e.speed_kts < 0.5) break;
-        if (const auto water = water_at(e.x_nm + std::sin(way) * nm, e.y_nm + std::cos(way) * nm))
+        if (const auto water = water_at(geo::ahead(e, e.course_made_good_deg(), nm)))
             deepest = std::min(deepest, game_vertical_motion::deepest_above_bottom(std::max(0.1, water->from_m), e.small_boat));
     }
     e.vertical_limits.min_elevation_m = -deepest;
@@ -617,9 +616,8 @@ void Simulation::mind_sea_floor(Entity& e, bool under_way) {
 double Simulation::room_nm(const Entity& e, double course_deg, double reach_nm) const {
     double room = sea_room_nm(e.x_nm, e.y_nm, course_deg, reach_nm);
     if (!e.submerged() || sonar_conditions.water_depth_m > 0.0 || !sea_depths) return room;
-    const double way = course_deg * game_esm::rad;
     for (double nm = 0.5; nm < room; nm += 0.5) {
-        const auto water = water_at(e.x_nm + std::sin(way) * nm, e.y_nm + std::cos(way) * nm);
+        const auto water = water_at(geo::ahead(e, course_deg, nm));
         if (water && game_vertical_motion::deepest_above_bottom(std::max(0.1, water->from_m), e.small_boat) <= 0.0) return nm;
     }
     return room;
@@ -667,7 +665,7 @@ void Simulation::keep_lookout(Entity& e) {
     const double wanted = e.ordered_heading_deg.value_or(e.heading_deg);
     double reach = ground::lookout_nm(e.speed_kts);
     if (!e.route.empty()) // Land beyond the next point does not matter yet.
-        reach = std::min(reach, std::max(1.0, std::hypot(e.route.front().x_nm - e.x_nm, e.route.front().y_nm - e.y_nm)));
+        reach = std::min(reach, std::max(1.0, geo::distance(e, e.route.front())));
     const double course = ground::clear_course(e.heading_deg, wanted, reach, e.lookout_side,
         [&](double way, double nm) { return room_nm(e, way, nm); });
     e.lookout_course_deg = e.lookout_side || course != wanted ? course : -1.0;
@@ -680,7 +678,7 @@ void Simulation::keep_lookout(Entity& e) {
 
 // The last step took it from the water onto the shore.
 void Simulation::meet_shore(Entity& e, double from_x, double from_y) {
-    if (!coastline || !e.handles_as_ship() || (e.x_nm == from_x && e.y_nm == from_y) || !shore_between(from_x, from_y, e.x_nm, e.y_nm)) return;
+    if (!coastline || !e.handles_as_ship() || (e.x_nm == from_x && e.y_nm == from_y) || !shore_between({from_x, from_y}, geo::place(e))) return;
     if (!ashore(e)) return; // One that started on land gets off it.
     e.x_nm = from_x; e.y_nm = from_y;
     const double speed = e.speed_kts;
@@ -695,6 +693,6 @@ void Simulation::meet_shore(Entity& e, double from_x, double from_y) {
 // Whether a ship or submarine is on land, as far as the coastline can tell.
 bool Simulation::ashore(const Entity& e) const {
     if (!coastline || e.is_missile || e.land_base || e.vertical.domain == OperatingDomain::Air) return false;
-    const double lon_nm = 60.0 * std::cos(map_center_lat * game_esm::rad);
-    return std::abs(lon_nm) > 1e-6 && coastline->is_land(map_center_lat + e.y_nm / 60.0, map_center_lon + e.x_nm / lon_nm);
+    const auto here = chart().point(geo::place(e));
+    return coastline->is_land(here.lat, here.lon);
 }

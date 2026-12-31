@@ -1,4 +1,5 @@
 // The pilot at close range (GR-094). Nothing here knows the game.
+#include "../geo.hpp"
 #include "dogfight.hpp"
 #include <algorithm>
 
@@ -16,10 +17,9 @@ constexpr double OVERTAKE_KTS = 40.0, DROP_BACK_KTS = 60.0, KTS_PER_NM = 150.0; 
 constexpr double GUN_AIM_DEG = 4.0;      // Behind him with the gun he turns hard for less.
 constexpr double BEHIND_DEG = 60.0;
 
-double range(const Pilot& p, const Opponent& o) { return std::hypot(o.x_nm - p.x_nm, o.y_nm - p.y_nm); }
+double range(const Pilot& p, const Opponent& o) { return geo::distance(p, o); }
 double wrap(double deg) { return std::fmod(std::fmod(deg, 360.0) + 360.0, 360.0); }
-double course_to(const Pilot& p, double x, double y) { return wrap(std::atan2(x - p.x_nm, y - p.y_nm) / RADIANS); }
-double course_to(const Pilot& p, const Opponent& o) { return course_to(p, o.x_nm, o.y_nm); }
+double course_to(const Pilot& p, const Opponent& o) { return geo::bearing(p, o); }
 double off(double from, double to) { return std::abs(std::remainder(to - from, 360.0)); }
 
 // Close, behind him and with the nose on him.
@@ -33,18 +33,16 @@ bool is_behind(const Pilot& p, const Opponent& o) { return !o.heading_deg || off
 double pursue(const Pilot& p, const Opponent& o, const Settings& s) {
     const double away = range(p, o), there = course_to(p, o);
     if (!o.heading_deg) return there;
-    const double dx = std::sin(*o.heading_deg * RADIANS), dy = std::cos(*o.heading_deg * RADIANS);
+    const auto to = [&](double nm) { return geo::bearing(p, geo::ahead(o, *o.heading_deg, nm)); }; // So far in front of him.
     if (away > s.break_nm) { // Still far: to where they meet.
-        const double ahead = std::min(away, o.speed_kts * away / std::max(p.speed_kts, 1.0));
-        return course_to(p, o.x_nm + dx * ahead, o.y_nm + dy * ahead);
+        return to(std::min(away, o.speed_kts * away / std::max(p.speed_kts, 1.0)));
     }
     // In reach of the gun: to where he will be when the shells are there.
     if (away <= p.gun_reach_nm && is_behind(p, o)) {
-        const double ahead = o.speed_kts * away / (p.speed_kts + p.shell_kts);
-        return course_to(p, o.x_nm + dx * ahead, o.y_nm + dy * ahead);
+        return to(o.speed_kts * away / (p.speed_kts + p.shell_kts));
     }
     // Pointing at one who crosses or comes on leads past him. Behind his tail there is room to turn in.
-    return is_behind(p, o) ? there : course_to(p, o.x_nm - dx * p.turn_radius_nm, o.y_nm - dy * p.turn_radius_nm);
+    return is_behind(p, o) ? there : to(-p.turn_radius_nm);
 }
 } // namespace
 

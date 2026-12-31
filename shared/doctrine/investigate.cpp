@@ -1,6 +1,7 @@
 // A contact that does not answer, or comes near a carrier: who goes to find out what it is (GR-106), and what
 // a merchant would not do. Suspicion decides only who is worth a look, never who may be fired on.
 // Part of class ComputerCommander (commander.hpp).
+#include "../geo.hpp"
 #include "commander.hpp"
 
 namespace {
@@ -220,7 +221,7 @@ bool ComputerCommander::fly_look(const TrackState& unit, AirTask& task) {
     const TrackState* target = known != contacts_.end() && plotted(**known) && doctrine::current(**known) ? *known : nullptr;
     if (target) { task.seen_sec = now_; task.x_nm = target->x_nm; task.y_nm = target->y_nm; }
     const bool wanted = target ? inquiries_.contains(target->id) && unknown_vessel(*target) && evidence(*target).looked_sec < LOOK_SEC
-                               : now_ - task.seen_sec <= UNSEEN_SEC && std::hypot(task.x_nm - unit.x_nm, task.y_nm - unit.y_nm) >= 3.0;
+                               : now_ - task.seen_sec <= UNSEEN_SEC && geo::distance(unit, task) >= 3.0;
     if (!wanted) {
         const bool hostile = target && target->affiliation == ContactAffiliation::Hostile; // Stays to keep an eye on it.
         const bool home = task.launched && !hostile;

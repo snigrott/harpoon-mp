@@ -1,5 +1,6 @@
 // Orders. What players and the computer order: helm, routes, following, missions, doctrine and EMCON.
 // Part of class Simulation (sim_core.hpp).
+#include "../geo.hpp"
 #include "sim_core.hpp"
 
 void Simulation::reject_out_of_action(const Entity& ship, const WeaponInventoryItem& weapon) {
@@ -151,7 +152,7 @@ bool Simulation::order_route(Side side, const RoutePacket& order, bool by_comput
         auto legs = unit->route;
         if (loop && !legs.empty()) legs.push_back(legs.front());
         for (const auto& point : legs) {
-            if (shore_between(x, y, point.x_nm, point.y_nm)) { tell_damage(*unit, "HELM", "the route crosses land"); break; }
+            if (shore_between({x, y}, geo::place(point))) { tell_damage(*unit, "HELM", "the route crosses land"); break; }
             x = point.x_nm; y = point.y_nm;
         }
     }

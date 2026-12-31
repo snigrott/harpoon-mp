@@ -1,5 +1,6 @@
 #pragma once
 
+#include "geo.hpp"
 #include "protocol.hpp"
 #include "game_doctrine.hpp"
 #include <algorithm>
@@ -108,12 +109,12 @@ inline bool insert(RoutePacket& route, size_t at, double x_nm, double y_nm) {
 
 template<class Points> bool can_repeat(const Points& points) {
     double widest = 0.0;
-    for (const auto& p : points) widest = std::max(widest, std::hypot(p.x_nm - points.front().x_nm, p.y_nm - points.front().y_nm));
+    for (const auto& p : points) widest = std::max(widest, geo::distance(points.front(), p));
     return widest >= MIN_REPEAT_NM;
 }
 inline bool can_repeat(const RoutePacket& route) {
     double widest = 0.0;
-    for (size_t i = 1; i < route.count; ++i) widest = std::max<double>(widest, std::hypot(route.x_nm[i] - route.x_nm[0], route.y_nm[i] - route.y_nm[0]));
+    for (size_t i = 1; i < route.count; ++i) widest = std::max<double>(widest, geo::distance(geo::Place{route.x_nm[0], route.y_nm[0]}, geo::Place{route.x_nm[i], route.y_nm[i]}));
     return widest >= MIN_REPEAT_NM;
 }
 inline void erase(RoutePacket& route, size_t at) {

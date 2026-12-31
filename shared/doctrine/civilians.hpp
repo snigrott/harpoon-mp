@@ -1,4 +1,5 @@
 #pragma once
+#include "../geo.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -12,14 +13,10 @@ namespace doctrine {
 struct Spot { double x_nm = 0.0, y_nm = 0.0; };
 struct Danger { Spot at; double keep_off_nm = 0.0; };
 
-inline double apart(Spot a, Spot b) { return std::hypot(a.x_nm - b.x_nm, a.y_nm - b.y_nm); }
+inline double apart(Spot a, Spot b) { return geo::distance(b, a); }
 
 // How close the way from a to b comes to a place.
-inline double passes(Spot a, Spot b, Spot place) {
-    const double dx = b.x_nm - a.x_nm, dy = b.y_nm - a.y_nm, square = dx * dx + dy * dy;
-    const double part = square > 0.0 ? std::clamp(((place.x_nm - a.x_nm) * dx + (place.y_nm - a.y_nm) * dy) / square, 0.0, 1.0) : 0.0;
-    return apart({a.x_nm + part * dx, a.y_nm + part * dy}, place);
-}
+inline double passes(Spot a, Spot b, Spot place) { return geo::passes(a, b, place); }
 inline bool safe(Spot at, const std::vector<Danger>& dangers) {
     return std::all_of(dangers.begin(), dangers.end(), [&](const Danger& d) { return apart(at, d.at) >= d.keep_off_nm; });
 }
@@ -37,8 +34,8 @@ inline std::vector<Spot> way_round(Spot from, Spot to, const std::vector<Danger>
     std::vector<Spot> nodes{from, to};
     for (const Danger& d : dangers)
         for (int i = 0; i < AROUND; ++i) {
-            const double angle = i * 2.0 * 3.14159265358979323846 / AROUND;
-            const Spot p{d.at.x_nm + std::sin(angle) * d.keep_off_nm * MARGIN, d.at.y_nm + std::cos(angle) * d.keep_off_nm * MARGIN};
+            const auto [x, y] = geo::ahead(d.at, i * 360.0 / AROUND, d.keep_off_nm * MARGIN);
+            const Spot p{x, y};
             if (safe(p, dangers)) nodes.push_back(p);
         }
     std::vector<double> cost(nodes.size(), 1e18);
