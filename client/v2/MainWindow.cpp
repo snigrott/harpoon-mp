@@ -1112,6 +1112,7 @@ void MainWindow::buildInterface() {
     auto* reportsMenu = menuBar()->addMenu("&Reports");
     command(reportsMenu, "Briefing", {QKeySequence("Ctrl+I")}, [this] { showBriefing(); });
     orderList_ = new OrderListWindow(this);
+    command(reportsMenu, "Result", {}, [this] { showResult(); });
     command(reportsMenu, "Orders Given", {QKeySequence("Ctrl+Shift+O")}, [this] { orderList_->show(); orderList_->raise(); });
     command(reportsMenu, "Order of Battle", {QKeySequence("Ctrl+B")}, [this] {
         showPanel(unitDock_);
@@ -1345,6 +1346,8 @@ void MainWindow::pollNetwork() {
                     switchSide(*std::exchange(nextSide_, std::nullopt));
                     return;
                 }
+            } else if (std::string text; connected_ && decode_text(event.packet->data, event.packet->dataLength, PacketType::GameOver, text)) {
+                readResult(text);
             } else if (std::string text; connected_ && decode_text(event.packet->data, event.packet->dataLength, PacketType::ScenarioList, text)) {
                 readScenarioList(text);
             } else if (std::string text; connected_ && decode_text(event.packet->data, event.packet->dataLength, PacketType::PlayerList, text)) {
@@ -1543,13 +1546,23 @@ void MainWindow::readGameInfo(const std::string& text) {
     scenarioTitle_ = word("title");
     scenarioDescription_ = word("description");
     briefing_ = word("briefing");
+    objectives_.clear(); // GR-112.
+    if (info.contains("objectives") && info["objectives"].is_array())
+        for (const auto& o : info["objectives"]) {
+            if (!o.is_object() || !o.contains("text") || !o["text"].is_string()) continue;
+            const int points = o.value("points", 0);
+            objectives_ << QString::fromStdString(o["text"].get<std::string>()) + (o.value("decides", false) ? " (decides the game)" : "") + (points > 0 ? QString(" (%1 points)").arg(points) : QString());
+        }
+    limitSec_ = info.contains("limit_min") && info["limit_min"].is_number() ? info["limit_min"].get<double>() * 60.0 : 0.0;
+    result_ = nullptr;
+    if (resultWindow_) resultWindow_->close();
     playStyles_.clear(); // GR-104.
     if (info.contains("styles") && info["styles"].is_object())
         for (const char* side : {"BLUE", "RED"})
             if (info["styles"].contains(side) && info["styles"][side].is_string() && !info["styles"][side].get<std::string>().empty())
                 playStyles_ += (playStyles_.isEmpty() ? "" : ", ") + QString(side) + " " + QString::fromStdString(player_name::tidy(info["styles"][side].get<std::string>()));
     playersPanel_->setStyles(playStyles_);
-    briefingDue_ = !resumed && !briefing_.isEmpty();
+    briefingDue_ = !resumed && (!briefing_.isEmpty() || !objectives_.isEmpty());
     if (briefingWindow_ && !resumed) briefingWindow_->hide();
     appendEvent("Scenario: " + scenarioTitle_ + (playStyles_.isEmpty() ? QString() : ". Play styles: " + playStyles_));
     if (begins) {
@@ -1559,6 +1572,58 @@ void MainWindow::readGameInfo(const std::string& text) {
             appendEvent("Tutorials start with Simple Controls. Game > Advanced Controls shows everything.");
     }
     refreshVersion();
+}
+
+static std::string game_length(double seconds) {
+    const long minutes = std::lround(seconds / 60.0);
+    return minutes < 60 ? std::to_string(minutes) + " min" : std::to_string(minutes / 60) + " h" + (minutes % 60 ? " " + std::to_string(minutes % 60) + " min" : "");
+}
+
+void MainWindow::readResult(const std::string& text) {
+    const auto result = nlohmann::json::parse(text, nullptr, false);
+    if (!result.is_object() || !result.contains("headline")) return;
+    result_ = result;
+    showResult();
+}
+
+void MainWindow::showResult() {
+    if (!result_.is_object()) return void(statusBar()->showMessage(limitSec_ > 0.0 || !objectives_.isEmpty() ? "The game is not over yet" : "This game has no time limit and no objectives, so nobody wins it", 5000));
+    const auto word = [](const nlohmann::json& j, const char* key) { return j.contains(key) && j[key].is_string() ? QString::fromStdString(j[key].get<std::string>()).toHtmlEscaped() : QString(); };
+    const auto number = [](const nlohmann::json& j, const char* key) { return j.contains(key) && j[key].is_number() ? j[key].get<double>() : 0.0; };
+    QString html = "<h2>" + word(result_, "headline") + "</h2><p>After " + QString::fromStdString(game_length(number(result_, "at_sec"))) + ": " + word(result_, "reason") + ".</p>";
+    html += QString("<table cellpadding='4'><tr><td><b>BLUE</b></td><td align='right'>%1 points</td></tr><tr><td><b>RED</b></td><td align='right'>%2 points</td></tr></table>").arg(number(result_, "blue")).arg(number(result_, "red"));
+    for (const char* side : {"BLUE", "RED", "NEUTRAL"}) {
+        QString goals, losses;
+        if (result_.contains("objectives") && result_["objectives"].is_array())
+            for (const auto& o : result_["objectives"]) if (o.is_object() && word(o, "side") == side)
+                goals += QString("<li>%1: <b>%2</b>%3</li>").arg(word(o, "text"), o.value("met", false) ? "done" : "not done", number(o, "points") > 0 && o.value("met", false) ? QString(", %1 points").arg(number(o, "points")) : QString());
+        if (result_.contains("losses") && result_["losses"].is_array())
+            for (const auto& l : result_["losses"]) if (l.is_object() && word(l, "side") == side)
+                losses += QString("<li>%1 (%2)%3</li>").arg(word(l, "name"), word(l, "class"), QLatin1String(side) == QLatin1String("NEUTRAL") ? QString() : QString(", %1 points").arg(number(l, "points")));
+        if (goals.isEmpty() && losses.isEmpty() && QLatin1String(side) == QLatin1String("NEUTRAL")) continue;
+        html += QString("<h3>%1</h3>").arg(side);
+        if (!goals.isEmpty()) html += "<p>Objectives</p><ul>" + goals + "</ul>";
+        html += losses.isEmpty() ? QString("<p>No losses</p>") : "<p>Lost</p><ul>" + losses + "</ul>";
+    }
+    if (!resultWindow_) {
+        resultWindow_ = new QDialog(this);
+        resultWindow_->setAttribute(Qt::WA_DeleteOnClose);
+        resultWindow_->setWindowTitle("Result");
+        resultWindow_->resize(460, 520);
+        auto* column = new QVBoxLayout(resultWindow_);
+        auto* browser = new QTextBrowser(resultWindow_);
+        browser->setObjectName("Result");
+        column->addWidget(browser);
+        auto* note = new QLabel("The game stands still. Any player can let it go on with \"Go On\"; the result stays as it is.", resultWindow_);
+        note->setWordWrap(true);
+        column->addWidget(note);
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, resultWindow_);
+        connect(buttons, &QDialogButtonBox::rejected, resultWindow_, &QDialog::close);
+        column->addWidget(buttons);
+    }
+    resultWindow_->findChild<QTextBrowser*>("Result")->setHtml(html);
+    resultWindow_->show();
+    resultWindow_->raise();
 }
 
 void MainWindow::showBriefing() {
@@ -1577,6 +1642,12 @@ void MainWindow::showBriefing() {
     QString html = "<h2>" + scenarioTitle_.toHtmlEscaped() + "</h2>" + paragraph(scenarioDescription_);
     html += QString("<h3>Orders for %1</h3>").arg(player_side_name(side_)) +
         paragraph(briefing_.isEmpty() ? QString("There is no briefing for this side.") : briefing_);
+    if (!objectives_.isEmpty()) {
+        html += "<h3>Objectives</h3><ul>";
+        for (const auto& o : objectives_) html += "<li>" + o.toHtmlEscaped() + "</li>";
+        html += "</ul>";
+    }
+    if (limitSec_ > 0.0) html += "<p><b>The game ends</b> after " + QString::fromStdString(game_length(limitSec_)) + " of game time.</p>";
     if (!playStyles_.isEmpty()) html += "<p><b>Play styles:</b> " + playStyles_.toHtmlEscaped() + "</p>";
     if (const auto& orders = snapshot_.side_strategy; !game_strategy::nothing_ordered(orders))
         html += QString("<p><b>Doctrine: %1.</b> %2%3</p>").arg(QString::fromUtf8(orders.style.name).toHtmlEscaped(),
@@ -2028,8 +2099,9 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     const QString rate = snapshot_.time_rate_wanted > snapshot_.time_rate
         ? QString("  %1x, waiting for the other side to agree to %2x").arg(snapshot_.time_rate).arg(snapshot_.time_rate_wanted)
         : snapshot_.time_rate > 1 ? QString("  %1x").arg(snapshot_.time_rate) : QString();
+    const QString left = limitSec_ <= 0.0 || result_.is_object() ? QString() : "  of " + QString::fromStdString(game_length(limitSec_));
     timeLabel_->setText(QString("T+%1 s%2   |   %3 tracks")
-        .arg(snapshot_.sim_time_sec, 0, 'f', 1).arg(rate).arg(snapshot_.track_count)
+        .arg(snapshot_.sim_time_sec, 0, 'f', 1).arg(left + rate).arg(snapshot_.track_count)
         + (snapshot_.truncated() ? QString(" / %1 visible — snapshot limit reached").arg(snapshot_.total_visible_tracks) : QString()));
     shipLabel_->setText(controlled ? QString("%1   %2°   %3 kt   |  ").arg(QString::fromUtf8(controlled->label))
         .arg(controlled->heading_deg, 3, 'f', 0, QChar('0')).arg(controlled->speed_kts, 0, 'f', 0) : QString());

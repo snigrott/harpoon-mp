@@ -199,14 +199,18 @@ static void send_text(ENetPeer* peer, PacketType type, const nlohmann::json& con
 static void send_game_info(ENetPeer* peer, const ClientConnection& client, const Simulation& sim, bool host,
                            uint16_t game, const std::string& file, uint64_t read_up_to) {
     const auto briefing = sim.briefings.find(client.side);
+    nlohmann::json objectives = nlohmann::json::array();
+    for (const auto& o : sim.victory.objectives)
+        if (o.side == client.side) objectives.push_back({{"text", game_victory::describe(o, sim.roster_names())}, {"points", o.points}, {"decides", o.decides}});
     send_text(peer, PacketType::GameInfo, {{"game", game}, {"file", file}, {"title", sim.scenario_title},
         {"description", sim.scenario_description}, {"briefing", briefing == sim.briefings.end() ? std::string{} : briefing->second},
         {"styles", {{"BLUE", sim.play_styles.count(Side::Blue) ? sim.play_styles.at(Side::Blue) : ""}, {"RED", sim.play_styles.count(Side::Red) ? sim.play_styles.at(Side::Red) : ""}}}, // GR-104: everybody may know.
+        {"objectives", objectives}, {"limit_min", sim.victory.limit_sec / 60.0}, // GR-112: its own side's only.
         {"host", host}, {"read", client.event_base + read_up_to}}); // GR-065.
 }
 
 // GR-104: loads a scenario, with another way to play for BLUE or RED if somebody has chosen one.
-static bool load_styled(Simulation& sim, const std::filesystem::path& path, const std::filesystem::path& root, const std::array<std::string, 2>& styles, nlohmann::json& content) {
+static bool load_styled(Simulation& sim, const std::filesystem::path& path, const std::filesystem::path& root, const std::array<std::string, 2>& styles, double limit_min, nlohmann::json& content) {
     try {
         std::ifstream input(path);
         if (!input) throw std::runtime_error("cannot open scenario JSON: " + path.string());
@@ -214,6 +218,7 @@ static bool load_styled(Simulation& sim, const std::filesystem::path& path, cons
         const auto catalog = game_strategy::Catalog::load(root);
         catalog.choose_style(content, "BLUE", styles[0]);
         catalog.choose_style(content, "RED", styles[1]);
+        if (limit_min > 0.0) content["time"]["duration_min"] = limit_min; // GR-112.
     } catch (const std::exception& error) { sim.load_error = error.what(); return false; }
     return sim.load_scenario_json(content, root);
 }
@@ -576,7 +581,7 @@ static std::filesystem::path default_data_root(const char* own_path) {
     return std::filesystem::exists(folder / "scenarios" / "default.json") ? folder : folder.parent_path();
 }
 
-static constexpr const char* USAGE = "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--port=NUMBER] [--bind=IPv4] [--lobby] [--debug-view | --debug-view-remote] [--computer=on|off] [--style-blue=STYLE] [--style-red=STYLE] [--turns=GAME_MINUTES [--deadline=MINUTES] [--missed-deadline=standing-orders|wait|computer]] [--time-rate=1|2|5|10|30] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json | --random-hunt[=any|convoy|ferry|patrol]]\n"
+static constexpr const char* USAGE = "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--port=NUMBER] [--bind=IPv4] [--lobby] [--debug-view | --debug-view-remote] [--computer=on|off] [--style-blue=STYLE] [--style-red=STYLE] [--time-limit=GAME_MINUTES] [--turns=GAME_MINUTES [--deadline=MINUTES] [--missed-deadline=standing-orders|wait|computer]] [--time-rate=1|2|5|10|30] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json | --random-hunt[=any|convoy|ferry|patrol]]\n"
     "   or: %s --resume=GAME_FILE [other options, but no scenario or seed]\n"
     "   or: %s --start-window (choose the scenario and side in a window)\n";
 
@@ -585,6 +590,7 @@ int main(int argc, char** argv) {
     bool stop_with_input = false;
     std::optional<uint64_t> seed;
     std::filesystem::path scenario_arg, data_root_arg, resume_arg;
+    double time_limit = 0.0; // GR-112. Minutes; zero: as the scenario says.
     std::array<std::string, 2> styles; // GR-104: BLUE and RED. Empty: as the scenario says.
     bool allow_debug_view = false, allow_remote_debug_view = false, computer = true;
     std::string bind_address; // Without these two, player/network.json and config/network.json say (GR-101).
@@ -663,6 +669,12 @@ int main(int argc, char** argv) {
         }
         else if (arg.rfind("--bind=", 0) == 0 && arg.size() > 7) bind_address = arg.substr(7);
         else if (arg == "--lobby") lobby_arg = true;
+        else if (arg.rfind("--time-limit=", 0) == 0) {
+            if (!minutes(arg.substr(13), 1.0, 100000.0, time_limit)) {
+                std::fprintf(stderr, "--time-limit needs the length of the game in minutes of game time, from 1 to 100000.\n");
+                return 2;
+            }
+        }
         else if (arg.rfind("--style-blue=", 0) == 0) styles[0] = arg.substr(13);
         else if (arg.rfind("--style-red=", 0) == 0) styles[1] = arg.substr(12);
         else if (arg.rfind("--port=", 0) == 0) {
@@ -725,6 +737,7 @@ int main(int argc, char** argv) {
     if (!resume_arg.empty()) {
         std::string problem;
         if (!scenario_arg.empty() || seed) problem = "a saved game has its own scenario and seed";
+        else if (time_limit > 0.0) problem = "a saved game has its own time limit";
         else if (turn_options || fixed_rate) problem = "a saved game has its own turns and speed of time";
         else if (GameJournal::read_start(resume_arg, start, problem)) {
             try { if (!start.turns.is_null()) turns = DecisionWindows::load(start.turns); }
@@ -835,7 +848,7 @@ int main(int argc, char** argv) {
     if (seed) sim.use_seed(*seed);
     const auto saved_root = !data_root_arg.empty() ? data_root_arg : resume_arg.empty() ? std::filesystem::path{} : default_data_root(argv[0]);
     if (!resume_arg.empty()) sim.use_seed(start.seed);
-    if (!(resume_arg.empty() ? load_styled(sim, scenario_json_path, data_root_arg.empty() ? Simulation::project_root_of(scenario_json_path) : data_root_arg, styles, played_scenario) : sim.load_scenario_json(start.scenario, saved_root))) {
+    if (!(resume_arg.empty() ? load_styled(sim, scenario_json_path, data_root_arg.empty() ? Simulation::project_root_of(scenario_json_path) : data_root_arg, styles, time_limit, played_scenario) : sim.load_scenario_json(start.scenario, saved_root))) {
         std::fprintf(stderr, "Failed to load scenario JSON: %s\n", sim.load_error.c_str());
         enet_host_destroy(server);
         enet_deinitialize();
@@ -990,6 +1003,7 @@ int main(int argc, char** argv) {
     // GR-101. Before the start and in a pause nobody's time runs.
     bool waiting = (network.wait_in_lobby || lobby_arg) && resume_arg.empty();
     std::string paused_by;
+    bool end_told = sim.outcome && sim.outcome->at_sec < sim.sim_time - 1.0; // GR-112: resumed after they had gone on.
     uint64_t arrivals = 0;
     UnitCommand unit_command(network.takeover_seconds);
     try { if (!resume_arg.empty()) unit_command.restore(journal.last_units); }
@@ -1019,7 +1033,7 @@ int main(int argc, char** argv) {
         next->trace_contact_pipeline = true;
         if (seed) next->use_seed(*seed);
         nlohmann::json content;
-        if (!load_styled(*next, *path, project_root, wanted, content)) return next->load_error;
+        if (!load_styled(*next, *path, project_root, wanted, time_limit, content)) return next->load_error;
         played_scenario = std::move(content);
         next->coastline = sim.coastline; // The maps outlive the scenario.
         next->sea_use = sim.sea_use;
@@ -1040,6 +1054,7 @@ int main(int argc, char** argv) {
         reported_progress.clear();
         paused_by.clear();
         waiting = network.wait_in_lobby || lobby_arg;
+        end_told = false;
         unit_command.clear();
         next_contact_lineage_report_sec = 15.0;
         last_tick_time = std::chrono::steady_clock::now();
@@ -1191,6 +1206,7 @@ int main(int argc, char** argv) {
                                     log_line("[NET] " + client_label(it->second) + " JOINED");
                                     windows.join(request.side);
                                     send_game_info(event.peer, it->second, sim, event.peer == host_peer(), game, scenario_file, read_up_to[static_cast<size_t>(request.side)]);
+                                    if (sim.outcome && end_told) send_text(event.peer, PacketType::GameOver, game_victory::to_json(*sim.outcome, sim.roster_names()));
                                 }
                             }
                         }
@@ -1406,6 +1422,7 @@ int main(int argc, char** argv) {
                 computer_players.update(sim, seats);
                 sim.tick(game_sec / steps);
                 journal.step(sim, game_sec / steps, seats);
+                if (sim.outcome && !end_told) break;
                 // Too much for this computer: time runs slower, but players are still answered.
                 if (std::chrono::duration<double>(std::chrono::steady_clock::now() - now).count() > GameClock::WORK_SEC) break;
             }
@@ -1416,6 +1433,14 @@ int main(int argc, char** argv) {
             journal.step(sim, 0.0, seats);
         }
         last_seats = seats;
+        if (sim.outcome && !end_told) { // The players may go on, with no more result.
+            end_told = true;
+            paused_by = "the end of the game";
+            tell_all("GAME OVER: " + game_victory::headline(*sim.outcome) + ": " + sim.outcome->reason);
+            const auto result = game_victory::to_json(*sim.outcome, sim.roster_names());
+            for (const auto& [peer, client] : clients) if (client.joined) send_text(peer, PacketType::GameOver, result);
+            send_players();
+        }
         if (!journal_lost && !journal.good()) {
             journal_lost = true;
             log_line("[WARN] The game file can no longer be written; this game cannot be resumed", sim.sim_time);

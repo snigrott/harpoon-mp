@@ -134,6 +134,12 @@ private:
     enum class UnitNames { Names, Callsigns, Both };
     void labelUnits(SnapshotPacket& picture) const;
     void nameCallsign();
+    void readResult(const std::string& text); // GR-112.
+    void showResult();
+    nlohmann::json result_;
+    QStringList objectives_;
+    double limitSec_ = 0.0;
+    QPointer<QDialog> resultWindow_;
     void loadCallsigns();
     void orderCallsign(uint64_t unit, const QString& callsign);
     UnitNames unitNames_ = UnitNames::Names;

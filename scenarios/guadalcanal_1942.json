@@ -8,7 +8,7 @@
   "time": {
     "start_time_utc": "1942-11-14T12:50:00Z",
     "elapsed_sec": 0,
-    "duration_min": null,
+    "duration_min": 180,
     "tick_sec": null
   },
   "environment": {
@@ -29,6 +29,9 @@
   "sides": [
     {
       "id": "BLUE",
+      "objectives": [
+        {"type": "destroy", "units": [12], "points": 60, "text": "Sink Kirishima"}
+      ],
       "name": "U.S. Navy",
       "briefing": "Keep the Japanese ships away from Henderson Field, east of here. They have no radar: use the dark.",
       "relations": {
@@ -55,6 +58,9 @@
     },
     {
       "id": "RED",
+      "objectives": [
+        {"type": "destroy", "units": [5, 6], "count": 1, "points": 60, "text": "Sink Washington or South Dakota"}
+      ],
       "name": "Imperial Japanese Navy",
       "briefing": "Clear the way to Guadalcanal and shell the airfield. American ships are about.",
       "relations": {

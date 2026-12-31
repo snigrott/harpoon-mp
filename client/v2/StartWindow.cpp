@@ -318,6 +318,12 @@ QWidget* StartWindow::buildNewGame() {
         styleRow->addWidget(new QLabel(i ? "RED" : "BLUE", right));
         styleRow->addWidget(styles_[i]);
     }
+    styleRow->addSpacing(16);
+    styleRow->addWidget(new QLabel("Time limit", right));
+    limit_ = new QComboBox(right);
+    for (const auto& [text, minutes] : {std::pair{"As in the scenario", 0}, {"30 minutes", 30}, {"1 hour", 60}, {"2 hours", 120}, {"4 hours", 240}, {"8 hours", 480}, {"1 day", 1440}}) limit_->addItem(text, minutes);
+    limit_->setToolTip("Game time. Then the game is over, and the side that has destroyed more wins.");
+    styleRow->addWidget(limit_);
     styleRow->addStretch(1);
     rightColumn->addLayout(styleRow);
     briefingTitle_ = new QLabel(right);
@@ -710,7 +716,7 @@ void StartWindow::startGame() {
         debug_->isChecked() && !debug_->isHidden(),
         {turns_->isChecked() ? turnLength_->currentData().toDouble() : 0.0, turnDeadline_->currentData().toDouble(),
          static_cast<DecisionWindows::Missed>(turnMissed_->currentData().toInt())},
-        {styles_[0]->currentData().toString().toStdString(), styles_[1]->currentData().toString().toStdString()}};
+        {styles_[0]->currentData().toString().toStdString(), styles_[1]->currentData().toString().toStdString()}, limit_->currentData().toInt()};
     QStringList arguments;
     for (const auto& argument : start_game::server_arguments(choice, root_)) arguments << QString::fromStdString(argument);
     if (arguments.isEmpty()) {

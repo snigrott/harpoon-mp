@@ -216,6 +216,10 @@
     }
   },
   "properties": {
+    "time": {
+      "type": "object",
+      "properties": { "duration_min": { "type": ["number", "null"], "minimum": 1, "description": "Time limit in minutes of game time (GR-112)." } }
+    },
     "sides": {
       "type": "array",
       "items": {
@@ -228,6 +232,25 @@
           "doctrine": { "$ref": "#/$defs/doctrine" },
           "play_style": { "type": "string", "pattern": "^[a-z0-9_]{1,23}$", "description": "How BLUE or RED plays (GR-104): normal, sneaky, bold, conservative, or one of the player's own. Omitted: normal. Rules of engagement given here count more." },
           "rules_of_engagement": { "$ref": "#/$defs/rules_of_engagement" },
+          "objectives": {
+            "type": "array", "maxItems": 20,
+            "description": "What BLUE or RED has to do (GR-112).",
+            "items": {
+              "type": "object",
+              "required": ["type", "units"],
+              "additionalProperties": false,
+              "properties": {
+                "type": { "enum": ["destroy", "protect", "reach"], "description": "destroy: units of the other side. protect: own units that must be left at the end. reach: own units that must come to the place." },
+                "units": { "type": "array", "minItems": 1, "items": { "type": "integer" }, "description": "Their unit_id." },
+                "count": { "type": "integer", "minimum": 1, "description": "How many of them it takes. Default all." },
+                "place": { "type": "object", "required": ["latitude", "longitude", "radius_nm"], "additionalProperties": false,
+                  "properties": { "latitude": { "type": "number" }, "longitude": { "type": "number" }, "radius_nm": { "type": "number", "exclusiveMinimum": 0 } } },
+                "points": { "type": "integer", "minimum": 0, "maximum": 10000 },
+                "decides": { "type": "boolean", "description": "A side that has met all of its objectives with this wins at once, or at the time limit if one of them is to protect." },
+                "text": { "type": "string", "description": "For the briefing. Without it the game words it." }
+              }
+            }
+          },
           "callsigns": {
             "type": "array", "maxItems": 200,
             "description": "What this side calls its own units (GR-111). The first rule that fits counts; player/callsigns.json comes before.",
@@ -710,6 +733,7 @@
             "maximum": 99,
             "description": "Units of a side with the same number are a group at the start: players order them together (GR-098)."
           },
+          "points": { "type": "integer", "minimum": 0, "description": "What its loss is worth to the other side (GR-112). Default by its type." },
           "group_name": {
             "type": "string",
             "maxLength": 23,

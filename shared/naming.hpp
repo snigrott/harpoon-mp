@@ -195,8 +195,8 @@ inline UnitType type_of(const std::string& domain, const std::string& ship_type,
     if (domain == "land") return UnitType::Base;
     if (civilian) return UnitType::Merchant;
     const std::string words = lower(ship_type);
-    // "Aircraft Carrying Cruiser" and "Battlecruiser" are cruisers.
-    for (const auto& [word, type] : {std::pair{"submarine", UnitType::Submarine}, std::pair{"unmanned", UnitType::Drone}, std::pair{"cruiser", UnitType::Cruiser}, std::pair{"carrier", UnitType::Carrier}, std::pair{"battleship", UnitType::Battleship},
+    // "Aircraft Carrying Cruiser" is a cruiser, "Battlecruiser" a capital ship.
+    for (const auto& [word, type] : {std::pair{"submarine", UnitType::Submarine}, std::pair{"battlecruiser", UnitType::Battleship}, std::pair{"unmanned", UnitType::Drone}, std::pair{"cruiser", UnitType::Cruiser}, std::pair{"carrier", UnitType::Carrier}, std::pair{"battleship", UnitType::Battleship},
                                      std::pair{"destroyer", UnitType::Destroyer}, std::pair{"frigate", UnitType::Frigate}, std::pair{"corvette", UnitType::Corvette}})
         if (words.find(word) != std::string::npos) return type;
     return UnitType::Ship;
