@@ -15,6 +15,11 @@ Launching, fuel, patrols, carriers and drones.
 
 Aircraft climb over high ground by themselves and then return to the height you ordered. An aeroplane at 100 ft or lower over the sea, or at 330 ft or lower over land, may crash; Unit Status shows the risk. Down there it can fire only some of its weapons ([GR-053](../../rules/GR-053-low-flight.md)).
 
+## Damage and gunners
+
+- An aircraft hit by gunfire flies on, slower and with wider turns. From 30% damage it goes home by itself; a new course overrides that. After landing it needs repairs, up to 12 hours. A missile that hits destroys it ([GR-107](../../rules/GR-107-gunners-and-damaged-aircraft.md)).
+- Turrets and tail guns, as on the Sunderland, Hudson and Backfire C, fire by themselves at hostile aircraft in their arc. On **Hold** they still shoot back at one that attacks.
+
 ## Refuelling
 
 **Refuelling from a ship:** right-click a Seahawk, Seasprite or Sea King and choose **Refuel From**. It flies beside the ship for 15 minutes and is full, even at a ship it cannot land on ([GR-055](../../rules/GR-055-refuelling-from-ships.md)).

@@ -337,6 +337,78 @@
             "estimated": {"type": "array", "uniqueItems": true, "items": {"type": "string"}, "description": "The fields above for which no source was found."}
           }
         },
+        "gun_mounts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "description": "GR-107: turrets, tail guns and guns by hand.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "A gun that a gunner aims.",
+            "required": [
+              "name",
+              "aimed",
+              "faces_deg",
+              "arc_deg",
+              "rounds",
+              "rounds_per_minute",
+              "muzzle_velocity_mps",
+              "shell_g",
+              "estimated"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "aimed": {
+                "enum": [
+                  "hand",
+                  "power",
+                  "radar"
+                ],
+                "description": "By hand, in a turret with power, or from afar by radar."
+              },
+              "faces_deg": {
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMaximum": 360,
+                "description": "Middle of its arc, clockwise from the nose."
+              },
+              "arc_deg": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 180,
+                "description": "How far it turns to each side of that."
+              },
+              "rounds": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "rounds_per_minute": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "muzzle_velocity_mps": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "shell_g": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "estimated": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string"
+                },
+                "description": "The fields above for which no source was found."
+              }
+            }
+          }
+        },
         "missile_countermeasures": {
           "type": "object",
           "description": "GR-090. What it has against missiles, by generation 1 to 4. Leave out what it does not have.",

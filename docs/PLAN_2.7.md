@@ -7,11 +7,11 @@ The owner opened the 2.7 line on December 30, 2026, and all work goes there ([AG
 | Part | State |
 |---|---|
 | 1. Opening the 2.7 line | Done |
-| 2. Turrets and tail guns (A19) | Not started. Nobody has it yet: write your branch here when you take it |
+| 2. Turrets and tail guns (A19) | Done ([GR-107](../rules/GR-107-gunners-and-damaged-aircraft.md)) |
 | 3. Interface, left from the readability work (#197): U1 to U7 | U2 and U3 done; U4 waits for the testers |
 | 4. Latitude and longitude for distances and movement (G1) | Done ([GR-007](../rules/GR-007-geographic-coordinate-model.md)) |
 | 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | T1, T2 and T4 are done. T5 is dropped for now |
-| 6. Aircraft, air combat and airliners: A20 to A25, V1 to V9 | V2, V3 and V9 are done. A20 after part 2 |
+| 6. Aircraft, air combat and airliners: A20 to A25, V1 to V9 | V2, V3, V9 and A20 are done |
 | 7. The rest of the agreed order: MAD, sonobuoys, infrared, chapters 7 and 9 | Not started |
 | 8. Answering an attack from out of sight: K1 to K3 | Not started |
 | 9. Loose ends: C10, C11, U8, U9, G5, G6, O4 | Not started. Small, each on its own |
@@ -27,30 +27,11 @@ The first R2.7 installer was published on December 30, 2026 (`958010d`), and the
 
 ## 2. Turrets and tail guns (A19)
 
-**Why.** Since [GR-096](../rules/GR-096-guns-and-dogfight-missiles.md) and [GR-100](../rules/GR-100-propellers-and-rotors.md) the Ar 196 and the Hudson shoot with their fixed guns. Nothing shoots back from a turret, so big aircraft are too easy to shoot down. In 20 fights each, the attacker starting close behind:
+Done together with A20: [GR-107](../rules/GR-107-gunners-and-damaged-aircraft.md). *Left open:* attackers that stay out of the arcs, and the guns of later marks.
 
-| Attacker and target | Shot down | Attacker lost |
-|---|---|---|
-| Ar 196 and Sunderland | 19 | 0 |
-| Ar 196 and Hudson | 20 | 0 |
-| Hudson and Ar 196 | 4 | 16 |
-| Ar 196 and Walrus | 0, it turns inside | 0 |
+## 4. Latitude and longitude for distances and movement (G1)
 
-It matters in `scenarios/denmark_strait_1941.json`, and for the Tu-22M3 in `scenarios/default.json`.
-
-### What we know about the guns
-
-From the Wikipedia pages in the records. **Rounds, rates of fire and arcs were not found**: look them up, or mark them `estimated`.
-
-| Aircraft | Guns that can be aimed | Fixed, in the game already |
-|---|---|---|
-| Sunderland I | Nose turret 2 × .303, tail turret 4 × .303, on the Mk I hand-held guns in hatches at the sides (later marks: a turret with 2 on the back) | None; some had fixed nose guns |
-| Hudson | Turret on the back, 2 × .303 | 2 × .303 in the nose |
-| Walrus | 2 × .303 Vickers K by hand, one in the nose, one behind the wings | None |
-| Ar 196 | 1 × 7.92 mm MG 81Z by hand, to the rear | 2 × 20 mm. Its fixed 7.92 mm gun is left out |
-| Tu-22M3 | Tail gun with radar. **Not looked up yet** | None |
-
-The figures used for the fixed .303 Brownings, themselves estimates: 1,150 rounds a minute each, 740 m/s, 11.3 g.
+Done: [GR-007](../rules/GR-007-geographic-coordinate-model.md). What to know about it:
 
 ### The way
 
@@ -102,7 +83,7 @@ The three distances above are right to 1%, the tests that GR-007 lists pass, an 
 
 ### Air combat
 
-- **A20. A damaged aircraft feels it.** One that is hit flies, turns and fights on as before until it is lost. It should slow down, turn worse and go home. Goes with A2 and with the turrets, whose hits otherwise mean nothing until the last one. Damage is in `dogfight.shell_damage`; what missiles do is in `shared/sim/damage.cpp`.
+- **A20. A damaged aircraft feels it.** Done: [GR-107](../rules/GR-107-gunners-and-damaged-aircraft.md). A missile that hits still destroys any aircraft; whether a big one may survive a small missile is open.
 - **A21. Up and down in a dogfight.** Fights are level: nobody dives for speed or climbs to get rid of it, and the aim of a gun ignores a difference in height. `turn_hard` in `shared/sim/flight.cpp` would need the climb in its energy; `game_flight_performance.hpp` has thrust and drag already.
 - **A22. Wingmen.** Each pilot decides for himself; two do not split up or cover each other. Decision in `shared/doctrine/dogfight.cpp`, which today sees only the number of friends.
 - **A23. Shells left on the unit's page.** Today only in the messages. Needs a field in `TrackState`, so a new protocol number: do it together with another change that needs one.

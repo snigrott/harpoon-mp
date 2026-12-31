@@ -9,6 +9,8 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <utility>
+#include <vector>
 
 // GR-094: what a pilot is doing at close range, and the values that decide it (config/dogfight.json).
 namespace game_dogfight {
@@ -26,6 +28,10 @@ struct Settings {
     double blind_deg = 0.0;                         // unless he is this close to straight behind.
     double missile_trail_nm = 0.0;
     game_air_gun::Skill gun;
+    // GR-107.
+    game_air_gun::Gunners gunners;
+    double speed_lost = 0.0, turn_lost = 0.0;       // By an aircraft that is all but lost.
+    double goes_home_from = 0.0, repair_hours = 0.0; // Share of its damage points that is gone; time for all of them.
 };
 
 inline Settings read(const nlohmann::json& j) {
@@ -56,6 +62,14 @@ inline Settings read(const nlohmann::json& j) {
     s.gun.aim_within_deg = of(gun, "aim_within_deg", 0.1, 45.0); s.gun.steady_sec = of(gun, "steady_sec", 0.0, 30.0);
     s.gun.scatter_mrad = of(gun, "scatter_mrad", 0.5, 100.0); s.gun.turn_surprise = of(gun, "turn_not_foreseen", 0.0, 1.0);
     s.gun.hundred_gram_dp = of(gun, "damage_of_100_g_shell", 0.0, 100.0); s.gun.weight_power = of(gun, "damage_grows_with_weight_power", 0.0, 3.0);
+    const auto& gunners = j.at("gunners");
+    s.gunners.burst_sec = of(gunners, "burst_sec", 0.1, 10.0); s.gunners.pause_sec = of(gunners, "pause_sec", 0.0, 60.0);
+    s.gunners.steady_sec = of(gunners, "steady_sec", 0.0, 30.0); s.gunners.attacks_within_deg = of(gunners, "attacks_within_deg", 1.0, 180.0);
+    for (auto [name, gunner] : {std::pair{"hand", &s.gunners.hand}, {"power", &s.gunners.power}, {"radar", &s.gunners.radar}})
+        *gunner = {of(gunners.at(name), "farthest_m", 50.0, 5000.0), of(gunners.at(name), "scatter_mrad", 0.5, 100.0)};
+    const auto& damaged = j.at("damaged");
+    s.speed_lost = of(damaged, "speed_lost", 0.0, 0.9); s.turn_lost = of(damaged, "turn_lost", 0.0, 1.0);
+    s.goes_home_from = of(damaged, "goes_home_from", 0.0, 1.0); s.repair_hours = of(damaged, "repair_hours", 0.0, 1000.0);
     return s;
 }
 
@@ -98,6 +112,9 @@ struct State {
     double turn_deg_per_sec = 0.0;            // How it turns at the moment.
     double shell_damage = 0.0;                // Taken from guns.
     double length_m = 0.0, span_m = 0.0, height_m = 0.0;
+    // GR-107.
+    std::vector<game_air_gun::Mount> mounts;
+    bool goes_on_damaged = false;             // Told to go on after the return began.
 };
 
 } // namespace game_dogfight

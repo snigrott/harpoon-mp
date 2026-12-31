@@ -183,9 +183,9 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
 
 ## Every page used, and by what
 
-Written by `tools/sources.py --write`; do not edit by hand. 424 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
+Written by `tools/sources.py --write`; do not edit by hand. 430 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
 
-<details><summary>en.wikipedia.org (148)</summary>
+<details><summary>en.wikipedia.org (149)</summary>
 
 | Page | Used by |
 |---|---|
@@ -261,6 +261,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 424 pages. To update
 | <https://en.wikipedia.org/wiki/Lockheed_P-3_Orion> | aircraft/149_p_3c_orion |
 | <https://en.wikipedia.org/wiki/Los_Angeles-class_submarine> | GR-035 |
 | <https://en.wikipedia.org/wiki/M-11_Shtorm> | sensors/head_lights_4r60, tools/data/public_facts.json, weapons/999000121_v611m_shtorm_m |
+| <https://en.wikipedia.org/wiki/MG_81_machine_gun> | aircraft/999000231_ar_196 |
 | <https://en.wikipedia.org/wiki/Mahan-class_destroyer> | ships/mahan_1942 |
 | <https://en.wikipedia.org/wiki/McDonnell_Douglas_F-15_Eagle> | aircraft/4674_f_15c_eagle |
 | <https://en.wikipedia.org/wiki/Mech_radar> | sensors/slot_back_n001, tools/data/public_facts.json |
@@ -556,17 +557,19 @@ Written by `tools/sources.py --write`; do not edit by hand. 424 pages. To update
 
 </details>
 
-<details><summary>Other sites (95)</summary>
+<details><summary>Other sites (100)</summary>
 
 | Page | Used by |
 |---|---|
 | <https://admiraltytrilogy.com/simplot.php> | GR-005 |
 | <https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf> | ships/improved_los_angeles_class, ships/iowa_class_1984, ships/kiev_project_1143, ships/kilo_project_877, ships/kirov_project_1144_orlan, ships/krivak_i_project_1135, ships/nimitz_class_nimitz_1987, ships/oliver_hazard_perry_ffg7, ships/slava_project_1164_atlant, ships/sovremenny_project_956, ships/type_052d_luyang_iii, ships/type_054a_jiangkai_ii, ships/udaloy_project_1155, ships/victor_iii_project_671rtmk, ships/victor_iii_project_671rtmk_granat |
 | <https://aerospaceweb.org/aircraft/fighter/f18ef> | aircraft/999000272_fa_18e_super_hornet |
+| <https://www.aerospaceweb.org/aircraft/bomber/tu22m/> | aircraft/999000248_backfire_c |
 | <https://www.af.mil/News/Article-Display/Article/104516/rq-4-global-hawk/> | aircraft/999000098_mq4c_triton |
 | <https://airwing.midway.org/acft/SH2.html> | aircraft/999000022_sh2f_seasprite_usn |
 | <https://www.armyrecognition.com/military-products/navy/weapons-systems/missiles/3m14-biryuza-ss-n-30a> | weapons/999000082_yj_18a, weapons/999000250_kalibr_3m54, weapons/999000251_kalibr_3m14, weapons/999000252_club_3m54e, weapons/999000253_club_3m54e1, weapons/999000254_club_3m14e |
 | <https://www.atr-aircraft.com/wp-content/uploads/2020/07/Factsheets_-_ATR_72-600.pdf> | aircraft/999000283_generic_regional_airliner |
+| <https://ausairpower.net/APA-Backfire.html> | aircraft/999000248_backfire_c |
 | <https://www.boeing.com/resources/boeingdotcom/features/innovation-quarterly/2023/10/IQ_2023_XLUUV_space_to_sea.pdf> | sensors/orca_forward_looking_sonar |
 | <https://coast.noaa.gov/arcgis/rest/services/Hosted/DangerZonesRestrictedAreas/FeatureServer/0> | tools/map_import/generate_sea_use.py |
 | <https://command-index.com> | docs/DATABASE_FORMULAS.md, sensors/generic_sonar_flank_array, sensors/orca_forward_looking_sonar, ships/orca_xluuv |
@@ -594,6 +597,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 424 pages. To update
 | <https://www.govinfo.gov/content/pkg/GOVPUB-D201-PURL-LPS106117/pdf/GOVPUB-D201-PURL-LPS106117.pdf> | aircraft/999000021_ka27pl_helix_a |
 | <https://harpgamer.com/harpforum/topic/2912-just-getting-started-some-questions/> | GR-034 |
 | <https://hdl.handle.net/10945/36571> | GR-028 |
+| <https://www.historyofwar.org/articles/weapons_short_sunderland_I.html> | aircraft/999000232_sunderland_1941 |
 | <https://iho-ohi.github.io/S-102-Product-Specification/documents/2.2.0/document.pdf> | GR-006 |
 | <https://www.janes.com/osint-insights/defence-news/planaf-j-15-fighters-seen-operating-from-lingshui-airbase-in-south-china-sea> | facilities/lingshui |
 | <https://www.jcs.mil/Portals/36/Documents/Doctrine/Other_Pubs/ms_2525c.pdf> | GR-005 |
@@ -640,6 +644,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 424 pages. To update
 | <https://savage.nps.edu/Savage/AircraftHelicopters/SH60SeahawkUnitedStates/SikorskySH60bMissionBrief.pdf> | aircraft/7542_sh60b_seahawk |
 | <https://www.scribd.com/document/265367810/SCS-Dangerous-Waters-Manual-PC> | GR-034 |
 | <https://www.secnav.navy.mil/rda/Pages/Programs/GCCSM.aspx> | GR-005, GR-006 |
+| <https://www.secretprojects.co.uk/threads/hudson-mk-v-defensive-armaments.45331> | aircraft/999000233_hudson_1941 |
 | <https://www.secretprojects.co.uk/threads/soviet-russian-radar-system-designations-list.42443/> | tools/data/public_facts.json |
 | <https://services.kystverket.no/wfs.ashx?service=WFS&version=1.1.0&request=GetFeature> | tools/map_import/generate_sea_use.py |
 | <https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Special_Use_Airspace> | tools/map_import/generate_sea_use.py |
@@ -654,6 +659,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 424 pages. To update
 | <https://tpub.com/fcv2/18.htm> | tools/data/public_facts.json |
 | <https://www.usna.edu/NAOE/_files/documents/Courses/EN400/EN400_Course_Notes%2C_Summer_2020.pdf> | aircraft/999000022_sh2f_seasprite_usn |
 | <https://www.wargamevault.com/product/320161/Harpoon-V-Jumpstart> | aircraft/7542_sh60b_seahawk, ships/belknap_class_biddle_1989, ships/nanuchka_iii_project_1234_1_osa_m, ships/nanuchka_iii_project_1234_1_osa_ma, ships/oliver_hazard_perry_long_hull_1989, weapons/1410_76mm_62_he_pd_burst_4_rnds, weapons/1760_9m33m_osa_m_sa_n_4b_gecko, weapons/1912_rgm_84d_harpoon_ic, weapons/2210_mk46_neartip_mod_5, weapons/999000020_phalanx_blk0_internal, weapons/999000026_ak_630m_burst, weapons/999000027_ak_176_he_burst, weapons/999000031_rim_66e6_sm_1mr_blk_vib, weapons/999000050_rim_67_sm_2er_blk_ii, weapons/999000051_rur_5a_asroc_mk46, weapons/999000052_127mm_54_mk42_burst, weapons/999000053_p_120_malakhit, weapons/999000054_9m33m2_osa_ma |
+| <https://weaponsandwarfare.com/?p=20731> | aircraft/999000232_sunderland_1941 |
 | <https://weaponsystems.net/system/1288-Kamov%2BKa-27PL> | aircraft/999000021_ka27pl_helix_a |
 
 </details>

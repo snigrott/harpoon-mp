@@ -60,6 +60,7 @@ void Simulation::read_air_operations(Entity& e, const nlohmann::json& record, co
             e.dogfight.gun = game_air_gun::read_gun(attrs.at("gun"));
             e.dogfight.rounds = e.dogfight.gun.rounds;
         }
+        if (attrs.contains("gun_mounts")) for (const auto& mount : attrs.at("gun_mounts")) e.dogfight.mounts.push_back(game_air_gun::read_mount(mount)); // GR-107.
         if ((e.flight.spec.takes_fuel || e.flight.spec.gives_fuel) && e.flight.spec.kg_per_nm <= 0.0)
             throw std::runtime_error(std::string(e.name) + ": refuelling in the air needs characteristics.fuel_kg");
         if (const uint8_t can = e.flight.spec.gives_fuel) e.flight.gear = can & game_flight::BOOM ? game_flight::BOOM : game_flight::DROGUE;
@@ -100,6 +101,7 @@ void Simulation::restock(Entity& e) {
     const Entity& full = fresh->second;
     e.weapon_inventory = full.weapon_inventory;
     e.dogfight.rounds = full.dogfight.rounds;
+    e.dogfight.mounts = full.dogfight.mounts;
     e.countermeasure_inventory = full.countermeasure_inventory;
     e.chaff_count = full.chaff_count;
     e.magazine_expenditures.clear();

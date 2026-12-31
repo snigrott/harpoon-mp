@@ -12,7 +12,7 @@
     "url": "https://en.wikipedia.org/wiki/Supermarine_Walrus"
   },
   "description": "Amphibious biplane that cruisers and battleships launched by catapult to scout and to spot.",
-  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. Bombs and depth charges are left out: no records of that time. No runway is given, so it flies from any ship with room for it, one every three minutes (GR-076). 2026-12-30 flight performance (GR-100): Wing, power and the height of the top speed from Wikipedia, fuel use from its page on the Pegasus. Estimates: fuel weight, load limit, load. A biplane, counted as one wing. Its two hand-held machine guns are not modelled.",
+  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. Bombs and depth charges are left out: no records of that time. No runway is given, so it flies from any ship with room for it, one every three minutes (GR-076). 2026-12-30 flight performance (GR-100): Wing, power and the height of the top speed from Wikipedia, fuel use from its page on the Pegasus. Estimates: fuel weight, load limit, load. A biplane, counted as one wing. 2026-12-31 (GR-107): its two hand-held machine guns, with estimated figures.",
   "characteristics": {
     "crew": 3,
     "length_m": 11.46,
@@ -38,6 +38,42 @@
     "agility": 2,
     "radar_signature": "small",
     "role": "reconnaissance",
+    "gun_mounts": [
+      {
+        "name": "Rear cockpit, 1 Vickers K .303 inch",
+        "aimed": "hand",
+        "faces_deg": 180,
+        "arc_deg": 80,
+        "rounds": 500,
+        "rounds_per_minute": 950,
+        "muzzle_velocity_mps": 740,
+        "shell_g": 11.3,
+        "estimated": [
+          "arc_deg",
+          "rounds",
+          "rounds_per_minute",
+          "muzzle_velocity_mps",
+          "shell_g"
+        ]
+      },
+      {
+        "name": "Bow cockpit, 1 Vickers K .303 inch",
+        "aimed": "hand",
+        "faces_deg": 0,
+        "arc_deg": 90,
+        "rounds": 500,
+        "rounds_per_minute": 950,
+        "muzzle_velocity_mps": 740,
+        "shell_g": 11.3,
+        "estimated": [
+          "arc_deg",
+          "rounds",
+          "rounds_per_minute",
+          "muzzle_velocity_mps",
+          "shell_g"
+        ]
+      }
+    ],
     "flight": {
       "engine": "propeller",
       "size": "small",

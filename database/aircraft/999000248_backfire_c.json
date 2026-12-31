@@ -12,7 +12,7 @@
     "url": "https://en.wikipedia.org/wiki/Tupolev_Tu-22M"
   },
   "description": "Soviet long-range bomber of Naval Aviation, armed against ships.",
-  "notes": "Wikipedia: crew, dimensions, weights, 54,000 kg of fuel, range 6,800 km, ceiling 13,300 m, 1,997 km/h at altitude, and up to three Kh-22. Its naval regiments of the Northern Fleet flew from Olenya and Lakhta. Load of two missiles as usual for the type. Estimates: maneuver rating, runway need, damage points, climb rate, minimum speed, cruise and full-power speeds, and speeds at low and medium level. Its bombs, short-range missiles and tail gun are not modelled.",
+  "notes": "Wikipedia: crew, dimensions, weights, 54,000 kg of fuel, range 6,800 km, ceiling 13,300 m, 1,997 km/h at altitude, and up to three Kh-22. Its naval regiments of the Northern Fleet flew from Olenya and Lakhta. Load of two missiles as usual for the type. Estimates: maneuver rating, runway need, damage points, climb rate, minimum speed, cruise and full-power speeds, and speeds at low and medium level. Its bombs and short-range missiles are not modelled. 2026-12-31 (GR-107): the tail gun, one GSh-23 aimed by radar or television.",
   "characteristics": {
     "crew": 4,
     "length_m": 42.46,
@@ -39,6 +39,24 @@
     "agility": 1,
     "radar_signature": "large",
     "role": "bomber",
+    "gun_mounts": [
+      {
+        "name": "Tail barbette, GSh-23, 23 mm",
+        "aimed": "radar",
+        "faces_deg": 180,
+        "arc_deg": 30,
+        "rounds": 250,
+        "rounds_per_minute": 3400,
+        "muzzle_velocity_mps": 715,
+        "shell_g": 175,
+        "estimated": [
+          "arc_deg",
+          "rounds_per_minute",
+          "muzzle_velocity_mps",
+          "shell_g"
+        ]
+      }
+    ],
     "flight": {
       "engine": "jet",
       "size": "large",
@@ -90,6 +108,14 @@
     {
       "title": "FAS, Raduga Kh-22 (AS-4 Kitchen)",
       "url": "https://nuke.fas.org/guide/russia/bomber/as-4.htm"
+    },
+    {
+      "title": "Air Power Australia, Tu-22M3 Backfire C (tail gun and its radar)",
+      "url": "https://ausairpower.net/APA-Backfire.html"
+    },
+    {
+      "title": "Aerospaceweb, Tu-22M (rounds of the tail gun)",
+      "url": "https://www.aerospaceweb.org/aircraft/bomber/tu22m/"
     }
   ],
   "sensors": [

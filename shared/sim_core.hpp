@@ -291,8 +291,8 @@ public:
 
     // ---- Flight: sim/flight.cpp ----
     static double altitude_of(const Entity& e);
-    static double flight_turn_rate(const Entity& e);
-    static double ordinary_turn_g(const Entity& e);
+    double flight_turn_rate(const Entity& e) const;
+    double ordinary_turn_g(const Entity& e) const;
     double turn_hard(Entity& e, double course_deg, double dt_sec);
     static bool is_fighter(const Entity& e, bool armed);
     std::vector<doctrine::Opponent> opponents_of(const Entity& e) const;
@@ -302,7 +302,12 @@ public:
     bool behind_his_back(const Entity& pilot, const Entity& other) const;
     bool keeps_eyes_on(const Entity& pilot, const Entity& other) const;
     void mind_gun(Entity& e);
-    static double turn_radius_nm(const Entity& e);
+    void mind_gunners(Entity& e);
+    void hit_by_shells(Entity& target, int hits, const game_air_gun::Gun& gun);
+    static double lost_share(const Entity& aircraft);
+    double turn_kept(const Entity& e, double g) const;
+    void mind_damage(Entity& e);
+    double turn_radius_nm(const Entity& e) const;
     bool steers_clear(const Entity& e) const;
     void handle_aircraft(Entity& e, double dt_sec);
     int aboard_count(uint32_t host_id) const;

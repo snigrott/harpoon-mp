@@ -4,6 +4,7 @@
 #include "sim_core.hpp"
 #include "doctrine/assess.hpp"
 #include "doctrine/dogfight.hpp"
+#include "doctrine/gunner.hpp"
 
 namespace {
 constexpr double THINKS_SEC = 1.0, THINKS_CLOSE_SEC = 0.25, TELLS_AGAIN_SEC = 30.0;
@@ -67,7 +68,8 @@ bool Simulation::mind_dogfight(Entity& e) {
     pilot.best_kts = spec.performance.fitted() ? flying::long_turn_kts(spec.performance, e.flight.mass_kg(), altitude) : pilot.military_kts;
     pilot.turn_radius_nm = turn_radius_nm(e);
     const bool evades = e.doctrine[DoctrineField::Evade], busy = e.flight.returning_to || e.flight.refuel_from;
-    pilot.may_attack = !busy && spec.maneuver >= (is_fighter(e, false) ? dogfights.least_rating : dogfights.least_with_gun) && (is_fighter(e, true) || state.rounds > 0) &&
+    const bool damaged = lost_share(e) >= dogfights.goes_home_from;
+    pilot.may_attack = !busy && !damaged && spec.maneuver >= (is_fighter(e, false) ? dogfights.least_rating : dogfights.least_with_gun) && (is_fighter(e, true) || state.rounds > 0) &&
         static_cast<WeaponControlStatus>(e.doctrine[DoctrineField::WeaponsAir]) != WeaponControlStatus::Hold;
     pilot.only_gun = !is_fighter(e, true);
     if (state.rounds > 0) {
@@ -89,7 +91,7 @@ bool Simulation::mind_dogfight(Entity& e) {
             const auto* contact = contact_for(e.side, plan.opponent);
             const std::string who = contact ? contact_designators.format(contact->contact_type, contact->track_number) : "an aircraft";
             tell_damage(e, "PILOT", (plan.move == game_dogfight::Move::Attack ? "turns to get behind " : plan.move == game_dogfight::Move::Break ? "breaks: behind him is "
-                : pilot.short_of_fuel ? "short of fuel, leaves the fight with " : is_fighter(e, true) ? "outnumbered, leaves the fight with " : "no missiles left, leaves the fight with ") + who);
+                : pilot.short_of_fuel ? "short of fuel, leaves the fight with " : damaged ? "damaged, leaves the fight with " : is_fighter(e, true) ? "outnumbered, leaves the fight with " : "no missiles left, leaves the fight with ") + who);
             state.told_sec = sim_time;
         }
     }
@@ -155,11 +157,72 @@ void Simulation::mind_gun(Entity& e) {
     tell_damage(e, "GUN", "fires " + std::to_string(fired) + " rounds at " + who + (hits ? ", hits" : ", misses") + "; " + std::to_string(state.rounds) + " left");
     log_event("GUN: #%u at #%u from %.0f m, %.0f deg off the tail, %.1f g: %.1f hits expected, %d", e.id, target->id, range, off_tail, g, expected, hits);
     if (hits == 0) return;
-    target->dogfight.shell_damage += hits * gunnery::shell_dp(skill, state.gun.shell_kg);
-    if (target->dogfight.shell_damage < target->dp) { tell_damage(*target, "HIT", "hit by gunfire"); return; }
+    hit_by_shells(*target, hits, state.gun);
+}
+
+// GR-107: until its damage points are used up it flies on, slower and with wider turns.
+void Simulation::hit_by_shells(Entity& target, int hits, const game_air_gun::Gun& gun) {
+    auto& damage = target.dogfight.shell_damage;
+    const double before = lost_share(target);
+    damage += hits * game_air_gun::shell_dp(dogfights.gun, gun.shell_kg);
+    if (damage < target.dp) {
+        const double now = lost_share(target);
+        if (now >= dogfights.goes_home_from && before < dogfights.goes_home_from) target.dogfight.goes_on_damaged = false;
+        tell_damage(target, "HIT", "hit by gunfire, " + std::to_string(std::max(1L, std::lround(now * 100.0))) + "% damaged");
+        return;
+    }
     game_critical_hits::Source source;
     source.cause = game_critical_hits::Cause::Gun;
-    apply_hull_damage(*target, target->dogfight.shell_damage, state.gun.name.c_str(), source);
+    apply_hull_damage(target, damage, gun.name.c_str(), source);
+}
+
+// GR-107: turrets, tail guns and guns by hand. Each gunner looks for himself; the guns turn with the aircraft.
+void Simulation::mind_gunners(Entity& e) {
+    namespace gunnery = game_air_gun;
+    if (e.dogfight.mounts.empty() || !e.alive) return;
+    const auto& skill = dogfights.gunners;
+    double farthest = 0.0;
+    for (const auto& mount : e.dogfight.mounts) if (mount.rounds > 0) farthest = std::max(farthest, skill.of(mount.aimed).farthest_m);
+    if (std::none_of(entities.begin(), entities.end(), [&](const Entity& other) { return other.side != e.side && other.alive && !other.is_missile && other.vertical.domain == OperatingDomain::Air &&
+            distance(e, other) * METRES_PER_NM <= farthest; })) return; // Nobody there: saves the rest.
+    const auto orders = static_cast<WeaponControlStatus>(e.doctrine[DoctrineField::WeaponsAir]);
+    struct Near { const Entity* it; double range_m, bearing_deg; bool seen; doctrine::InHisArc view; };
+    std::vector<Near> near_by;
+    for (const auto& o : opponents_of(e)) {
+        const Entity* other = find_by_id(o.id);
+        if (!other || !other->alive || other->is_missile || other->vertical.domain != OperatingDomain::Air) continue;
+        const double range = std::hypot(distance(e, *other) * METRES_PER_NM, altitude_of(*other) - altitude_of(e));
+        if (range <= farthest) near_by.push_back({other, range, heading_to(e, other->lon, other->lat), keeps_eyes_on(e, *other),
+            {o.id, range, std::abs(std::remainder(heading_to(*other, e.lon, e.lat) - other->heading_deg, 360.0))}});
+    }
+    for (size_t i = 0; i < e.dogfight.mounts.size(); ++i) {
+        auto& mount = e.dogfight.mounts[i];
+        const auto& gunner = skill.of(mount.aimed);
+        std::vector<doctrine::InHisArc> in_arc;
+        if (mount.rounds > 0) for (const auto& n : near_by)
+            if (n.range_m <= gunner.farthest_m && (n.seen || mount.aimed == gunnery::Aimed::Radar) &&
+                std::abs(std::remainder(n.bearing_deg - e.heading_deg - mount.faces_deg, 360.0)) <= mount.arc_deg) in_arc.push_back(n.view);
+        const uint32_t target_id = doctrine::gunner_fires_at(in_arc, orders, skill.attacks_within_deg);
+        if (target_id != mount.target) { mount.target = target_id; mount.aims_since_sec = sim_time; }
+        if (!target_id || sim_time - mount.aims_since_sec < skill.steady_sec || sim_time < mount.fires_again_sec) continue;
+        Entity* target = find_by_id(target_id);
+        const auto& n = *std::find_if(near_by.begin(), near_by.end(), [&](const Near& one) { return one.it->id == target_id; });
+        const int fired = std::min(mount.rounds, std::max(1, static_cast<int>(std::lround(mount.gun.per_minute / 60.0 * skill.burst_sec))));
+        mount.rounds -= fired;
+        mount.fires_again_sec = sim_time + skill.burst_sec + skill.pause_sec;
+        note_shot(e, *target);
+        gunnery::Skill aim = dogfights.gun;
+        aim.scatter_mrad = gunner.scatter_mrad * turn_g(e); // A turning aircraft is a bad place to aim from.
+        const auto& body = target->dogfight;
+        const double g = turn_g(*target), area = gunnery::area_m2(body.length_m > 0.0 ? body.length_m : 18.0, body.span_m > 0.0 ? body.span_m : 12.0, body.height_m > 0.0 ? body.height_m : 4.5, n.view.nose_off_deg, g);
+        const double expected = fired * gunnery::share_of_hits(aim, n.range_m, n.range_m / mount.gun.muzzle_mps, g, area);
+        const int hits = gunnery::hits(expected, weapon_roll(e, target_id, 70 + static_cast<int>(i)));
+        const auto* contact = contact_for(e.side, target_id);
+        const std::string who = contact ? contact_designators.format(contact->contact_type, contact->track_number) : "an aircraft";
+        tell_damage(e, "GUN", mount.gun.name + ": " + std::to_string(fired) + " rounds at " + who + (hits ? ", hits" : ", misses") + "; " + std::to_string(mount.rounds) + " left");
+        log_event("GUNNER: #%u %s at #%u from %.0f m, %.1f g: %.1f hits expected, %d", e.id, mount.gun.name.c_str(), target_id, n.range_m, g, expected, hits);
+        if (hits) hit_by_shells(*target, hits, mount.gun);
+    }
 }
 
 // ---- GR-090: air-to-air missiles ----
