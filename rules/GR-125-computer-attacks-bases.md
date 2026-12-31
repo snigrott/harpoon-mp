@@ -42,7 +42,7 @@ If the base still shoots, or aircraft still fly from it, that part is attacked a
 
 ## Aircraft
 
-Up to four aircraft of one base or carrier leave together, if they are armed with bombs or missiles for land and the base lies within 40% of their range. The first wait in the air for the last, at most 15 minutes. Each has its own part to attack.
+Up to four aircraft of one base or carrier leave together, if they are armed with bombs or missiles for land and the base lies within 40% of their range, or farther with a tanker. Fighters go with them ([GR-126](GR-126-escorts-patrols-tankers.md)). The first wait in the air for the last, at most 15 minutes. Each has its own part to attack.
 They bomb from 3,000 m, with guided bombs from 6,000 m, with light weapons from 1,000 m or lower, and fly home when the bombs are gone. If they are fired at on the way, all but those with free-falling bombs turn to the batteries first.
 The scenario chooses the load, as before. An aircraft with missiles for ships does not attack bases.
 
@@ -70,7 +70,6 @@ Only *Norwegian Sea* has bases. No aircraft there carries bombs. The mission of 
 
 ## Limitations
 
-- Aircraft have no escort and do not use tankers.
 - Anti-radiation missiles are not used against the radar of a base.
 - It does not know the weather over the target. Laser bombs that cannot be dropped twice are brought home.
 - An aircraft lost near a base for another reason counts as shot down by it.

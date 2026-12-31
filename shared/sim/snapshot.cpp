@@ -89,6 +89,8 @@ void Simulation::describe_aboard(Side side, SnapshotPacket& snap) const {
             if (weapon.surface_to_air) a.intercept_nm = std::max(a.intercept_nm, reach);
             else if (game_weapon_employment::lists(weapon.target_domains, "surface")) a.strike_nm = std::max(a.strike_nm, reach);
         }
+        a.radar = s.unit.radars.empty() ? 0 : 1;
+        a.jammer = s.unit.radar_jammer.fitted() ? 1 : 0;
         a.takes_fuel = s.unit.flight.spec.takes_fuel; a.gives_fuel = s.unit.flight.gear;
         a.radius_nm = static_cast<float>(0.4 * s.unit.flight.spec.range_nm); // PROVISIONAL: out, back and something to spare.
         if (host) {

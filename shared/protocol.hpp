@@ -806,6 +806,7 @@ struct AircraftAboard {
     float strike_nm = 0.0f, intercept_nm = 0.0f, radius_nm = 0.0f;
     float land_nm = 0.0f;     // GR-125: reach of its missiles against bases, zero without any,
     uint8_t bombs = 0, guided_bombs = 0, light_bombs = 0; // and its bombs and rockets, how many of them are guided, and how many cut no runway.
+    uint8_t radar = 0, jammer = 0; // GR-126: it finds others by itself; it jams radars (GR-123).
     uint8_t takes_fuel = 0, gives_fuel = 0; // GR-126: game_flight::Gear, in the air.
     PatrolState patrol; // GR-092.
     double minutes_to_launch() const { return status >= 4 ? 0.0 : minutes; } // game_air_operations::Status::Ready.

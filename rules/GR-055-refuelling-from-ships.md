@@ -23,7 +23,7 @@ for the other two it rests on the rulebook, which gives it to all Western helico
 
 - Crews do not tire, though the rulebook says that this cannot go on for ever. Ships do not run out of fuel for it.
 - The sea state makes no difference; the rulebook gives none.
-- Computer players do not use it.
+- Computer players use it when a ship is clearly nearer than home ([GR-126](GR-126-escorts-patrols-tankers.md)).
 - PROVISIONAL: the height, the distances, one at a time.
 - For tanker aircraft see [GR-056](GR-056-tankers.md).
 

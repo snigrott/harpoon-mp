@@ -181,7 +181,7 @@ void shelling() {
     CHECK(std::abs(course(70, Bases::WithCare, {enemy}) - 90.0) > 1.0);
 }
 
-AircraftAboard fighter(uint32_t id, uint8_t gear = 0) { AircraftAboard a{}; a.id = id; a.host_id = 10; a.status = 4; a.armed = a.host_ready = 1; a.radius_nm = 450; a.intercept_nm = 40; a.takes_fuel = gear; return a; }
+AircraftAboard fighter(uint32_t id, uint8_t gear = 0) { AircraftAboard a{}; a.id = id; a.host_id = 10; a.status = 4; a.armed = a.host_ready = 1; a.radius_nm = 450; a.intercept_nm = 40; a.radar = 1; a.takes_fuel = gear; return a; }
 TrackState jet(uint32_t id, double x, double y) {
     auto t = own(id, x, y); t.is_aircraft = 1; t.speed_kts = t.cruise_kts = 400; t.military_kts = 520; t.max_elevation_m = 15000; t.fuel_pct = 80; t.heading_deg = t.ordered_heading_deg = 180;
     t.weapons[0] = weapon(0, 1, 40, 4, 0); t.weapons[0].air_run_nm = 40; t.weapon_count = 1; return t; }
@@ -200,6 +200,8 @@ void support() {
         all.insert(all.end(), others.begin(), others.end());
         return launched(c.think(picture(0, {home, base(BASE, away, 0)}, all))); };
     CHECK((raid(2) == Ids{21, 22}) && (raid(3) == Ids{21, 22, 31})); // Two stay at home.
+    auto prowler = plane(45, 0); prowler.jammer = 1; prowler.strike_nm = 80; // Its HARM do not make it a striker.
+    CHECK((raid(3, {prowler}) == Ids{21, 22, 31, 45}));
     // Out of reach: with a tanker that has the right gear, and not too far for that either.
     auto tanker = plane(41, 0); tanker.gives_fuel = 4; tanker.radius_nm = 3000;
     const auto far = [&](double away, uint8_t gear, bool with) {

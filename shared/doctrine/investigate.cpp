@@ -168,7 +168,7 @@ void ComputerCommander::investigate(const SnapshotPacket& picture, bool handed_o
             if (handed_over_only || !host.air_aboard || host.is_base || (knows_ && !knows_(host.id, c.id))) return false; // A player launches their own.
             const AircraftAboard* best = nullptr;
             // A helicopter first, then one that carries nothing against ships.
-            const auto rank = [](const AircraftAboard& a) { return std::tuple(!a.rotary, a.strike_nm > 0.0f || a.bombs || a.gives_fuel, a.minutes_to_launch(), a.id); };
+            const auto rank = [](const AircraftAboard& a) { return std::tuple(!a.rotary, a.strike_nm > 0.0f || a.bombs || a.gives_fuel || a.jammer, a.minutes_to_launch(), a.id); };
             for (const auto& a : picture.aircraft)
                 if (a.host_id == host.id && a.host_ready && !a.launch_ordered && a.risk_pct == 0 && a.minutes_to_launch() <= READY_WITHIN_MIN && !air_tasks_.contains(a.id) &&
                     distance(host, c) <= std::min<double>(AIR_LOOK_NM, a.radius_nm) && (!best || rank(a) < rank(*best))) best = &a;

@@ -43,7 +43,7 @@ scenario has one with a boom at Keflavik and one with a drogue at Lossiemouth. T
 ## Limitations
 
 - No Soviet aircraft in the catalogue can refuel in the air, so RED has no tanker.
-- Computer players do not use tankers.
+- Computer players use tankers for strikes that are out of reach otherwise ([GR-126](GR-126-escorts-patrols-tankers.md)).
 - Not modelled: tankers with several hoses, fuel stores under fighters, and changing the gear at a base during the game.
 - PROVISIONAL: how close it must be (0.5 nm, 150 m in height, 20 kt).
 

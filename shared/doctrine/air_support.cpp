@@ -20,7 +20,8 @@ constexpr double LOOKS_FROM_NM = 2.0;
 constexpr double TANKER_KTS = 420.0;        // To compare times on the way.
 }
 
-bool ComputerCommander::is_fighter(const AircraftAboard& a) { return a.intercept_nm > 0.0f && !a.bombs && !a.rotary && a.land_nm <= 0.0f && a.strike_nm < 15.0f; }
+// Without a radar it would not find anybody.
+bool ComputerCommander::is_fighter(const AircraftAboard& a) { return a.intercept_nm > 0.0f && a.radar && !a.jammer && !a.bombs && !a.rotary && a.land_nm <= 0.0f && a.strike_nm < 15.0f; }
 
 // Nobody knows who he is, or he flies so straight at us that he is taken for a missile (GR-028). Too slow and too high for one, and no
 // airliner by what he sends or says: somebody has a look at him. Whoever sees him knows him.
@@ -44,7 +45,7 @@ void ComputerCommander::mind_raids() {
     const auto up = [&](uint64_t id) { const auto t = std::find_if(own_.begin(), own_.end(), [&](const TrackState* o) { return o->id == id; }); return t == own_.end() ? nullptr : *t; };
     for (auto& [number, raid] : raids_) {
         if (!raid.under_way) {
-            bool late = std::any_of(raid.strikers.begin(), raid.strikers.end(), aboard) || std::any_of(raid.escorts.begin(), raid.escorts.end(), aboard) || (raid.tanker && aboard(raid.tanker));
+            bool late = std::any_of(raid.strikers.begin(), raid.strikers.end(), aboard) || std::any_of(raid.escorts.begin(), raid.escorts.end(), aboard) || (raid.tanker && aboard(raid.tanker)) || (raid.jammer && aboard(raid.jammer));
             // One from another base may have farther to go than they have.
             const TrackState* tanker = raid.tanker ? up(raid.tanker) : nullptr;
             const TrackState* first = nullptr;
@@ -96,22 +97,59 @@ void ComputerCommander::support_raid(const SnapshotPacket& picture, const TrackS
         raid.tanker = tanker->plane->id; raid.meet_lon = tanker->meet.lon; raid.meet_lat = tanker->meet.lat;
         last_min = std::max(last_min, tanker->plane->minutes_to_launch() + std::max(0.0, geo::distance(*tanker->host, tanker->meet) - geo::distance(host, tanker->meet)) / TANKER_KTS * 60.0);
     }
+    const double away = geo::distance(host, target);
+    const auto joins = [&](const AircraftAboard& a, AirTask::Role role, double stays_off_nm, const char* what) {
+        if (a.minutes_to_launch() > last_min + rules.leave_within_min) return false;
+        const bool drinks = tanker && (tanker->plane->gives_fuel & a.takes_fuel);
+        if (away - stays_off_nm > (drinks ? with_tanker_nm(*tanker, host, a) : static_cast<double>(a.radius_nm))) return false;
+        AirTask task{0, false, now_, now_, target.lon, target.lat};
+        task.role = role;
+        task.fuelled = !tanker || away - stays_off_nm <= a.radius_nm; // It needs none.
+        order_launch(a, number, task, what);
+        last_min = std::max(last_min, a.minutes_to_launch());
+        return true;
+    };
+    // GR-123: its crew switches the jammer on by itself.
+    for (const AircraftAboard* a : ready_aboard(picture, host, [](const AircraftAboard& p) { return p.jammer != 0; }))
+        if (joins(*a, AirTask::Role::Jammer, rules.jammer_off_target_nm, "to jam radars for the strike")) { raid.jammer = a->id; break; }
     if (static_cast<WeaponControlStatus>(host.doctrine[DoctrineField::WeaponsAir]) == WeaponControlStatus::Hold) return;
     const int at_home = static_cast<int>(std::count_if(picture.aircraft.begin(), picture.aircraft.end(), [&](const AircraftAboard& a) { return a.host_id == host.id && is_fighter(a) && !a.launch_ordered && !air_tasks_.contains(a.id); }));
     const int wanted = std::min({(static_cast<int>(raid.strikers.size()) + rules.strikers_for_each_escort - 1) / rules.strikers_for_each_escort, rules.most_escorts, at_home - rules.kept_home});
-    const double away = geo::distance(host, target);
     for (const AircraftAboard* a : ready_aboard(picture, host, is_fighter)) {
         if (static_cast<int>(raid.escorts.size()) >= wanted) break;
-        if (a->patrol.guide || a->minutes_to_launch() > last_min + rules.leave_within_min) continue;
-        const double reach = tanker && (tanker->plane->gives_fuel & a->takes_fuel) ? with_tanker_nm(*tanker, host, *a) : a->radius_nm;
-        if (away - rules.escort_off_base_nm > reach) continue;
-        AirTask task{0, false, now_, now_, target.lon, target.lat};
-        task.role = AirTask::Role::Escort;
-        task.fuelled = !tanker || away - rules.escort_off_base_nm <= a->radius_nm; // It needs none.
-        order_launch(*a, number, task, "to escort the strike");
-        raid.escorts.push_back(a->id);
-        last_min = std::max(last_min, a->minutes_to_launch());
+        if (!a->patrol.guide && joins(*a, AirTask::Role::Escort, rules.escort_off_base_nm, "to escort the strike")) raid.escorts.push_back(a->id);
     }
+}
+
+// The nearest of the strike that is still on its way.
+const TrackState* ComputerCommander::charge_of(const TrackState& unit, const Raid& raid) const {
+    const TrackState* charge = nullptr;
+    for (const TrackState* t : own_)
+        if (std::find(raid.strikers.begin(), raid.strikers.end(), t->id) != raid.strikers.end() && (!charge || distance(unit, *t) < distance(unit, *charge))) charge = t;
+    return charge;
+}
+
+// Behind the strike, as the target sees it: there the noise hides it best. It keeps its distance from the target.
+bool ComputerCommander::fly_jammer(const TrackState& unit, AirTask& task) {
+    const auto& rules = waters_.air_war;
+    const auto raid = raids_.find(task.raid);
+    if (raid == raids_.end()) return order_home(unit, "the strike is on its way home, goes with it");
+    const TrackState* charge = charge_of(unit, raid->second);
+    if (!charge || !raid->second.under_way) { because(unit, doctrine::Stage::Mission, "waits for the strike"); return true; }
+    if (meet_tanker(unit, task) || !air_tasks_.contains(unit.id)) return true;
+    because(unit, doctrine::Stage::Mission, "jams radars for the strike");
+    const double cruise = std::max(unit.cruise_kts, unit.minimum_kts), target_nm = geo::distance(unit, task);
+    if (target_nm <= rules.jammer_off_target_nm * 1.1) { // Across the line, one way for ten minutes and then the other.
+        const double toward = geo::bearing(unit, task), side = static_cast<uint64_t>(now_ / LEG_SEC) % 2 ? 1.0 : -1.0;
+        go(unit, toward + side * (target_nm < rules.jammer_off_target_nm ? 110.0 : 90.0), cruise);
+        return true;
+    }
+    const auto place = geo::ahead(*charge, geo::bearing(task, *charge), rules.jammer_behind_nm);
+    const double behind = geo::distance(unit, place);
+    const bool past = std::abs(turn(charge->heading_deg, geo::bearing(unit, place))) > 90.0;
+    go(unit, past ? charge->heading_deg : geo::bearing(unit, place), past ? std::max<double>(0.85 * charge->speed_kts, unit.minimum_kts)
+        : std::clamp<double>(charge->speed_kts + 5.0 * behind, cruise, std::max(unit.cruise_kts, unit.military_kts)));
+    return true;
 }
 
 // Circles where they meet until all have been there, then goes home.
@@ -202,9 +240,7 @@ bool ComputerCommander::fly_escort(const TrackState& unit, AirTask& task) {
     const bool armed_still = std::any_of(unit.weapons, unit.weapons + unit.weapon_count, [](const WeaponState& w) { return w.ammo > 0 && w.air_run_nm > 0.0f; });
     if (raid == raids_.end()) return order_home(unit, "the strike is on its way home, goes with it");
     if (!armed_still) return order_home(unit, "has no missiles left, goes home");
-    const TrackState* charge = nullptr;
-    for (const TrackState* t : own_)
-        if (std::find(raid->second.strikers.begin(), raid->second.strikers.end(), t->id) != raid->second.strikers.end() && (!charge || distance(unit, *t) < distance(unit, *charge))) charge = t;
+    const TrackState* charge = charge_of(unit, raid->second);
     if (!charge) { because(unit, doctrine::Stage::Mission, "waits for the strike"); return true; }
     if (go_after(unit, *charge, rules.escort_turns_nm)) return true;
     if (!raid->second.under_way) { because(unit, doctrine::Stage::Mission, "waits for the strike"); return true; }

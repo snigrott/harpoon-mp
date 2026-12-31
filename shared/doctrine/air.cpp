@@ -27,7 +27,7 @@ void ComputerCommander::launch_searchers(const SnapshotPacket& picture) {
         const auto up = [&](uint64_t id) { return id && std::any_of(own_.begin(), own_.end(), [&](const TrackState* t) { return t->id == id; }); };
         if (trail.enemy || now_ - trail.alarm > SEARCH_FOR_SEC || up(trail.scout) || up(trail.launched) || (trail.launched && now_ - trail.launched_sec < LAUNCHED_BY_SEC)) continue;
         const AircraftAboard* best = nullptr;
-        const auto rank = [](const AircraftAboard& a) { return std::tuple(!a.rotary, a.strike_nm > 0.0f || a.bombs || a.gives_fuel, a.minutes_to_launch(), a.id); };
+        const auto rank = [](const AircraftAboard& a) { return std::tuple(!a.rotary, a.strike_nm > 0.0f || a.bombs || a.gives_fuel || a.jammer, a.minutes_to_launch(), a.id); };
         for (const TrackState* host : own_) {
             if (!host->air_aboard || host->abandoned || geo::distance(*host, trail) > ANSWERS_NM) continue;
             const auto style = picture.orders_of(host->mission).style;
@@ -91,7 +91,7 @@ void ComputerCommander::order_launch(const AircraftAboard& a, unsigned raid, con
 // At ships. They leave together if somebody goes with them (GR-126), otherwise each by itself.
 void ComputerCommander::launch_strike(const SnapshotPacket& picture, const TrackState& host) {
     if (static_cast<WeaponControlStatus>(host.doctrine[DoctrineField::WeaponsSurface]) == WeaponControlStatus::Hold) return;
-    const auto ready = ready_aboard(picture, host, [](const AircraftAboard& a) { return a.strike_nm >= STRIKE_REACH_NM; });
+    const auto ready = ready_aboard(picture, host, [](const AircraftAboard& a) { return a.strike_nm >= STRIKE_REACH_NM && !a.jammer; });
     std::map<uint64_t, std::pair<const TrackState*, std::vector<const AircraftAboard*>>> strikes_;
     std::map<uint64_t, Tanker> tankers;
     const auto on_it = [&](const TrackState& c) {
@@ -124,19 +124,19 @@ void ComputerCommander::launch_strike(const SnapshotPacket& picture, const Track
         }
         support_raid(picture, host, number, tanker != tankers.end() ? &tanker->second : nullptr, geo::place(*target), last);
         raid.go_by_sec = now_ + last * 60.0 + waters_.air_war.wait_sec;
-        if (raid.escorts.empty() && !raid.tanker) raid.under_way = true;
+        if (raid.escorts.empty() && !raid.tanker && !raid.jammer) raid.under_way = true;
     }
 }
 
 void ComputerCommander::launch_interceptors(const SnapshotPacket& picture, const TrackState& host) {
     if (static_cast<WeaponControlStatus>(host.doctrine[DoctrineField::WeaponsAir]) == WeaponControlStatus::Hold) return;
-    auto ready = ready_aboard(picture, host, [](const AircraftAboard& a) { return a.intercept_nm > 0.0f && !a.bombs; });
+    auto ready = ready_aboard(picture, host, [](const AircraftAboard& a) { return a.intercept_nm > 0.0f && !a.bombs && !a.jammer; });
     std::stable_sort(ready.begin(), ready.end(), [](const AircraftAboard* a, const AircraftAboard* b) { return !a->patrol.guide && b->patrol.guide; }); // Those take turns already.
     for (const AircraftAboard* plane : ready) {
         const TrackState* target = nearest(host, [&](const TrackState& c) {
             const double away = distance(host, c);
             const bool comes = c.motion_known && std::abs(turn(c.heading_deg, bearing(c, host))) <= COMES_WITHIN_DEG;
-            return ((hostile_aircraft(c) && doctrine::current(c)) || (suspect_aircraft(c) && comes && away <= waters_.air_war.scramble_nm)) && away <= std::min<double>(INTERCEPT_NM, plane->radius_nm) &&
+            return ((hostile_aircraft(c) && doctrine::current(c)) || (plane->radar && suspect_aircraft(c) && comes && away <= waters_.air_war.scramble_nm)) && away <= std::min<double>(INTERCEPT_NM, plane->radius_nm) &&
                 static_cast<size_t>(std::count_if(air_tasks_.begin(), air_tasks_.end(), [&](const auto& t) { return t.second.target == c.id && !t.second.strike && !t.second.look; })) < FIGHTERS; });
         if (target) order_launch(*plane, 0, AirTask{target->id, false, now_, now_, target->lon, target->lat}, std::string("to intercept ") + target->label);
     }
@@ -156,7 +156,7 @@ void ComputerCommander::launch_raid(const SnapshotPacket& picture, const TrackSt
     const auto& rules = waters_.air_war;
     const Strategy& orders = picture.orders_of(host.mission);
     if (bases_.empty()) return;
-    const auto ready = ready_aboard(picture, host, [](const AircraftAboard& a) { return a.bombs || a.land_nm > 0.0f; });
+    const auto ready = ready_aboard(picture, host, [](const AircraftAboard& a) { return (a.bombs || a.land_nm > 0.0f) && !a.jammer; });
     if (ready.empty()) return;
     // First those whose missiles keep them away from it.
     for (const bool over : {false, true}) {
@@ -273,6 +273,7 @@ bool ComputerCommander::fly_task(const TrackState& unit) {
     AirTask& task = entry->second;
     if (task.look) return fly_look(unit, task);
     if (task.role == AirTask::Role::Tanker) return fly_tanker(unit, task);
+    if (task.role == AirTask::Role::Jammer) return fly_jammer(unit, task);
     if (task.role == AirTask::Role::Escort) return fly_escort(unit, task);
     if (const auto raid = raids_.find(task.raid); raid != raids_.end()) { // GR-125, GR-126.
         if (!raid->second.under_way) {

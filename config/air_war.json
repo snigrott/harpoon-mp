@@ -36,14 +36,16 @@
     "enemy_nm": 40
   },
   "escorts": {
-    "_comment": "Fighters that go with a strike: one for so many strikers, while enough others stay at home. They fly ahead_nm in front of it, turn to hostile aircraft within turn_to_nm, and do not follow it over a base that shoots.",
+    "_comment": "Fighters that go with a strike: one for so many strikers, while enough others stay at home. They fly ahead_nm in front of it, turn to hostile aircraft within turn_to_nm, and do not follow it over the base. An aircraft that jams radars flies jammer_behind_nm behind it.",
     "strikers_for_each": 2,
     "most": 2,
     "fighters_kept_home": 2,
     "ahead_nm": 8,
     "higher_m": 1000,
     "turn_to_nm": 50,
-    "stay_off_base_nm": 35
+    "stay_off_base_nm": 35,
+    "jammer_behind_nm": 10,
+    "jammer_off_target_nm": 60
   },
   "patrols": {
     "_comment": "Fighters that take turns over a carrier, or over a base that had hostile aircraft within threat_nm in the last threat_min. Half of the fighters there take part. An unknown aircraft counts within unknown_within_nm; one that comes nearer is met.",
