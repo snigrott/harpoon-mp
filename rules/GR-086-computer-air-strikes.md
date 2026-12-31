@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-29  
 **Status:** Implemented; live acceptance pending  
-**Extends:** [GR-030](GR-030-computer-opponent.md), [GR-050](GR-050-air-operations.md). First half of C1 on the [punch list](../docs/PUNCHLIST_4.5.md).  
+**Extends:** [GR-030](GR-030-computer-opponent.md), [GR-050](GR-050-air-operations.md). First half of C1 on the [handoff page](../HANDOFF.md).  
 **Source:** the owner's request; house rule.
 
 Until now a side played by the computer used only the aircraft that were in the air already. Its bases never answered an attack, and no Soviet aircraft in the

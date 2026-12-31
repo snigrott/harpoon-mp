@@ -2,7 +2,7 @@
 
 **Written:** December 30, 2026, on `version-2.6` after #202. **For:** whoever starts work on 2.7, person or agent.
 
-The owner opened the 2.7 line on December 30, 2026, and all work goes there ([AGENTS.md](../AGENTS.md)). Everything else that is open is in the [punch list](PUNCHLIST_4.5.md); tick things off there, and delete this file when all parts are done.
+The owner opened the 2.7 line on December 30, 2026, and all work goes there ([AGENTS.md](../AGENTS.md)). Everything else that is open is in the [handoff page](../HANDOFF.md); tick things off there, and delete this file when all parts are done.
 
 | Part | State |
 |---|---|
@@ -108,7 +108,7 @@ They are marked in the records and listed in [AIRCRAFT_DATA_GAPS.md](AIRCRAFT_DA
 
 ## 7. The rest of the agreed order
 
-The owner agreed to this order: dogfights, MAD, sonobuoys, infrared, then what is left. Dogfights are done but for the above. Each of the others has its line in the [punch list](PUNCHLIST_4.5.md).
+The owner agreed to this order: dogfights, MAD, sonobuoys, infrared, then what is left. Dogfights are done but for the above. Each of the others has its line in the [handoff page](../HANDOFF.md).
 
 | Next | What to know |
 |---|---|
@@ -118,7 +118,7 @@ The owner agreed to this order: dogfights, MAD, sonobuoys, infrared, then what i
 | W17, W18, W20, W21 | Done ([GR-087](../rules/GR-087-torpedo-wires-and-searches.md), [GR-114](../rules/GR-114-torpedo-tubes.md), [GR-115](../rules/GR-115-anti-radiation-missiles.md), [GR-116](../rules/GR-116-salvo-leader.md)) |
 | A2, A4, A9, A11, A12, A13, A15 | Rest of chapter 9. A13 changes every air defense battle: on its own, with a comparison before and after. A9 needs an older heat seeker in the catalogue |
 | E4 | Second step of the data links |
-| Chapters 8, 11, 12, 13 and 14 | Not compared with the code yet. Compare first, section by section, and show the owner the differences |
+| Chapters 8, 11, 12, 13 and 14 | Only a first look so far, on December 31, 2026: which sections are built is in the [handoff page](../HANDOFF.md). Compare the tables before building, and show the owner the differences |
 | Steps 3 and 4 of [GR-081](../rules/GR-081-decisions.md) | One home for all decisions: the page says what is left |
 
 How we decide when the rulebook and our engine disagree: real physics and the engine win (AGENTS.md).
