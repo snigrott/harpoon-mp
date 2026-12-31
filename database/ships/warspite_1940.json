@@ -1,0 +1,140 @@
+{
+  "ship_id": 999000506,
+  "name": "Warspite [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/HMS_Warspite_(03)"
+  },
+  "notes": "1937 rebuilt configuration: 31,818 t standard; 6-inch casemate magazine 130/gun from NavWeaps; main and 4-inch outfit from existing catalogue conventions. No later radar. Embarked Walrus availability is representative, below published maximum four amphibians. Firing arcs and gunnery standard 4 are provisional game estimates; physical specifications and fit from the cited sources. Damage points computed by GR-032.",
+  "class_name": "Queen Elizabeth",
+  "hull_number": null,
+  "ship_type": "Battleship",
+  "map_symbol": "30120201",
+  "operator_country": "United Kingdom",
+  "characteristics": {
+    "year_commissioned": 1915,
+    "displacement_standard_t": 31818,
+    "displacement_full_t": 39070,
+    "length_m": 196.2,
+    "beam_m": 31.7,
+    "draft_m": 9.9,
+    "crew": 1262,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 3
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000133,
+      "label": "15-inch/42 Mk I",
+      "mounts": 4,
+      "quantity": 960,
+      "firing_arc": "F/F/A/A",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000514,
+      "label": "6-inch/45 BL Mk XII (single)",
+      "mounts": 8,
+      "quantity": 1040,
+      "firing_arc": "P/S/P/S/P/S/P/S",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000135,
+      "label": "4-inch/45 Mk XVI",
+      "mounts": 4,
+      "quantity": 2000,
+      "firing_arc": "P/S/P/S",
+      "firing_arc_status": "estimated"
+    }
+  ],
+  "mounts": [
+    {
+      "label": "4 mount(s): 15-inch/42 Mk I",
+      "weapons": [
+        {
+          "weapon_id": 999000133,
+          "label": "15-inch/42 Mk I",
+          "quantity": 960
+        }
+      ]
+    },
+    {
+      "label": "8 mount(s): 6-inch/45 BL Mk XII (single)",
+      "weapons": [
+        {
+          "weapon_id": 999000514,
+          "label": "6-inch/45 BL Mk XII (single)",
+          "quantity": 1040
+        }
+      ]
+    },
+    {
+      "label": "4 mount(s): 4-inch/45 Mk XVI",
+      "weapons": [
+        {
+          "weapon_id": 999000135,
+          "label": "4-inch/45 Mk XVI",
+          "quantity": 2000
+        }
+      ]
+    },
+    {
+      "label": "Octuple 2-pounder and machine-gun mounts",
+      "weapons": [],
+      "notes": "Not rated in current game; equipment documented only."
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 1,
+      "basis": "estimated"
+    },
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 33,
+      "deck_cm": 10.3,
+      "basis": "estimated",
+      "notes": "13-inch belt; midpoint of 79–127 mm rebuilt deck; provisional 10% DP underwater protection.",
+      "torpedo_protection_dp": 85
+    },
+    "game_horizon_category": "battleship",
+    "max_speed_kts": 23,
+    "damage_points": 856,
+    "in_service_year": 1915,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": [
+    {
+      "aircraft_id": 999000230,
+      "quantity": 1,
+      "role": "reconnaissance",
+      "notes": "Catapult reconnaissance; exact embarked count may vary."
+    }
+  ]
+}

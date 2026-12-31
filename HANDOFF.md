@@ -22,9 +22,11 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
+| **ChatGPT — Norway aviation** | 1940 carrier/aircraft catalogue, source index, formula facts, registry and Norway scenario only; IDs 999000536–999000555 reserved; no shared engine files | `scenario/norway-aviation` | Under way |
+| **ChatGPT — Server modernization** | SM1; server path discovery only | `server-paths` | Claimed December 31, 2026; under way |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | E4. Asked for by the owner | `radio-war` | Under way |
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
-| **Mines** | X4, stage 1 | `mines-1` | Built, tested and compared with the rulebook (GR-113). Stages 2 and 3 are not begun |
+| **Mines** | X4 | None open | Stage 1 is merged (#256, GR-113). Stage 2 is next: known fields, sweeping, hunting |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
 | **Rulebook** (Dale's chat on the rulebook) | **S4**, then **S9**. Next (#250 and #253 are merged): A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | `land-blocks-radar` | S4 under way |
 
@@ -39,7 +41,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | GR-125 | The computer attacks bases |
 | GR-126 | Escorts, patrols and tankers of the computer |
 
-**Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; everybody else goes on from `next_id` in `database/id_registry.json`.
+**Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; Norway aviation keeps 999000536–999000555 until its PR merges; other sessions must skip this reservation; everybody else goes on from `next_id` in `database/id_registry.json`.
 
 **Files of the two new tasks:** the computer's air war has `shared/doctrine/air.cpp`, `commander.*`, `computer_players.*` and new files of its own. The weapons session has `shared/sim/bombs.cpp`, `strikes.cpp`, `air_combat.cpp`, `comms.cpp` and the jammers and decoys.
 
@@ -229,11 +231,11 @@ Notes in the [plan for 2.7](docs/PLAN_2.7.md).
 
 **Owner direction, December 31, 2026.** One authoritative C++ server, one set of server settings in JSON, and one shared way to start it. Four modes: dedicated without a display (terminal or service), dedicated and managed in a window (the administrator need not play), host and play (private single-player too), and join only. The Qt desktop client remains the only game client. This is infrastructure work, not a change to the rules of the game or the network protocol.
 
-**Status:** the owner approved the architecture and, after a review the same day, the decisions below. Nothing is claimed or started. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
+**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is claimed and under way; the remaining items are unclaimed. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| SM1 | Find the program, the data folder and the default scenario from any working folder. Normalize paths before taking parents; honor `--data-root`; work from the build folder, the repository, an installed copy and elsewhere; random hunt and resume too. Write `logs/` in a known place, not in whatever folder the server was started from. | | S | | Start here; branch `server-paths`. Test: `cd build && ./sim_server` looks for `build/./scenarios/default.json` and `build/scenarios/default.json`, never in the repository. Stay in `server/main.cpp`: `Simulation::project_root_of` is in `shared/sim/setup.cpp`, which mines (#256) is changing. |
+| SM1 | Find the program, the data folder and the default scenario from any working folder. Normalize paths before taking parents; honor `--data-root`; work from the build folder, the repository, an installed copy and elsewhere; random hunt and resume too. Write `logs/` in a known place, not in whatever folder the server was started from. | | S | ChatGPT — Server modernization | Start here; branch `server-paths`. Test: `cd build && ./sim_server` looks for `build/./scenarios/default.json` and `build/scenarios/default.json`, never in the repository. Stay in `server/main.cpp`: `Simulation::project_root_of` is in `shared/sim/setup.cpp`, which mines (#256) is changing. |
 | SM8 | Build the server without Qt, sound and graphics: a CMake option that leaves out the client, the editor, their libraries and their tests, and a check that such a build works. | | S | | Second, so that the shared code of SM2 and later cannot come to need Qt. Branch `server-headless-build`. `CMakeLists.txt` only, in one small commit, after #256 and #259 are merged: both add files there. Ask before adding a build on GitHub. |
 | SM2 | List every server setting there is. Define `server.json` with a version, and one loader for it without Qt: types, checks, saving in one step. | | M | | After SM8; `server-config`. New files; `network_settings.hpp` stays as it is but for small additions. Agree the contract below before SM3 or SM6 starts. |
 | SM3 | `sim_server` reads the settings; move the reading of options out of `main`. Add `--config`, `--help`, `--version` and `--check-config`. All of today's options keep working. | | M | | After SM2; `server-startup`. |
@@ -263,8 +265,8 @@ SM9, a final round of tests, is dropped as an item of its own: each item brings 
 | `CMakeLists.txt` | SM8 after #256 and #259. Otherwise only the lines for new files |
 | `client/v2/StartWindow.*`, `LocalServer.*`, `client/v2/main.cpp`, `shared/start_game.hpp` | SM7. SM6 agrees with it how a server is started and stopped |
 | `packaging/windows/play.cpp` | SM5 |
-| `client/v2/MainWindow.*` | Mines (#256) and weapons (#258) for now. SM6 and SM7 add only a menu entry, after those are merged |
-| `docs/RUNNING.md` | Mines (#256) for now. Each SM item changes its own part after that |
+| `client/v2/MainWindow.*` | Free: mines (#256) and weapons (#258) are merged. SM6 and SM7 add only a menu entry |
+| `docs/RUNNING.md` | Free: mines (#256) are merged. Each SM item changes its own part |
 | `.github/workflows/build.yml`, `old-mac.yml` | They start the server and wait for it. Whoever changes what they rely on changes them too, without extra builds |
 | `shared/sim/`, `shared/doctrine/`, `shared/sensors/`, `shared/protocol.hpp` | Not for this work. It takes no rule numbers or catalogue ids either |
 
@@ -359,6 +361,10 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 **A rule is done when** it cites its source, has tests including limits and bad data, runs in at least one scenario, passes on Linux and Windows, and its rule file names what is missing. An issue is closed only with the owner's word.
 
 ## Done
+
+### Scenarios and catalogue
+
+- Norway 1940 surface scenario expansion (PR #264): 19 source-backed period ship profiles, 15 gun variants and early Seetakt; 28 units, schema and new formula-field checks passed. Additional carriers, aircraft, submarines and Norwegian vessels remain research work, not claimed. See [catalogue notes](docs/NORWAY_1940_CATALOG.md).
 
 ### Aircraft and air combat
 
@@ -479,6 +485,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 | Date | Who | What |
 |---|---|---|
+| 2026-12-31 | ChatGPT — Norway 1940 | Expanded PR #264 with sourced period surface catalogue and scenario; IDs 999000500–518 and 999000520–535 used; remaining reservation released on merge. No engine changes. |
 | 2026-12-31 | ChatGPT, for the owner | Added the server modernization workstream (SM1–SM9), unclaimed, with dependency gates and file ownership boundaries; no implementation started. |
 | 2026-12-31 | Claude, for Lunhoa | Battle sounds and contact pictures (GR-077), with separate CIWS, Standard, Harpoon and Tomahawk sounds, went into 2.6 and are in 2.7. Added this page. |
 | 2026-12-31 | Claude, for Lunhoa | Recorded the owner's decisions on mines. |

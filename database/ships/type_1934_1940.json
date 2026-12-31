@@ -1,0 +1,114 @@
+{
+  "ship_id": 999000508,
+  "name": "Type 1934 [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Type_1934_destroyers"
+  },
+  "notes": "Early class, displacement in metric tonnes; wartime complement representative. 120 gun rounds/gun from NavWeaps; eight ready and eight spare torpedoes, provisional class outfit. No later radar; light AA, mines and depth charges unrated. Firing arcs and gunnery standard 4 are provisional game estimates; physical specifications and fit from the cited sources. Damage points computed by GR-032.",
+  "class_name": "Type 1934",
+  "hull_number": null,
+  "ship_type": "Destroyer",
+  "map_symbol": "30120203",
+  "operator_country": "Germany",
+  "characteristics": {
+    "year_commissioned": 1937,
+    "displacement_standard_t": 2259,
+    "displacement_full_t": 3207,
+    "length_m": 119,
+    "beam_m": 11.31,
+    "draft_m": 4.23,
+    "crew": 325,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 2
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000513,
+      "label": "12.7 cm/45 SK C/34 (single)",
+      "mounts": 5,
+      "quantity": 600,
+      "firing_arc": "F/F/A/A/A",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000225,
+      "label": "G7a",
+      "mounts": 2,
+      "quantity": 16,
+      "firing_arc": "P&S/P&S",
+      "firing_arc_status": "estimated",
+      "tubes": 4
+    }
+  ],
+  "mounts": [
+    {
+      "label": "5 mount(s): 12.7 cm/45 SK C/34 (single)",
+      "weapons": [
+        {
+          "weapon_id": 999000513,
+          "label": "12.7 cm/45 SK C/34 (single)",
+          "quantity": 600
+        }
+      ]
+    },
+    {
+      "label": "2 mount(s): G7a",
+      "weapons": [
+        {
+          "weapon_id": 999000225,
+          "label": "G7a",
+          "quantity": 16
+        }
+      ]
+    },
+    {
+      "label": "Light AA guns",
+      "weapons": [],
+      "notes": "Not rated in current game; equipment documented only."
+    },
+    {
+      "label": "Depth charges / mines where fitted; not yet rated",
+      "weapons": [],
+      "notes": "Not rated in current game; equipment documented only."
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 1,
+      "basis": "estimated"
+    },
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "gunnery_standard": 4,
+    "game_horizon_category": "destroyer",
+    "max_speed_kts": 36,
+    "damage_points": 147,
+    "in_service_year": 1937,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

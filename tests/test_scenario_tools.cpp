@@ -718,10 +718,10 @@ int main() {
 
     // The files that come with the game: listed, loadable, and nothing else can be asked for.
     const auto list = scenario_files::list(root);
-    // Players see these nine. Scenarios made for tests belong in tests/scenarios/.
+    // Players see these ten. Scenarios made for tests belong in tests/scenarios/.
     std::vector<std::string> listed;
     for (const auto& entry : list) if (!entry["user"].get<bool>()) listed.push_back(entry["file"]);
-    CHECK(listed.size() == 9 && !scenario_files::find(root, "twoship.json"));
+    CHECK(listed.size() == 10 && !scenario_files::find(root, "twoship.json"));
     CHECK(list[0]["file"] == "tutorial_1_ships.json" && list[1]["file"] == "tutorial_2_submarines.json" && list[2]["file"] == "tutorial_3_helicopters.json" && list[3]["file"] == "tutorial_4_mines.json");
     for (const auto& entry : list) {
         CHECK(!entry.contains("error") && !entry["title"].get<std::string>().empty());
