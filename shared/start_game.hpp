@@ -199,4 +199,8 @@ inline std::string no_answer(const std::string& host, int port) {
            "and that the firewall of that computer lets UDP port " + std::to_string(port) + " through.";
 }
 
+inline std::string no_such_name(const std::string& host) {
+    return "No computer was found under the name " + host + ". Check the spelling and this computer's connection to the internet.";
+}
+
 } // namespace start_game

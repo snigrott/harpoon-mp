@@ -16,6 +16,7 @@
 #include <QApplication>
 #include <QButtonGroup>
 #include <QCheckBox>
+#include <QClipboard>
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDir>
@@ -174,6 +175,13 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
     connect(join_, &QPushButton::clicked, this, &StartWindow::joinGame);
     connect(cancel_, &QPushButton::clicked, this, [this] { giveUp({}); });
 
+    enet_initialize(); // Windows gives no addresses without it.
+    connect(&finding_, &QTimer::timeout, this, [this] {
+        if (!finder_.arrived()) return;
+        finding_.stop();
+        local_ = finder_.local();
+        showOwnAddress();
+    });
     answer_.setSingleShot(true);
     connect(&answer_, &QTimer::timeout, this, [this] {
         giveUp(tried_.isEmpty() ? "The server on this computer was started but does not answer. A firewall or security program may be blocking it."
@@ -219,6 +227,7 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
 StartWindow::~StartWindow() {
     game_.reset(); // Leaves the game before the server stops.
     server_.stop();
+    enet_deinitialize();
 }
 
 QWidget* StartWindow::buildNewGame() {
@@ -305,7 +314,20 @@ QWidget* StartWindow::buildNewGame() {
     lobby_->setToolTip("Time stands still while the players join and choose their sides. You start the game in the Players panel.");
     connect(others_, &QCheckBox::toggled, lobby_, &QWidget::setEnabled);
     debug_ = new QCheckBox("Allow God Mode, a test view that shows everything (Ctrl+Shift+G)", right);
-    for (auto* box : {computer_, others_, lobby_, debug_}) rightColumn->addWidget(box);
+    ownHere_ = new QLabel(right);
+    ownHere_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    ownHere_->setToolTip("The address of this computer in your own network, and the port. Tell it the other players.\nPlayers on the internet need the public address, which the Players panel shows during the game.");
+    copyHere_ = new QPushButton("Copy", right);
+    connect(copyHere_, &QPushButton::clicked, this, [this] { QApplication::clipboard()->setText(ownAddress_); });
+    connect(others_, &QCheckBox::toggled, this, &StartWindow::showOwnAddress);
+    auto* othersRow = new QHBoxLayout;
+    othersRow->addWidget(others_);
+    othersRow->addWidget(ownHere_);
+    othersRow->addWidget(copyHere_);
+    othersRow->addStretch(1);
+    rightColumn->addWidget(computer_);
+    rightColumn->addLayout(othersRow);
+    for (auto* box : {lobby_, debug_}) rightColumn->addWidget(box);
     advancedOnly_.push_back(debug_);
     // GR-065. The item data is minutes, or the policy.
     turns_ = new QCheckBox("Play in turns of", right);
@@ -355,7 +377,7 @@ QWidget* StartWindow::buildJoin() {
     auto* heading = new QLabel("Join a game on another computer", page);
     heading->setObjectName("StartHeading");
     column->addWidget(heading);
-    auto* note = new QLabel("Enter the IP address or the name of the server, or of the computer of the player who started the game with \"Players on other computers can join\". "
+    auto* note = new QLabel("Enter the IP address or the name (such as game.example.org) of the server, or of the computer of the player who started the game with \"Players on other computers can join\". "
         "Both computers need the same version of the game.", page);
     note->setObjectName("StartNote");
     note->setWordWrap(true);
@@ -366,7 +388,7 @@ QWidget* StartWindow::buildJoin() {
     form->setFormAlignment(Qt::AlignLeft | Qt::AlignTop);
     form->setLabelAlignment(Qt::AlignLeft);
     host_ = new QLineEdit(page);
-    host_->setPlaceholderText("For example 192.168.1.20, or example.org");
+    host_->setPlaceholderText("For example 192.168.1.20, or game.example.org");
     host_->setMinimumWidth(280);
     port_ = new QSpinBox(page);
     port_->setRange(1, 65535);
@@ -387,12 +409,47 @@ QWidget* StartWindow::buildJoin() {
     form->addRow("Server address", host_);
     form->addRow("Port", port_);
     form->addRow("Side", joinSide_);
+    auto* own = new QWidget(page);
+    auto* ownRow = new QHBoxLayout(own);
+    ownRow->setContentsMargins(0, 0, 0, 0);
+    ownJoin_ = new QLabel(own);
+    ownJoin_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    useOwn_ = new QPushButton("Use", own);
+    useOwn_->setToolTip("For a game that runs on this computer.");
+    copyJoin_ = new QPushButton("Copy", own);
+    copyJoin_->setToolTip("To send it to the players who want to join a game on this computer.");
+    connect(useOwn_, &QPushButton::clicked, this, [this] { setAddress(ownAddress_); });
+    connect(copyJoin_, &QPushButton::clicked, this, [this] { QApplication::clipboard()->setText(ownAddress_); });
+    for (QWidget* part : std::initializer_list<QWidget*>{ownJoin_, useOwn_, copyJoin_}) ownRow->addWidget(part);
+    form->addRow("This computer", own);
     column->addLayout(form);
     column->addStretch(1);
     connect(host_, &QLineEdit::textChanged, this, [this](const QString& text) { join_->setEnabled(!busy_ && !text.trimmed().isEmpty()); });
     connect(host_, &QLineEdit::editingFinished, this, [this] { setAddress(host_->text()); });
     connect(host_, &QLineEdit::returnPressed, this, [this] { if (join_->isEnabled()) joinGame(); });
     return page;
+}
+
+// GR-101: so that nobody has to look for the address of his own computer.
+void StartWindow::findOwnAddress() {
+    finder_.start({}, {}); // Asks nobody on the internet.
+    finding_.start(50);
+}
+
+void StartWindow::showOwnAddress() {
+    const auto network = network_settings();
+    const bool one = network.listen_on != "0.0.0.0"; // The server hears only that address.
+    const QString found = QString::fromStdString(one ? network.listen_on : local_);
+    const bool prefilled = host_->text().isEmpty() || host_->text() == ownName_;
+    ownName_ = found;
+    ownAddress_ = found.isEmpty() ? QString{} : found + ":" + QString::number(network.port);
+    const bool known = !found.isEmpty();
+    ownHere_->setText(known ? "at " + ownAddress_ : QStringLiteral("(this computer is in no network)"));
+    ownHere_->setVisible(others_->isChecked());
+    copyHere_->setVisible(others_->isChecked() && known);
+    ownJoin_->setText(known ? ownAddress_ : QStringLiteral("In no network"));
+    for (auto* button : {useOwn_, copyJoin_}) button->setVisible(known);
+    if (prefilled && known) setAddress(ownAddress_); // Nothing else was entered: probably a quick game at home.
 }
 
 // "example.org:28151" goes into both fields. What is no address stays as it is, for joinGame to refuse.
@@ -414,6 +471,7 @@ void StartWindow::openJoin(const QString& address) {
 }
 
 void StartWindow::showPage(int page) {
+    findOwnAddress(); // It changes with the network.
     pages_->setCurrentIndex(page);
     pageButtons_[page]->setChecked(true);
     status_->clear();
@@ -616,7 +674,7 @@ void StartWindow::save() const {
         nlohmann::json changes = nlohmann::json::object();
         const auto change = [&](const char* key, const auto& value, const auto& before) { if (value != before) changes[key] = value; };
         change("player_name", player_name::tidy(name_->text().toStdString()), now.player_name);
-        change("join_address", address().toStdString(), now.join_address);
+        if (host_->text() != ownName_) change("join_address", address().toStdString(), now.join_address); // Its own is found again next time.
         change("open_to_others", others_->isChecked(), now.open_to_others);
         change("wait_in_lobby", others_->isChecked() && lobby_->isChecked(), now.wait_in_lobby);
         if (!changes.empty()) NetworkSettings::save(client_root(), changes);

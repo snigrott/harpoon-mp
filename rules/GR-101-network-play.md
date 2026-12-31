@@ -16,6 +16,10 @@ None of this changes what units can do. It is about the people at the computers.
 
 The server finds its address in its own network and asks a STUN server on the internet for the public one, because behind a router it cannot see that itself. It listens on all addresses either way. The log and the host's **Players** panel show them. `public_address` sets another, or switches it off. Whether the router forwards the port is not tested.
 
+The start window shows this computer's address in its own network with the port, on **New Game** next to **Players on other computers can join** and on **Join a Game**, where it is filled in as long as no other address was entered. Players elsewhere, and those of a host with another port, still enter the address.
+
+**Join a Game** takes an IPv4 address or a name such as `game.example.org`, either with a port. A name is looked up without stopping the window, and again for every new try, so a server whose address changes is found again.
+
 ## Chat
 
 To the own side, or to everyone. Messages are kept with the game, so who comes back can read them. The other side is not told of messages to a side.

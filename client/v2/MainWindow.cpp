@@ -41,6 +41,7 @@
 #include <QTextBrowser>
 
 #include "enet_library.hpp"
+#include "start_game.hpp"
 #include <QCloseEvent>
 #include <QDockWidget>
 #include <QTabWidget>
@@ -1215,7 +1216,6 @@ void MainWindow::buildInterface() {
 
 void MainWindow::connectToServer() {
     sinceLost_.invalidate();
-    const QString& host = host_;
     if (!enetInitialized_ && enet_initialize() != 0) {
         connectionLabel_->setText("ENet initialization failed");
         return;
@@ -1226,17 +1226,25 @@ void MainWindow::connectToServer() {
         connectionLabel_->setText("Could not create ENet client");
         return;
     }
-    ENetAddress address{};
     if (!port_) port_ = network_settings().port;
-    const auto wanted = NetworkSettings::split(host.toStdString(), port_);
-    const QByteArray hostBytes = QByteArray::fromStdString(wanted.host.empty() ? host.toStdString() : wanted.host);
-    if (enet_address_set_host(&address, hostBytes.constData()) != 0) {
-        connectionLabel_->setText("Could not resolve server: " + host);
+    const auto wanted = NetworkSettings::split(host_.toStdString(), port_);
+    connectionLabel_->setText("Looking for " + host_ + "…");
+    lookup_.start(wanted.host.empty() ? host_.toStdString() : wanted.host);
+    if (lookup_.done()) finishLookup(); // An IP address needs no looking up.
+}
+
+// GR-101: a name such as game.example.org has been looked up, again for every new try, because it may have moved.
+void MainWindow::finishLookup() {
+    const auto wanted = NetworkSettings::split(host_.toStdString(), port_);
+    auto address = lookup_.take();
+    if (!address) {
+        connectionLabel_->setText("Could not find the server " + host_);
         sinceLost_.start();
+        emit refused(QString::fromStdString(start_game::no_such_name(wanted.host.empty() ? host_.toStdString() : wanted.host)));
         return;
     }
-    address.port = wanted.port;
-    peer_ = enet_host_connect(client_, &address, 2, 0);
+    address->port = wanted.port;
+    peer_ = enet_host_connect(client_, &*address, 2, 0);
     if (!peer_) {
         connectionLabel_->setText("Could not start server connection");
         sinceLost_.start();
@@ -1246,6 +1254,7 @@ void MainWindow::connectToServer() {
 
 void MainWindow::pollNetwork() {
     if (!client_) return;
+    if (lookup_.done()) finishLookup();
     // A connection is lost when the computer sleeps, or while the server restarts.
     if (!peer_ && sinceLost_.isValid() && sinceLost_.elapsed() >= RetryMs) connectToServer();
     // Nobody has read what arrives behind other windows.

@@ -3,6 +3,8 @@
 #include "picture_packing.hpp"
 #include "public_address.hpp"
 #include "unit_command.hpp"
+#include <chrono>
+#include <thread>
 #include <cstdio>
 #include <cstdlib>
 #include <random>
@@ -171,8 +173,37 @@ static void addresses() {
     CHECK(read(answer({0x00, 0x20, 0xFF, 0xFF, 0, 1, 0, 0})).empty());
 }
 
+// The computer behind an address or a name.
+static void lookup() {
+    CHECK(enet_initialize() == 0);
+    const auto find = [](const std::string& name) {
+        public_address::Lookup lookup;
+        CHECK(!lookup.running() && !lookup.done());
+        lookup.start(name);
+        CHECK(lookup.running());
+        for (int i = 0; i < 3000 && !lookup.done(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        CHECK(lookup.done());
+        const auto address = lookup.take();
+        CHECK(!lookup.running());
+        char text[64]{};
+        return address && enet_address_get_host_ip(&*address, text, sizeof(text)) == 0 ? std::string(text) : std::string{};
+    };
+    CHECK(find("192.168.1.20") == "192.168.1.20");
+    CHECK(find("localhost") == "127.0.0.1");
+    CHECK(find("no-such-computer.invalid").empty() && find("").empty()); // RFC 6761: .invalid never exists.
+    public_address::Finder own; // Again and again, as the network changes.
+    for (int round = 0; round < 2; ++round) {
+        own.start({}, {});
+        bool arrived = false;
+        for (int i = 0; i < 500 && !arrived; ++i) { arrived = own.arrived(); std::this_thread::sleep_for(std::chrono::milliseconds(10)); }
+        CHECK(arrived && own.local() == public_address::local() && own.internet().empty());
+    }
+    enet_deinitialize();
+}
+
 int main() {
     addresses();
+    lookup();
     settings();
     chat_text();
     packing();

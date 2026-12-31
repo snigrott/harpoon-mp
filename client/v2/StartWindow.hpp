@@ -1,6 +1,7 @@
 #pragma once
 
 #include "LocalServer.hpp"
+#include "public_address.hpp"
 #include "protocol.hpp"
 #include <QTimer>
 #include <QWidget>
@@ -47,6 +48,8 @@ private:
     void openEditor(const QString& file);
     void startGame();
     void joinGame();
+    void findOwnAddress();
+    void showOwnAddress();
     void setAddress(const QString& text);
     QString address() const; // With the port if it is not the usual one.
     void leaveGame();
@@ -88,6 +91,12 @@ private:
     QPushButton *start_{nullptr}, *edit_{nullptr}, *join_{nullptr}, *cancel_{nullptr};
     QLineEdit* host_{nullptr};
     QSpinBox* port_{nullptr};
+    public_address::Finder finder_;
+    QTimer finding_;
+    std::string local_;
+    QString ownAddress_, ownName_; // This computer: "192.168.1.20:28150", and without the port.
+    QLabel *ownHere_{nullptr}, *ownJoin_{nullptr};
+    QPushButton *copyHere_{nullptr}, *copyJoin_{nullptr}, *useOwn_{nullptr};
     QComboBox* joinSide_{nullptr};
     QLabel* status_{nullptr};
 };

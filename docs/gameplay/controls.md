@@ -80,7 +80,7 @@ Single keys work while the map has focus: click it or press Esc. Typed courses a
 
 - **Before the start:** when the host has chosen to wait in the lobby, time stands still. Press **Ready** above the map; the host starts the game.
 - **Players** (Ctrl+T), a tab beside Units and Log, shows who plays, and has the chat. Choose **To my side** or **To everyone**.
-- **Where others join:** the host sees the addresses of the server in **Players**. They go into **Join a Game**, also reached with **Game > Join Another Game**.
+- **Where others join:** the start window shows the address of your computer and its port, with a **Copy** button. It is right for players in your own network. During the game the host sees the addresses of the server in **Players**. They go into **Join a Game**, also reached with **Game > Join Another Game**.
 - **Pause** (Ctrl+P) stops a live game for everybody, and any player can go on.
 - **Who commands what:** your first order to a unit makes it yours, and your teammates see your name at it in Units and Unit Status. If you give an order to a teammate's unit, the teammate is asked instead. Without an answer the unit is yours after 20 seconds; then give the order again.
 - When you are asked, choose **Hand Over** or **Keep** in the window over the map. The game goes on meanwhile.

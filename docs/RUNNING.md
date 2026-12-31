@@ -23,7 +23,7 @@ Both open the same window. `build_and_run` and **Play Harpoon MP** on Windows op
   - **Players on other computers can join** opens UDP port 28150. It is on at first; without it, only this computer can connect.
   - **Wait in the lobby until I start the game** keeps time standing still while the players join. You start the game above the map or in the **Players** panel ([GR-101](../rules/GR-101-network-play.md)).
   - **Allow God Mode** is a test view that shows everything. Leave it off for a real game.
-- **Join a Game**: enter the IP address or name of the server, its port, and your side. The port is right already unless the server uses another. During a game, **Game > Join Another Game** leads here; so does starting the client with `--join`, or `--join example.org:28150`.
+- **Join a Game**: enter the IP address or name (such as `game.example.org`) of the server, its port, and your side. Next to **This computer** is your own address with the port, for a game on this computer or to send to the other players; it is filled in until you enter another. The port is right already unless the server uses another. During a game, **Game > Join Another Game** leads here; so does starting the client with `--join`, or `--join example.org:28150`.
 - **Scenario Editor**: make or change scenarios. Its **Play** starts them.
 - **Database Editor**: look up or change ships, aircraft, weapons and sensors; see [DATABASE_EDITOR.md](DATABASE_EDITOR.md).
 
