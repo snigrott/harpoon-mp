@@ -12,7 +12,7 @@
     "url": "https://en.wikipedia.org/wiki/Lockheed_Hudson"
   },
   "description": "Land-based patrol aircraft of RAF Coastal Command.",
-  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. No source used says whether it had radar, so it has none. Bombs and depth charges are left out: no records of that time. The runway need is an estimate. 2026-12-30 flight performance (GR-100): Wing, power, guns and the height of the top speed from Wikipedia. Estimates: fuel weight, load limit, load, fuel use. Of its guns the two fixed ones in the nose are fitted; the turret is not modelled.",
+  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. No source used says whether it had radar, so it has none. Bombs and depth charges are left out: no records of that time. The runway need is an estimate. 2026-12-30 flight performance (GR-100): Wing, power, guns and the height of the top speed from Wikipedia. Estimates: fuel weight, load limit, load, fuel use. Of its guns the two fixed ones in the nose are fitted; 2026-12-31 (GR-107): the turret on the back too, all round. Its 2,000 rounds a gun are those of a 1942 data sheet for the Mark V, quoted in a forum. Guns by hand at the sides and below came with later marks.",
   "characteristics": {
     "crew": 5,
     "length_m": 13.51,
@@ -51,6 +51,24 @@
         "shell_g"
       ]
     },
+    "gun_mounts": [
+      {
+        "name": "Turret on the back, 2 Browning .303 inch",
+        "aimed": "power",
+        "faces_deg": 180,
+        "arc_deg": 180,
+        "rounds": 4000,
+        "rounds_per_minute": 2300,
+        "muzzle_velocity_mps": 740,
+        "shell_g": 11.3,
+        "estimated": [
+          "arc_deg",
+          "rounds_per_minute",
+          "muzzle_velocity_mps",
+          "shell_g"
+        ]
+      }
+    ],
     "flight": {
       "engine": "propeller",
       "size": "medium",
@@ -87,6 +105,10 @@
     {
       "title": "Wikipedia, Lockheed Hudson",
       "url": "https://en.wikipedia.org/wiki/Lockheed_Hudson"
+    },
+    {
+      "title": "Secret Projects forum, 1942 data sheet for the Hudson V (rounds)",
+      "url": "https://www.secretprojects.co.uk/threads/hudson-mk-v-defensive-armaments.45331"
     }
   ],
   "sensors": [],

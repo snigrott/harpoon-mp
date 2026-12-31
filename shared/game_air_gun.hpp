@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <nlohmann/json.hpp>
 #include <stdexcept>
 #include <string>
@@ -18,6 +19,17 @@ struct Gun {
     bool fitted() const { return rounds > 0; }
 };
 
+// GR-107: a gun that somebody else than the pilot aims.
+enum class Aimed { Hand, Power, Radar };
+struct Mount {
+    Gun gun;
+    Aimed aimed = Aimed::Hand;
+    double faces_deg = 0.0, arc_deg = 0.0; // Middle of its arc from the nose, and how far it turns to each side.
+    int rounds = 0;
+    uint32_t target = 0;
+    double aims_since_sec = -1.0, fires_again_sec = 0.0;
+};
+
 struct Skill {
     double burst_sec = 0.0, pause_sec = 0.0;
     double nearest_m = 0.0, farthest_m = 0.0;
@@ -28,6 +40,14 @@ struct Skill {
 };
 
 inline double metres_across(double angle_mrad, double range_m) { return angle_mrad / 1000.0 * range_m; }
+
+struct Gunner { double farthest_m = 0.0, scatter_mrad = 0.0; };
+struct Gunners {
+    double burst_sec = 0.0, pause_sec = 0.0, steady_sec = 0.0;
+    double attacks_within_deg = 0.0; // Whose nose is this close to him is attacking.
+    Gunner hand, power, radar;
+    const Gunner& of(Aimed how) const { return how == Aimed::Hand ? hand : how == Aimed::Power ? power : radar; }
+};
 
 // The share of the shells that hit: scattered evenly to all sides around the aim, at a target of this size.
 inline double share_of_hits(const Skill& s, double range_m, double flight_sec, double target_g, double area_m2) {
@@ -61,6 +81,16 @@ inline Gun read_gun(const nlohmann::json& j) {
     g.shell_kg = j.at("shell_g").get<double>() / 1000.0;
     if (g.rounds <= 0 || !(g.per_minute > 0.0) || !(g.muzzle_mps > 0.0) || !(g.shell_kg > 0.0)) throw std::runtime_error("invalid gun");
     return g;
+}
+
+inline Mount read_mount(const nlohmann::json& j) {
+    Mount m;
+    m.gun = read_gun(j);
+    m.rounds = m.gun.rounds;
+    const auto how = j.at("aimed").get<std::string>();
+    m.aimed = how == "power" ? Aimed::Power : how == "radar" ? Aimed::Radar : Aimed::Hand;
+    m.faces_deg = j.at("faces_deg").get<double>(); m.arc_deg = j.at("arc_deg").get<double>();
+    return m;
 }
 
 } // namespace game_air_gun

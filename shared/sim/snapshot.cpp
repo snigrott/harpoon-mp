@@ -442,7 +442,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 t.weapon_target_id = debug_truth ? e.fired_at_id : aimed ? aimed->public_handle : 0;
             }
             if (!friendly && persisted_contact) describe_threat(viewer_side, *persisted_contact, t);
-            t.dp = static_cast<int16_t>(friendly ? e.dp : 0);
+            t.dp = static_cast<int16_t>(friendly ? e.dogfight.shell_damage > 0.0 && e.alive ? std::max(1, static_cast<int>(std::ceil(e.dp - e.dogfight.shell_damage))) : e.dp : 0);
             t.max_dp = static_cast<int16_t>(friendly ? e.max_dp : 0);
             t.chaff_count = static_cast<uint8_t>(friendly ? e.chaff_count : 0);
             t.chaff_active = (friendly && e.chaff_timer_sec > 0.0) ? 1 : 0;

@@ -12,7 +12,7 @@
     "url": "https://en.wikipedia.org/wiki/Short_Sunderland"
   },
   "description": "Flying boat of RAF Coastal Command for patrols of up to 13 hours.",
-  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. Radar is left out: Wikipedia has it fitted from October 1941. Bombs and depth charges are left out: no records of that time. It needs sheltered water, for which the runway stands: it can use bases, not ships. 2026-12-30 flight performance (GR-100): Wing, power, 2,552 gallons of fuel and the height of the top speed from Wikipedia, fuel use from its page on the Pegasus. Estimates: load limit, load, usual turn. Its gun turrets are not modelled.",
+  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. Radar is left out: Wikipedia has it fitted from October 1941. Bombs and depth charges are left out: no records of that time. It needs sheltered water, for which the runway stands: it can use bases, not ships. 2026-12-30 flight performance (GR-100): Wing, power, 2,552 gallons of fuel and the height of the top speed from Wikipedia, fuel use from its page on the Pegasus. Estimates: load limit, load, usual turn. 2026-12-31 guns (GR-107): the turrets of the Mark I and two guns by hand in the side hatches. 500 rounds for each tail gun, because the next turret had twice as many with 1,000. The rest of the figures, and the arcs, are estimates.",
   "characteristics": {
     "crew": 9,
     "length_m": 26.01,
@@ -38,6 +38,76 @@
     "agility": 1,
     "radar_signature": "large",
     "role": "maritime_patrol",
+    "gun_mounts": [
+      {
+        "name": "Tail turret, 4 Browning .303 inch",
+        "aimed": "power",
+        "faces_deg": 180,
+        "arc_deg": 90,
+        "rounds": 2000,
+        "rounds_per_minute": 4600,
+        "muzzle_velocity_mps": 740,
+        "shell_g": 11.3,
+        "estimated": [
+          "arc_deg",
+          "rounds",
+          "rounds_per_minute",
+          "muzzle_velocity_mps",
+          "shell_g"
+        ]
+      },
+      {
+        "name": "Nose turret, 1 Vickers K .303 inch",
+        "aimed": "power",
+        "faces_deg": 0,
+        "arc_deg": 95,
+        "rounds": 500,
+        "rounds_per_minute": 950,
+        "muzzle_velocity_mps": 740,
+        "shell_g": 11.3,
+        "estimated": [
+          "arc_deg",
+          "rounds",
+          "rounds_per_minute",
+          "muzzle_velocity_mps",
+          "shell_g"
+        ]
+      },
+      {
+        "name": "Right side hatch, 1 Vickers K .303 inch",
+        "aimed": "hand",
+        "faces_deg": 90,
+        "arc_deg": 60,
+        "rounds": 500,
+        "rounds_per_minute": 950,
+        "muzzle_velocity_mps": 740,
+        "shell_g": 11.3,
+        "estimated": [
+          "arc_deg",
+          "rounds",
+          "rounds_per_minute",
+          "muzzle_velocity_mps",
+          "shell_g"
+        ]
+      },
+      {
+        "name": "Left side hatch, 1 Vickers K .303 inch",
+        "aimed": "hand",
+        "faces_deg": 270,
+        "arc_deg": 60,
+        "rounds": 500,
+        "rounds_per_minute": 950,
+        "muzzle_velocity_mps": 740,
+        "shell_g": 11.3,
+        "estimated": [
+          "arc_deg",
+          "rounds",
+          "rounds_per_minute",
+          "muzzle_velocity_mps",
+          "shell_g"
+        ]
+      }
+    ],
     "flight": {
       "engine": "propeller",
       "size": "large",
@@ -78,6 +148,14 @@
     {
       "title": "Wikipedia, Bristol Pegasus",
       "url": "https://en.wikipedia.org/wiki/Bristol_Pegasus"
+    },
+    {
+      "title": "Weapons and Warfare, Short Sunderland (turrets and rounds)",
+      "url": "https://weaponsandwarfare.com/?p=20731"
+    },
+    {
+      "title": "History of War, Short Sunderland I",
+      "url": "https://www.historyofwar.org/articles/weapons_short_sunderland_I.html"
     }
   ],
   "sensors": [],

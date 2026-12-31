@@ -29,7 +29,7 @@ How many shells hit:
 3. **Size:** what the target shows, from its length, span and height: 6 to 7 m² from behind for a fighter, over 30 m² from the side.
 4. **Hits:** the share of a round spread that falls on that size, times the shells fired. One throw decides between more and fewer.
 
-A shell of 100 g does 1.5 damage points, heavier ones more. An aircraft is lost once that adds up to its damage points; until then it flies on.
+A shell of 100 g does 1.5 damage points, heavier ones more. An aircraft is lost once that adds up to its damage points; until then it flies on, slower and with wider turns ([GR-107](GR-107-gunners-and-damaged-aircraft.md)). Turrets and tail guns are there too.
 
 | Aircraft | Gun | Shells | Bursts | Shell |
 |---|---|---|---|---|
@@ -75,8 +75,7 @@ Gun and sight: `config/dogfight.json` (`player/dogfight.json`). Turning targets:
 
 ## Limitations
 
-- A damaged aircraft flies as well as before, and does not go home for it.
-- No tail guns or turrets, as on the Tu-22M3, Sunderland and Hudson, and no gun pods. **So the big aircraft of 1941 are easier prey than they were:** in 20 fights an Ar 196 close behind a Sunderland shot it down 19 times. The nimble Walrus got away every time.
+- No gun pods.
 - Guns are not used against ships, helicopters that hover, or missiles, except that a pilot also fires at a helicopter he is behind.
 - No missile in the catalogue needs the tail of its target. Older ones would (A9).
 - The height difference counts for the range but not for the aim.

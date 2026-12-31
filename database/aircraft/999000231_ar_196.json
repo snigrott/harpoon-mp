@@ -12,7 +12,7 @@
     "url": "https://en.wikipedia.org/wiki/Arado_Ar_196"
   },
   "description": "Floatplane that German warships launched by catapult to scout.",
-  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. Cruise speed was not found: three quarters of the top speed is taken. Bombs are left out: no records of that time. No runway is given, so it flies from any ship with room for it, one every three minutes (GR-076). 2026-12-30 flight performance (GR-100): Wing, power and guns from Wikipedia. Estimates: fuel weight, load limit, load, fuel use and the height of the top speed. Of its guns the two 20 mm cannon in the wings are fitted; the machine guns are not modelled.",
+  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. Cruise speed was not found: three quarters of the top speed is taken. Bombs are left out: no records of that time. No runway is given, so it flies from any ship with room for it, one every three minutes (GR-076). 2026-12-30 flight performance (GR-100): Wing, power and guns from Wikipedia. Estimates: fuel weight, load limit, load, fuel use and the height of the top speed. Of its guns the two 20 mm cannon in the wings are fitted; the fixed machine gun is left out. 2026-12-31 (GR-107): the MG 81Z of the observer, with 2,000 rounds.",
   "characteristics": {
     "crew": 2,
     "length_m": 11,
@@ -50,6 +50,22 @@
         "shell_g"
       ]
     },
+    "gun_mounts": [
+      {
+        "name": "Rear cockpit, MG 81Z, 7.92 mm",
+        "aimed": "hand",
+        "faces_deg": 180,
+        "arc_deg": 70,
+        "rounds": 2000,
+        "rounds_per_minute": 3200,
+        "muzzle_velocity_mps": 705,
+        "shell_g": 12.8,
+        "estimated": [
+          "arc_deg",
+          "shell_g"
+        ]
+      }
+    ],
     "flight": {
       "engine": "propeller",
       "size": "small",
@@ -86,6 +102,10 @@
     {
       "title": "Wikipedia, Arado Ar 196",
       "url": "https://en.wikipedia.org/wiki/Arado_Ar_196"
+    },
+    {
+      "title": "Wikipedia, MG 81 machine gun",
+      "url": "https://en.wikipedia.org/wiki/MG_81_machine_gun"
     }
   ],
   "sensors": [],

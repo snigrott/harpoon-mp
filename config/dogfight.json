@@ -1,5 +1,5 @@
 {
-  "about": "GR-094 and GR-096: when pilots fight at close range, and when they leave. Copy to player/dogfight.json and keep only what you change.",
+  "about": "GR-094, GR-096 and GR-107: when pilots fight at close range, when they leave, gunners, and damaged aircraft. Copy to player/dogfight.json and keep only what you change.",
   "least_maneuver_rating": 3.0,
   "least_rating_with_gun_only": 1.0,
   "fight_within_nm": 10.0,
@@ -20,5 +20,16 @@
     "aim_within_deg": 5.0, "steady_sec": 1.0,
     "scatter_mrad": 8.0, "turn_not_foreseen": 0.3,
     "damage_of_100_g_shell": 1.5, "damage_grows_with_weight_power": 0.7
+  },
+  "gunners": {
+    "burst_sec": 2.0, "pause_sec": 2.0, "steady_sec": 1.5,
+    "attacks_within_deg": 30.0,
+    "hand": {"farthest_m": 300, "scatter_mrad": 40},
+    "power": {"farthest_m": 500, "scatter_mrad": 25},
+    "radar": {"farthest_m": 1500, "scatter_mrad": 8.0}
+  },
+  "damaged": {
+    "speed_lost": 0.35, "turn_lost": 0.6,
+    "goes_home_from": 0.3, "repair_hours": 12.0
   }
 }

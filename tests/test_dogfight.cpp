@@ -2,6 +2,7 @@
 #include "miles.hpp"
 #include "computer_players.hpp"
 #include "doctrine/dogfight.hpp"
+#include "doctrine/gunner.hpp"
 #include <cstdio>
 #include <cstdlib>
 
@@ -147,8 +148,70 @@ void of_1941() {
         std::printf("1941: %d after %d: %s, %d of %d rounds left\n", hunter, prey, at(sim, 2).alive ? "got away" : "shot down", at(sim, 1).dogfight.rounds, full);
         return std::pair{!at(sim, 2).alive, full - at(sim, 1).dogfight.rounds};
     };
-    CHECK(fight(ARADO, SUNDERLAND).first && fight(HUDSON, ARADO).second > 0);
+    fight(ARADO, SUNDERLAND); CHECK(fight(HUDSON, ARADO).second > 0);
     CHECK(fight(SUNDERLAND, WALRUS).second == 0); // It has no fixed gun, and does not try.
+}
+
+// GR-107: turrets, tail guns, and what damage does.
+void gunners() {
+    using doctrine::gunner_fires_at;
+    using W = WeaponControlStatus;
+    const std::vector<doctrine::InHisArc> two{{5, 400, 120}, {6, 500, 3}};
+    CHECK(gunner_fires_at(two, W::Free, 30) == 5 && gunner_fires_at(two, W::Tight, 30) == 5); // The nearest,
+    CHECK(gunner_fires_at(two, W::Hold, 30) == 6 && gunner_fires_at({{5, 400, 120}}, W::Hold, 30) == 0 && gunner_fires_at({}, W::Free, 30) == 0); // on Hold only who attacks.
+
+    constexpr int ARADO = 999000231, SUNDERLAND = 999000232, BACKFIRE = 999000248;
+    const auto load_two = [](Simulation& sim, int first, int second, double behind_nm, const char* weapons) {
+        miles::map = {}; load(sim, Json::array({unit(1, first, "BLUE", 0, 0, 0), unit(2, second, "RED", 0, behind_nm, 0)}), weapons);
+        for (auto& e : sim.entities) { e.vertical.altitude_m = 1000.0; e.vertical.ordered_elevation_m = 1000.0; }
+    };
+    // On Hold the tail gun still fires at a fighter behind it that points at it; not at one ahead, which it cannot reach.
+    for (const double where : {-0.7, 0.7}) {
+        Simulation sim; load_two(sim, BACKFIRE, EAGLE, where, "hold");
+        no_missiles(sim, 2);
+        at(sim, 2).doctrine[DoctrineField::WeaponsAir] = static_cast<uint8_t>(W::Free); // He means it.
+        CHECK(at(sim, 1).dogfight.mounts.size() == 1 && at(sim, 1).dogfight.mounts[0].rounds == 250);
+        run(sim, 30.0);
+        CHECK((at(sim, 1).dogfight.mounts[0].rounds < 250) == (where < 0.0));
+    }
+    // Damaged: slower, turns wider, and goes home. The player can order it on. Repairs come before the next flight.
+    Simulation sim; miles::map = {};
+    load(sim, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), {{"unit_id", 3}, {"ship_id", 999000105}, {"name", "Base"}, {"side", "BLUE"}, {"position", {{"x_nm", 0}, {"y_nm", 60}}}}}));
+    Entity& eagle = at(sim, 1);
+    run(sim, 2.0);
+    const double fast = sim.speed_limit_kts(eagle), turns = sim.flight_turn_rate(eagle);
+    CHECK(!eagle.flight.returning_to && sim.lost_share(eagle) == 0.0);
+    eagle.dogfight.shell_damage = 0.2 * eagle.max_dp; run(sim, 6.0);
+    CHECK(sim.speed_limit_kts(eagle) < fast && sim.flight_turn_rate(eagle) < turns && !eagle.flight.returning_to);
+    eagle.dogfight.shell_damage = 0.5 * eagle.max_dp; run(sim, 6.0);
+    CHECK(std::abs(sim.speed_limit_kts(eagle) / fast - (1.0 - 0.5 * settings().speed_lost)) < 0.02 && eagle.flight.returning_to == 3);
+    CommandPacket order{}; order.controlled_id = 1; order.new_course = 1; order.target_heading_deg = 90.0f; order.target_speed_kts = 500.0f;
+    sim.queue_command(Side::Blue, order); run(sim, 10.0);
+    CHECK(!eagle.flight.returning_to);
+    sim.return_to(eagle, at(sim, 3), "returning to ");
+    for (int i = 0; i < 4000 && sim.aboard.empty(); ++i) sim.tick(1.0);
+    CHECK(sim.aboard.size() == 1 && sim.aboard[0].unit.dogfight.shell_damage == 0.0 && sim.aboard[0].work.minutes_left(sim.sim_time, sim.aboard[0].unit.load, sim.aboard[0].unit.flight.spec) > 300.0);
+
+    // How it ends, 20 times each: who starts close behind whom.
+    const auto many = [&](int hunter, int prey, double kts) {
+        int down = 0, lost = 0, home = 0;
+        for (int n = 0; n < 20; ++n) { // Throws depend on the numbers of the units.
+            const uint32_t a = 11 + 2 * n, b = a + 1;
+            Simulation fight; miles::map = {};
+            load(fight, Json::array({unit(a, hunter, "BLUE", 0, 0, 0), unit(b, prey, "RED", 0, 0.6 + 0.02 * n, 0)}));
+            for (auto& e : fight.entities) {
+                e.vertical.altitude_m = 1000.0; e.vertical.ordered_elevation_m = 1000.0;
+                e.speed_kts = e.id == a ? kts : 90.0; e.ordered_speed_kts = e.speed_kts;
+            }
+            for (int i = 0; i < 600 && at(fight, a).alive && at(fight, b).alive; ++i) run(fight, 1.0);
+            down += !at(fight, b).alive; lost += !at(fight, a).alive; home += at(fight, a).alive && fight.lost_share(at(fight, a)) >= settings().goes_home_from;
+        }
+        std::printf("20 fights, %d behind %d: %d shot down, %d attackers lost, %d damaged\n", hunter, prey, down, lost, home);
+        return std::pair{down, lost + home};
+    };
+    const auto big = many(ARADO, SUNDERLAND, 160.0);
+    many(ARADO, 999000233, 160.0); many(999000233, ARADO, 160.0); many(ARADO, 999000230, 150.0);
+    CHECK(big.first < 19 && big.second > 0);
 }
 
 void nose_and_back() {
@@ -181,6 +244,7 @@ int main() {
     gun_physics();
     guns();
     of_1941();
+    gunners();
     nose_and_back();
     std::puts("GR-094, GR-096 dogfights: ok");
 }

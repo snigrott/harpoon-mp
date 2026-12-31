@@ -19,7 +19,7 @@ void Simulation::update_speed_limit(Entity& e) {
 double Simulation::speed_limit_kts(const Entity& e, bool lookout) const {
     if (e.joined_id || e.aground_until_sec >= 0.0) return 0.0;
     if (e.flight.fitted())
-        return std::min(e.max_speed_kts, game_flight::top_speed_kts(e.flight.spec, e.vertical.altitude_m.value_or(0.0), e.flight.tanks > 0, e.low.where == game_low_flight::Where::Hills));
+        return (1.0 - dogfights.speed_lost * lost_share(e)) * std::min(e.max_speed_kts, game_flight::top_speed_kts(e.flight.spec, e.vertical.altitude_m.value_or(0.0), e.flight.tanks > 0, e.low.where == game_low_flight::Where::Hills));
     if (!e.handles_as_ship()) return e.max_speed_kts;
     double limit = e.max_speed_kts;
     if (e.readiness == game_underway::Readiness::ColdIron) return 0.0;

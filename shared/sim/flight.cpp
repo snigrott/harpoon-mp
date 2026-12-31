@@ -8,22 +8,22 @@ namespace { constexpr double HARD_TURN_DEG = 5.0; } // GR-093: less than this is
 double Simulation::altitude_of(const Entity& e) { return e.vertical.altitude_m.value_or(0.0); }
 
 // GR-093: an ordinary turn costs no speed. It is made with the throttle setting that the speed needs.
-double Simulation::ordinary_turn_g(const Entity& e) {
+double Simulation::ordinary_turn_g(const Entity& e) const {
     const auto& p = e.flight.spec.performance;
     const double altitude = altitude_of(e);
     const bool afterburner = e.speed_kts > e.flight.spec.bands[game_flight::band_index(altitude)].military + 0.5;
     const double hills = e.low.where == game_low_flight::Where::Hills ? 1.0 + 0.6 * game_low_flight::HILLS_MANEUVER : p.most_g;
-    return std::min({p.ordinary_g, hills, game_flight::sustained_g(p, afterburner, e.flight.mass_kg(), e.speed_kts, altitude)});
+    return turn_kept(e, std::min({p.ordinary_g, hills, game_flight::sustained_g(p, afterburner, e.flight.mass_kg(), e.speed_kts, altitude)}));
 }
 
-double Simulation::flight_turn_rate(const Entity& e) {
+double Simulation::flight_turn_rate(const Entity& e) const {
     if (e.flight.spec.performance.fitted()) return game_flight::turn_deg_per_sec(e.flight.spec.performance, ordinary_turn_g(e), e.speed_kts);
     auto spec = e.flight.spec;
     if (e.low.where == game_low_flight::Where::Hills && !spec.rotary()) spec.maneuver = std::min(spec.maneuver, game_low_flight::HILLS_MANEUVER);
     return game_flight::turn_rate_deg_per_sec(game_flight::load_factor(spec), e.speed_kts);
 }
 
-double Simulation::turn_radius_nm(const Entity& e) { return game_flight::turn_radius_nm(flight_turn_rate(e), e.speed_kts); }
+double Simulation::turn_radius_nm(const Entity& e) const { return game_flight::turn_radius_nm(flight_turn_rate(e), e.speed_kts); }
 
 // Throwing off a missile (GR-048). A drone needs its link for that.
 bool Simulation::steers_clear(const Entity& e) const { return e.throws_off_missile(sim_time) && (!e.unmanned.fitted || e.unmanned.link); }
@@ -35,7 +35,7 @@ double Simulation::turn_hard(Entity& e, double course_deg, double dt_sec) {
     const auto& p = e.flight.spec.performance;
     const double altitude = altitude_of(e), mass = e.flight.mass_kg();
     const double hardest = flying::hardest_g(p, mass, e.speed_kts, altitude);
-    const double g = flying::has_speed_to_lose(p, mass, e.speed_kts, altitude) ? hardest : flying::sustained_g(p, true, mass, e.speed_kts, altitude);
+    const double g = turn_kept(e, flying::has_speed_to_lose(p, mass, e.speed_kts, altitude) ? hardest : flying::sustained_g(p, true, mass, e.speed_kts, altitude));
     const double burned = flying::full_power_nm_h(e.flight.spec, true, e.speed_kts, altitude);
     e.heading_deg = flying::turn_towards(e.heading_deg, course_deg, flying::turn_deg_per_sec(p, g, e.speed_kts) * dt_sec);
     const double change = std::min(flying::speed_change_kts(p, true, g, mass, e.speed_kts, altitude), flying::acceleration_kts(e.flight.spec));
@@ -47,6 +47,7 @@ double Simulation::turn_hard(Entity& e, double course_deg, double dt_sec) {
 void Simulation::handle_aircraft(Entity& e, double dt_sec) {
     auto& f = e.flight;
     mind_fuel(e);
+    mind_damage(e);
     const double heading_before = e.heading_deg;
     const bool fights = mind_dogfight(e); // GR-094: then he leaves his orders for a while.
     if (f.returning_to && !fights && !steers_clear(e)) fly_home(e);
@@ -67,6 +68,7 @@ void Simulation::handle_aircraft(Entity& e, double dt_sec) {
     }
     if (dt_sec > 0.0) e.dogfight.turn_deg_per_sec = std::remainder(e.heading_deg - heading_before, 360.0) / dt_sec;
     if (fights) mind_gun(e);
+    mind_gunners(e);
     if (f.refuel_since_sec >= 0.0) take_fuel(e);
     if (f.tanks > 0 && f.fuel_nm <= f.spec.range_nm) {
         f.tanks = 0;
@@ -183,6 +185,20 @@ void Simulation::mind_fuel(Entity& e) {
     f.told = now;
 }
 
+// GR-107: the share of its damage points that shells have taken from an aircraft.
+double Simulation::lost_share(const Entity& aircraft) { return aircraft.max_dp > 0 ? std::clamp(aircraft.dogfight.shell_damage / aircraft.max_dp, 0.0, 1.0) : 0.0; }
+
+// What a damaged aircraft can still do of a turn.
+double Simulation::turn_kept(const Entity& e, double g) const { return 1.0 + (g - 1.0) * (1.0 - dogfights.turn_lost * lost_share(e)); }
+
+// Badly damaged it goes home by itself, as it does when fuel is low. An order from the player ends that.
+void Simulation::mind_damage(Entity& e) {
+    auto& f = e.flight;
+    if (e.dogfight.shell_damage <= 0.0 || f.returning_to || e.dogfight.goes_on_damaged || lost_share(e) < dogfights.goes_home_from) return;
+    if (const Entity* host = choose_base(e)) return_to(e, *host, "badly damaged, returning to ");
+    else e.dogfight.goes_on_damaged = true;
+}
+
 void Simulation::return_to(Entity& e, const Entity& host, const char* why) {
     e.route.clear(); e.following.clear(); e.ramming_id = 0;
     e.route_hold_until_sec = -1.0; e.route_resume_kts.reset();
@@ -204,6 +220,7 @@ void Simulation::stop_returning(Entity& e) {
     if (!e.flight.returning_to) return;
     e.flight.returning_to = 0;
     e.flight.override_bingo = e.flight.told >= game_flight::Fuel::Bingo;
+    e.dogfight.goes_on_damaged = lost_share(e) >= dogfights.goes_home_from; // Asked again only if it is hit again.
     tell_damage(e, "FLIGHT", "return broken off by order");
 }
 
@@ -573,9 +590,15 @@ void Simulation::recover_aircraft() {
         e.flight.returning_to = 0; e.flight.home_id = host_id;
         e.route.clear(); e.following.clear();
         e.ordered_heading_deg.reset(); e.ordered_speed_kts.reset(); e.speed_kts = 0.0;
+        if (const double lost = lost_share(e); lost > 0.0) { // GR-107: patched up before anything else is done with it.
+            const double hours = lost * dogfights.repair_hours;
+            s.work.fuel_done_sec = std::max(s.work.fuel_done_sec, sim_time) + hours * 3600.0;
+            tell_damage(e, "FLIGHT", "damaged, repairs take " + std::to_string(std::max(1L, std::lround(hours))) + " h");
+        }
+        e.dogfight.shell_damage = 0.0; e.dogfight.goes_on_damaged = false;
         s.work.armed = !fired_anything(e);
         restock(e);
-        s.work.status = full ? game_air_operations::Status::Parked : game_air_operations::Status::Turnaround;
+        s.work.status = s.work.fuel_done_sec < 0.0 ? game_air_operations::Status::Parked : game_air_operations::Status::Turnaround;
         tell_damage(e, "FLIGHT", std::string("landed on ") + host->name);
         aboard.push_back(std::move(s));
     }
