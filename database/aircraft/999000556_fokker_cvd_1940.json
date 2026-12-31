@@ -13,7 +13,7 @@
     "url": "https://www.luftfartsmuseum.no/militaere-fly/fokker-cvd"
   },
   "description": "Representative early-war Fokker C.V-D [Norway 1940] profile.",
-  "notes": "Public historical airframe specifications; no later radar. GR-049 and GR-100: game ratings, climb, minimum speed, cruise where not published, fuel, useful load, g limit, consumption, top speed altitude and runway are provisional. Museum source supplies dimensions, maximum mass, power, speed, range and ceiling. Empty weight, wing area and load provisional; armament not modelled pending fit evidence.",
+  "notes": "Public historical airframe specifications; no later radar. GR-049 and GR-100: game ratings, climb, minimum speed, cruise where not published, fuel, useful load, g limit, consumption, top speed altitude and runway are provisional. Museum source supplies dimensions, maximum mass, power, speed, range and ceiling. Empty weight, wing area and load provisional; armament not modelled pending fit evidence. Sea-level top-speed calibration is assumed; omitted altitude uses the engine's documented sea-level default.",
   "characteristics": {
     "crew": 2,
     "length_m": 9.44,
@@ -54,7 +54,6 @@
         "load_kg": 230,
         "power_each_kw": 336,
         "fuel_g_per_kwh": 315,
-        "top_speed_at_m": 0,
         "estimated": [
           "fuel_kg",
           "max_load_factor_g",

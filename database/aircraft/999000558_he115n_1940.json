@@ -13,7 +13,7 @@
     "url": "https://www.jaermuseet.no/flyhistorisk/wp-content/uploads/sites/4/2015/09/Heinkel_He_115.pdf"
   },
   "description": "Representative early-war He 115N [Norway 1940] profile.",
-  "notes": "Public historical airframe specifications; no later radar. GR-049 and GR-100: game ratings, climb, minimum speed, cruise where not published, fuel, useful load, g limit, consumption, top speed altitude and runway are provisional. Norwegian export variant; museum general He 115 specifications used where N-specific figures are unavailable; effective water runway proxy.",
+  "notes": "Public historical airframe specifications; no later radar. GR-049 and GR-100: game ratings, climb, minimum speed, cruise where not published, fuel, useful load, g limit, consumption, top speed altitude and runway are provisional. Norwegian export variant; museum general He 115 specifications used where N-specific figures are unavailable; effective water runway proxy. Sea-level top-speed calibration is assumed; omitted altitude uses the engine's documented sea-level default.",
   "characteristics": {
     "crew": 3,
     "length_m": 17.3,
@@ -54,7 +54,6 @@
         "load_kg": 1200,
         "power_each_kw": 630,
         "fuel_g_per_kwh": 315,
-        "top_speed_at_m": 0,
         "estimated": [
           "fuel_kg",
           "max_load_factor_g",
