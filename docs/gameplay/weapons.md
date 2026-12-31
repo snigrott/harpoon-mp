@@ -34,7 +34,8 @@ Some units carry mines, if the scenario says so. Right-click the unit, choose **
 
 - **Depth counts.** Bottom mines do their worst in water of 25 m or less. From there to 50 m they do little, and only to larger ships. Moored contact mines work in deep water too.
 - Submarines lay slowly and close to where you want them: count on half an hour or more for a mile. Aircraft are quick, but scatter theirs.
-- They start to work after three minutes, or six if they lie deep, and then on everybody. Your fields are the shaded boxes on the map, dashed until they work. The computer's ships go round their own side's fields; yours go where you send them, with a warning.
+- **One mine can be enough.** If it is worth 60% of a ship, it usually breaks her keel. Large ships are crippled rather than sunk.
+- They start to work after six minutes, or nine if they lie deep, and then on everybody. Your fields are the shaded boxes on the map, dashed until they work. The computer's ships go round their own side's fields; yours go where you send them, with a warning.
 - You never see an enemy field. A ship that hits a mine says so, but not where the others are. Mines cannot be swept yet.
 
 Exact numbers: [GR-113](../../rules/GR-113-mines.md).

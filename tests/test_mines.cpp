@@ -66,7 +66,14 @@ void depths() {
     CHECK(gm::in_danger(bottom, 40, ship) && !gm::in_danger(bottom, 40, small) && !gm::in_danger(bottom, 60, ship));
     auto low = contact; low.case_depth_m = 80;
     CHECK(!gm::in_danger(low, 100, ship) && gm::in_danger(low, 100, deep) && !gm::in_danger(low, 60, deep)); // Its cable would lie on the bottom.
+    // A boat at periscope depth over a bottom mine in shallow water, and one beside it.
+    const gm::Victim low_boat{'D', true, true, 40};
+    CHECK(gm::in_danger(bottom, 40, scope) && gm::in_danger(bottom, 40, low_boat) && !gm::in_danger(bottom, 20, low_boat));
     const auto s = rules();
+    CHECK(gm::damage_share(s, bottom, 40, scope, 0.0) == 0.3 && gm::damage_share(s, bottom, 40, low_boat, 0.0) == 1.0);
+    CHECK(gm::hull_penetration_pct(contact.type, 'C', 1.0, 30) == 60 && gm::hull_penetration_pct(contact.type, 'D', 1.0, 60) == 100);
+    CHECK(gm::hull_penetration_pct(bottom.type, 'B', 1.0, 30) == 50 && gm::hull_penetration_pct(bottom.type, 'C', 0.3, 30) == 80 && gm::hull_penetration_pct(bottom.type, 'C', 0.15, 30) == 0);
+    CHECK(gm::through_belt(0) == 1.0 && gm::through_belt(15) == 0.75 && gm::through_belt(33) == 0.5);
     CHECK(gm::damage_share(s, contact, 60, ship, 0.99) == 1.0);
     CHECK(gm::damage_share(s, bottom, 20, ship, 0.0) == 1.0 && gm::damage_share(s, bottom, 20, ship, 0.5) == 0.6 && gm::damage_share(s, bottom, 20, ship, 0.8) == 0.3 && gm::damage_share(s, bottom, 20, ship, 0.95) == 0.15);
     CHECK(gm::damage_share(s, bottom, 40, ship, 0.0) == 0.3);
@@ -141,6 +148,19 @@ void sailing_through() {
     CHECK(attacks > 200 && std::abs(static_cast<double>(hits) / attacks - 0.30) < 0.08);
 }
 
+// One mine that is worth more than 60% of a ship breaks her keel, mostly.
+void keels() {
+    int hits = 0, broken = 0;
+    for (int id = 1; id <= 40; ++id) {
+        Simulation sim;
+        load(sim, Json::array({unit(id, 999000276, "BLUE", 0, -0.7, 10, 0)}), Json::array({line(C1, 5, 4, 75)}), id);
+        at(sim, static_cast<uint32_t>(id)).ordered_speed_kts = 10.0;
+        for (int t = 0; t < 500 && at(sim, static_cast<uint32_t>(id)).alive; ++t) sim.tick(1.0);
+        hits += count(sim, "MINE HIT") > 0; broken += count(sim, "KEEL BROKEN");
+    }
+    CHECK(hits > 10 && broken > 0 && broken < hits);
+}
+
 void the_picture() {
     Simulation sim;
     load(sim, Json::array({unit(1, TANKER, "BLUE", 0, -9, 12, 0)}), Json::array({line(MK6, 5, 2, 100), line(AMD, 3, 1, 200)}));
@@ -181,7 +201,7 @@ void laying() {
     const auto& f = sim.minefields[0];
     CHECK(f.side == Side::Red && f.in_line >= 17 && f.in_line <= 23 && at(sim, 1).mines[0].count == 30 - f.in_line);
     CHECK(about(f.length_nm(), gm::nm(100) * (f.in_line - 1), 1e-6) && about(geo::bearing(f.from, f.to), 90, 3.0));
-    CHECK(!gm::armed(sim.mine_rules, f, f.to, 0, f.last_sec + 100) && gm::armed(sim.mine_rules, f, f.to, 0, f.last_sec + 181));
+    CHECK(!gm::armed(sim.mine_rules, f, f.to, 0, f.last_sec + 300) && gm::armed(sim.mine_rules, f, f.to, 0, f.last_sec + 361));
     CHECK(count(sim, "MINE HIT") + count(sim, "MINE MISS") == 0); // Not into its own.
     // The rest goes further on, until there are none.
     order(sim, 1, MK6, miles::at(4, 0), miles::at(8, 0), 100);
@@ -272,6 +292,6 @@ void repeatable() {
 
 int main() {
     the_field(); chances(); depths(); bad_data();
-    sailing_through(); the_picture(); laying(); refusals(); from_a_submarine_and_the_air(); own_fields(); repeatable();
+    sailing_through(); keels(); the_picture(); laying(); refusals(); from_a_submarine_and_the_air(); own_fields(); repeatable();
     std::puts("mines: all checks passed");
 }

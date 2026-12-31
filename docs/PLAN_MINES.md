@@ -1,6 +1,6 @@
 # Mines: plan and to-do list (X4)
 
-**Written:** 2026-12-31, for whoever builds it. **Status:** stage 1 is built ([GR-113](../rules/GR-113-mines.md)), its numbers not yet checked against the pages. Stages 2 and 3 are not. **Asked for by:** a player who wants a minelaying scenario.
+**Written:** 2026-12-31, for whoever builds it. **Status:** stage 1 is built ([GR-113](../rules/GR-113-mines.md)) and compared with the pages. Stages 2 and 3 are not. **Asked for by:** a player who wants a minelaying scenario.
 **Rulebook:** Harpoon V chapter 13, pages 13-1 to 13-5 (PDF pages 120 to 124). The PDF is not in the repository: ask Dale. What follows is a summary in our own words; check the numbers against the pages before you use them.
 
 Read [AGENTS.md](../AGENTS.md) first: a branch for each stage, PR into `version-2.7`, merge when **Quick check** is green, no force-push.
@@ -55,7 +55,7 @@ Changes of the size for the throw:
 | Submarine | As many as it has tubes, which take two turns to load | About 5 knots; sea state 5. Mobile mines at any speed |
 | Aircraft | Its load in one run | Scattered: a ship meets half as many attacks as there were aircraft, 100 to 600 yards apart |
 
-Mines are armed in the second three-minute turn after laying, in the third at intermediate depth. Mines without a cable to the shore attack friend and foe alike, so a defensive field needs a safe passage (usually 500 yards wide, with a turn).
+Mines are armed in the second three-minute turn after laying, after three at intermediate depth. Mines without a cable to the shore attack friend and foe alike, so a defensive field needs a safe passage (usually 500 yards wide, with a turn).
 
 **Sweeping:** each pass lowers the chance of what is left in the swept lane, never below a quarter. Newer mines take more passes: roughly three to four for the first generation, six to eight for the third.
 

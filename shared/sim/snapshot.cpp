@@ -470,7 +470,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 for (const auto& stock : e.mines) {
                     auto& entry = t.mines[t.mine_kinds++];
                     entry.type = static_cast<uint32_t>(stock.type); entry.count = static_cast<uint16_t>(stock.count);
-                    entry.least_yd = static_cast<uint16_t>(mine_rules.least_yd(mine_types.at(stock.type)));
+                    entry.least_yd = static_cast<uint16_t>(e.vertical.domain == OperatingDomain::Air ? mine_rules.air_least_yd : mine_rules.least_yd(mine_types.at(stock.type)));
                     std::snprintf(entry.name, sizeof(entry.name), "%s", mine_types.at(stock.type).name.c_str());
                 }
             }

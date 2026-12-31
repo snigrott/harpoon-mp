@@ -686,7 +686,7 @@ public:
     void start_casualty(Entity& e, bool fire, double percent, bool at_once, double& secondary_dp,
                         std::vector<std::string>& report);
     void lose_radars(Entity& e, bool navigation);
-    void rupture_pressure_hull(Entity& e);
+    void rupture_pressure_hull(Entity& e, int rise_pct = 50);
     void apply_critical_hit(Entity& e, game_critical_hits::Hit hit, double share, bool underwater,
                             double& secondary_dp, std::vector<std::string>& report);
     void hit_weapon(Entity& e, double& secondary_dp, std::vector<std::string>& report, double penetration_cm = 1000.0, bool may_explode = true);

@@ -38,6 +38,10 @@ inline game_mines::Settings read(const nlohmann::json& j) {
     s.shallow_share = number(j, "shallow_share", 0.0, 1.0);
     s.least_contact_yd = number(j.at("least_spacing_yd"), "contact", 1.0, 2000.0); s.least_influence_yd = number(j.at("least_spacing_yd"), "influence", 1.0, 2000.0);
     s.most_yd = number(j, "most_spacing_yd", 100.0, 10000.0);
+    const auto& air = j.at("aircraft_spacing_yd");
+    if (!air.is_array() || air.size() != 2) throw std::runtime_error("aircraft_spacing_yd needs two numbers");
+    s.air_least_yd = air[0].get<double>(); s.air_most_yd = air[1].get<double>();
+    if (!(s.air_least_yd > 0.0 && s.air_least_yd <= s.air_most_yd && s.air_most_yd <= 10000.0)) throw std::runtime_error("aircraft_spacing_yd is out of range");
     s.least_gap_yd = number(j, "least_line_gap_yd", 1.0, 5000.0); s.gap_yd = number(j, "line_gap_yd", s.least_gap_yd, 5000.0);
     s.case_depth_m = number(j, "case_depth_m", 0.0, 1000.0);
     s.arms_sec = number(j, "arms_after_sec", 0.0, 86400.0); s.arms_deep_sec = number(j, "arms_after_deep_sec", 0.0, 86400.0);
@@ -95,7 +99,6 @@ inline game_mines::Type read_type(const nlohmann::json& record) {
         t.generation = static_cast<int>(number(mine, "generation", 1.0, 4.0));
         t.max_water_m = number(mine, "max_water_m", 1.0, 11000.0);
         t.damage_dp = number(game, "damage_dp", 0.1, 10000.0);
-        t.submarine_damage_dp = game.contains("submarine_damage_dp") ? number(game, "submarine_damage_dp", 0.1, 10000.0) : t.damage_dp;
         if (t.contact() && (t.fuzes != game_mines::CONTACT || !t.moored)) throw std::runtime_error("a contact mine is moored and has no other fuze");
     } catch (const std::exception& e) { throw std::runtime_error("mine " + t.name + ": " + e.what()); }
     return t;

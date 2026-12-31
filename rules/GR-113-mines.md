@@ -1,8 +1,8 @@
 # GR-113 — Mines
 
 **Date:** 2026-12-31  
-**Status:** Stage 1 of 3 implemented; numbers to be checked against the rulebook; live acceptance pending  
-**Source:** Harpoon V chapter 13, by way of the summary in [PLAN_MINES.md](../docs/PLAN_MINES.md). **The pages themselves were not at hand when this was built**: every number below is that of the summary. The owner's decisions of December 31, 2026: whoever hits a mine knows that it was one, and the computer does not avoid fields that nobody has found.
+**Status:** Stage 1 of 3 implemented; live acceptance pending  
+**Source:** Harpoon V chapter 13, with 14.1.2 and 14.1.7 for damage; for American mines Annex G of *America's Navy*. Compared with the pages on December 31, 2026; the errata of July 28, 2026 change none of it. The owner's decisions of December 31, 2026: whoever hits a mine knows that it was one, and the computer does not avoid fields that nobody has found.
 
 ## A field
 
@@ -32,14 +32,18 @@ A number of yards for the size of the ship, divided by the distance between the 
 |---|---|---|
 | Contact, down to 25 m | All | At periscope depth |
 | Influence, down to 25 m | All | At periscope depth |
-| Influence, 25 to 50 m | Sizes A to C, with 30% of the damage | From 25 to 50 m |
+| Influence, 25 to 50 m | Sizes A to C, with 30% of the damage | From 25 to 50 m; at periscope depth with 30% of the damage |
 | Deeper | None | In the same band of depth |
 
 A bottom mine is as deep as the water, a moored one as deep as it hangs: 5 m, or as the scenario says. Each type has a deepest water in which it works; the depth is that of the map ([GR-046](GR-046-sea-depths.md)), the middle of its band. Where nobody knows the depth, the mine works as in shallow water.
 
 ## Damage
 
-Like that of a torpedo ([GR-026](GR-026-damage.md), [GR-027](GR-027-critical-hits.md)). Contact mines meet the torpedo protection, from any side by chance; the others go off below it. Of influence mines that hit, 40% do the full damage, 30% do 60%, 20% do 30% and 10% do 15%. A submarine may lose its pressure hull. Each mine goes off once.
+Like that of a torpedo ([GR-026](GR-026-damage.md), [GR-027](GR-027-critical-hits.md)). Half of the contact mines that hit strike the bow, which halves the damage. The others strike the side, where a belt of more than 5 cm takes 10 to 50% and the torpedo protection its share. They always cause flooding. Influence mines go off below all that. Of influence mines that hit, 40% do the full damage, 30% do 60%, 20% do 30% and 10% do 15%. 
+
+A hit of 60% or more of the ship's original points breaks her keel with 80%, and she sinks at once. A submarine takes the same damage, and her pressure hull is opened with 50% (sizes A and B) or 80% by an influence mine that does more than the least damage, and by a contact mine with twice the chance of an ahead-thrown weapon; at shallow depth she then comes up with 15%.
+
+Each mine goes off once.
 
 The ship's side is told that it was a mine. The side that laid it is told nothing. Nobody is taken for the attacker, so nobody fires back or goes looking for him.
 
@@ -48,13 +52,13 @@ The ship's side is told that it was a mine. The side that laid it is told nothin
 | Mine | Navy | Kind | Laid by | Water | Damage |
 |---|---|---|---|---|---|
 | Mk 6 | US | Moored, contact | Ships | 914 m | 62 |
-| Mk 52 Mod 5 | US | Bottom, magnetic and acoustic | Aircraft | 46 m, estimated | 149 |
+| Mk 52 Mod 5 | US | Bottom, magnetic and acoustic | Aircraft | 47 m | 149 |
 | M-08 | Russian | Moored, contact | Ships | 110 m | 59 |
 | AMD-2-500 | Soviet | Bottom, magnetic and acoustic | Ships, aircraft | 50 m | 132 |
 | C-1-1000 | Chinese | Bottom, magnetic and acoustic | All | 60 m | 242 |
 | EMC | German | Moored, contact | Ships, submarines | 500 m | 81 |
 
-Damage by our own formula for torpedoes, from the charge ([DATABASE_FORMULAS.md](../docs/DATABASE_FORMULAS.md)). Sources and what is estimated are in each record.
+Damage by our own formula for torpedoes, from the charge, also for submarines. Annex G of *America's Navy* gives the Mk 6 the same 62 points and the Mk 52 147. ([DATABASE_FORMULAS.md](../docs/DATABASE_FORMULAS.md)). Sources and what is estimated are in each record.
 
 ## Laying
 
@@ -69,7 +73,7 @@ The scenario says what a unit carries (`mines`). The player chooses the type, th
 | Submarine | One for each tube in three turns | 5 kt | 5 |
 | Aircraft, up to 300 m high | As it flies | | |
 
-A ship goes only as fast as it can put its mines down: with rails, 15.8 kt at 100 yards. Contact mines lie at least 50 yards apart, influence mines 75. Mines work three minutes after they were laid, six if they lie deeper than 50 m.
+A ship goes only as fast as it can put its mines down: with rails, 15.8 kt at 100 yards. Contact mines lie at least 50 yards apart, influence mines 75. Mines work six minutes after they were laid, nine if they lie deeper than 50 m: the second and the third turn after it. Aircraft drop theirs 100 to 600 yards apart; the rulebook throws a die for that.
 
 Refused, with the reason: none aboard, water too deep or too shallow, land, sea too rough, wrong distance, line too short or too long.
 
@@ -91,7 +95,7 @@ The own side's fields: a shaded box with the type and how many are left; dashed 
 - A ship in a fight lays as fast as at other times; the rulebook halves it.
 - Mines are aboard besides the usual load. A submarine does not leave torpedoes ashore for them, and their weight does not slow an aircraft.
 - One order lays one line, moored mines at 5 m. For several lines, order several.
-- No mine breaks a keel outright, as torpedoes can: the summary does not say whether it may.
+- Hull deformation, which a submarine suffers when her pressure hull holds, is not modelled for any weapon.
 - Aircraft that are made ready again get the mines back with which they started.
 
 Code: `shared/game_mines.hpp`, `shared/mine_settings.hpp`, `shared/sim/mines.cpp`. Tests: `tests/test_mines.cpp`. Scenario: `scenarios/tutorial_4_mines.json`.

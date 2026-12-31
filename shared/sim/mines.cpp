@@ -99,11 +99,11 @@ void Simulation::order_mines(Entity& e, const CommandPacket& cmd) {
     const geo::Place from{cmd.mine_from_lon, cmd.mine_from_lat}, to{cmd.mine_to_lon, cmd.mine_to_lat};
     if (!geo::valid(from) || !geo::valid(to)) return;
     const double spacing = cmd.mine_spacing_yd, length = geo::distance(from, to);
-    if (!(spacing >= mine_rules.least_yd(*type) && spacing <= mine_rules.most_yd))
-        return refuse("they have to be " + whole(mine_rules.least_yd(*type)) + " to " + whole(mine_rules.most_yd) + " yards apart");
+    const bool flies = e.vertical.domain == OperatingDomain::Air;
+    const double least = flies ? mine_rules.air_least_yd : mine_rules.least_yd(*type), widest = flies ? mine_rules.air_most_yd : mine_rules.most_yd;
+    if (!(spacing >= least && spacing <= widest)) return refuse("they have to be " + whole(least) + " to " + whole(widest) + " yards apart");
     if (length < gm::nm(spacing)) return refuse("the line is too short");
     if (length > mine_rules.longest_nm) return refuse("the line is longer than " + whole(mine_rules.longest_nm) + " nm");
-    const bool flies = e.vertical.domain == OperatingDomain::Air;
     if (!flies && sea_state > (e.is_submarine ? mine_rules.submarine_sea : mine_rules.ship_sea)) return refuse("the sea is too rough");
     // Only as far as the mines last.
     const double mined = std::min(length, gm::nm(spacing) * (aboard_now->count - 1));
@@ -252,12 +252,24 @@ void Simulation::attack_by_mine(Entity& e, gm::Field& f, size_t line, geo::Place
     if (!hit) return;
     --f.left[line];
     const double share = gm::damage_share(mine_rules, f, water, victim, dice());
-    const double damage = (victim.submerged ? f.type.submarine_damage_dp : f.type.damage_dp) * share;
+    double damage = f.type.damage_dp * share;
     // Its side learns that it was a mine (the owner's decision), and nothing more. The other side hears nothing of it.
     tell_damage(e, "MINE", f.type.contact() ? "strikes a mine" : "a mine goes off beneath it");
     game_critical_hits::Source source{game_critical_hits::Cause::Torpedo, damage, 533.0};
     source.contact_fuze = f.type.contact();
-    source.from_bow_deg = dice() * 360.0;
+    // 14.1.7: half of those that hit a moored mine do so with the bow, which wastes half of it. The others take it on the
+    // side, where the belt helps; damage_past_armor then has the torpedo protection.
+    const double side = dice();
+    source.from_bow_deg = side < 0.5 ? 0.0 : side < 0.75 ? 90.0 : -90.0;
+    if (source.contact_fuze && !victim.submerged && side >= 0.5) damage *= gm::through_belt(e.armor.belt_cm);
+    source.weapon_dp = damage;
+    if (e.is_submarine) {
+        const int size = std::min(3, std::max(0, victim.size - 'A' - (victim.size >= 'D' ? 1 : 0)));
+        source.hull_penetration_pct = gm::hull_penetration_pct(f.type, victim.size, share, game_critical_hits::rocket_penetration_pct(e.double_hull, size));
+        if (f.type.contact() && gm::level(victim.depth_m) == 1) source.rise_pct = 15;
+    }
+    // 14.1.2: 60% of the ship in one hit may break her keel.
+    else source.keel_broken = game_damage::can_break_keel(e.max_dp, source.contact_fuze && side < 0.5 ? damage / 2.0 : damage) && dice() < game_damage::TORPEDO_KEEL_BREAK;
     const double struck = e.struck_sec;
     apply_hull_damage(e, damage, f.type.name.c_str(), source);
     e.struck_sec = struck; // Nobody has fired at it, so nobody is to be fired back at.

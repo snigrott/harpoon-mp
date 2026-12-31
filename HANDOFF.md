@@ -24,7 +24,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 |---|---|---|---|
 | **Weapons** (Dale's chat "Version 2.7 fixes") | A4, then E1, then E4. Asked for by the owner | `air-weapons`, `air-jamming`, `radio-war` | A4 under way |
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
-| **Mines** | X4, stage 1 | `mines-1` | Built and tested (GR-113). Its numbers still have to be compared with pages 13-1 to 13-5 of the rulebook. Stages 2 and 3 are not begun |
+| **Mines** | X4, stage 1 | `mines-1` | Built, tested and compared with the rulebook (GR-113). Stages 2 and 3 are not begun |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
 | **Rulebook** (Dale's chat on the rulebook) | **S4**, then **S9**. Next (#250 and #253 are merged): A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | `land-blocks-radar` | S4 under way |
 
@@ -270,7 +270,7 @@ Small. Take one along with other work on the same file.
 
 ### Mines (X4)
 
-[docs/PLAN_MINES.md](docs/PLAN_MINES.md) has the rules, the three stages and which files are whose. **Stage 1 is built** ([GR-113](rules/GR-113-mines.md)), with the training scenario `tutorial_4_mines.json`. It was built from the plan's summary, without the rulebook at hand: compare its numbers with the pages first. Another session is on weapons, strikes and air combat: keep to the file split. The rulebook is not in the repository and must not be added.
+[docs/PLAN_MINES.md](docs/PLAN_MINES.md) has the rules, the three stages and which files are whose. **Stage 1 is built** ([GR-113](rules/GR-113-mines.md)), with the training scenario `tutorial_4_mines.json`. Its numbers were compared with chapter 13 on December 31, 2026. Another session is on weapons, strikes and air combat: keep to the file split. The rulebook is not in the repository and must not be added.
 
 The owner's answers to the three questions at the end of the plan. **They replace the plan's defaults** where the two differ:
 
@@ -300,7 +300,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 10 Submarine warfare | 10.1–10.5 | Torpedo attacks, guided and unguided | W7, W28 |
 | 11 Strikes on land targets | First look | Bases with parts, repair and air defenses; missiles, shells and bombs against them (GR-117, GR-118) | X5, X6 |
 | 12 Electronic warfare | First look | Jammers and decoys of ships and submarines | E1–E3 |
-| 13 Mines | No: built from the summary in the plan | Fields, laying, hits (GR-113) | X4, stages 2 and 3 |
+| 13 Mines | 13.1–13.7 | Fields, laying, hits (GR-113) | X4, stages 2 and 3 |
 | 14 Damage | First look | Damage, critical hits, fire, flooding, armor, sinking | D1–D5 |
 
 ## To be tried by people

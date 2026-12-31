@@ -29,7 +29,7 @@ struct Type {
     bool moored = true;           // Hangs on a cable. The others lie on the bottom.
     int generation = 1;
     double max_water_m = 0.0;     // The deepest water it can be laid in.
-    double damage_dp = 0.0, submarine_damage_dp = 0.0;
+    double damage_dp = 0.0;
     bool contact() const { return fuzes & CONTACT; }
 };
 
@@ -42,8 +42,8 @@ struct Settings {
     double acoustic_from_kts = 15.0, pressure_below_kts = 5.0, supertanker_t = 0.0, supertanker = 1.0, scattered = 0.5;
     std::vector<std::pair<double, double>> damage; // Up to this throw, this share.
     double shallow_share = 0.3;
-    double least_contact_yd = 50.0, least_influence_yd = 75.0, most_yd = 2000.0, gap_yd = 300.0, least_gap_yd = 200.0, case_depth_m = 5.0;
-    double arms_sec = 180.0, arms_deep_sec = 360.0;
+    double least_contact_yd = 50.0, least_influence_yd = 75.0, most_yd = 2000.0, air_least_yd = 100.0, air_most_yd = 600.0, gap_yd = 300.0, least_gap_yd = 200.0, case_depth_m = 5.0;
+    double arms_sec = 360.0, arms_deep_sec = 540.0;
     std::array<double, 4> per_turn{}; // By Layer.
     double ship_kts = 20.0, submarine_kts = 5.0, reload_turns = 2.0, highest_m = 300.0, longest_nm = 30.0, margin_nm = 0.15;
     int ship_sea = 4, submarine_sea = 5;
@@ -153,7 +153,8 @@ inline bool works(const Type& t, double case_depth_m, double water_m) {
 inline bool in_danger(const Field& f, double water_m, const Victim& v) {
     if (!works(f.type, f.case_depth_m, water_m)) return false;
     const int mine = level(f.depth_of(water_m));
-    if (v.submerged) return mine == level(v.depth_m);
+    // An influence mine at shallow depth also reaches a boat at periscope depth.
+    if (v.submerged) return mine == level(v.depth_m) || (mine == 1 && level(v.depth_m) == 0 && !f.type.contact());
     return mine == 0 || (mine == 1 && !f.type.contact() && v.size <= 'C');
 }
 // Of one attack by a full line.
@@ -169,9 +170,17 @@ inline double chance(const Settings& s, const Type& t, double spacing_yd, const 
 // Share of the full damage. The throw is from 0 up to 1.
 inline double damage_share(const Settings& s, const Field& f, double water_m, const Victim& v, double dice) {
     if (f.type.contact()) return 1.0;
-    if (!v.submerged && level(f.depth_of(water_m)) >= 1) return s.shallow_share;
+    if ((v.submerged ? level(v.depth_m) : 0) < level(f.depth_of(water_m))) return s.shallow_share;
     for (const auto& [to, share] : s.damage) if (dice < to) return share;
     return s.damage.empty() ? 1.0 : s.damage.back().second;
+}
+
+// 14.1.7: what the belt takes from a contact mine that goes off against the side.
+inline double through_belt(double belt_cm) { return belt_cm <= 5.0 ? 1.0 : belt_cm <= 10.0 ? 0.9 : belt_cm <= 20.0 ? 0.75 : belt_cm <= 30.0 ? 0.6 : 0.5; }
+// 13.6: chance in percent that the pressure hull of a submarine is opened. rocket_pct: that of an ahead-thrown weapon.
+inline int hull_penetration_pct(const Type& t, char size, double share, int rocket_pct) {
+    if (t.contact()) return std::min(100, 2 * rocket_pct);
+    return share < 0.3 ? 0 : size <= 'B' ? 50 : 80; // Minor damage opens none.
 }
 
 // The fastest at which a ship or boat can keep this distance between its mines.

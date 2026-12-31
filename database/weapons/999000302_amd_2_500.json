@@ -15,7 +15,6 @@
       "subsurface"
     ],
     "damage_dp": 132,
-    "submarine_damage_dp": 93,
     "mine": {
       "fuzes": [
         "magnetic",
