@@ -31,7 +31,7 @@ All formulas for records, with units and worked examples, are gathered in
 
 | Rating | Formula | Agreement with published figures |
 |---|---|---|
-| Ship damage points | 0.85 × standard tonnes^0.667 × (1 + modifiers) | Within rounding for 9 in 10 of 277 American ships |
+| Ship damage points | 0.85 × standard tonnes^0.667 × (1 + modifiers) | Within rounding for 9 in 10 of 277 American ships; exact for 10 Russian and Soviet ones (GR-026) |
 | Size class | Displacement (GR-024) | 98% |
 | Radar range by target size | Range against one size, spread with the GR-020 ratios | Typically within 5% from a fighter-size range, but 17–40% from the instrument maximum |
 | Missile damage | 6.5 × ∛(warhead in kg) | Usually within 3 points; up to 10 off for a few |

@@ -14,6 +14,15 @@ together: a ship on one scale and a missile on another would give nonsense.
 Damage points come from the published entry where there is one. The two merchant
 ships use the published formula for merchants.
 
+**Damage points = 0.85 × tonnes^0.667 × (1 + modifiers).** The modifiers for type, material and age are in
+[Database formulas](../docs/DATABASE_FORMULAS.md#ships). All of the Damage Point Summary's are there since December 31, 2026;
+before, amphibious ships, auxiliaries, minelayers and small craft of wood, plastic or aluminum came out too strong.
+Ten published classes, nine Soviet and one Russian, test them (`ship_yardsticks` in `tools/data/public_facts.json`), all exact.
+
+- **Not tested** against a published ship: titanium, minelayer, multihull, converted merchant, merchant standards, laid down before 1895.
+- **Hovercraft:** the Summary's rule says −30%, but its entry for the Pomornik still has −20%. We follow the rule.
+- **No record changed.** Ships in the catalogue that were laid down before 1925 do not have their −15% yet (G7 in [HANDOFF.md](../HANDOFF.md)).
+
 | Lost | Top speed left |
 |---|---|
 | 25% | 75% |

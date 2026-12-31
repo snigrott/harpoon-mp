@@ -68,15 +68,29 @@ Submarines use submerged displacement as it is.
 
 **Damage points** ([GR-026](../rules/GR-026-damage.md)): 0.85 × tonnes^0.667 × (1 + modifiers)
 
-| Modifier | Value |
-|---|---|
-| Merchant | −0.50 |
-| Supertanker | −0.75 |
-| Submarine | −0.50 |
-| Aluminum superstructure | −0.15 |
-| Soviet surface ship, 1956–1989 | −0.10 |
+| Modifier | Name in the script | Value |
+|---|---|---|
+| Merchant | `merchant` | −0.50 |
+| Supertanker | `supertanker` | −0.75 |
+| Merchant converted to a warship | `converted_merchant` | −0.35 |
+| Warship built to merchant standards, laid down before 1990 | `mercantile_standard` | −0.25 |
+| … laid down in 1990 or later | `mercantile_standard_1990` | −0.15 |
+| Submarine | `submarine` | −0.50 |
+| Amphibious ship | `amphibious` | −0.25 |
+| Fleet auxiliary, but not a tug | `auxiliary` | −0.25 |
+| Minelayer | `minelayer` | −0.25 |
+| Catamaran, trimaran, SWATH | `multihull` | −0.25 |
+| Hovercraft, surface effect ship | `air_cushion` | −0.30 |
+| Aluminum superstructure | `aluminum_superstructure` | −0.15 |
+| Aluminum hull and superstructure | `aluminum_hull` | −0.25 |
+| Wood | `wood` | −0.35 |
+| Glass-reinforced plastic | `grp` | −0.10 |
+| Titanium | `titanium` | +0.15 |
+| Laid down before 1925, not of wood | `laid_down_before_1925` | −0.15 |
+| Laid down before 1895, not of wood | `laid_down_before_1895` | −0.25 |
+| Soviet surface ship, 1956–1989, and Chinese in service by 1993 | `soviet` | −0.10 |
 
-Modifiers are added together, but never below −0.75.
+Modifiers are added together, but never below −0.75. Of the two for aluminum, and of the two for age, use only one.
 
 **Size class:** A over 18,000 t, B over 5,500, C over 1,500, D over 350, E over 100, F over 20, otherwise G. The game works
 it out from the displacement. Give `radar_signature` only if shaping makes the ship look different from its size.
@@ -293,6 +307,7 @@ The `estimates` test runs these commands and compares the results with this page
 |---|---|
 | `ship --standard 46177` | `{"standard_t": 46177, "size_class": "A", "damage_points": 1098}` |
 | `ship --full 7570 --modifier soviet --modifier aluminum_superstructure` | `{"standard_t": 6434, "size_class": "B", "damage_points": 221}` |
+| `ship --standard 2905 --modifier soviet --modifier amphibious` | `{"standard_t": 2905, "size_class": "C", "damage_points": 113}` |
 | `radar --kind air --fighter-km 230 --max-km 300 --year 1985 --soviet` | `{"ranges_nm": {"large": 162, "medium": 162, "small": 124, "very_small": 50, "stealthy": 15}, "generation": 3}` |
 | `radar --kind air --target-km 200 --target-m2 19 --year 1981 --soviet` | `{"ranges_nm": {"large": 115, "medium": 95, "small": 68, "very_small": 27, "stealthy": 8.1}, "generation": 3}` |
 | `missile --warhead-kg 221` | `{"damage_dp": 39}` |
