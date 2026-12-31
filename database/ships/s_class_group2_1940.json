@@ -41,8 +41,9 @@
       "quantity": 12,
       "firing_arc": "ALL",
       "firing_arc_status": "estimated",
-      "mounts": 6,
-      "notes": "Aggregate tube group; bearing restriction not represented per individual tube."
+      "mounts": 1,
+      "notes": "Aggregate historical tubes; per-mount size supplied for GR-072 runtime. Individual bearing and external reload limitations not represented.",
+      "tubes": 6
     }
   ],
   "torpedo_tubes": {
