@@ -122,7 +122,7 @@ void ComputerCommander::launch_raid(const SnapshotPacket& picture, const TrackSt
         if (wing.empty()) continue;
         const auto reach = [&](const AircraftAboard& a) { return static_cast<double>(a.radius_nm) + (over ? 0.0 : LAND_SHOT * a.land_nm); };
         const bool careful = rule_for_bases(host) != air_war::Bases::PressHome;
-        const auto with = [&](const AircraftAboard& a) { return !over ? Attack::Missiles : a.guided_bombs ? Attack::GuidedBombs : Attack::FreeBombs; };
+        const auto with = [&](const AircraftAboard& a) { return !over ? Attack::Missiles : a.guided_bombs ? Attack::GuidedBombs : a.light_bombs == a.bombs ? Attack::LightWeapons : Attack::FreeBombs; };
         const Attack best = std::any_of(wing.begin(), wing.end(), [](const AircraftAboard* a) { return a->guided_bombs > 0; }) && over ? Attack::GuidedBombs : with(*wing.front());
         const TrackState* base = base_to_attack(host, orders, best, [&](const TrackState& b) {
             return std::any_of(wing.begin(), wing.end(), [&](const AircraftAboard* a) { return distance(host, b) <= reach(*a); }); }).first;
@@ -197,7 +197,8 @@ bool ComputerCommander::fly_raid(const TrackState& unit, AirTask& task) {
         } else if (now_ - task.run_sec > 3.0 * THINK_SEC) return order_home(unit, "has fired, goes home");
         return true;
     }
-    const double height = weapon->bomb == static_cast<uint8_t>(strikes::BombKind::Free) ? rules.free_bombs_from_m : rules.guided_bombs_from_m;
+    const auto kind = static_cast<strikes::BombKind>(weapon->bomb);
+    const double height = !strikes::aimed_by_pilot(kind) ? rules.guided_bombs_from_m : strikes::cuts_runways(kind) ? rules.free_bombs_from_m : rules.light_weapons_from_m;
     if (task.run_sec >= 0.0) {
         if (now_ - task.run_sec <= BOMBING_RUN_SEC) return true;
         task.run_sec = -1.0;
@@ -209,7 +210,7 @@ bool ComputerCommander::fly_raid(const TrackState& unit, AirTask& task) {
         return true;
     }
     // It has been fired at on the way: the batteries first after all.
-    if (weapon->bomb != static_cast<uint8_t>(strikes::BombKind::Free) && base_shoots(base) && still_wanted(base, BasePart::Defences) > 0) task.part = BasePart::Defences;
+    if (kind != strikes::BombKind::Free && base_shoots(base) && still_wanted(base, BasePart::Defences) > 0) task.part = BasePart::Defences;
     because(unit, doctrine::Stage::Fight, "begins its bombing run at", &base);
     task.run_sec = now_;
     fire(bombs);

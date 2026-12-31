@@ -1,10 +1,11 @@
 {
   "_comment": "How the computer makes war from the air and on bases (GR-125). Read when a game is loaded. To change something, put only that in player/air_war.json. Whether it attacks bases at all is the rule of engagement attack_bases.",
   "bases": {
-    "_comment": "enough: so many of its own weapons are sent at a part of a base before it takes the next. first: the parts in turn, when the base neither shoots nor has aircraft flying. Free-falling bombs are for the large ones.",
+    "_comment": "enough: so many of its own weapons are sent at a part of a base before it takes the next. first: the parts in turn, when the base neither shoots nor has aircraft flying. Free-falling bombs are for the large ones. Light weapons are retarded and cluster bombs and rockets, which make no hole in a runway.",
     "enough": { "runway": 6, "shelters": 8, "buildings": 12, "defences": 6, "radar": 2 },
     "first": ["radar", "shelters", "buildings", "runway"],
     "first_with_free_bombs": ["runway", "shelters", "buildings"],
+    "first_with_light_weapons": ["shelters", "buildings"],
     "afar_nm": 30,
     "missiles_from_one_ship": 8,
     "look_after_min": 10,
@@ -21,6 +22,7 @@
     "wait_min": 15,
     "bombing_run_nm": 25,
     "free_bombs_from_m": 3000,
+    "light_weapons_from_m": 1000,
     "guided_bombs_from_m": 6000
   },
   "shelling": {

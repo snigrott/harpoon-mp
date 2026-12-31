@@ -324,7 +324,7 @@ private:
     bool may_attack_base(const TrackState& unit, const Strategy& orders, const TrackState& base) const;
     bool base_shoots(const TrackState& base) const;
     int still_wanted(const TrackState& base, BasePart part) const;
-    enum class Attack : uint8_t { Missiles, GuidedBombs, FreeBombs };
+    enum class Attack : uint8_t { Missiles, GuidedBombs, FreeBombs, LightWeapons };
     std::optional<BasePart> part_to_attack(const TrackState& base, Attack with, bool careful);
     void count_sent(uint64_t base, BasePart part, int weapons, double arrives_sec);
     std::pair<const TrackState*, BasePart> base_to_attack(const TrackState& from, const Strategy& orders, Attack with, const std::function<bool(const TrackState&)>& reached);

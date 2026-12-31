@@ -41,9 +41,9 @@ void ComputerCommander::note_bases(const SnapshotPacket& picture) {
     for (const auto* list : {&own_, &homeward_}) for (const TrackState* t : *list) if (t->is_aircraft) {
         up.push_back(t);
         flying_[t->id] = geo::place(*t);
-        for (size_t i = 0; i < t->weapon_count; ++i) if (t->weapons[i].bomb && t->weapons[i].ammo) {
+        for (size_t i = 0; i < t->weapon_count; ++i) if (t->weapons[i].weapon_type == 1 && t->weapons[i].bomb && t->weapons[i].ammo) {
             has_bombers_ = true;
-            has_guided_ |= t->weapons[i].bomb != static_cast<uint8_t>(strikes::BombKind::Free);
+            has_guided_ |= !strikes::aimed_by_pilot(static_cast<strikes::BombKind>(t->weapons[i].bomb));
         }
     }
     // What has become of the orders to fire: only what has left the ship counts.
@@ -103,15 +103,15 @@ int ComputerCommander::still_wanted(const TrackState& base, BasePart part) const
 std::optional<BasePart> ComputerCommander::part_to_attack(const TrackState& base, Attack with, bool careful) {
     const auto& rules = waters_.air_war;
     if (base_shoots(base)) {
-        if (with == Attack::FreeBombs) { if (careful && has_guided_) return std::nullopt; }
-        else if (with == Attack::GuidedBombs || has_bombers_) {
+        if (with >= Attack::FreeBombs && careful && has_guided_) return std::nullopt;
+        if (with != Attack::FreeBombs && (with != Attack::Missiles || has_bombers_)) {
             if (still_wanted(base, BasePart::Defences) > 0) return BasePart::Defences;
-            if (with == Attack::GuidedBombs && careful) return std::nullopt; // Others are on their way to them.
+            if (with != Attack::Missiles && careful) return std::nullopt; // Others are on their way to them.
         }
     }
     BaseNotes& notes = base_notes_[base.id];
-    if (notes.flew_sec >= 0.0 && now_ - notes.flew_sec <= rules.flying_seen_sec && still_wanted(base, BasePart::Runway) > 0) return BasePart::Runway;
-    const auto& parts = with == Attack::FreeBombs ? rules.first_free : rules.first;
+    if (with != Attack::LightWeapons && notes.flew_sec >= 0.0 && now_ - notes.flew_sec <= rules.flying_seen_sec && still_wanted(base, BasePart::Runway) > 0) return BasePart::Runway;
+    const auto& parts = with == Attack::FreeBombs ? rules.first_free : with == Attack::LightWeapons ? rules.first_light : rules.first;
     for (const BasePart part : parts) if (still_wanted(base, part) > 0) return part;
     // All have had enough. When everything has come down, from the beginning; but other bases come first.
     if (std::any_of(notes.arrive.begin(), notes.arrive.end(), [&](double due) { return due > 0.0 && now_ < due + rules.look_after_sec; }) ||

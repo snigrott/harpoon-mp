@@ -207,8 +207,8 @@
           "description": "GR-064. Decoys against torpedoes only: their Harpoon V generation."
         },
         "bomb": {
-          "enum": ["free", "laser", "satellite"],
-          "description": "GR-118. Dropped by an aircraft that flies to the target."
+          "enum": ["free", "laser", "satellite", "retarded", "cluster", "rocket"],
+          "description": "GR-118, GR-122. Dropped by an aircraft that flies to the target."
         },
         "nuclear": {
           "type": "boolean",

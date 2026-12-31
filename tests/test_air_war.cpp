@@ -146,6 +146,11 @@ void raids() {
     };
     flight(false); flight(true);
 
+    // What makes no hole in a runway is not sent at one.
+    const auto cluster = [&](AircraftAboard a) { a.light_bombs = a.bombs; return a; };
+    { ComputerCommander c; c.think(picture(0, {home, base(BASE, 300, 0)}, {cluster(plane(21, 6))}));
+      const auto why = c.take_reasons(); CHECK(why.size() == 1 && why[0].find("shelters") != std::string::npos); }
+
     // Aircraft seen over the base: its runway.
     ComputerCommander c;
     TrackState fighter{};

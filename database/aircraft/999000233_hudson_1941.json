@@ -13,7 +13,7 @@
     "url": "https://en.wikipedia.org/wiki/Lockheed_Hudson"
   },
   "description": "Land-based patrol aircraft of RAF Coastal Command.",
-  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. No source used says whether it had radar, so it has none. Bombs and depth charges are left out: no records of that time. The runway need is an estimate. 2026-12-30 flight performance (GR-100): Wing, power, guns and the height of the top speed from Wikipedia. Estimates: fuel weight, load limit, load, fuel use. Of its guns the two fixed ones in the nose are fitted; 2026-12-31 (GR-107): the turret on the back too, all round. Its 2,000 rounds a gun are those of a 1942 data sheet for the Mark V, quoted in a forum. Guns by hand at the sides and below came with later marks.",
+  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. No source used says whether it had radar, so it has none. Bombs are a loadout (GR-122); depth charges are left out. The runway need is an estimate. 2026-12-30 flight performance (GR-100): Wing, power, guns and the height of the top speed from Wikipedia. Estimates: fuel weight, load limit, load, fuel use. Of its guns the two fixed ones in the nose are fitted; 2026-12-31 (GR-107): the turret on the back too, all round. Its 2,000 rounds a gun are those of a 1942 data sheet for the Mark V, quoted in a forum. Guns by hand at the sides and below came with later marks.",
   "characteristics": {
     "crew": 5,
     "length_m": 13.51,
@@ -26,6 +26,7 @@
     "fuel_kg": 1750
   },
   "game_attributes": {
+    "bombsight": "ballistic",
     "data_link": {
       "type": "voice",
       "name": "Voice and teletype",
@@ -113,5 +114,15 @@
     }
   ],
   "sensors": [],
-  "weapons": []
+  "weapons": [],
+  "loadouts": [
+    {
+      "id": "gp250",
+      "name": "Bombs: 4 GP 250 lb",
+      "notes": "Representative load.",
+      "weapons": [
+        { "weapon_id": 999000452, "label": "GP 250 lb", "quantity": 4 }
+      ]
+    }
+  ]
 }

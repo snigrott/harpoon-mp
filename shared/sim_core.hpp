@@ -269,18 +269,21 @@ public:
     // GR-117.
     strikes::Settings strike_rules;
     air_war::Settings air_war_rules; // GR-125.
-    BasePart part_to_hit(const Entity& base, BasePart wanted) const;
+    BasePart part_to_hit(const Entity& base, BasePart wanted, bool cuts_runways = true) const;
     void strike_part(Entity& base, BasePart part, double damage_dp, const char* with, game_critical_hits::Source source);
     bool hits_part(const Entity& weapon, const Entity& base, BasePart part, double cep_m) const;
     void land_on_base(Entity& missile, Entity& base);
     void repair_bases();
     // GR-118.
-    struct FallingBombs { Entity bomb; int count = 0; double lands_sec = 0.0, cep_m = 0.0; BasePart part = BasePart::Automatic; strikes::BombKind kind = strikes::BombKind::Free; double fall_sec = 0.0; };
+    struct FallingBombs { Entity bomb; int count = 0; double lands_sec = 0.0, cep_m = 0.0, damage_dp = 0.0; BasePart part = BasePart::Automatic; strikes::BombKind kind = strikes::BombKind::Free; double fall_sec = 0.0; };
     std::vector<FallingBombs> falling_bombs;
-    bool order_bombs(Entity& plane, const Entity& target, WeaponInventoryItem& weapon, int count, BasePart part, bool automatic);
+    bool order_bombs(Entity& plane, const Entity& target, WeaponInventoryItem* weapon, int count, BasePart part, bool automatic);
     std::optional<double> mind_bombs(Entity& plane);
-    double drop_distance_nm(const Entity& plane, const WeaponInventoryItem& weapon) const;
+    double drop_distance_nm(const Entity& plane, strikes::BombKind kind, double farthest_nm) const;
+    double pilots_cep_m(const Entity& plane, const Entity& target) const;
     void drop_bombs(Entity& plane, const Entity& target, WeaponInventoryItem& weapon);
+    void strafe(Entity& plane, Entity& target);
+    void fragments(Entity& target, int hits, std::vector<std::string> report); // GR-115, GR-122.
     void land_bombs();
     void steer_seeker_missile(Entity& missile, double dt_sec);
     void order_tube(Side side, const CommandPacket& cmd); // GR-114.

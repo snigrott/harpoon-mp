@@ -79,7 +79,8 @@ void Simulation::describe_aboard(Side side, SnapshotPacket& snap) const {
         for (const auto& weapon : s.unit.weapon_inventory) {
             if (weapon.bomb != strikes::BombKind::None && weapon.quantity > 0) { // GR-125.
                 a.bombs = static_cast<uint8_t>(std::min(255, a.bombs + weapon.quantity));
-                if (weapon.bomb != strikes::BombKind::Free) a.guided_bombs = static_cast<uint8_t>(std::min(255, a.guided_bombs + weapon.quantity));
+                if (!strikes::aimed_by_pilot(weapon.bomb)) a.guided_bombs = static_cast<uint8_t>(std::min(255, a.guided_bombs + weapon.quantity));
+                if (!strikes::cuts_runways(weapon.bomb)) a.light_bombs = static_cast<uint8_t>(std::min(255, a.light_bombs + weapon.quantity));
                 continue;
             }
             if (weapon.category != WeaponInventoryCategory::Missile || !weapon.supported_by_current_employment_model || weapon.quantity <= 0) continue;
@@ -633,18 +634,20 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                     t.weapons[t.weapon_count++] = w;
                 }
                 // GR-096, GR-107. After everything that can be ordered to fire, so that no number of those changes.
-                const auto add_gun = [&](const game_air_gun::Gun& gun, int rounds) {
+                const auto add_gun = [&](const game_air_gun::Gun& gun, int rounds, bool pilots) {
                     if (gun.rounds <= 0 || t.weapon_count >= MAX_TRACK_WEAPONS || next_inventory_id == 255) return;
                     WeaponState w{};
-                    w.weapon_id = next_inventory_id++;
+                    w.weapon_id = pilots ? STRAFING_WEAPON_ID : next_inventory_id++;
                     w.weapon_type = 6;
+                    w.bomb = pilots ? 1 : 0;
+                    w.ready = pilots && rounds > 0 ? 1 : 0;
                     w.ammo = static_cast<uint32_t>(std::max(rounds, 0));
                     w.max_ammo = static_cast<uint32_t>(gun.rounds);
                     std::snprintf(w.name, sizeof(w.name), "%s", gun.name.c_str());
                     t.weapons[t.weapon_count++] = w;
                 };
-                add_gun(e.dogfight.gun, e.dogfight.rounds);
-                for (const auto& mount : e.dogfight.mounts) add_gun(mount.gun, mount.rounds);
+                add_gun(e.dogfight.gun, e.dogfight.rounds, true);
+                for (const auto& mount : e.dogfight.mounts) add_gun(mount.gun, mount.rounds, false);
             }
             t.doctrine = friendly ? e.doctrine : Doctrine{};
             t.doctrine_own = friendly ? e.doctrine_own : 0;

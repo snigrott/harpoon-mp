@@ -319,7 +319,7 @@ struct Entity {
     bool land_base = false;           // GR-052.
     strikes::Field field;             // GR-117.
     // GR-118: it flies to the target and drops them.
-    struct BombRun { uint32_t target_id = 0; int weapon_id = 0, count = 0; BasePart part = BasePart::Automatic; bool active() const { return count > 0; } } bomb_run;
+    struct BombRun { uint32_t target_id = 0; int weapon_id = 0, count = 0; BasePart part = BasePart::Automatic; bool strafes = false; std::optional<double> height_before_m; bool goes_round = false; bool active() const { return count > 0; } } bomb_run;
     strikes::Bombsight bombsight = strikes::Bombsight::Computing;
     double length_m = 0.0, beam_m = 0.0;   // Ships.
     BasePart aim_part = BasePart::Automatic; // Missiles: which part of a base.
