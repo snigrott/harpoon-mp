@@ -734,7 +734,7 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
         static_cast<unsigned>(cmd.doctrine_scope) > 3 ||
         cmd.set_elevation > 1 || cmd.set_callsign > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 || cmd.ask_identity > 1 || cmd.ram > 1 ||
         cmd.set_follow > 1 || cmd.follow_count > MAX_FOLLOWED || (cmd.set_follow && (!std::isfinite(cmd.follow_nm) || !(cmd.station_deg >= 0.0f && cmd.station_deg < 360.0f))) || static_cast<unsigned>(cmd.station) > 2 || static_cast<unsigned>(cmd.computer_order) > 2 || static_cast<unsigned>(cmd.fire_hold) > 2 ||
-        static_cast<unsigned>(cmd.torpedo_speed) > 3 || cmd.set_path > 1 || !game_weapon_path::valid(cmd.path) || static_cast<unsigned>(cmd.link_jammer_order) > 2 || static_cast<unsigned>(cmd.press_on_order) > 2 ||
+        static_cast<unsigned>(cmd.torpedo_speed) > 3 || cmd.set_path > 1 || !game_weapon_path::valid(cmd.path) || static_cast<unsigned>(cmd.link_jammer_order) > 2 || static_cast<unsigned>(cmd.jam_radars) > 2 || static_cast<unsigned>(cmd.lay_chaff) > 2 || static_cast<unsigned>(cmd.press_on_order) > 2 ||
         static_cast<unsigned>(cmd.group_order) > 4 || static_cast<unsigned>(cmd.air_order) > 6 || cmd.accept_risk > 1 ||
         static_cast<unsigned>(cmd.mast_order) > 2 || static_cast<unsigned>(cmd.wire_order) > 2 || static_cast<unsigned>(cmd.snorkel_order) > 2 ||
         (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m))) return nullptr;
@@ -809,6 +809,7 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
         if (ship->press_on != on) tell_damage(*ship, "HELM", on ? "presses on whatever the sea" : "slows down for the sea again");
         ship->press_on = on;
     }
+    if (cmd.jam_radars != SwitchOrder::Preserve || cmd.lay_chaff != SwitchOrder::Preserve) { order_jamming(*ship, cmd); return nullptr; } // GR-123.
     if (cmd.link_jammer_order != SwitchOrder::Preserve && ship->link_jammer.fitted) {
         const bool on = cmd.link_jammer_order == SwitchOrder::On;
         if (ship->link_jammer.on != on) tell_damage(*ship, "EMCON", on ? "jams control links" : "stopped jamming control links");

@@ -1,0 +1,125 @@
+{
+  "aircraft_id": 999000453,
+  "name": "EA-6B Prowler",
+  "year": 1987,
+  "era": "Cold War",
+  "category": "fixed_wing",
+  "role": "attack",
+  "map_symbol": "01110102",
+  "operator_country": "United States",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Northrop_Grumman_EA-6B_Prowler"
+  },
+  "description": "U.S. Navy four-seat jamming aircraft.",
+  "notes": "Wikipedia: sizes, empty weight 14,134 kg, engines of 46 kN each, 566 kt, cruise 418 kt, 37,600 ft, 2,022 nm with tanks, five ALQ-99 pods and up to four HARM, chaff pod. Fuel as for the A-6E. Estimates: range without tanks, strength of the jammer, length of its chaff lane, load, load limit, fuel use, climb, stall. It has no radar for finding ships in this record.",
+  "characteristics": {
+    "crew": 4,
+    "length_m": 18.24,
+    "wingspan_m": 16.15,
+    "height_m": 5.08,
+    "empty_weight_kg": 14134,
+    "max_takeoff_weight_kg": 27896,
+    "max_payload_kg": 8200,
+    "engine_model": "J52-P-408A",
+    "engine_count": 2,
+    "fuel_kg": 7356
+  },
+  "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "max_speed_kts": 566,
+    "max_range_nm": 1500,
+    "climb_rate_mps": 38,
+    "max_altitude_ft": 37600,
+    "damage_points": 10,
+    "agility": 2,
+    "radar_signature": "medium",
+    "role": "attack",
+    "missile_countermeasures": {
+      "radar_jammer": 3,
+      "decoys": 2,
+      "basis": "estimated",
+      "notes": "Its own jammers protect it better than most."
+    },
+    "flight": {
+      "engine": "jet",
+      "size": "medium",
+      "maneuver_rating": 2.0,
+      "speeds_kts": {
+        "low": {
+          "cruise": 418,
+          "full_military": 566
+        },
+        "medium": {
+          "cruise": 418,
+          "full_military": 540
+        },
+        "high": {
+          "cruise": 418,
+          "full_military": 490
+        }
+      },
+      "cruise_range_nm": 1500,
+      "takes_fuel": "drogue",
+      "minimum_speed_kts": 98,
+      "drop_tanks": {
+        "max": 2,
+        "added_range_nm": 190
+      },
+      "runway_m": 1200,
+      "carrier_gear": true,
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 49.14,
+        "max_load_factor_g": 5.5,
+        "load_kg": 4000,
+        "stall_speed_kts": 130,
+        "thrust_each_kn": {
+          "military": 46
+        },
+        "fuel_g_per_kn_s": {
+          "military": 22.4
+        },
+        "estimated": [
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kn_s",
+          "stall_speed_kts"
+        ]
+      }
+    },
+    "radar_jammer": {
+      "name": "AN/ALQ-99",
+      "halves_at_nm": 40,
+      "basis": "estimated",
+      "notes": "ESTIMATED: from how far it halves the range of a radar of the third generation. No published figure."
+    },
+    "chaff_lane_nm": 40
+  },
+  "references": [
+    {
+      "title": "Wikipedia, Northrop Grumman EA-6B Prowler",
+      "url": "https://en.wikipedia.org/wiki/Northrop_Grumman_EA-6B_Prowler"
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_id": 999000129,
+      "quantity": 1,
+      "label": "AN/ALR-67"
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000284,
+      "label": "AGM-88B HARM",
+      "quantity": 2,
+      "notes": "Typical load (Wikipedia); up to four."
+    }
+  ]
+}

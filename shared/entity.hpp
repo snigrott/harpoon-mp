@@ -35,6 +35,7 @@
 #include "game_sonobuoys.hpp"
 #include "naming.hpp"
 #include "strike_settings.hpp"
+#include "game_jamming.hpp"
 #include "game_torpedo_tubes.hpp"
 #include "order_log.hpp"
 #include "player_log.hpp"
@@ -287,6 +288,9 @@ struct Entity {
     double underway_at_sec = -1.0;    // Engines ready; negative before the order.
     game_unmanned::State unmanned;    // GR-043.
     game_unmanned::Jammer link_jammer;
+    game_jamming::RadarJammer radar_jammer; // GR-123.
+    game_jamming::Dispenser chaff_dispenser;
+    double next_jammer_sec = 0.0, lures_ready_sec = -1.0;
     double acoustic_signal_until_sec = -1.0; // Calling an underwater vehicle.
     bool vehicle_waits() const { return unmanned.fitted && unmanned.control() != game_unmanned::Control::Direct; }
     // Harpoon V 3.2.1: a submerged boat needs a mast for radio.

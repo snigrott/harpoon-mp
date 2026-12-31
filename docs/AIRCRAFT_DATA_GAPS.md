@@ -17,6 +17,9 @@ These turn by their maneuver rating and burn fuel by the rulebook's factors, as 
 | A-6E Intruder | weight of the load, fuel use of the engine, stall speed |
 | Ar 196 | fuel weight, g limit, weight of the load, fuel use of the engine, height of the top speed, height to which the engine keeps its power |
 | Backfire C | g limit, weight of the load |
+| Badger J | g limit, weight of the load, fuel use of the engine |
+| EA-18G Growler | weight of the load, fuel use on afterburner |
+| EA-6B Prowler | g limit, weight of the load, fuel use of the engine, stall speed |
 | F-14A Tomcat | weight of the load, fuel use of the engine |
 | F-15C Eagle | weight of the load, fuel use of the engine |
 | F/A-18E Super Hornet | weight of the load, fuel use on afterburner |
