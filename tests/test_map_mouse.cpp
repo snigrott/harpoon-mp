@@ -284,6 +284,25 @@ int main(int argc, char** argv) {
         CHECK(picked == 78);
     }
 
+    // GR-113: a field of one's own is a shaded box, as deep as it is.
+    {
+        TacticalPlotWidget plot;
+        plot.resize(800, 500);
+        plot.setOverviewVisible(false);
+        plot.setPixelsPerNm(100.0);
+        plot.setWorldState(SnapshotPacket{}, DisplayHistory{});
+        plot.centerOn({0.0, 0.0});
+        const QImage without = plot.grab().toImage();
+        SnapshotPacket mined{};
+        mined.mines.push_back({-1.5f / 60, 0.0f, 1.5f / 60, 0.0f, 0.6f, 60, 58, 3, 1, "C-1-1000"});
+        mined.mines.push_back({-1.5f / 60, 1.4f / 60, 0.5f / 60, 1.8f / 60, 0.3f, 24, 24, 1, 0, "M-08 mine"});
+        plot.setWorldState(mined, DisplayHistory{});
+        const QImage with = plot.grab().toImage();
+        const auto changed = [&](double x, double y) { const QPoint at = plot.rect().center() + QPoint(static_cast<int>(x * 100), static_cast<int>(-y * 100)); return with.pixel(at) != without.pixel(at); };
+        CHECK(changed(0.0, 0.1) && changed(1.4, -0.2) && !changed(0.0, 0.5) && !changed(-1.7, 0.0));
+        if (const auto file = qEnvironmentVariable("HARPOON_TEST_PICTURE"); !file.isEmpty()) with.save(file);
+    }
+
     // GR-073: a salvo shows on the map, unless the player has switched that off.
     {
         TacticalPlotWidget quiet;
