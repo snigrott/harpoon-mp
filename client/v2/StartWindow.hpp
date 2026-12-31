@@ -45,6 +45,7 @@ private:
     const nlohmann::json* scenario() const;
     void showScenario();
     void chooseSide(Side side);
+    void makeHunt(int task);
     void openEditor(const QString& file);
     void startGame();
     void joinGame();

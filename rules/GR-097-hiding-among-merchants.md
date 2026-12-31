@@ -47,7 +47,7 @@ voyage, and positive identification shows what it is.
 
 ## A hunt by chance
 
-`sim_server --random-hunt` makes a scenario and plays it. `--random-hunt=convoy`, `=ferry` or `=patrol` chooses the RED ship's task, `--seed=NUMBER`
+**New Game > Random Hunt** makes a scenario, with BLUE as the hunter, and `sim_server --random-hunt` makes one and plays it. `--random-hunt=convoy`, `=ferry` or `=patrol` chooses the RED ship's task, `--seed=NUMBER`
 repeats one. It is written to `player/scenarios/random_hunt.json`, so it also appears under My scenarios, until the next one replaces it.
 
 One of nine waters; real lanes with 14 merchants and 5 fishing boats; a RED warship 8 to 16 nm beside a lane, with two cargo ships, on a

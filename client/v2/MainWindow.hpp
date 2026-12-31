@@ -268,6 +268,7 @@ private:
     ENetHost* client_{nullptr};
     ENetPeer* peer_{nullptr};
     static constexpr qint64 RetryMs = 5000;
+    QWidget* handbook_ = nullptr; // Made when it is first opened.
     public_address::Lookup lookup_; // The address behind the name of the server.
     QElapsedTimer sinceLost_{}; // Runs while waiting to connect again.
     bool refused_{false};       // The server does not want this client; do not try again.

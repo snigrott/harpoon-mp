@@ -159,7 +159,8 @@ For the doctrine and rules-of-engagement work:
 - [ ] C10. Paths for missiles that the computer or automatic fire launches (GR-047)
 - [ ] C11. Use groups, for example to attack together (GR-098)
 - [x] C12. Play styles tied to doctrine: normal (default), sneaky, bold, conservative, with default rules for each side. Set by the scenario, changeable by the host, shown to everybody (GR-104)
-- [ ] K1 to K3. After an attack from out of sight: what a ship does whose missiles do not reach, aircraft launched to search, a search that widens (GR-030; [plan](PLAN_2.7.md))
+- [x] K1. A ship whose missiles do not reach stays with her group (GR-075)
+- [ ] K2 and K3. After an attack from out of sight: aircraft launched to search, a search that widens (GR-030; [plan](PLAN_2.7.md))
 
 ### Playing the game
 
@@ -181,7 +182,7 @@ For the doctrine and rules-of-engagement work:
 - [ ] U4. Ask testers whether the name WRA confuses those who know Command: Modern Operations
 - [ ] U5. Themes in a JSON file that players can change, not in code
 - [ ] U6. Old words for WRA in a few pages; decide whether torn-off menus are remembered
-- [ ] U7. Open the player's handbook (`docs/gameplay/`) from the Help menu
+- [x] U7. Open the player's handbook (`docs/gameplay/`) from the Help menu
 - [ ] U8. Names for groups, and a field for them in the Scenario Editor (GR-098)
 - [ ] U9. Air patrols in scenarios, and over a sector instead of a point (GR-092)
 
@@ -205,7 +206,7 @@ For the doctrine and rules-of-engagement work:
 
 - [x] T1. The computer looks into ships that do not answer, and is suspicious of those that do not behave like merchants. Carriers send somebody (GR-106)
 - [x] T2. Switch for hiding in the Scenario Editor: a rule of engagement now (GR-104)
-- [ ] T3. "Random hunt" in the start window
+- [x] T3. "Random hunt" in the start window (GR-097)
 - [x] T4. Ask ships who they are by radio, and submarines on the surface (GR-102)
 - [ ] T5. Pirate hunt, with a mother ship that poses as a fishing boat. **Dropped for now** (owner, December 30, 2026)
 - [ ] T6. An order for a player's own ship to hide in a lane

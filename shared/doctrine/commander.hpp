@@ -136,6 +136,7 @@ private:
     static constexpr double SAME_FIGHT_NM = 60.0;        // Own missiles in the air this near mean a fight.
     static constexpr double ASK_NM = 80.0, ASK_SHIP_NM = 25.0, ASK_AGAIN_SEC = 900.0, ASK_CLOSE_NM = 12.0, ASK_CLOSE_SEC = 120.0; // Who are you? Far enough for time to think.
     static constexpr double ASK_KTS = 700.0;             // Nobody asks what flies like a missile.
+    static constexpr double COMPANY_NM = 15.0, COMPANY_KEEP_NM = 4.0; // Ships this near fight together, and this near she stays.
     static constexpr double STATION_NM = 1.5;            // Near enough to a point of the beat to turn for the next.
 
     double now_ = 0.0, next_think_sec_ = 0.0;
@@ -329,6 +330,7 @@ private:
 
     static game_surface_tactics::Aggressiveness aggressiveness(const TrackState& unit);
     bool fight(const TrackState& unit, const TrackState& enemy);
+    bool stay_with_group(const TrackState& unit, const TrackState& enemy);
 
     void sail(const TrackState& unit, Unit& memory);
 

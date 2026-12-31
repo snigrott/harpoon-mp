@@ -130,6 +130,23 @@ game_surface_tactics::Aggressiveness ComputerCommander::aggressiveness(const Tra
     return static_cast<game_surface_tactics::Aggressiveness>(unit.doctrine[DoctrineField::Aggressiveness]);
 }
 
+// K1, GR-075: her missiles do not reach the enemy, but those of a ship beside her do. Then she stays with that ship and
+// lends it her defences, instead of closing alone under fire, whatever her captain is like.
+bool ComputerCommander::stay_with_group(const TrackState& unit, const TrackState& enemy) {
+    if (distance(unit, enemy) <= unit.weapon_range_nm * share(unit, 1.0)) return false;
+    const TrackState* with = nullptr;
+    for (const TrackState* other : own_) {
+        if (other == &unit || other->is_aircraft || other->is_submarine || !armed(*other) || other->weapon_range_nm <= unit.weapon_range_nm ||
+            (distance(unit, *other) > COMPANY_NM && !(unit.group && unit.group == other->group))) continue;
+        if (!with || distance(unit, *other) < distance(unit, *with)) with = other;
+    }
+    if (!with) return false;
+    because(unit, doctrine::Stage::Fight, "out of her reach, stays with her group against", &enemy);
+    if (distance(unit, *with) > COMPANY_KEEP_NM) go(unit, bearing(unit, *with), 25.0);
+    else go(unit, with->heading_deg, with->speed_kts);
+    return true;
+}
+
 // GR-075: with guns and unguided torpedoes. False when the ship had better keep away.
 bool ComputerCommander::fight(const TrackState& unit, const TrackState& enemy) {
     namespace tactics = game_surface_tactics;

@@ -42,6 +42,7 @@
 
 #include "enet_library.hpp"
 #include "start_game.hpp"
+#include "HandbookWindow.hpp"
 #include <QCloseEvent>
 #include <QDockWidget>
 #include <QTabWidget>
@@ -1110,6 +1111,10 @@ void MainWindow::buildInterface() {
     connect(databaseMaintenanceAction, &QAction::triggered, this, &MainWindow::showDatabaseMaintenance);
 
     auto* helpMenu = menuBar()->addMenu("&Help");
+    if (HandbookWindow::there(client_root())) command(helpMenu, "Player's Handbook", {QKeySequence("Ctrl+?")}, [this] {
+        if (!handbook_) handbook_ = new HandbookWindow(client_root(), this);
+        handbook_->show(); handbook_->raise(); handbook_->activateWindow();
+    });
     command(helpMenu, "Keyboard Shortcuts", {QKeySequence("Ctrl+/")}, [this] { showKeyboardShortcuts(); });
     QAction* aboutAction = helpMenu->addAction("About Harpoon-MP");
     connect(aboutAction, &QAction::triggered, this, [this]() {
