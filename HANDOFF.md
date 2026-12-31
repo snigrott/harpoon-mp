@@ -23,7 +23,6 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | Session | Has | Branch | State |
 |---|---|---|---|
 | **ChatGPT — Server modernization** | SM1; server path discovery only | `server-paths` | Claimed December 31, 2026; under way |
-| **ChatGPT — Norway 1940 scenario** | Norway 1940 scenario plus period-specific ship and weapon catalogue profiles, source facts and formula validation; no engine changes | `scenario/norway-1940` | Expanding PR #264; reserved catalogue IDs 999000500–999000549; editing registry and public facts only for these entries |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | E4. Asked for by the owner | `radio-war` | Under way |
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
 | **Mines** | X4, stage 1. The owner says go (December 31, 2026) | `mines-1`, not there yet | Free to start: nothing blocks it |
@@ -41,7 +40,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | GR-125 | The computer attacks bases |
 | GR-126 | Escorts, patrols and tankers of the computer |
 
-**Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; Norway 1940 takes 999000500 to 999000549 (do not allocate these to other tasks); everybody else goes on from `next_id` in `database/id_registry.json`.
+**Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; everybody else goes on from `next_id` in `database/id_registry.json`.
 
 **Files of the two new tasks:** the computer's air war has `shared/doctrine/air.cpp`, `commander.*`, `computer_players.*` and new files of its own. The weapons session has `shared/sim/bombs.cpp`, `strikes.cpp`, `air_combat.cpp`, `comms.cpp` and the jammers and decoys.
 
@@ -362,6 +361,10 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 ## Done
 
+### Scenarios and catalogue
+
+- Norway 1940 surface scenario expansion (PR #264): 19 source-backed period ship profiles, 15 gun variants and early Seetakt; 28 units, schema and new formula-field checks passed. Additional carriers, aircraft, submarines and Norwegian vessels remain research work, not claimed. See [catalogue notes](docs/NORWAY_1940_CATALOG.md).
+
 ### Aircraft and air combat
 
 - A16. Aircraft turn, slow down and burn fuel by their own wing, thrust, weight and g limit (GR-093). First step to A1.
@@ -481,6 +484,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 | Date | Who | What |
 |---|---|---|
+| 2026-12-31 | ChatGPT — Norway 1940 | Expanded PR #264 with sourced period surface catalogue and scenario; IDs 999000500–518 and 999000520–535 used; remaining reservation released on merge. No engine changes. |
 | 2026-12-31 | ChatGPT, for the owner | Added the server modernization workstream (SM1–SM9), unclaimed, with dependency gates and file ownership boundaries; no implementation started. |
 | 2026-12-31 | Claude, for Lunhoa | Battle sounds and contact pictures (GR-077), with separate CIWS, Standard, Harpoon and Tomahawk sounds, went into 2.6 and are in 2.7. Added this page. |
 | 2026-12-31 | Claude, for Lunhoa | Recorded the owner's decisions on mines. |

@@ -1,0 +1,133 @@
+{
+  "ship_id": 999000533,
+  "name": "Arethusa / Galatea [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.navypedia.org/ships/uk/brit_cr_arethusa.htm"
+  },
+  "notes": "Early single 4-inch fit; later twin mount installations are separate. Representative magazine quantities and simplified arcs are estimates unless documented; gunnery standard 4; DP from GR-032. Light AA not modeled.",
+  "class_name": "Arethusa",
+  "hull_number": null,
+  "ship_type": "Light Cruiser",
+  "map_symbol": "30120202",
+  "operator_country": "United Kingdom",
+  "characteristics": {
+    "year_commissioned": 1935,
+    "displacement_standard_t": 5220,
+    "displacement_full_t": 6665,
+    "length_m": 154.2,
+    "beam_m": 15.5,
+    "draft_m": 5.03,
+    "crew": 500,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 3
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000526,
+      "label": "6-inch/50 BL Mk XXIII (twin)",
+      "mounts": 3,
+      "quantity": 1200,
+      "firing_arc": "F/F/A",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000522,
+      "label": "4-inch/45 QF Mk V (single)",
+      "mounts": 4,
+      "quantity": 800,
+      "firing_arc": "P/S/P/S",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000222,
+      "label": "Mark IX",
+      "mounts": 2,
+      "quantity": 6,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "tubes": 3
+    }
+  ],
+  "mounts": [
+    {
+      "label": "3 mount(s): 6-inch/50 BL Mk XXIII (twin)",
+      "weapons": [
+        {
+          "weapon_id": 999000526,
+          "label": "6-inch/50 BL Mk XXIII (twin)",
+          "quantity": 1200
+        }
+      ]
+    },
+    {
+      "label": "4 mount(s): 4-inch/45 QF Mk V (single)",
+      "weapons": [
+        {
+          "weapon_id": 999000522,
+          "label": "4-inch/45 QF Mk V (single)",
+          "quantity": 800
+        }
+      ]
+    },
+    {
+      "label": "2 mount(s): Mark IX",
+      "weapons": [
+        {
+          "weapon_id": 999000222,
+          "label": "Mark IX",
+          "quantity": 6
+        }
+      ]
+    },
+    {
+      "label": "Light AA, Osprey and catapult",
+      "weapons": [],
+      "notes": "Documented only; not rated in this profile."
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 1,
+      "basis": "estimated"
+    },
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 5.7,
+      "deck_cm": 2.5,
+      "basis": "estimated",
+      "notes": "Representative maximum belt and typical deck from source; simplified whole-ship rating."
+    },
+    "game_horizon_category": "cruiser",
+    "max_speed_kts": 32.3,
+    "damage_points": 257,
+    "in_service_year": 1935,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}
