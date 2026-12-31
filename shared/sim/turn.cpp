@@ -388,6 +388,8 @@ void Simulation::tick(double dt_sec) {
 
     enter(TickPhase::WeaponResolution);
     run_jammers();
+    mind_jamming(dt_sec);
+    distract_missiles();
     lead_salvos();
     for (size_t i = 0; i < initial_count; ++i) defend_close_in(entities[i]);
     std::vector<Entity> released;

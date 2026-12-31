@@ -112,6 +112,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-118](GR-118-bombs.md) | Bombs | Implemented; live acceptance pending |
 | [GR-119](GR-119-height-and-wingmen.md) | Height and wingmen in a dogfight | Implemented; live acceptance pending |
 | [GR-122](GR-122-low-attacks.md) | Rockets, cluster bombs, retarded bombs and strafing | Implemented; live acceptance pending |
+| [GR-123](GR-123-jamming-and-chaff-lanes.md) | Jamming of radars, chaff lanes and distraction | Implemented; live acceptance pending |
 
 The [handoff page](../HANDOFF.md) tracks open work. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the punch list.
 

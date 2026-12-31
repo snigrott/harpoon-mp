@@ -402,6 +402,23 @@
             }
           }
         },
+        "radar_jammer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "halves_at_nm", "basis"],
+          "description": "GR-123. Noise against search radars.",
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "halves_at_nm": { "type": "number", "exclusiveMinimum": 0, "description": "From here it halves the range of a third-generation radar that looks elsewhere." },
+            "basis": { "enum": ["published", "estimated"] },
+            "notes": { "type": "string" }
+          }
+        },
+        "chaff_lane_nm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "GR-123. How long a lane of chaff it can lay."
+        },
         "bombsight": {
           "enum": ["ballistic", "computing", "advanced"],
           "description": "GR-118. How well it drops free-falling bombs. Default: computing."

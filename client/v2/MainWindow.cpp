@@ -393,6 +393,12 @@ void MainWindow::buildInterface() {
     linkJammer_ = new QCheckBox("Jam control links", statusGroup);
     linkJammer_->setToolTip("Cuts the line-of-sight links of other sides' unmanned vehicles when this unit is near enough to the vehicle or to its ship. Others can take a bearing on it, as on a radar.");
     statusForm->addRow(linkJammer_);
+    radarJammer_ = new QCheckBox("Jam radars", statusGroup); // GR-123.
+    radarJammer_->setToolTip("Noise that shortens the range of all hostile radars within its horizon, most of those that look towards it. It hides others behind it. Everybody can take a bearing on it.");
+    statusForm->addRow(radarJammer_);
+    chaffLane_ = new QCheckBox("Lay chaff", statusGroup);
+    chaffLane_->setToolTip("Leaves a lane of chaff behind the aircraft, at its height. Radars do not see what is behind it; modern ones see aircraft at half the range. It lasts half an hour, sinks, and drifts with the wind.");
+    statusForm->addRow(chaffLane_);
     elevationLabel_ = statusForm->labelForField(elevation_);
     // Ships have no depth or altitude to order, so these rows hide for them.
     elevationRows_ = {elevationPreset_, elevation_, mast_, statusForm->labelForField(elevationPreset_),
@@ -1232,6 +1238,18 @@ void MainWindow::buildInterface() {
         pendingLinkJammer_ = on ? SwitchOrder::On : SwitchOrder::Off;
         sendCommand();
     });
+    const auto sendJamming = [this](SwitchOrder radars, SwitchOrder chaff) { // GR-123.
+        CommandPacket command{};
+        command.controlled_id = controlledId_;
+        command.jam_radars = radars; command.lay_chaff = chaff;
+        if (const TrackState* own = findTrack(controlledId_)) {
+            command.target_heading_deg = std::fmod(own->ordered_heading_deg + 360.0f, 360.0f);
+            command.target_speed_kts = own->ordered_speed_kts;
+        }
+        sendPacket(&command, sizeof(command), "The order was not sent");
+    };
+    connect(radarJammer_, &QCheckBox::clicked, this, [sendJamming](bool on) { sendJamming(on ? SwitchOrder::On : SwitchOrder::Off, SwitchOrder::Preserve); });
+    connect(chaffLane_, &QCheckBox::clicked, this, [sendJamming](bool on) { sendJamming(SwitchOrder::Preserve, on ? SwitchOrder::On : SwitchOrder::Off); });
     connect(emcon_, qOverload<int>(&QComboBox::currentIndexChanged), this,
             [this](int i) {
                 if (syncedOrders_ && connected_ && i >= 0 && i <= 2)
@@ -2027,6 +2045,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 button->setStyleSheet(sensor.emitting ? theme::stateActive() : theme::stateFixed());
             }
             else if (!sensor.controllable) { button->setText(sensor.family == SensorFamily::Radar ? "UNAVAILABLE" : "PASSIVE"); button->setStyleSheet(theme::stateFixed()); }
+            else if (sensor.range_left < 95 && sensor.emitting) { button->setText(QString("JAMMED, %1%").arg(sensor.range_left)); button->setStyleSheet(theme::stateIntermittent()); button->setToolTip("Noise from a jammer leaves this much of its range, and much less in the direction of the jammer. " + button->toolTip()); } // GR-123.
             else if (sensor.mode == EmconMode::Active) { button->setText("ACTIVE"); button->setStyleSheet(theme::stateActive()); }
             else if (sensor.mode == EmconMode::Intermittent) { button->setText("INTERMITTENT"); button->setStyleSheet(theme::stateIntermittent()); }
             else { button->setText("PASSIVE"); button->setStyleSheet(theme::statePassive()); }
@@ -2405,6 +2424,8 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     if (own->control_link == static_cast<uint8_t>(game_unmanned::Link::Satellite)) warnings << (own->link_jammed ? "Satellite link, line of sight jammed" : "Satellite link");
     if (own->control_link == static_cast<uint8_t>(game_unmanned::Link::Acoustic)) warnings << "Acoustic link: reports one contact at a time";
     if (own->link_jammer == 2) warnings << "Jamming control links";
+    if (own->radar_jammer == 2) warnings << "JAMMING RADARS";
+    if (own->chaff_lane == 2) warnings << "Laying chaff";
     for (uint8_t i = 0; i < own->sensor_count; ++i)
         if (own->sensors[i].family == SensorFamily::Jammer && own->sensors[i].emitting) warnings << "JAMMING A MISSILE SEEKER";
     if (own->engine_readiness)
@@ -2664,6 +2685,16 @@ void MainWindow::refreshElevation(const TrackState* own) {
     }
     linkJammer_->setVisible(own && own->link_jammer && (!simple_ || own->link_jammer == 2));
     linkJammer_->setEnabled(own && connected_ && !debugView_);
+    for (auto [box, state] : {std::pair{radarJammer_, own ? own->radar_jammer : uint8_t{0}}, {chaffLane_, own ? own->chaff_lane : uint8_t{0}}}) {
+        const QSignalBlocker block(box);
+        box->setChecked(state == 2);
+        box->setVisible(state != 0);
+        box->setEnabled(own && connected_ && !debugView_);
+    }
+    if (own && own->chaff_lane) {
+        chaffLane_->setText(QString("Lay chaff, %1 nm left").arg(own->chaff_left_nm, 0, 'f', 0));
+        chaffLane_->setEnabled(chaffLane_->isEnabled() && own->chaff_left_nm > 0.0f);
+    }
     if (!own) elevationStatus_->setText("No controlled unit");
     else if (!own->elevation_controllable)
         elevationStatus_->setText(own->is_aircraft ? "Altitude not set" : own->cavitating ? "Surface, CAVITATING" : "Surface");

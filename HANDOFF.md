@@ -22,7 +22,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **Weapons** (Dale's chat "Version 2.7 fixes") | E1, then E4. Asked for by the owner | `air-jamming`, `radio-war` | E1 under way |
+| **Weapons** (Dale's chat "Version 2.7 fixes") | E4. Asked for by the owner | `radio-war` | Under way |
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
 | **Mines** | X4, stage 1. The owner says go (December 31, 2026) | `mines-1`, not there yet | Free to start: nothing blocks it |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
@@ -35,7 +35,6 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | GR-113 | Mines |
 | GR-120 | Land that blocks radar |
 | GR-121 | Infrared scanners of ships |
-| GR-123 | Jamming and chaff from aircraft |
 | GR-124 | Radio jamming and bearings on radios |
 | GR-125 | The computer attacks bases |
 | GR-126 | Escorts, patrols and tankers of the computer |
@@ -133,7 +132,6 @@ Detection, classification and identification change only where they break the ga
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| E1 | Jamming and chaff from aircraft; long-range chaff | 12.1–12.3 | L | Weapons | Jammers and chaff of ships against missiles are built |
 | E2 | Floating, towed and flying decoys; towed torpedo decoys for Soviet and Chinese ships (no public source found) | 12.4, 12.7 | M |  | Towed decoys against torpedoes are built |
 | E3 | Noise jamming against sonar and mobile submarine decoys | 5.4.6.5, 12.5, 12.6.2 | M |  | Decoys against torpedoes are built |
 | E4 | Communications, second step: jamming of ship links, bearings on whoever transmits, held orders for a unit that is cut off (GR-082) |  |  | Weapons |  |
@@ -297,7 +295,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 9 Air warfare | Yes | Evading missiles, missile reach by speed of the launch, own radar of missiles, torpedoes from aircraft, dogfights, gunners (GR-107) | A2, A5, A9, A11, A12, A27 |
 | 10 Submarine warfare | 10.1–10.5 | Torpedo attacks, guided and unguided | W7, W28 |
 | 11 Strikes on land targets | First look | Bases with parts, repair and air defenses; missiles, shells and bombs against them (GR-117, GR-118) | X5, X6 |
-| 12 Electronic warfare | First look | Jammers and decoys of ships and submarines | E1–E3 |
+| 12 Electronic warfare | First look | Jammers and decoys of ships and submarines | E2, E3 |
 | 13 Mines | First look | Nothing | X4 |
 | 14 Damage | First look | Damage, critical hits, fire, flooding, armor, sinking | D1–D5 |
 
@@ -338,6 +336,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 - A16. Aircraft turn, slow down and burn fuel by their own wing, thrust, weight and g limit (GR-093). First step to A1.
 - A17. Turn and fuel data for every aircraft, propellers and helicopters included (GR-100); what is still estimated is in the [list](docs/AIRCRAFT_DATA_GAPS.md)
+- E1. Aircraft that jam radars and lay chaff, and chaff that distracts missiles (12.1 to 12.3, GR-123)
 - A4. Bombs (GR-118), and rockets, cluster bombs, retarded bombs and strafing (GR-122)
 - A21 to A23. Climbs and dives in a dogfight, wingmen, and shells left on the unit's page (GR-119)
 - A19. Turrets and tail guns: Sunderland, Hudson, Walrus, Ar 196, Tu-22M3 (GR-107)
@@ -458,3 +457,4 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Dale (weapons session) | Bombs and strikes on bases (GR-117, GR-118). |
 | 2026-12-31 | Claude, for Dale (weapons session) | Height and wingmen in dogfights, shells on the unit's page (GR-119). |
 | 2026-12-31 | Claude, for Dale (weapons session) | Rockets, cluster bombs, retarded bombs and strafing (GR-122). |
+| 2026-12-31 | Claude, for Dale (weapons session) | Jamming aircraft, chaff lanes, distraction chaff (GR-123). |
