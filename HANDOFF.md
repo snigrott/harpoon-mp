@@ -22,20 +22,28 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | Weapons, strikes and air combat as asked for are done |
+| **Weapons** (Dale's chat "Version 2.7 fixes") | A4, then E1, then E4. Asked for by the owner | `air-weapons`, `air-jamming`, `radio-war` | A4 under way |
+| **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
 | **Mines** | X4, stage 1. The owner says go (December 31, 2026) | `mines-1`, not there yet | Free to start: nothing blocks it |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
 | **Rulebook** (Dale's chat on the rulebook) | **S4**, then **S9**. Next (#250 and #253 are merged): A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | `land-blocks-radar` | S4 under way |
 
-**Numbers in use:** rule pages up to GR-119, of which GR-113 is kept for mines. Take GR-122 next, and add a line here before you use a number:
+**Numbers in use:** rule pages up to GR-119, of which GR-113 is kept for mines. Take GR-127 next, and add a line here before you use a number:
 
 | Rule page | Kept for |
 |---|---|
 | GR-113 | Mines |
 | GR-120 | Land that blocks radar |
 | GR-121 | Infrared scanners of ships |
+| GR-122 | Rockets, cluster bombs, retarded bombs and strafing |
+| GR-123 | Jamming and chaff from aircraft |
+| GR-124 | Radio jamming and bearings on radios |
+| GR-125 | The computer attacks bases |
+| GR-126 | Escorts, patrols and tankers of the computer |
 
-**Catalogue ids:** the mines session takes 999000300 and up; everybody else goes on from `next_id` in `database/id_registry.json`.
+**Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; everybody else goes on from `next_id` in `database/id_registry.json`.
+
+**Files of the two new tasks:** the computer's air war has `shared/doctrine/air.cpp`, `commander.*`, `computer_players.*` and new files of its own. The weapons session has `shared/sim/bombs.cpp`, `strikes.cpp`, `air_combat.cpp`, `comms.cpp` and the jammers and decoys.
 
 **Files that belong to somebody for now:** the split between mines and weapons is in [PLAN_MINES.md](docs/PLAN_MINES.md#working-beside-the-other-session).
 
@@ -59,7 +67,7 @@ Size is a guess: S, M or L. Rule is the section of Harpoon V. An empty **Who** m
 | A13 | Missiles of ships against aircraft and missiles by the same table. Changes every air defense battle, so on its own. | 8.1.1 | L | Rulebook, later |  |
 | A11 | Guided bombs and missiles from aircraft hit by seeker generation, target size and countermeasures | 9.6.8 | M |  |  |
 | A12 | Aircraft drop torpedoes at no more than half their full speed. Today only the height counts. | 9.7.1 | S | Rulebook, later |  |
-| A4 | Rockets, cluster bombs, retarded bombs and strafing. Bombs are built (GR-118). | 9.6 | M |  | For landings |
+| A4 | Rockets, cluster bombs, retarded bombs and strafing. Bombs are built (GR-118). | 9.6 | M | Weapons | For landings |
 | A5 | Depth charges from aircraft | 9.7.2 | M |  | Same rules as W4 |
 | A6 | Weight of weapons and its effect on range (needs weapon weights); choosing the load before a flight | 4.7.5, 9.1 | L |  | Needs weapon weights in the records |
 | A7 | Moving parked aircraft on deck, lifts; seaplanes landing on the water (floatplanes use any ship with room, GR-076) | 4.6.1, 4.6.3–4.6.6 | M |  |  |
@@ -127,10 +135,10 @@ Detection, classification and identification change only where they break the ga
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| E1 | Jamming and chaff from aircraft; long-range chaff | 12.1–12.3 | L |  | Jammers and chaff of ships against missiles are built |
+| E1 | Jamming and chaff from aircraft; long-range chaff | 12.1–12.3 | L | Weapons | Jammers and chaff of ships against missiles are built |
 | E2 | Floating, towed and flying decoys; towed torpedo decoys for Soviet and Chinese ships (no public source found) | 12.4, 12.7 | M |  | Towed decoys against torpedoes are built |
 | E3 | Noise jamming against sonar and mobile submarine decoys | 5.4.6.5, 12.5, 12.6.2 | M |  | Decoys against torpedoes are built |
-| E4 | Communications, second step: jamming of ship links, bearings on whoever transmits, held orders for a unit that is cut off (GR-082) |  |  |  |  |
+| E4 | Communications, second step: jamming of ship links, bearings on whoever transmits, held orders for a unit that is cut off (GR-082) |  |  | Weapons |  |
 
 ### Damage
 
@@ -146,15 +154,15 @@ Detection, classification and identification change only where they break the ga
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| C1 | Use tankers, refuel helicopters from ships, launch patrols, and give strikes an escort. Strikes and interceptions are built (GR-086). |  |  |  |  |
-| C2 | Shell bases |  |  |  |  |
+| C1 | Use tankers, refuel helicopters from ships, launch patrols, and give strikes an escort. Strikes and interceptions are built (GR-086). |  |  | Computer's air war |  |
+| C2 | Shell bases |  |  | Computer's air war |  |
 | C3 | Battle lines, shared targets and screens |  |  |  |  |
 | C4 | Keep clear of friendly ships, above all a slowed leader in a column |  |  |  |  |
 | C5 | Escorts under the computer that choose their own stations. Stations, the Formation Editor and its proposed screens for players are built (GR-089). |  |  |  |  |
 | C6 | Manage a diesel submarine's battery and snorkel |  |  |  |  |
 | C7 | Close to a range at which ships get a clear shot. In `russia_china.json` they may never fire. |  |  |  |  |
 | C8 | Avoid firing near neutrals and giving away a silent ship by gunfire |  |  |  |  |
-| C9 | Strikes on a list of targets, missions with patrols by turns (players can order them, GR-092), start times for missions |  |  |  |  |
+| C9 | Strikes on a list of targets, missions with patrols by turns (players can order them, GR-092), start times for missions |  |  | Computer's air war: strikes |  |
 | C10 | Paths for missiles that the computer or automatic fire launches (GR-047) |  |  |  |  |
 | C11 | Use groups, for example to attack together (GR-098) |  |  |  |  |
 
