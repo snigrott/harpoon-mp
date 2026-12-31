@@ -27,7 +27,7 @@ enum class Goal : uint8_t { Destroy, Protect, Reach };
 struct Objective {
     Side side = Side::Blue;
     Goal goal = Goal::Destroy;
-    std::vector<uint32_t> units; // The enemy's for Destroy, else its own.
+    std::vector<uint32_t> units; // Anybody else's for Destroy, else its own or neutral ones.
     size_t count = 0;            // How many of them it takes.
     int points = 0;
     bool decides = false;        // Whoever has all of these wins at once.

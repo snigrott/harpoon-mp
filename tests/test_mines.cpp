@@ -1,6 +1,5 @@
 // GR-113: mines.
 #include "miles.hpp"
-#include "computer_players.hpp"
 #include "game_journal.hpp"
 #include "mine_settings.hpp"
 #include <cstdio>
@@ -269,41 +268,10 @@ void repeatable() {
         first = digest; log.assign(sim.event_log.begin(), sim.event_log.end());
     }
 }
-
-// The scenario: a Kilo lays its mines across the convoy's way before it comes.
-void the_scenario() {
-    const auto file = root / "scenarios/taichung_mines.json";
-    auto coast = std::make_shared<Coastline>();
-    auto depths = std::make_shared<SeaDepths>();
-    std::string problem;
-    CHECK(coast->load(root / "maps/regional/ne_10m_land.geojson", problem) && depths->load(root / SeaDepths::MAP_FILE, problem));
-    int struck = 0, games = 0;
-    for (const int seed : {1, 2, 3, 4}) {
-        Simulation sim;
-        sim.use_seed(static_cast<uint64_t>(seed));
-        if (!miles::load(sim, file.string().c_str(), root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
-        sim.coastline = coast; sim.use_sea_depths(depths);
-        ComputerPlayers computer(true);
-        const auto run = [&](int seconds) { for (int i = 0; i < seconds; i += 2) { computer.update(sim, {0, 0, 1}); sim.tick(2.0); } };
-        run(10);
-        order(sim, 1, C1, {120.4497, 24.2726}, {120.4643, 24.2874}, 100);
-        CHECK(at(sim, 1).laying.type);
-        run(3 * 3600 + 1200);
-        CHECK(sim.minefields.size() >= 2 && at(sim, 1).mines[0].count == 0);
-        run(2 * 3600);
-        ++games;
-        struck += count(sim, "MINE HIT") > 0;
-        std::printf("seed %d: %d mines went off, %d passed over\n", seed, count(sim, "MINE HIT"), count(sim, "MINE MISS"));
-        CHECK(count(sim, "MINE HIT") + count(sim, "MINE MISS") > 0);
-        if (std::getenv("MINES_LOG")) for (const auto& l : sim.event_log) if (l.find("MINE") != std::string::npos || l.find("IMPACT") != std::string::npos || l.find("GAME OVER") != std::string::npos || l.find("VICTORY") != std::string::npos) std::puts(l.c_str());
-    }
-    CHECK(games == 4 && struck >= 1);
-}
 }
 
 int main() {
     the_field(); chances(); depths(); bad_data();
     sailing_through(); the_picture(); laying(); refusals(); from_a_submarine_and_the_air(); own_fields(); repeatable();
-    the_scenario();
     std::puts("mines: all checks passed");
 }

@@ -259,7 +259,7 @@
               "required": ["type", "units"],
               "additionalProperties": false,
               "properties": {
-                "type": { "enum": ["destroy", "protect", "reach"], "description": "destroy: units of the other side. protect: own units that must be left at the end. reach: own units that must come to the place." },
+                "type": { "enum": ["destroy", "protect", "reach"], "description": "destroy: units of the other side. protect: own or neutral units that must be left at the end. reach: own or neutral units that must come to the place." },
                 "units": { "type": "array", "minItems": 1, "items": { "type": "integer" }, "description": "Their unit_id." },
                 "count": { "type": "integer", "minimum": 1, "description": "How many of them it takes. Default all." },
                 "place": { "type": "object", "required": ["latitude", "longitude", "radius_nm"], "additionalProperties": false,

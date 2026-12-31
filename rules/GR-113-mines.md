@@ -94,4 +94,4 @@ The own side's fields: a shaded box with the type and how many are left; dashed 
 - No mine breaks a keel outright, as torpedoes can: the summary does not say whether it may.
 - Aircraft that are made ready again get the mines back with which they started.
 
-Code: `shared/game_mines.hpp`, `shared/mine_settings.hpp`, `shared/sim/mines.cpp`. Tests: `tests/test_mines.cpp`. Scenario: `scenarios/taichung_mines.json`.
+Code: `shared/game_mines.hpp`, `shared/mine_settings.hpp`, `shared/sim/mines.cpp`. Tests: `tests/test_mines.cpp`. Scenario: `scenarios/tutorial_4_mines.json`.

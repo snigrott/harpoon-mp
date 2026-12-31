@@ -27,11 +27,18 @@ There are no victory conditions yet.
 
 ## Scenarios that come with the game
 
-**Tutorials:** three short modern battles in the South China Sea are at the top of the list. Play them as BLUE; each briefing says what to do. USS Milius (Arleigh Burke) and Kunming (Type 052D) start in the same places every time. `tutorial_1_ships.json` has only those two, `tutorial_2_submarines.json` adds a submarine on each side, and `tutorial_3_helicopters.json` a helicopter on each deck. The Chinese submarine uses the Kilo record of Project 877 for a Project 636M, and Kunming's helicopter the Ka-27's for a Ka-28. Both crews are as alert as in any other scenario, so you can lose.
+**Tutorials:** four modern training scenarios are at the top of the list. They share one place, off Kaohsiung at the south end of the Taiwan Strait, and the same three merchants, who come up a shipping lane and turn into the port. Each briefing says what to do.
+
+| File | What is new | Play it as |
+|---|---|---|
+| `tutorial_1_ships.json` | USS Milius (Arleigh Burke) and Kunming (Type 052D), 24 nm apart on opposite sides of the lane. Tell the enemy from the merchants, then fire. Kunming is named after about three minutes. Left alone, the merchants pass between the two | BLUE |
+| `tutorial_2_submarines.json` | A submarine on each side | BLUE to hunt her, then RED to attack the merchants |
+| `tutorial_3_helicopters.json` | A helicopter on each deck | BLUE |
+| `tutorial_4_mines.json` | At night, the harbour is to be closed with mines before the merchants arrive ([Mines](weapons.md#mines)) | RED |
+
+The merchants are neutral. The Chinese submarine uses the Kilo record of Project 877 for a Project 636M, Kunming's helicopter the Ka-27's for a Ka-28, and the frigate of the fourth that of an American Oliver Hazard Perry. The crews are as alert as in any other scenario, so you can lose.
 
 **Busy waters:** `scenarios/norwegian_sea_shipping.json` is the fight west of Norway among 20 merchant ships that sail as real ships did on 28 December 2026, with their turns, speeds and stops. The default scenario has 36 of them. Identify before you fire. Once a merchant is identified, the Contact Report names its voyage, such as Rotterdam to Orkanger, so you can judge whether its course makes sense. `tools/ais/shipping_traffic.py` adds such traffic to any scenario in Norwegian waters ([GR-091](../../rules/GR-091-shipping-traffic.md)).
-
-**Mines:** in `scenarios/taichung_mines.json` a Chinese submarine has four hours of darkness to mine the way into Taichung before a convoy comes. Play it as RED; the briefing says how. As BLUE you bring the convoy in and do not know where the mines are. The submarine uses the Kilo record, the frigate that of an American Oliver Hazard Perry ([Mines](weapons.md#mines)).
 
 **Second World War:** `scenarios/denmark_strait_1941.json` sets Hood, Prince of Wales and the shadowing cruisers Norfolk and Suffolk against Bismarck and Prinz Eugen, with a Sunderland and a Hudson overhead, `scenarios/guadalcanal_1942.json` Washington, South Dakota and four destroyers against Kirishima and her escorts at night, and `scenarios/guadalcanal_first_night_1942.json` thirteen American cruisers and destroyers against Hiei, Kirishima and twelve escorts at short range. The guns fire by themselves; ships in a column do not steer clear of a damaged one ahead, so watch them; torpedoes run straight and hit whoever is in their way ([GR-072](../../rules/GR-072-unguided-torpedoes.md)); turn to bring all turrets to bear, and choose the range ([GR-071](../../rules/GR-071-eras-and-wwii-ships.md)). In both editors you can show the ships of one era.
 

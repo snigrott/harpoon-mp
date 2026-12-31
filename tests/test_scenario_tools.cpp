@@ -722,7 +722,7 @@ int main() {
     std::vector<std::string> listed;
     for (const auto& entry : list) if (!entry["user"].get<bool>()) listed.push_back(entry["file"]);
     CHECK(listed.size() == 9 && !scenario_files::find(root, "twoship.json"));
-    CHECK(list[0]["file"] == "tutorial_1_ships.json" && list[1]["file"] == "tutorial_2_submarines.json" && list[2]["file"] == "tutorial_3_helicopters.json");
+    CHECK(list[0]["file"] == "tutorial_1_ships.json" && list[1]["file"] == "tutorial_2_submarines.json" && list[2]["file"] == "tutorial_3_helicopters.json" && list[3]["file"] == "tutorial_4_mines.json");
     for (const auto& entry : list) {
         CHECK(!entry.contains("error") && !entry["title"].get<std::string>().empty());
         const auto path = scenario_files::find(root, entry["file"]);
