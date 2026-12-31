@@ -1,0 +1,54 @@
+{
+  "weapon_id": 999000536,
+  "name": "18-inch Mark XII (aircraft)",
+  "category": "torpedo",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.navweaps.com/Weapons/WTBR_WWII.php"
+  },
+  "description": "British period airborne torpedo; straight-running game model.",
+  "notes": "GR-032/072: contact-fuze assumption and game damage estimated by existing formula. Air release and terminal behavior use generic game model, not a bespoke historical launch envelope. No reload carried by an aircraft.",
+  "game_attributes": {
+    "target_domains": [
+      "surface"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 1.7,
+    "speed_kts": 37,
+    "damage_dp": 68,
+    "contact_fuze": true,
+    "caliber_mm": 450,
+    "role": "anti_ship",
+    "guidance": "None: runs straight, on a gyro angle set before launch.",
+    "gyro_angle_deg": 0,
+    "wake": "visible",
+    "range_speed_profile": [
+      {
+        "speed_kts": 37,
+        "range_nm": 1.7,
+        "mode": "slow"
+      },
+      {
+        "speed_kts": 40,
+        "range_nm": 0.7,
+        "mode": "attack"
+      }
+    ],
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": true,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Aimed at the point where it meets the target if that keeps its course."
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "weapon_id": 999000574,
+  "name": "Mark VIII** [early war]",
+  "category": "torpedo",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.navweaps.com/Weapons/WTBR_WWII.php"
+  },
+  "description": "Unguided torpedo of the Second World War.",
+  "notes": "Early TNT version; game damage and range-speed settings via GR-032/072. Reload provisional per existing straight torpedo model.",
+  "game_attributes": {
+    "target_domains": [
+      "surface"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 3.5,
+    "speed_kts": 41,
+    "damage_dp": 83,
+    "contact_fuze": true,
+    "caliber_mm": 533,
+    "role": "anti_ship",
+    "guidance": "None: runs straight, on a gyro angle set before launch.",
+    "gyro_angle_deg": 45,
+    "wake": "visible",
+    "reload_sec": 180,
+    "range_speed_profile": [
+      {
+        "speed_kts": 41,
+        "range_nm": 3.5,
+        "mode": "slow"
+      },
+      {
+        "speed_kts": 45.5,
+        "range_nm": 2.5,
+        "mode": "attack"
+      }
+    ],
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": true,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Aimed at the point where it meets the target if that keeps its course."
+    }
+  }
+}

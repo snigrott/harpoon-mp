@@ -8,7 +8,7 @@ std::vector<CommandPacket> ComputerCommander::think(const SnapshotPacket& pictur
     if (!look(picture)) return {};
 
     for (const TrackState* c : contacts_) note(*c);
-    investigated_.clear();
+    investigated_.clear(); after_before_ = std::exchange(after_, {});
     investigate(picture, handed_over_only);
     guard_homeward(handed_over_only ? std::optional(true) : std::nullopt);
     for (const TrackState* unit : own_) {
@@ -46,7 +46,8 @@ std::vector<CommandPacket> ComputerCommander::think(const SnapshotPacket& pictur
             continue;
         }
         if (surviving) if (const auto task = air_tasks_.find(unit->id); task != air_tasks_.end()) task->second.run_sec = -1.0; // The new course has ended its bombing run.
-        if (!surviving && !(unit->is_aircraft && fly_task(*unit))) steer(*unit, memory);
+        if (!surviving && unit->is_aircraft && (unit->refuel_from || take_fuel_near(*unit))) continue; // GR-126: nothing else until its tanks are full.
+        if (!surviving && !(unit->is_aircraft && (fly_task(*unit) || fly_patrol(*unit, memory)))) steer(*unit, memory);
         pace_fire(*unit, memory);
         if (!surviving && !unit->is_aircraft) { fire_at_bases(*unit, memory); shell_base(*unit, memory); }
     }
@@ -110,7 +111,7 @@ std::vector<CommandPacket> ComputerCommander::hand_over(const SnapshotPacket& pi
         if (t.solution == ContactSolution::Exact && found != units_.end() && found->second.holding) hold_fire(t, false);
         if (t.solution == ContactSolution::Exact && found != units_.end() && found->second.hiding) silence(t, found->second, false);
     }
-    units_.clear(); evidence_.clear(); air_tasks_.clear(); raids_.clear(); shots_.clear(); base_notes_.clear(); flying_.clear(); inquiries_.clear(); looked_into_.clear(); asked_.clear(); next_think_sec_ = 0.0;
+    units_.clear(); evidence_.clear(); air_tasks_.clear(); raids_.clear(); no_patrol_until_.clear(); threatened_sec_.clear(); shots_.clear(); base_notes_.clear(); flying_.clear(); inquiries_.clear(); looked_into_.clear(); asked_.clear(); next_think_sec_ = 0.0;
     return std::move(orders_);
 }
 
@@ -129,17 +130,21 @@ bool ComputerCommander::look(const SnapshotPacket& picture) {
     sunk_.clear();
     for (const auto& marker : picture.sunk) if (marker.affiliation != ContactAffiliation::Friendly) sunk_.push_back(marker.id);
     std::erase_if(trails_, [&](const Trail& t) { return t.enemy && std::find(sunk_.begin(), sunk_.end(), t.enemy) != sunk_.end(); });
-    own_.clear(); contacts_.clear(); all_contacts_.clear(); homeward_.clear(); own_missiles_.clear(); bases_.clear(); commanded_ = nullptr;
+    own_.clear(); contacts_.clear(); all_contacts_.clear(); homeward_.clear(); own_missiles_.clear(); bases_.clear(); hosts_.clear(); commanded_ = nullptr;
     for (size_t i = 0; i < picture.track_count; ++i) {
         const auto& t = picture.tracks[i];
         if (t.solution != ContactSolution::Exact) {
             if (t.platform_domain != PlatformDomain::Land) contacts_.push_back(&t);
             else if (plotted(t) && t.affiliation == ContactAffiliation::Hostile) bases_.push_back(&t); // GR-125.
         } else if (t.is_missile) own_missiles_.push_back(&t);
-        else if (!t.abandoned && !t.is_base) (t.returning_to ? homeward_ : own_).push_back(&t);
+        else if (!t.abandoned) {
+            if (t.air_capacity || t.air_aboard) hosts_.push_back(&t);
+            if (!t.is_base) (t.returning_to ? homeward_ : own_).push_back(&t);
+        }
     }
     all_contacts_ = contacts_;
     note_bases(picture);
+    mind_raids();
     return true;
 }
 

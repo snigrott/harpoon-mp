@@ -42,8 +42,8 @@ If the base still shoots, or aircraft still fly from it, that part is attacked a
 
 ## Aircraft
 
-Up to four aircraft of one base or carrier leave together, if they are armed with bombs or missiles for land and the base lies within 40% of their range. The first wait in the air for the last, at most 15 minutes. Each has its own part to attack.
-They bomb from 3,000 m, with guided bombs from 6,000 m, with light weapons from 1,000 m or lower, and fly home when the bombs are gone. If they are fired at on the way, all but those with free-falling bombs turn to the batteries first.
+Up to four aircraft of one base or carrier leave together, if they are armed with bombs or missiles for land and the base lies within 40% of their range, or farther with a tanker. Fighters go with them ([GR-126](GR-126-escorts-patrols-tankers.md)). The first wait in the air for the last, at most 15 minutes. Each has its own part to attack.
+They bomb from 1,500 m, with guided bombs from 6,000 m, with light weapons from 1,000 m or lower, and fly home when the bombs are gone. If they are fired at on the way, all but those with free-falling bombs turn to the batteries first.
 The scenario chooses the load, as before. An aircraft with missiles for ships does not attack bases.
 
 ## Ships and submarines
@@ -58,8 +58,8 @@ Four A-6E, two with 12 Mk 82 and two with 4 GBU-12, against Kinloss 200 nm away.
 
 | Base | Before | Normal | Sneaky |
 |---|---|---|---|
-| Without batteries: points left | 300 | 22 | 300 |
-| With I-HAWK: points left | 300 | 103, no more flying in 18 of 20 | 300 |
+| Without batteries: points left | 300 | 5 | 300 |
+| With I-HAWK: points left | 300 | 107, no more flying in 18 of 20 | 300 |
 | With I-HAWK: aircraft lost | 0 | 2.0 of 4 | 0 |
 
 *Bold* gives the same numbers here as *Normal*: all four are on their way before the base has fired.
@@ -70,11 +70,10 @@ Only *Norwegian Sea* has bases. No aircraft there carries bombs. The mission of 
 
 ## Limitations
 
-- Aircraft have no escort and do not use tankers.
 - Anti-radiation missiles are not used against the radar of a base.
 - It does not know the weather over the target. Laser bombs that cannot be dropped twice are brought home.
 - An aircraft lost near a base for another reason counts as shot down by it.
-- It does not weigh which base matters most: the one that flies or shoots comes first, then the nearest.
+- It does not weigh which base matters most: the one that flies or shoots comes first, then the nearest. Bombers told to take care go to one that does not shoot, if there is one in reach.
 - Bombers do not fly low to stay out of sight.
 
 Values: `config/air_war.json`, changed by `player/air_war.json`. Code: `shared/doctrine/bases.cpp`, `shared/doctrine/air.cpp`, `shared/air_war_settings.hpp`. Tests: `tests/test_air_war.cpp`.

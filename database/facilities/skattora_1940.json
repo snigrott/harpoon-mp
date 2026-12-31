@@ -1,0 +1,41 @@
+{
+  "facility_id": 999000569,
+  "name": "Skattøra seaplane station [1940]",
+  "class_name": "Air Base",
+  "category": "air_base",
+  "map_symbol": "20121301",
+  "operator_country": "Norway",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.forgottenairfields.com/airfield-skatteora-1148.html"
+  },
+  "description": "Historical 1940 air station; control assigned by scenario.",
+  "notes": "Water landing represented as effective runway because the current engine lacks a dedicated water facility. Capacity, damage points, helicopter slot schema placeholder and runway where unspecified provisional; no modern equipment.",
+  "location": {
+    "latitude": 69.6967,
+    "longitude": 19.0278,
+    "elevation_m": 0
+  },
+  "runways_m": [
+    1500
+  ],
+  "game_attributes": {
+    "damage_points": 150,
+    "aircraft_capacity": 12,
+    "helicopter_spots": 1,
+    "game_horizon_category": "high"
+  },
+  "sensors": [],
+  "weapons": [],
+  "references": [
+    {
+      "title": "www.forgottenairfields.com",
+      "url": "https://www.forgottenairfields.com/airfield-skatteora-1148.html"
+    },
+    {
+      "title": "www.ww2.dk",
+      "url": "https://www.ww2.dk/Airfields%20-%20Norway.pdf"
+    }
+  ]
+}

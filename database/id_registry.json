@@ -5,7 +5,7 @@
     "last": 999999999
   },
   "allocation_policy": "Sequential, globally unique across ships, sensors, weapons, and other catalogue entities. Never recycle an allocated ID.",
-  "next_id": 999000536,
+  "next_id": 999000579,
   "allocated": [
     {
       "id": 999000000,
@@ -2435,6 +2435,307 @@
       "path": "database/ships/lutzow_1940.json",
       "name": "Lützow (ex-Deutschland) [1940]",
       "purpose": "Norway 1940 public historical facts and GR-032/069 game estimates."
+    },
+    {
+      "id": 999000536,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000536_mark_xii_air_torpedo.json",
+      "name": "18-inch Mark XII (aircraft)",
+      "purpose": "Norway 1940 aviation; sourced history and provisional game estimates."
+    },
+    {
+      "id": 999000537,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000537_swordfish_i_1940.json",
+      "name": "Swordfish I [1940]",
+      "purpose": "Norway 1940 aviation; sourced history and provisional game estimates."
+    },
+    {
+      "id": 999000538,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000538_skua_ii_1940.json",
+      "name": "Skua II [1940]",
+      "purpose": "Norway 1940 aviation; sourced history and provisional game estimates."
+    },
+    {
+      "id": 999000539,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000539_roc_i_1940.json",
+      "name": "Roc I [1940]",
+      "purpose": "Norway 1940 aviation; sourced history and provisional game estimates."
+    },
+    {
+      "id": 999000540,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000540_sea_gladiator_1940.json",
+      "name": "Sea Gladiator [1940]",
+      "purpose": "Norway 1940 aviation; sourced history and provisional game estimates."
+    },
+    {
+      "id": 999000541,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000541_walrus_1940.json",
+      "name": "Walrus I [1940]",
+      "purpose": "Norway 1940 aviation; sourced history and provisional game estimates."
+    },
+    {
+      "id": 999000542,
+      "entity_type": "ship",
+      "path": "database/ships/ark_royal_1940.json",
+      "name": "Ark Royal [1940]",
+      "purpose": "Norway 1940 aviation; sourced history and provisional game estimates."
+    },
+    {
+      "id": 999000543,
+      "entity_type": "ship",
+      "path": "database/ships/glorious_1940.json",
+      "name": "Glorious [1940]",
+      "purpose": "Norway 1940 aviation; sourced history and provisional game estimates."
+    },
+    {
+      "id": 999000544,
+      "entity_type": "ship",
+      "path": "database/ships/furious_1940.json",
+      "name": "Furious [1940]",
+      "purpose": "Norway 1940 aviation; sourced history and provisional game estimates."
+    },
+    {
+      "id": 999000545,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000545_gladiator_ii_1940.json",
+      "name": "Gladiator II [1940]",
+      "purpose": "Norway 1940 aviation; sourced historical facts and provisional game estimates."
+    },
+    {
+      "id": 999000546,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000546_hurricane_i_1940.json",
+      "name": "Hurricane I [1940]",
+      "purpose": "Norway 1940 aviation; sourced historical facts and provisional game estimates."
+    },
+    {
+      "id": 999000547,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000547_bf109e_1940.json",
+      "name": "Bf 109 E-3 [1940]",
+      "purpose": "Norway 1940 aviation; sourced historical facts and provisional game estimates."
+    },
+    {
+      "id": 999000548,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000548_bf110c_1940.json",
+      "name": "Bf 110 C [1940]",
+      "purpose": "Norway 1940 aviation; sourced historical facts and provisional game estimates."
+    },
+    {
+      "id": 999000549,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000549_ju88a1_1940.json",
+      "name": "Ju 88 A-1 [1940]",
+      "purpose": "Norway 1940 aviation; sourced historical facts and provisional game estimates."
+    },
+    {
+      "id": 999000550,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000550_he111h3_1940.json",
+      "name": "He 111 H-3 [1940]",
+      "purpose": "Norway 1940 aviation; sourced historical facts and provisional game estimates."
+    },
+    {
+      "id": 999000551,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000551_ju87r2_1940.json",
+      "name": "Ju 87 R-2 [1940]",
+      "purpose": "Norway 1940 aviation; sourced historical facts and provisional game estimates."
+    },
+    {
+      "id": 999000552,
+      "entity_type": "facility",
+      "path": "database/facilities/bardufoss_1940.json",
+      "name": "Bardufoss [1940]",
+      "purpose": "Norway 1940 historical airfield and representative game capacity."
+    },
+    {
+      "id": 999000553,
+      "entity_type": "facility",
+      "path": "database/facilities/vaernes_1940.json",
+      "name": "Værnes [1940]",
+      "purpose": "Norway 1940 historical airfield and representative game capacity."
+    },
+    {
+      "id": 999000554,
+      "entity_type": "facility",
+      "path": "database/facilities/sola_1940.json",
+      "name": "Sola [1940]",
+      "purpose": "Norway 1940 historical airfield and representative game capacity."
+    },
+    {
+      "id": 999000555,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000555_norwegian_gladiator_1940.json",
+      "name": "Gladiator I/II [Norway 1940]",
+      "purpose": "Norwegian campaign 1940 public historical facts and estimated game ratings."
+    },
+    {
+      "id": 999000556,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000556_fokker_cvd_1940.json",
+      "name": "Fokker C.V-D [Norway 1940]",
+      "purpose": "Norwegian campaign 1940 public historical facts and estimated game ratings."
+    },
+    {
+      "id": 999000557,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000557_douglas_dt2_1940.json",
+      "name": "Douglas DT-2 [Norway 1940]",
+      "purpose": "Norwegian campaign 1940 public historical facts and estimated game ratings."
+    },
+    {
+      "id": 999000558,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000558_he115n_1940.json",
+      "name": "He 115N [Norway 1940]",
+      "purpose": "Norwegian campaign 1940 public historical facts and estimated game ratings."
+    },
+    {
+      "id": 999000559,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000559_he115b1_1940.json",
+      "name": "He 115 B-1 [1940]",
+      "purpose": "Norwegian campaign 1940 public historical facts and estimated game ratings."
+    },
+    {
+      "id": 999000560,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000560_do18d1_1940.json",
+      "name": "Do 18 D-1 [1940]",
+      "purpose": "Norwegian campaign 1940 public historical facts and estimated game ratings."
+    },
+    {
+      "id": 999000561,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000561_fw200c1_1940.json",
+      "name": "Fw 200 C-1 [1940]",
+      "purpose": "Norwegian campaign 1940 public historical facts and estimated game ratings."
+    },
+    {
+      "id": 999000562,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000562_ar196_1940.json",
+      "name": "Ar 196 [1940]",
+      "purpose": "Norwegian campaign 1940 public historical facts and estimated game ratings."
+    },
+    {
+      "id": 999000563,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000563_hudson_i_1940.json",
+      "name": "Hudson I [1940]",
+      "purpose": "Norwegian campaign 1940 public historical facts and estimated game ratings."
+    },
+    {
+      "id": 999000564,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000564_sunderland_i_1940.json",
+      "name": "Sunderland I [1940]",
+      "purpose": "Norwegian campaign 1940 public historical facts and estimated game ratings."
+    },
+    {
+      "id": 999000565,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000565_blenheim_iv_1940.json",
+      "name": "Blenheim IV [1940]",
+      "purpose": "Norwegian campaign 1940 public historical facts and estimated game ratings."
+    },
+    {
+      "id": 999000566,
+      "entity_type": "facility",
+      "path": "database/facilities/bodo_1940.json",
+      "name": "Bodø emergency strip [1940]",
+      "purpose": "Norwegian campaign 1940 public historical facts and estimated game ratings."
+    },
+    {
+      "id": 999000567,
+      "entity_type": "facility",
+      "path": "database/facilities/fornebu_1940.json",
+      "name": "Fornebu [1940]",
+      "purpose": "Norwegian campaign 1940 public historical facts and estimated game ratings."
+    },
+    {
+      "id": 999000568,
+      "entity_type": "facility",
+      "path": "database/facilities/kjevik_1940.json",
+      "name": "Kjevik [1940]",
+      "purpose": "Norwegian campaign 1940 public historical facts and estimated game ratings."
+    },
+    {
+      "id": 999000569,
+      "entity_type": "facility",
+      "path": "database/facilities/skattora_1940.json",
+      "name": "Skattøra seaplane station [1940]",
+      "purpose": "Norwegian campaign 1940 public historical facts and estimated game ratings."
+    },
+    {
+      "id": 999000570,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000570_sc250.json",
+      "name": "SC 250",
+      "purpose": "Historical public facts, formula-derived game ratings."
+    },
+    {
+      "id": 999000571,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000571_sc500.json",
+      "name": "SC 500",
+      "purpose": "Historical public facts, formula-derived game ratings."
+    },
+    {
+      "id": 999000572,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000572_gp500.json",
+      "name": "GP 500 lb",
+      "purpose": "Historical public facts, formula-derived game ratings."
+    },
+    {
+      "id": 999000573,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000573_mk_xvii_mine.json",
+      "name": "Mark XVII contact mine",
+      "purpose": "Historical public facts, formula-derived game ratings."
+    },
+    {
+      "id": 999000574,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000574_mark_viii_early.json",
+      "name": "Mark VIII** [early war]",
+      "purpose": "Historical public facts, formula-derived game ratings."
+    },
+    {
+      "id": 999000575,
+      "entity_type": "ship",
+      "path": "database/ships/type_viib_1940.json",
+      "name": "Type VIIB [1940]",
+      "purpose": "Historical public facts, formula-derived game ratings."
+    },
+    {
+      "id": 999000576,
+      "entity_type": "ship",
+      "path": "database/ships/type_ixa_1940.json",
+      "name": "Type IXA [1940]",
+      "purpose": "Historical public facts, formula-derived game ratings."
+    },
+    {
+      "id": 999000577,
+      "entity_type": "ship",
+      "path": "database/ships/s_class_group2_1940.json",
+      "name": "S class Group II [1940]",
+      "purpose": "Historical public facts, formula-derived game ratings."
+    },
+    {
+      "id": 999000578,
+      "entity_type": "ship",
+      "path": "database/ships/t_class_group1_1940.json",
+      "name": "T class Group I [1940]",
+      "purpose": "Historical public facts, formula-derived game ratings."
     }
   ]
 }

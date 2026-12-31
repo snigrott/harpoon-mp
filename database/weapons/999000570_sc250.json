@@ -1,0 +1,53 @@
+{
+  "weapon_id": 999000570,
+  "name": "SC 250",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://nsip-documents.planninginspectorate.gov.uk/published-documents/TR010029-000214-TR010029_M25_j28_6.3_Environmental_Statement_Appendix_10.5_UXO_risk_map.pdf"
+  },
+  "description": "WWII general purpose free-fall bomb.",
+  "notes": "GR-026/118: game damage estimated from representative historical filling; speed placeholder per existing free-bomb convention.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 5,
+    "speed_kts": 450,
+    "damage_dp": 32,
+    "bomb": "free",
+    "guidance": "None",
+    "role": "anti_ship",
+    "warhead": {
+      "weight_kg": 125
+    },
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "The aircraft flies to its target (GR-118, GR-122)."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "inertial"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "high",
+      "notes": "It does not transmit."
+    },
+    "radar_signature": "very_small"
+  }
+}

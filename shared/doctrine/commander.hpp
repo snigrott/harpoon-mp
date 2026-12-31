@@ -216,6 +216,9 @@ private:
         return plotted(c) && c.affiliation == ContactAffiliation::Hostile && c.platform_domain == PlatformDomain::Air &&
             !c.is_missile && c.aging == static_cast<uint8_t>(contact_aging::Kind::Aircraft);
     }
+    // GR-126 (air_support.cpp): worth sending a fighter to, and how near he goes. Whom he may fire at is another matter.
+    bool suspect_aircraft(const TrackState& c) const;
+    double closes_to_nm(const TrackState& unit, const TrackState& c, double reach_nm) const;
     template<class Wanted>
     const TrackState* nearest(const TrackState& unit, Wanted wanted) const {
         const TrackState* best = nullptr;
@@ -290,7 +293,9 @@ private:
 
     struct AirTask { uint64_t target = 0; bool strike = false; double ordered_sec = 0.0, seen_sec = 0.0, lon = 0.0, lat = 0.0; bool look = false, launched = true;
         // GR-125: the target is a base. weapons: what it sets out with for it, until they are gone.
-        BasePart part = BasePart::Automatic; unsigned raid = 0; int weapons = 0; double run_sec = -1.0; int runs = 0; };
+        BasePart part = BasePart::Automatic; unsigned raid = 0; int weapons = 0; double run_sec = -1.0; int runs = 0;
+        // GR-126. fuelled: it has met the tanker of its raid.
+        enum class Role : uint8_t { Strike, Escort, Tanker, Jammer }; Role role = Role::Strike; bool fuelled = false; double at_tanker_sec = -1.0; };
     std::map<uint64_t, AirTask> air_tasks_; // By aircraft, from the order to launch until it turns for home.
     double next_air_plan_sec_ = 0.0;
     void launch_aircraft(const SnapshotPacket& picture);
@@ -310,7 +315,10 @@ private:
         double& due(BasePart part) { return arrive[static_cast<size_t>(part)]; }
     };
     struct Shot { uint64_t unit = 0, base = 0; uint8_t weapon = 0; uint32_t before = 0; int count = 0; BasePart part = BasePart::Automatic; double sec = 0.0; };
-    struct Raid { uint64_t base = 0; double go_by_sec = 0.0; std::vector<uint64_t> strikers; bool under_way = false; };
+    struct Raid {
+        uint64_t base = 0; double go_by_sec = 0.0; std::vector<uint64_t> strikers; bool under_way = false;
+        std::vector<uint64_t> escorts; uint64_t tanker = 0, jammer = 0; double meet_lon = 0.0, meet_lat = 0.0; bool fuelled = false; // GR-126.
+    };
     std::vector<const TrackState*> bases_;
     std::map<uint64_t, BaseNotes> base_notes_;
     std::vector<Shot> shots_; // Orders to fire at a base whose outcome is not known yet.
@@ -332,9 +340,32 @@ private:
     void shell_base(const TrackState& unit, Unit& memory);
     bool go_and_shell(const TrackState& unit, const Unit& memory);
     double shelling_reach(const TrackState& unit) const;
+    void launch_strike(const SnapshotPacket& picture, const TrackState& host);
+    void launch_interceptors(const SnapshotPacket& picture, const TrackState& host);
     void launch_raid(const SnapshotPacket& picture, const TrackState& host);
+    std::vector<const AircraftAboard*> ready_aboard(const SnapshotPacket& picture, const TrackState& host, const std::function<bool(const AircraftAboard&)>& wanted) const;
     bool fly_raid(const TrackState& unit, AirTask& task);
     bool order_home(const TrackState& unit, const char* why);
+    void mind_raids();
+    // What flies with a strike, and patrols (GR-126, air_support.cpp).
+    struct Tanker { const AircraftAboard* plane = nullptr; const TrackState* host = nullptr; geo::Place meet; };
+    std::vector<const TrackState*> hosts_; // Own ships and bases with aircraft.
+    std::map<uint64_t, uint64_t> after_, after_before_; // Who goes after which hostile aircraft, in this round of thinking.
+    std::map<uint64_t, double> no_patrol_until_, threatened_sec_;
+    static bool is_fighter(const AircraftAboard& a);
+    void order_launch(const AircraftAboard& a, unsigned raid, const AirTask& task, const std::string& what);
+    std::optional<Tanker> find_tanker(const SnapshotPacket& picture, const TrackState& host, geo::Place target, const AircraftAboard& thirsty) const;
+    double with_tanker_nm(const Tanker& tanker, const TrackState& host, const AircraftAboard& a) const;
+    void support_raid(const SnapshotPacket& picture, const TrackState& host, unsigned number, const Tanker* tanker, geo::Place target, double& last_min);
+    void keep_patrol(const SnapshotPacket& picture, const TrackState& host);
+    bool fly_escort(const TrackState& unit, AirTask& task);
+    bool fly_jammer(const TrackState& unit, AirTask& task);
+    const TrackState* charge_of(const TrackState& unit, const Raid& raid) const;
+    bool fly_tanker(const TrackState& unit, AirTask& task);
+    bool meet_tanker(const TrackState& unit, AirTask& task);
+    bool fly_patrol(const TrackState& unit, Unit& memory);
+    bool go_after(const TrackState& unit, const TrackState& around, double within_nm);
+    bool take_fuel_near(const TrackState& unit);
 
     // Movement
 
