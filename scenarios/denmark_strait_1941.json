@@ -8,7 +8,7 @@
   "time": {
     "start_time_utc": "1941-05-24T03:46:00Z",
     "elapsed_sec": 0,
-    "duration_min": null,
+    "duration_min": 180,
     "tick_sec": null
   },
   "environment": {
@@ -31,6 +31,9 @@
   "sides": [
     {
       "id": "BLUE",
+      "objectives": [
+        {"type": "destroy", "units": [4], "decides": true, "text": "Sink Bismarck"}
+      ],
       "name": "Royal Navy",
       "briefing": "Stop the German ships from reaching the Atlantic convoys. Sink Bismarck. Hood has thin decks: long range, where shells fall steeply, is dangerous for her. Norfolk and Suffolk shadow the enemy from 15 miles by themselves, and two aircraft watch; give one a course and she is yours. The cruisers have thin armor: keep them away from Bismarck while her guns are in action. They carry Walrus aircraft (F6), which need 45 minutes to get ready.",
       "relations": {
@@ -95,6 +98,9 @@
     },
     {
       "id": "RED",
+      "objectives": [
+        {"type": "protect", "units": [4], "decides": true, "text": "Bismarck must still be afloat at the end"}
+      ],
       "name": "Kriegsmarine",
       "briefing": "Break through to the southwest. Two heavy ships are coming in from the southeast; fight them if you must. The two cruisers that have shadowed you all night are still behind you, to the east and north. Both ships carry Arado aircraft (F6), which need 45 minutes to get ready.",
       "relations": {

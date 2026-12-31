@@ -27,6 +27,9 @@
   "sides": [
     {
       "id": "BLUE",
+      "objectives": [
+        {"type": "destroy", "units": [2], "decides": true}
+      ],
       "name": "US Navy",
       "briefing": "You command the destroyer USS Milius. Kunming, a Chinese destroyer, is about 26 nm to the west, with her radar on. Your WRA (Weapons Release Authorization) is Hold against ships and submarines: nothing leaves until you order it. Your ship shoots down missiles by herself.\n1. Click the contact in the west. Wait until it is named as Kunming, about 3 minutes.\n2. Fire all 8 Harpoons at her.\n3. Follow at once with SM-2s, one after another, until she sinks. They are much faster than Harpoon and reach a ship from 25 nm, though 90 nm against aircraft.\n4. Watch your own defences deal with her missiles.\nWaiting is dangerous: she fires too.",
       "relations": {
@@ -44,6 +47,9 @@
     },
     {
       "id": "RED",
+      "objectives": [
+        {"type": "destroy", "units": [1], "decides": true}
+      ],
       "name": "PLA Navy",
       "briefing": "You command the destroyer Kunming. USS Milius is about 26 nm to the east with her radar on. So is yours. You carry 16 YJ-18A anti-ship missiles.",
       "relations": {

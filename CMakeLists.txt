@@ -68,6 +68,7 @@ add_library(sim_core STATIC
     shared/sim/turn.cpp
     shared/sim/setup.cpp
     shared/sim/orders.cpp
+    shared/sim/victory.cpp
     shared/sim/movement.cpp
     shared/sim/flight.cpp
     shared/sim/civil_flights.cpp
@@ -407,6 +408,10 @@ if(BUILD_TESTING)
     target_compile_definitions(test_geo PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME geo COMMAND test_geo)
 
+    add_executable(test_victory tests/test_victory.cpp)
+    target_link_libraries(test_victory PRIVATE sim_core)
+    target_compile_definitions(test_victory PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME victory COMMAND test_victory)
     add_executable(test_naming tests/test_naming.cpp)
     target_link_libraries(test_naming PRIVATE sim_core)
     target_compile_definitions(test_naming PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

@@ -8,6 +8,7 @@
 #include "doctrine/civilians.hpp"
 #include "doctrine/dogfight.hpp"
 #include "naming.hpp"
+#include "game_victory.hpp"
 #include "game_civilians.hpp"
 #include "game_sinking.hpp"
 #include "game_track_management.hpp"
@@ -261,6 +262,14 @@ public:
     std::string callsign_for(const Entity& e, const std::string& wanted);
     void give_callsigns();
     void order_callsign(Side side, const CommandPacket& cmd);
+    // GR-112.
+    game_victory::Rules victory;
+    std::vector<game_victory::Unit> roster; // All units at the start.
+    std::optional<game_victory::Result> outcome;
+    double judged_sec = 0.0;
+    void read_victory(const nlohmann::json& scenario);
+    void judge_victory();
+    std::map<uint32_t, std::string> roster_names() const;
     void apply_helm_order(Entity& ship, const CommandPacket& cmd);
     bool queue_command(Side side, const CommandPacket& cmd, uint64_t order_id = 0);
     void take_orders();

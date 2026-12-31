@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 98;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 99;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 // Name: calls the unit's group by name; without one, the server suggests another.
@@ -100,6 +100,7 @@ enum class PacketType : uint8_t {
     Lobby = 23,       // Ready, start, pause, remove.
     UnitRequest = 24, // Who commands which unit.
     UnitCommand = 25, // Text packet: the same for all of a side.
+    GameOver = 26,    // GR-112. Text packet: who has won. For everybody.
     ServerVersion = 8, // Sent before JoinResult. Older clients ignore it.
     SideEvent = 4 // Reliable, ordered side-scoped event stream on ENet channel 1
 };

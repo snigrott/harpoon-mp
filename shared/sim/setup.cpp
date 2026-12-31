@@ -1183,6 +1183,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         settle_aircraft();
         for (const Side side : {Side::Blue, Side::Red, Side::Neutral}) name_groups(side); // GR-098.
         give_callsigns();
+        read_victory(root);
         chart_bases();
         log_event("ENVIRONMENT: scenario-wide game rain=%s | sea state=%d %s visibility=%.0f%% radar duct=%s | terrain screens=%zu",
                   game_sensor_environment.rain.c_str(),

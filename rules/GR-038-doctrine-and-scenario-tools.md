@@ -103,4 +103,4 @@ keeps to a unit's `route`, and takes it up again after a fight, unless its side 
 - Distances and angles are provisional game values.
 - Land is not avoided, so place lines and areas at sea.
 - Escorts do not stay with a convoy.
-- There is no winner: no victory conditions, points or time limit.
+- Objectives and points have no fields in the Scenario Editor ([GR-112](GR-112-victory.md)).

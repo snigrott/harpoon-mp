@@ -780,6 +780,13 @@ void ScenarioEditor::buildScenarioPage(QTabWidget* tabs) {
     form->addRow("Latitude", latitude_);
     form->addRow("Longitude", longitude_);
     form->addRow("Start", start_);
+    limit_ = new QSpinBox(page);
+    limit_->setRange(0, 100000);
+    limit_->setSingleStep(30);
+    limit_->setSuffix(" min");
+    limit_->setSpecialValueText("None");
+    limit_->setToolTip("The game ends after this time, and the points say who has won.");
+    form->addRow("Time limit", limit_);
     form->addRow("Light", light_);
     form->addRow("Sea state", seaState_);
     form->addRow("Wind from", windFrom_);
@@ -803,6 +810,7 @@ void ScenarioEditor::buildScenarioPage(QTabWidget* tabs) {
     connect(latitude_, qOverload<double>(&QDoubleSpinBox::valueChanged), this, [set](double v) { set("map", "center_lat", v); });
     connect(longitude_, qOverload<double>(&QDoubleSpinBox::valueChanged), this, [set](double v) { set("map", "center_lon", v); });
     connect(start_, &QLineEdit::textEdited, this, [set](const QString& text) { set("time", "start_time_utc", text.isEmpty() ? Json(nullptr) : Json(text.toStdString())); });
+    connect(limit_, qOverload<int>(&QSpinBox::valueChanged), this, [set](int v) { set("time", "duration_min", v ? Json(v) : Json(nullptr)); });
     connect(light_, qOverload<int>(&QComboBox::activated), this, [this, set, choice](int) { set("environment", "light", choice(light_)); });
     connect(seaState_, qOverload<int>(&QSpinBox::valueChanged), this, [set](int v) { set("environment", "sea_state", v); });
     connect(windFrom_, qOverload<int>(&QSpinBox::valueChanged), this, [this, set](int v) {
@@ -1105,6 +1113,7 @@ void ScenarioEditor::refreshScenario() {
     latitude_->setValue(document_->center_lat());
     longitude_->setValue(document_->center_lon());
     fill(start_, text_of(time, "start_time_utc"));
+    limit_->setValue(static_cast<int>(std::lround(number_of(time, "duration_min", 0))));
     choose(light_, text_of(environment, "light"));
     seaState_->setValue(static_cast<int>(number_of(environment, "sea_state", 0)));
     windFrom_->setValue(static_cast<int>(std::lround(number_of(environment, "wind_from_deg", -1))));

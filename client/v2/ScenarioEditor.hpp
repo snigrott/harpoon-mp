@@ -138,6 +138,7 @@ private:
     QComboBox* unitSide_{nullptr};
     QComboBox* platform_{nullptr};
     QLineEdit* nationality_{nullptr};
+    QSpinBox* limit_{nullptr}; // GR-112.
     QSpinBox* unitGroup_{nullptr};
     QLineEdit* groupName_{nullptr}; // GR-098.
     QLineEdit *from_{nullptr}, *to_{nullptr}; // GR-091.

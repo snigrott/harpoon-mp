@@ -169,6 +169,8 @@ For games in turns, `python3 tools/turn_mail.py` sends each side its summary of 
 
 **Reports > Orders Given** (Ctrl+Shift+O) lists your side's orders and what became of them ([GR-066](../rules/GR-066-orders-given.md)).
 
+`--time-limit=MINUTES` ends the game after that much game time, and the points say who has won. See [GR-112](../rules/GR-112-victory.md).
+
 `--seed=NUMBER` repeats a game: the same scenario, seed and orders at the same game times give the same result. Without it every game gets its own seed, which the server log shows as `Random seed`. Do not tell it to players during a game. See [GR-062](../rules/GR-062-repeatable-games.md).
 
 **Saved Games** in the start window goes on with a game that ran on this computer. For a server of its own, `--resume=GAME_FILE` does the same after it stopped or crashed. The server saves every game in `player/games/`, and its log names the file (`Game file: …`). It keeps the scenario and seed of the game, so do not give those as well. Players join again as usual. The file shows both sides' orders, so keep it from the players. See [GR-063](../rules/GR-063-saved-games.md).
