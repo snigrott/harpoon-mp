@@ -16,6 +16,7 @@ struct Settings {
     int turning_sea = 10, turning_sea_small = 10, fixed_sea = 10; // 10: no sea stops them.
     double sam_low_m = 0.0, friendly_deg = 0.0, land_nm = 0.0;
     int land_generation = 0;
+    double radar_hit = 0.0, radar_silent = 0.0, radar_hears_nm = 0.0; // GR-115.
     bool sea_stops(int sea_state, int size, bool turns) const {
         return sea_state >= (!turns ? fixed_sea : size >= SMALL_CRAFT_SIZE ? turning_sea_small : turning_sea);
     }
@@ -42,6 +43,9 @@ inline Settings read(const nlohmann::json& file) {
     s.fixed_sea = static_cast<int>(number("sea", "fixed_launchers", 10));
     s.sam_low_m = number("sam", "low_m", 30000);
     s.friendly_deg = number("sam", "friendly_deg", 180);
+    s.radar_hit = number("anti_radiation", "hit_percent", 100) / 100.0;
+    s.radar_silent = number("anti_radiation", "silent_share_percent", 100) / 100.0;
+    s.radar_hears_nm = number("anti_radiation", "hears_nm", 1000);
     s.land_generation = static_cast<int>(number("seeker_near_land", "generation", 4));
     s.land_nm = number("seeker_near_land", "within_nm", 60);
     return s;

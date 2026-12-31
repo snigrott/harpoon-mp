@@ -76,6 +76,8 @@ enum class MissileSeekerActivationPhase : uint8_t {
 // Only an active-radar seeker can create an ESM-visible missile emission.
 struct MissileSeekerRuntime {
     bool active_radar = false;
+    bool passive_radar = false; // GR-115: homes on the radar it was fired at.
+    bool home_on_jam = false;
     MissileSeekerActivationPhase activation_phase = MissileSeekerActivationPhase::Unknown;
     double midcourse_activation_distance_nm = 0.0;
     double terminal_activation_range_nm = 0.0;

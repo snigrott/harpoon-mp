@@ -117,5 +117,15 @@
       "quantity": 2,
       "notes": "Representative load; up to four."
     }
+  ],
+  "loadouts": [
+    {
+      "id": "harm",
+      "name": "Radar hunting: 4 HARM",
+      "notes": "Representative load.",
+      "weapons": [
+        { "weapon_id": 999000284, "label": "AGM-88B HARM", "quantity": 4 }
+      ]
+    }
   ]
 }

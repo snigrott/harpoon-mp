@@ -115,7 +115,7 @@ The owner agreed to this order: dogfights, MAD, sonobuoys, infrared, then what i
 | S1. MAD | Done ([GR-108](../rules/GR-108-magnetic-detectors.md)) |
 | S2. Sonobuoys | Done ([GR-110](../rules/GR-110-sonobuoys.md)). *Left open:* ships that receive them, patterns by one order |
 | S3. Infrared | Done for aircraft ([GR-109](../rules/GR-109-infrared-sensors.md)). *Left open:* the sets of the J-11B, J-15 and Su-35S, which need a source |
-| W17, W18, W20, W21 | Rest of chapter 7. For W18 the catalogue needs an anti-radiation missile first |
+| W17, W18, W20, W21 | Done ([GR-087](../rules/GR-087-torpedo-wires-and-searches.md), [GR-114](../rules/GR-114-torpedo-tubes.md), [GR-115](../rules/GR-115-anti-radiation-missiles.md), [GR-116](../rules/GR-116-salvo-leader.md)) |
 | A2, A4, A9, A11, A12, A13, A15 | Rest of chapter 9. A13 changes every air defense battle: on its own, with a comparison before and after. A9 needs an older heat seeker in the catalogue |
 | E4 | Second step of the data links |
 | Chapters 8, 11, 12, 13 and 14 | Only a first look so far, on December 31, 2026: which sections are built is in the [punch list](PUNCHLIST_4.5.md). Compare the tables before building, and show the owner the differences |

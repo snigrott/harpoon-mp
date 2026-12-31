@@ -5967,9 +5967,9 @@ int main() {
             if (!game_missile_guidance::supports_bearing_only_launch(attributes, range)) continue;
             ++offered;
             check(weapon.at("weapon_id") == 1912 || weapon.at("weapon_id") == 1840 || weapon.at("weapon_id") == 109 ||
-                weapon.at("weapon_id") == 999000234);
+                weapon.at("weapon_id") == 999000234 || weapon.at("weapon_id") == 999000284 || weapon.at("weapon_id") == 999000285);
         }
-        check(offered == 4); // Harpoon from ships and aircraft, Granit and the Tomahawk TASM.
+        check(offered == 6); // Harpoon from ships and aircraft, Granit, the Tomahawk TASM and the two anti-radiation missiles (GR-115).
     }
     // GR-017: SAMs, torpedoes and anti-submarine weapons, using catalogue fits.
     {
