@@ -1,4 +1,5 @@
 #pragma once
+#include <variant>
 #include "geo.hpp"
 #include "air_use.hpp"
 #include "fire_control_settings.hpp"
@@ -265,6 +266,14 @@ public:
     void burst_over_radar(Entity& missile, Entity& target);
     bool hears_radar(const Entity& missile, const Entity& target) const;
     void lead_salvos(); // GR-116.
+    // GR-124.
+    struct HeldOrder { Side side = Side::Neutral; uint32_t unit_id = 0; std::variant<CommandPacket, RoutePacket> order; uint64_t order_id = 0; };
+    bool holds_orders = false; // Of the scenario.
+    std::vector<HeldOrder> held_orders;
+    void find_drowned_radios();
+    bool cut_off(const Entity& unit) const;
+    bool hold_order(Side side, uint32_t unit_id, const std::variant<CommandPacket, RoutePacket>& order, uint64_t order_id);
+    void deliver_held_orders();
     // GR-123.
     game_jamming::Settings jamming_rules;
     std::vector<uint32_t> jammers_on;

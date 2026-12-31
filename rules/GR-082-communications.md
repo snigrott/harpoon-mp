@@ -121,8 +121,8 @@ Example of `player/communications.json`: `{ "links": { "voice": { "active_report
 
 ## Limits
 
-- The player can give orders to every unit, also to one that is cut off, as if standing on its bridge, and sees its position.
-- Nobody hears a transmission yet, and only the links of drones can be jammed.
+- The player sees the position of every unit, also of one that is cut off. Orders reach it too, unless the scenario says that they wait ([GR-124](GR-124-radio-war.md)).
+- Who hears a transmission, and jammed radios: see [GR-124](GR-124-radio-war.md).
 - Hawklink reaches every ship of the family, not only the helicopter's own.
 - Neutral units share everything.
 - Nobody sees or hears a wire antenna, and turning does not disturb it.

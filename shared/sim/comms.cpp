@@ -2,6 +2,7 @@
 // Part of class Simulation (sim_core.hpp). The values are in config/communications.json.
 #include "sim_core.hpp"
 #include "doctrine/assess.hpp"
+#include <set>
 
 namespace {
 using game_comms::Link;
@@ -19,6 +20,7 @@ bool Simulation::radio_works(const Entity& e) const {
 
 // A submerged boat can hear, but not send, by a wire that floats up from it.
 bool Simulation::hears_broadcasts(const Entity& e) const {
+    if (e.radio_drowned) return false; // GR-124.
     return radio_works(e) || (e.alive && e.submerged() && !e.damage.power_out && e.wire.hears(sim_time, e.speed_kts, e.vertical.depth_m));
 }
 
@@ -27,6 +29,64 @@ void Simulation::tend_wire(Entity& e) {
     if (!e.wire.streamed || (e.submerged() && e.speed_kts <= e.wire.max_speed_kts)) return;
     e.wire.streamed = false;
     if (e.submerged()) tell_damage(e, "HELM", "reeled in the wire antenna: too fast for it");
+}
+
+// GR-124: a jammer near by drowns what comes from friends farther off. Only the ratio of the distances counts, as for the links of drones.
+void Simulation::find_drowned_radios() {
+    std::vector<const Entity*> jammers;
+    for (const Entity& e : entities) if (jamming(e)) jammers.push_back(&e);
+    for (Entity& e : entities) {
+        const bool was = std::exchange(e.radio_drowned, false);
+        if (e.is_missile || !e.alive || e.side == Side::Neutral || e.land_base || (jammers.empty() && !was)) continue;
+        double nearest = 1.0e9;
+        for (const Entity& other : entities)
+            if (other.id != e.id && other.side == e.side && radio_works(other) && !other.unmanned.fitted) nearest = std::min(nearest, distance(e, other));
+        e.radio_drowned = !e.submerged() && std::any_of(jammers.begin(), jammers.end(), [&](const Entity* jammer) {
+            const double away = distance(*jammer, e);
+            return jammer->side != e.side && game_unmanned::drowned(away, nearest, jammer->link_jammer.reach_ratio) && away <= evaluate_detection_environment(*jammer, e).horizon_nm; });
+        if (e.radio_drowned != was && nearest < 1.0e9) tell_damage(e, "RADIO", e.radio_drowned ? "jammed: hears no reports" : "hears the others again");
+    }
+}
+
+// GR-124. Nobody can give it orders: it hears nothing, and reads no lamp of somebody who does. The only ship of a side has her captain aboard.
+bool Simulation::cut_off(const Entity& unit) const {
+    if (unit.side == Side::Neutral || unit.land_base || unit.is_missile || unit.unmanned.fitted || hears_broadcasts(unit)) return false;
+    bool others = false;
+    for (const Entity& e : entities) {
+        if (e.id == unit.id || !e.alive || e.is_missile || e.side != unit.side || e.unmanned.fitted) continue;
+        others = true;
+        if (e.signal_group == unit.signal_group && unit.signal_group && hears_broadcasts(e)) return false;
+    }
+    return others;
+}
+
+bool Simulation::hold_order(Side side, uint32_t unit_id, const std::variant<CommandPacket, RoutePacket>& order, uint64_t order_id) {
+    if (!holds_orders) return false;
+    Entity* unit = find_by_id(unit_id);
+    if (!unit || !unit->alive || unit->side != side || !cut_off(*unit) || held_orders.size() >= MAX_PENDING_ORDERS) return false;
+    held_orders.push_back({side, unit_id, order, order_id});
+    side_weapon_event(side, std::string("ORDER WAITS: ") + unit->name + " has no radio contact and gets it when it hears again");
+    return true;
+}
+
+// In the order in which they were given.
+void Simulation::deliver_held_orders() {
+    if (held_orders.empty()) return;
+    std::vector<HeldOrder> all;
+    all.swap(held_orders);
+    std::set<uint32_t> told;
+    for (auto& order : all) {
+        const Entity* unit = find_by_id(order.unit_id);
+        if (!unit || !unit->alive) { if (order.order_id) player_orders.finish(order.side, order.order_id, order_log::Status::Refused, "There is no such unit any more"); continue; }
+        if (cut_off(*unit)) { held_orders.push_back(order); continue; }
+        if (told.insert(unit->id).second) side_weapon_event(order.side, std::string("ORDERS RECEIVED: ") + unit->name + " hears again and has them now");
+        if (const auto* command = std::get_if<CommandPacket>(&order.order)) queue_command(order.side, *command, order.order_id);
+        else {
+            order_route(order.side, std::get<RoutePacket>(order.order));
+            if (order.order_id) player_orders.finish(order.side, order.order_id, order_log::Status::Done, {});
+        }
+    }
+    take_orders();
 }
 
 // How often it reports by this link. Under attack it does not wait.
@@ -71,12 +131,14 @@ void Simulation::notice() {
 void Simulation::exchange_reports() {
     find_signal_groups();
     notice();
+    find_drowned_radios();
     for (Entity& sender : entities) {
         tend_wire(sender);
-        if (sender.side == Side::Neutral || !hears_broadcasts(sender)) continue;
-        sender.radio_heard_sec = sim_time; // Listening gives nobody away.
+        if (sender.side == Side::Neutral) continue;
+        const bool hears = hears_broadcasts(sender);
+        if (hears) sender.radio_heard_sec = sim_time; // Listening gives nobody away.
         if (!radio_works(sender)) continue;
-        sender.data_heard_sec = sim_time;
+        if (hears) sender.data_heard_sec = sim_time;
         const EmconMode mode = radio_of(sender);
         if (mode == EmconMode::Passive) continue;
         const auto due = [&](double last, Link link) {
@@ -85,6 +147,9 @@ void Simulation::exchange_reports() {
         const bool voice = due(sender.voice_sent_sec, Link::Voice);
         const bool data = sender.data_link.type > Link::Voice && due(sender.data_sent_sec, sender.data_link.type);
         if (!voice && !data) continue;
+        // GR-124: whoever listens can take a bearing. Not of the first word, with which everybody begins.
+        if ((voice && sender.voice_sent_sec >= 0.0 && comms.gives_away[static_cast<size_t>(Link::Voice)]) ||
+            (data && sender.data_sent_sec >= 0.0 && comms.gives_away[static_cast<size_t>(sender.data_link.type)])) sender.radio_until_sec = sim_time + comms.on_air_sec;
         if (voice) sender.voice_sent_sec = sim_time;
         if (data) sender.data_sent_sec = sim_time;
         auto& net = nets[sender.side];
@@ -207,7 +272,7 @@ bool Simulation::bearings_linked(uint32_t first, uint32_t second) const {
     if (own_aircraft(*a, *b) || own_aircraft(*b, *a)) return true;
     if (std::min(a->data_link.type, b->data_link.type) < Link::NearRealTime || a->data_link.family != b->data_link.family) return false;
     const auto tells = [&](const Entity& from, const Entity& to) {
-        return from.data_sent_sec >= 0.0 && sim_time - from.data_sent_sec <= comms.bearings_cross_sec && radio_works(from) && radio_works(to);
+        return from.data_sent_sec >= 0.0 && sim_time - from.data_sent_sec <= comms.bearings_cross_sec && radio_works(from) && radio_works(to) && !to.radio_drowned;
     };
     return tells(*a, *b) || tells(*b, *a);
 }

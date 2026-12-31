@@ -101,6 +101,7 @@ struct ActiveEmitter {
     bool weapon_radar = false; // Seekers and directors controlling a weapon are always heard.
     std::string name;
     bool missile_seeker = false;
+    bool radio = false; // GR-124: a report, not a radar.
 };
 
 // One successful, sensor-specific radar observation. Server-side only; the
@@ -242,6 +243,10 @@ void prepare(Platform& platform, bool electromagnetic_exposed, double now_sec, E
         if (platform.alive && platform.radar_jammer.fitted() && platform.radar_jammer.on && !platform.damage.power_out && electromagnetic_exposed)
             emissions[platform.id].push_back({platform.id, 0,
                 game_esm::Emission::Standard, false, "Noise jammer"});
+    if constexpr (requires { platform.radio_until_sec; }) // GR-124.
+        if (platform.alive && platform.radio_until_sec >= now_sec && !platform.damage.power_out && electromagnetic_exposed)
+            emissions[platform.id].push_back({platform.id, 0,
+                game_esm::Emission::Standard, false, "Radio", false, true});
     // GR-085: a ship's own jammer, while it works against a missile.
     if constexpr (requires { platform.jamming; })
         if (platform.alive && platform.jamming && !platform.damage.power_out && electromagnetic_exposed)

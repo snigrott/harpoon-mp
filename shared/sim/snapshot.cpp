@@ -334,7 +334,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 t.routes_finished = e.routes_finished;
                 describe_flight(e, t);
                 t.computer_commanded = e.computer_commanded ? 1 : 0;
-                t.radio = e.land_base || e.is_missile ? RadioState::Reports : !hears_broadcasts(e) ? RadioState::CutOff : !radio_works(e) ? RadioState::Wire :
+                t.radio = e.land_base || e.is_missile ? RadioState::Reports : e.radio_drowned ? RadioState::Jammed : !hears_broadcasts(e) ? RadioState::CutOff : !radio_works(e) ? RadioState::Wire :
                     e.doctrine[DoctrineField::Radio] == static_cast<uint8_t>(EmconMode::Passive) ? RadioState::Silent : RadioState::Reports;
                 t.follow_nm = static_cast<float>(e.follow_nm);
                 t.station = e.station; t.station_deg = static_cast<float>(e.station_deg);
@@ -353,6 +353,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 t.can_call_up = !e.unmanned.fitted || !can_call_up(e) ? 0 : e.unmanned.coming_up ? 2 : 1;
                 t.navigation_lost = e.unmanned.lost ? 1 : 0;
                 t.link_jammer = !e.link_jammer.fitted ? 0 : e.link_jammer.on ? 2 : 1;
+                t.orders_waiting = static_cast<uint8_t>(std::min<long>(255, std::count_if(held_orders.begin(), held_orders.end(), [&](const auto& held) { return held.unit_id == e.id; })));
                 t.radar_jammer = !e.radar_jammer.fitted() ? 0 : e.radar_jammer.on ? 2 : 1; // GR-123.
                 t.chaff_lane = e.chaff_dispenser.full_nm <= 0.0 ? 0 : e.chaff_dispenser.on ? 2 : 1;
                 t.chaff_left_nm = static_cast<float>(e.chaff_dispenser.left_nm);

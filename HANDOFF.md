@@ -22,20 +22,19 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **Weapons** (Dale's chat "Version 2.7 fixes") | E4. Asked for by the owner | `radio-war` | Under way |
+| **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
 | **Mines** | X4, stage 1. The owner says go (December 31, 2026) | `mines-1`, not there yet | Free to start: nothing blocks it |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
 | **Rulebook** (Dale's chat on the rulebook) | **S4**, then **S9**. Next (#250 and #253 are merged): A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | `land-blocks-radar` | S4 under way |
 
-**Numbers in use:** rule pages up to GR-123, of which GR-113 is kept for mines. Take GR-127 next, and add a line here before you use a number:
+**Numbers in use:** rule pages up to GR-124, of which GR-113 is kept for mines. Take GR-127 next, and add a line here before you use a number:
 
 | Rule page | Kept for |
 |---|---|
 | GR-113 | Mines |
 | GR-120 | Land that blocks radar |
 | GR-121 | Infrared scanners of ships |
-| GR-124 | Radio jamming and bearings on radios |
 | GR-125 | The computer attacks bases |
 | GR-126 | Escorts, patrols and tankers of the computer |
 
@@ -47,7 +46,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 ## What comes next
 
-The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, sonobuoys, infrared, chapter 7. Left from the [plan for 2.7](docs/PLAN_2.7.md): **A2, A9, A11, A12, A13, A15, A24, A25** and **E4**. A13 changes every air defense battle, so it goes on its own, with W24. The owner says what is first.
+The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, sonobuoys, infrared, chapter 7. Left from the [plan for 2.7](docs/PLAN_2.7.md): **A2, A9, A11, A12, A13, A15, A24, A25**. A13 changes every air defense battle, so it goes on its own, with W24. The owner says what is first.
 
 ## What remains to be done
 
@@ -134,7 +133,6 @@ Detection, classification and identification change only where they break the ga
 |---|---|---|---|---|---|
 | E2 | Floating, towed and flying decoys; towed torpedo decoys for Soviet and Chinese ships (no public source found) | 12.4, 12.7 | M |  | Towed decoys against torpedoes are built |
 | E3 | Noise jamming against sonar and mobile submarine decoys | 5.4.6.5, 12.5, 12.6.2 | M |  | Decoys against torpedoes are built |
-| E4 | Communications, second step: jamming of ship links, bearings on whoever transmits, held orders for a unit that is cut off (GR-082) |  |  | Weapons |  |
 
 ### Damage
 
@@ -364,6 +362,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 - A16. Aircraft turn, slow down and burn fuel by their own wing, thrust, weight and g limit (GR-093). First step to A1.
 - A17. Turn and fuel data for every aircraft, propellers and helicopters included (GR-100); what is still estimated is in the [list](docs/AIRCRAFT_DATA_GAPS.md)
+- E4. Bearings on radios, jammed radios, and orders that wait for a unit that is cut off (GR-124)
 - E1. Aircraft that jam radars and lay chaff, and chaff that distracts missiles (12.1 to 12.3, GR-123)
 - A4. Bombs (GR-118), and rockets, cluster bombs, retarded bombs and strafing (GR-122)
 - A21 to A23. Climbs and dives in a dogfight, wingmen, and shells left on the unit's page (GR-119)
@@ -487,3 +486,4 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Dale (weapons session) | Rockets, cluster bombs, retarded bombs and strafing (GR-122). |
 | 2026-12-31 | Claude, for Dale (weapons session) | Jamming aircraft, chaff lanes, distraction chaff (GR-123). |
 | 2026-12-31 | Claude, for Dale (rulebook session) | Reviewed the server plan and wrote in the owner's decisions: shared network settings, saved games win, order of priority, the build without Qt second, SM9 folded into the others. |
+| 2026-12-31 | Claude, for Dale (weapons session) | Radio: bearings, jamming, orders that wait (GR-124). |

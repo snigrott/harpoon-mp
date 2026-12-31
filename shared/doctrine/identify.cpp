@@ -19,7 +19,7 @@ bool ComputerCommander::in_company(const TrackState& a, const TrackState& b) con
 void ComputerCommander::note(const TrackState& c) {
     if (c.platform_identified || fast(c) || torpedo(c) || c.platform_domain == PlatformDomain::Air) return;
     Evidence& e = evidence_[c.id];
-    const std::string radar = c.emitter;
+    const std::string radar = std::string_view(c.emitter) == "Radio" ? "" : c.emitter; // GR-124.
     if (!radar.empty() && civil_radar(radar) && e.civil_since < 0.0) e.civil_since = now_;
     if (std::any_of(own_.begin(), own_.end(), [&](const TrackState* unit) {
             return plotted(c) && unit->is_aircraft && distance(*unit, c) <= LOOK_NM; })) e.looked_sec += THINK_SEC;

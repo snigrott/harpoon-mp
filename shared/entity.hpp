@@ -290,6 +290,8 @@ struct Entity {
     game_unmanned::Jammer link_jammer;
     game_jamming::RadarJammer radar_jammer; // GR-123.
     game_jamming::Dispenser chaff_dispenser;
+    bool radio_drowned = false;        // GR-124: a jammer near by, heard louder than its friends.
+    double radio_until_sec = -1.0;     // Its last report is on the air until then.
     double next_jammer_sec = 0.0, lures_ready_sec = -1.0;
     double acoustic_signal_until_sec = -1.0; // Calling an underwater vehicle.
     bool vehicle_waits() const { return unmanned.fitted && unmanned.control() != game_unmanned::Control::Direct; }

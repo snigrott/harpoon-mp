@@ -148,5 +148,6 @@ void Simulation::evaluate_sensors() {
     apply_side_knowledge(Side::Neutral, shared.at(Side::Neutral).knowledge, neutral_contacts);
     chart_bases();
     exchange_reports();
+    deliver_held_orders();
     trace_contact_reports(shared);
 }

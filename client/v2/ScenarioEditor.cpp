@@ -796,6 +796,9 @@ void ScenarioEditor::buildScenarioPage(QTabWidget* tabs) {
     form->addRow("Thermal layer", layer_);
     form->addRow("Water depth", depth_);
     form->addRow("Shipping noise", shipping_);
+    holdOrders_ = new QCheckBox("Orders wait for units that hear no radio", page); // GR-124.
+    holdOrders_->setToolTip("A submerged submarine without its mast, or a ship whose radio is jammed, gets a player's orders only when it hears again. Not for the only unit of a side.");
+    form->addRow("Orders", holdOrders_);
     tabs->addTab(page, "Scenario");
 
     const auto set = [this](const char* part, const char* key, Json value) {
@@ -812,6 +815,7 @@ void ScenarioEditor::buildScenarioPage(QTabWidget* tabs) {
     connect(start_, &QLineEdit::textEdited, this, [set](const QString& text) { set("time", "start_time_utc", text.isEmpty() ? Json(nullptr) : Json(text.toStdString())); });
     connect(limit_, qOverload<int>(&QSpinBox::valueChanged), this, [set](int v) { set("time", "duration_min", v ? Json(v) : Json(nullptr)); });
     connect(light_, qOverload<int>(&QComboBox::activated), this, [this, set, choice](int) { set("environment", "light", choice(light_)); });
+    connect(holdOrders_, &QCheckBox::clicked, this, [set](bool on) { set("environment", "hold_orders", on ? Json(true) : Json(nullptr)); });
     connect(seaState_, qOverload<int>(&QSpinBox::valueChanged), this, [set](int v) { set("environment", "sea_state", v); });
     connect(windFrom_, qOverload<int>(&QSpinBox::valueChanged), this, [this, set](int v) {
         set("environment", "wind_from_deg", v < 0 ? Json(nullptr) : Json(v));
@@ -1115,6 +1119,7 @@ void ScenarioEditor::refreshScenario() {
     fill(start_, text_of(time, "start_time_utc"));
     limit_->setValue(static_cast<int>(std::lround(number_of(time, "duration_min", 0))));
     choose(light_, text_of(environment, "light"));
+    holdOrders_->setChecked(environment.contains("hold_orders") && environment.at("hold_orders").is_boolean() && environment.at("hold_orders").get<bool>());
     seaState_->setValue(static_cast<int>(number_of(environment, "sea_state", 0)));
     windFrom_->setValue(static_cast<int>(std::lround(number_of(environment, "wind_from_deg", -1))));
     windKts_->setValue(static_cast<int>(std::lround(number_of(environment, "wind_kts", -1))));
