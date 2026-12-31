@@ -23,7 +23,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | Session | Has | Branch | State |
 |---|---|---|---|
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Bombs of A4 with the rest of X1, then A21 to A23. Asked for by the owner | `bombs`, `air-combat` | #250 is open; A21 to A23 under way |
-| **Mines** | X4, stage 1. **To confirm:** which session builds it | `mines-1`, not there yet | Plan and decisions are ready, nothing is built |
+| **Mines** | X4, stage 1. The owner says go (December 31, 2026) | `mines-1`, not there yet | Free to start: nothing blocks it |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
 | **Rulebook** (Dale's chat on the rulebook) | This page. Builds nothing | None open | Free for work |
 
@@ -34,6 +34,11 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | GR-113 | Mines |
 | GR-118 | Bombs |
 | GR-119 | Height and wingmen in a dogfight |
+
+**Taken by open work of the weapons session** (`bombs`, `air-combat`), not in `version-2.7` yet:
+
+- Catalogue ids up to 999000294. Take new ones from **999000300** on, and set `next_id` to match when you merge.
+- Network protocol 102 and 103. As ever, use one more than `version-2.7` has when you merge.
 
 **Files that belong to somebody for now:** the split between mines and weapons is in [PLAN_MINES.md](docs/PLAN_MINES.md#working-beside-the-other-session).
 
