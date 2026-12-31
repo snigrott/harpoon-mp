@@ -22,7 +22,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **ChatGPT — Norway 1940 scenario** | One new WWII scenario requested by the owner; existing catalog profiles only, no engine or catalogue changes | `scenario/norway-1940` | Claimed; working on a single JSON scenario file, validation and historical/proxy notes |
+| **ChatGPT — Norway 1940 scenario** | Norway 1940 scenario plus period-specific ship and weapon catalogue profiles, source facts and formula validation; no engine changes | `scenario/norway-1940` | Expanding PR #264; reserved catalogue IDs 999000500–999000549; editing registry and public facts only for these entries |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | E4. Asked for by the owner | `radio-war` | Under way |
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
 | **Mines** | X4, stage 1. The owner says go (December 31, 2026) | `mines-1`, not there yet | Free to start: nothing blocks it |
@@ -40,7 +40,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | GR-125 | The computer attacks bases |
 | GR-126 | Escorts, patrols and tankers of the computer |
 
-**Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; everybody else goes on from `next_id` in `database/id_registry.json`.
+**Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; Norway 1940 takes 999000500 to 999000549 (do not allocate these to other tasks); everybody else goes on from `next_id` in `database/id_registry.json`.
 
 **Files of the two new tasks:** the computer's air war has `shared/doctrine/air.cpp`, `commander.*`, `computer_players.*` and new files of its own. The weapons session has `shared/sim/bombs.cpp`, `strikes.cpp`, `air_combat.cpp`, `comms.cpp` and the jammers and decoys.
 
