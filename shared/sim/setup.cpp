@@ -281,6 +281,9 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         try { strike_rules = strikes::load(project_root, hailing_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/strikes.json: ") + error.what()); }
         if (!hailing_problem.empty()) log_event("[WARN] player/strikes.json not used: %s", hailing_problem.c_str());
+        try { air_war_rules = air_war::load(project_root, hailing_problem); }
+        catch (const std::exception& error) { throw std::runtime_error(std::string("config/air_war.json: ") + error.what()); }
+        if (!hailing_problem.empty()) log_event("[WARN] player/air_war.json not used: %s", hailing_problem.c_str());
         std::vector<naming::CallsignRule> callsigns; // The player's, then the scenario's, then ours.
         try { callsign_rules = naming::load_callsigns(project_root, callsigns, hailing_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/callsigns.json: ") + error.what()); }

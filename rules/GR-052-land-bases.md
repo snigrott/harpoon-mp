@@ -13,7 +13,7 @@ aircraft ([GR-050](GR-050-air-operations.md)).
 - **Weapons need `land` among their target domains.** At present these are ships' guns, the Iowa's batteries included, the Tomahawk TLAM-C
   and the SS-N-21a, which no unit carries. A missile also needs a speed and a damage figure, and no seeker.
   Missiles with a seeker for ships are refused.
-- **Only by order.** Automatic fire and the computer leave bases alone.
+- **Only by order.** Automatic fire leaves bases alone. The computer gives such orders for its own units ([GR-125](GR-125-computer-attacks-bases.md)).
 - **Damage.** A base has damage points and no critical hits. What a hit does besides depends on the part it hits
   ([GR-117](GR-117-strikes-on-bases.md)). At half its points flying stops. At none the base and the aircraft on
   it are lost.

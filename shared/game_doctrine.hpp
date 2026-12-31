@@ -68,6 +68,7 @@ inline const std::array<FieldInfo, DOCTRINE_FIELDS>& fields() {
         {"ask_contacts", "Computer asks unknown contacts", "Radio calls", 0, 1, 1, off_on},
         {"transponder", "Transponder (IFF, AIS)", "Radio calls", 0, 2, 1, {"On", "Off in a fight", "Off"}}, // GR-103. In the order of doctrine::Transponder.
         {"hide_among_merchants", "Computer hides ships among merchants", "Movement", 0, 1, 1, off_on}, // GR-097.
+        {"attack_bases", "Computer attacks bases", "Bases", 0, 3, 1, {"Never", "From afar", "With care", "Press home"}}, // GR-125. In the order of air_war::Bases.
     }};
     return table;
 }
@@ -105,7 +106,7 @@ Json written(DoctrineField field, uint8_t value) {
 // GR-044. Where a value comes from: the nearest level that sets it. Each setting is
 // looked up on its own, and the same way for every ship, submarine, aircraft and drone.
 enum class Level : uint8_t { Unit, Mission, Side };
-inline constexpr uint32_t ALL_FIELDS = (1u << DOCTRINE_FIELDS) - 1;
+inline constexpr uint32_t ALL_FIELDS = ~0u >> (32 - DOCTRINE_FIELDS);
 inline constexpr uint32_t EMCON_FIELDS = doctrine_bit(DoctrineField::Radar) | doctrine_bit(DoctrineField::Sonar);
 inline Level level_of(DoctrineField field, uint32_t own, const Strategy& mission) {
     const uint32_t bit = doctrine_bit(field);

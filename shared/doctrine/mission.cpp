@@ -154,6 +154,7 @@ void ComputerCommander::sail(const TrackState& unit, Unit& memory) {
         return go(unit, wait ? course_to_range(unit, *contact, UNKNOWN_STANDOFF_NM, speed) : course_to_look(unit, memory, *contact, style().inspect_nm, speed), speed);
     }
     if (const auto line = still_looking(unit, memory)) { because(unit, doctrine::Stage::Identify, "follows a bearing"); return go(unit, *line, 18.0); }
+    if (go_and_shell(unit, memory)) return;
     patrol(unit, memory, cruise);
 }
 

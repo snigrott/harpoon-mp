@@ -3,7 +3,7 @@
   "scenario": {
     "id": "default",
     "title": "Norwegian Sea",
-    "description": "Two BLUE frigates, a Seahawk and the submarine Columbia meet a RED cruiser and frigate coming up from the southwest, among merchant ships. The sides start outside each other's radar range: merchants appear first, the RED helicopter finds the frigates after about 7 minutes, the Seahawk goes to look by itself and both RED warships are located within 10, and Columbia hears the Victor III at about 14. Far to the north two carrier groups, Nimitz and Kiev, look for each other, and off Andoya the battleship Iowa lies within gun range of the base while another battleship comes to stop her. Neither fight reaches the first one in the opening hours. No Soviet battleship was in service in these years, so an Iowa-class ship, New Jersey, plays the RED one. Backfire bombers at Severomorsk-1 come for Iowa when the computer plays RED and has been told where she is. Both sides also have air bases around the Norwegian Sea, with aircraft on the ground that can be launched. Two merchants are invented; the other 36 sail as real ships did on 28 December 2026, from noon UTC, with the same turns, speeds and stops. Shipping: contains data under the Norwegian licence for Open Government data (NLOD) distributed by the Norwegian Coastal Administration."
+    "description": "Two BLUE frigates, a Seahawk and the submarine Columbia meet a RED cruiser and frigate coming up from the southwest, among merchant ships. The sides start outside each other's radar range: merchants appear first, the RED helicopter finds the frigates after about 7 minutes, the Seahawk goes to look by itself and both RED warships are located within 10, and Columbia hears the Victor III at about 14. Far to the north two carrier groups, Nimitz and Kiev, look for each other, and off Andoya the battleship Iowa lies within gun range of the base while another battleship comes to stop her. Neither fight reaches the first one in the opening hours. No Soviet battleship was in service in these years, so an Iowa-class ship, New Jersey, plays the RED one. When the computer plays BLUE, Iowa shells the base by herself. Backfire bombers at Severomorsk-1 come for Iowa when the computer plays RED and has been told where she is. Both sides also have air bases around the Norwegian Sea, with aircraft on the ground that can be launched. Two merchants are invented; the other 36 sail as real ships did on 28 December 2026, from noon UTC, with the same turns, speeds and stops. Shipping: contains data under the Norwegian licence for Open Government data (NLOD) distributed by the Norwegian Coastal Administration."
   },
   "time": {
     "start_time_utc": null,
@@ -81,7 +81,7 @@
             "key": "gun_duel",
             "name": "Gun duel",
             "shape": "circle",
-            "targets": "ships",
+            "targets": "any",
             "keep_nm": 8
           },
           "point": {

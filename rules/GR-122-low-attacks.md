@@ -30,6 +30,6 @@ Values: `low_attacks` in `config/strikes.json`.
 - Bombs cannot be tossed from a climb (9.6.4), and there is no dive bombing.
 - Neighbours of the target are not hit.
 - Damage of rockets and bomblets is estimated.
-- The computer uses these weapons only at ships that it meets, never by a plan of its own.
+- The computer uses these weapons at bases ([GR-125](GR-125-computer-attacks-bases.md)), and at ships that it meets, never at ships by a plan of its own. It does not strafe bases.
 
 Code: `shared/sim/bombs.cpp`, `shared/strike_settings.hpp`. Tests: `tests/test_strikes.cpp`.
