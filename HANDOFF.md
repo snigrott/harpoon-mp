@@ -22,16 +22,18 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **Weapons** (Dale's chat "Version 2.7 fixes") | Weapons, strikes, air combat. **To confirm:** A4 with the rest of X1, then A21 to A23 | None open | #245, #246 and #248 are merged |
+| **Weapons** (Dale's chat "Version 2.7 fixes") | Bombs of A4 with the rest of X1, then A21 to A23. Asked for by the owner | `bombs`, `air-combat` | #250 is open; A21 to A23 under way |
 | **Mines** | X4, stage 1. **To confirm:** which session builds it | `mines-1`, not there yet | Plan and decisions are ready, nothing is built |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
 | **Rulebook** (Dale's chat on the rulebook) | This page. Builds nothing | None open | Free for work |
 
-**Numbers in use:** rule pages up to GR-117, of which GR-113 is kept for mines. Take GR-118 next, and add a line here before you use a number:
+**Numbers in use:** rule pages up to GR-117, of which GR-113 is kept for mines. Take GR-120 next, and add a line here before you use a number:
 
 | Rule page | Kept for |
 |---|---|
 | GR-113 | Mines |
+| GR-118 | Bombs |
+| GR-119 | Height and wingmen in a dogfight |
 
 **Files that belong to somebody for now:** the split between mines and weapons is in [PLAN_MINES.md](docs/PLAN_MINES.md#working-beside-the-other-session).
 
@@ -47,9 +49,9 @@ Size is a guess: S, M or L. Rule is the section of Harpoon V. An empty **Who** m
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| A21 | Dives and climbs in a dogfight, and height in the aim of guns (GR-094) |  |  | Weapons, to confirm |  |
-| A22 | Wingmen who work together (GR-094) |  |  | Weapons, to confirm |  |
-| A23 | Shells left on the unit's page, not only in the messages (GR-096) |  |  | Weapons, to confirm |  |
+| A21 | Dives and climbs in a dogfight, and height in the aim of guns (GR-094) |  |  | Weapons |  |
+| A22 | Wingmen who work together (GR-094) |  |  | Weapons |  |
+| A23 | Shells left on the unit's page, not only in the messages (GR-096) |  |  | Weapons |  |
 | A24 | Gun pods, as on the Yak-38 |  |  |  |  |
 | A25 | What the turning model leaves out: weight of fired weapons, drag of tanks, swing wings, movable nozzles, gearboxes (GR-093, GR-100) |  |  |  |  |
 | A2 | Aircraft maneuver and damage ratings | 9.1, 9.2 | M |  | Turning comes from physics (GR-093) |
@@ -58,7 +60,7 @@ Size is a guess: S, M or L. Rule is the section of Harpoon V. An empty **Who** m
 | A13 | Missiles of ships against aircraft and missiles by the same table. Changes every air defense battle, so on its own. | 8.1.1 | L |  |  |
 | A11 | Guided bombs and missiles from aircraft hit by seeker generation, target size and countermeasures | 9.6.8 | M |  |  |
 | A12 | Aircraft drop torpedoes at no more than half their full speed. Today only the height counts. | 9.7.1 | S |  |  |
-| A4 | Bombs, rockets, cluster bombs and strafing. The catalogue has no bombs. | 9.6 | L | Weapons, to confirm | Needed for the rest of X1 and for landings |
+| A4 | Bombs, rockets, cluster bombs and strafing. The catalogue has no bombs. | 9.6 | L | Weapons | Needed for the rest of X1 and for landings |
 | A5 | Depth charges from aircraft | 9.7.2 | M |  | Same rules as W4 |
 | A6 | Weight of weapons and its effect on range (needs weapon weights); choosing the load before a flight | 4.7.5, 9.1 | L |  | Needs weapon weights in the records |
 | A7 | Moving parked aircraft on deck, lifts; seaplanes landing on the water (floatplanes use any ship with room, GR-076) | 4.6.1, 4.6.3–4.6.6 | M |  |  |
@@ -118,7 +120,7 @@ Detection, classification and identification change only where they break the ga
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| X1 | Missiles and aircraft against land targets. Missiles: done (GR-117) | 11.1–11.3 | L | Weapons, to confirm | Left: attacks by aircraft, which need A4 |
+| X1 | Missiles and aircraft against land targets. Missiles: done (GR-117) | 11.1–11.3 | L | Weapons | Left: attacks by aircraft, which need A4 |
 | X4 | Mines: laying, fields, sweeping, damage | 13 | L | Mines | Three stages, see [Mines](#mines-x4) |
 | X5 | Naval gunfire support: spotting, barrages and single targets on land. Bases can be shelled already (GR-069). | 11.4 | M |  |  |
 | X6 | Ports as targets | 11.7 | M |  |  |
