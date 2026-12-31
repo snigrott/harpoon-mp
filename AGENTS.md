@@ -2,6 +2,8 @@
 
 Multiplayer naval combat sim: authoritative C++20 server and Qt 6 desktop client, the only client. The game itself lives in `shared/`.
 
+Read [HANDOFF.md](HANDOFF.md) before you start, and add to it before you finish: it carries notes between accounts.
+
 ## Branch policy (non-negotiable)
 
 - All work targets `version-2.7`: start a branch from it and return by pull request (next section). Verify before editing: `git branch --show-current`.
