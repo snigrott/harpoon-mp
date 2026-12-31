@@ -25,22 +25,22 @@ This is the project's list of open work. It replaces the gate-by-gate list of De
 
 ## 3. Rulebook chapters
 
-Chapters 2 to 7, 9 and 10 were compared with the code section by section. The others were not, although parts of them are built. Compare each with the code before working on it.
+Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14 were gone through again on December 31, 2026, to find rules that no list had: A26, A27, S9 to S12, W22 to W28, X5, X6, D4 and D5. For chapters 8 and 11 to 14 that was a **first look**: which sections are built, not whether the numbers in their tables agree. Compare those before working on them.
 
 | Chapter | Compared | Built | Known gaps |
 |---|---|---|---|
 | 2–3 Turn, ships and submarines | Yes | Nearly all | M1–M3 |
-| 4 Aircraft and missile movement | Yes | Most | A1, A6–A8 |
-| 5 Detection | Yes | Most | S1–S8 |
+| 4 Aircraft and missile movement | Yes | Most | A6–A8, A26 |
+| 5 Detection | Yes | Most | S4–S12 |
 | 6 Combat systems and fire control | Yes | All of it that fits real time: GR-082 to GR-084 | Choosing which sonar contacts to follow |
-| 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W17, W18 |
-| 8 Surface warfare | No | Point defense, gunnery, missiles, torpedoes | W3–W6 |
-| 9 Air warfare | Yes | Evading missiles, missile reach by speed of the launch, own radar of missiles, torpedoes from aircraft | A1, A2, A4, A5, A9–A13 |
-| 10 Submarine warfare | 10.1–10.5 | Torpedo attacks, guided and unguided | W7, W20, W21 |
-| 11 Strikes on land targets | No | Bases, shelling by guns | X1–X3 |
-| 12 Electronic warfare | No | Jammers and decoys of ships and submarines | E1–E3 |
-| 13 Mines | No | Nothing | X4 |
-| 14 Damage | No | Damage, critical hits, fire, flooding, armor, sinking | D1–D3 |
+| 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W17, W18, W22, W23 |
+| 8 Surface warfare | First look | Point defense, gunnery, missiles, torpedoes | W3–W6, W24–W27, A13 |
+| 9 Air warfare | Yes | Evading missiles, missile reach by speed of the launch, own radar of missiles, torpedoes from aircraft | A2, A4, A5, A9, A11, A12, A27 |
+| 10 Submarine warfare | 10.1–10.5 | Torpedo attacks, guided and unguided | W7, W28 |
+| 11 Strikes on land targets | First look | Bases, shelling by guns | X1–X3, X5, X6 |
+| 12 Electronic warfare | First look | Jammers and decoys of ships and submarines | E1–E3 |
+| 13 Mines | First look | Nothing | X4 |
+| 14 Damage | First look | Damage, critical hits, fire, flooding, armor, sinking | D1–D5 |
 
 ## 4. Open work by subject
 
@@ -71,6 +71,8 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. The ot
 - [ ] A6. Weight of weapons and its effect on range (needs weapon weights); choosing the load before a flight
 - [ ] A7. Moving parked aircraft on deck, lifts; seaplanes landing on the water (floatplanes use any ship with room, GR-076)
 - [ ] A8. Stores and fuel aboard ships and at bases that run out
+- [ ] A26. Tankers with several hoses, and fuel stores that fighters carry for others (4.8; GR-056)
+- [ ] A27. A missile fired into a dogfight may take a friend (9.5.3)
 
 ### Sensors
 
@@ -84,6 +86,10 @@ Detection, classification and identification change only where they break the ga
 - [ ] S6. Time to stream a towed array
 - [ ] S7. Lasers, wake sensors, starshells, searchlights and smoke (low priority)
 - [ ] S8. Replace calculated radar and sonar ranges with published ones. Needs Annexes J and K, which we do not have.
+- [ ] S9. Infrared scanners of ships, which also warn of sea-skimming missiles, and TV cameras (5.5.1, 5.5.4). GR-109 is for aircraft only.
+- [ ] S10. Aircraft that find the place of a radar by themselves (5.3.1). No such set is in the catalogue yet.
+- [ ] S11. Height limits of airborne radars; over-the-horizon radars (5.2.5, 5.2.6). W6 needs the second.
+- [ ] S12. Sighting targets on land, local squalls, smoke from funnels (5.8.5, 5.8.6.3, 5.8.11). X1 needs the first.
 
 ### Movement
 
@@ -114,6 +120,13 @@ Detection, classification and identification change only where they break the ga
 - [x] W19. Sea state 7 stops trainable launchers and ahead-thrown weapons, 9 the fixed and vertical ones (7.6). (GR-088)
 - [x] W20. A torpedo that missed can be steered back by its wire, with 40% that the wire breaks (10.2.7)
 - [x] W21. Torpedo tubes: what each is loaded with, three minutes to reload one, two at a time in Western and four in Russian boats (GR-114)
+- [ ] W22. Anti-ship missiles that are corrected in flight or steered over a two-way link (7.4.5, 7.4.6; GR-015)
+- [ ] W23. Missiles that loiter, and seekers that change their mode by themselves (7.4.8). Only when a weapon in the catalogue does so.
+- [ ] W24. Reaction time of the combat system before the first shot at aircraft and missiles (6.1, 8.1.1). Older ships are slower. Together with A13.
+- [ ] W25. Shoulder-fired missiles, small arms and laser dazzlers against aircraft (8.1.2, 8.1.7, 8.1.9). **To decide:** wanted at all?
+- [ ] W26. Artillery, tanks and infantry that fire at ships (8.3.5 to 8.3.7). **To decide:** wanted at all?
+- [ ] W27. Anti-ship missiles guided by infrared, laser or command can miss, and flares work against them (8.4.1). Today they always hit unless shot down (GR-059).
+- [ ] W28. Submarines launch missiles only at 3 to 10 kt (10.3). Today only the depth counts.
 
 ### Fire control (chapter 6)
 
@@ -128,6 +141,8 @@ Detection, classification and identification change only where they break the ga
 - [ ] X2. Runways, radars and other parts of a base as separate targets; repair (11.5)
 - [ ] X3. Air defenses at bases
 - [ ] X4. Mines: laying, fields, sweeping, damage (chapter 13). Plan and list: [PLAN_MINES.md](PLAN_MINES.md)
+- [ ] X5. Naval gunfire support: spotting, barrages and single targets on land (11.4). Bases can be shelled already (GR-069).
+- [ ] X6. Ports as targets (11.7)
 
 ### Electronic warfare
 
@@ -142,6 +157,8 @@ Detection, classification and identification change only where they break the ga
 - [ ] D1. Repairs (14.6)
 - [ ] D2. Damage to small craft; more visible damaged ships; time to sink
 - [ ] D3. Search and rescue, nuclear effects (optional rules, low priority)
+- [ ] D4. Communications knocked out, slow helm after a bridge hit, help from other ships (14.4, 14.5; GR-027)
+- [ ] D5. Airburst shells and bombs, beached ships that are harder to destroy, equipment that breaks down (14.1.4, 14.2.4, 14.7; the last is optional)
 
 ### Computer players and doctrine
 

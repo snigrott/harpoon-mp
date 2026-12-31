@@ -118,7 +118,7 @@ The owner agreed to this order: dogfights, MAD, sonobuoys, infrared, then what i
 | W17, W18, W20, W21 | Rest of chapter 7. For W18 the catalogue needs an anti-radiation missile first |
 | A2, A4, A9, A11, A12, A13, A15 | Rest of chapter 9. A13 changes every air defense battle: on its own, with a comparison before and after. A9 needs an older heat seeker in the catalogue |
 | E4 | Second step of the data links |
-| Chapters 8, 11, 12, 13 and 14 | Not compared with the code yet. Compare first, section by section, and show the owner the differences |
+| Chapters 8, 11, 12, 13 and 14 | Only a first look so far, on December 31, 2026: which sections are built is in the [punch list](PUNCHLIST_4.5.md). Compare the tables before building, and show the owner the differences |
 | Steps 3 and 4 of [GR-081](../rules/GR-081-decisions.md) | One home for all decisions: the page says what is left |
 
 How we decide when the rulebook and our engine disagree: real physics and the engine win (AGENTS.md).
