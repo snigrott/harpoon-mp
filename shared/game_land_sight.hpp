@@ -78,9 +78,8 @@ private:
         }
         // No way out of the tile is shorter.
         double to_edge_nm(geo::Place p) const {
-            const double top = std::max(std::abs(static_cast<double>(south)), std::abs(south + 1.0));
-            const double across = std::min(p.lon - west, west + 1.0 - p.lon) * 60.0 * std::cos(std::min(top, 90.0) * geo::Radian);
-            return std::max(0.0, std::min(std::min(p.lat - south, south + 1.0 - p.lat) * 60.0, across));
+            const double lon = p.lon < west + 0.5 ? west : west + 1.0, lat = p.lat < south + 0.5 ? south : south + 1.0;
+            return 0.99 * std::min(geo::distance(p, geo::Place{lon, p.lat}), geo::distance(p, geo::Place{p.lon, lat}));
         }
     };
 

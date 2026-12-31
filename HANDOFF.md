@@ -26,14 +26,13 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
 | **Mines** | X4, stage 1. The owner says go (December 31, 2026) | `mines-1`, not there yet | Free to start: nothing blocks it |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
-| **Rulebook** (Dale's chat on the rulebook) | **S4**, then **S9**. Next (#250 and #253 are merged): A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | `land-blocks-radar` | S4 under way |
+| **Rulebook** (Dale's chat on the rulebook) | **S9**. Next (#250 and #253 are merged): A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | None open | S4 is done, S9 is next |
 
-**Numbers in use:** rule pages up to GR-119, of which GR-113 is kept for mines. Take GR-127 next, and add a line here before you use a number:
+**Numbers in use:** rule pages up to GR-120, of which GR-113 is kept for mines. Take GR-127 next, and add a line here before you use a number:
 
 | Rule page | Kept for |
 |---|---|
 | GR-113 | Mines |
-| GR-120 | Land that blocks radar |
 | GR-121 | Infrared scanners of ships |
 | GR-122 | Rockets, cluster bombs, retarded bombs and strafing |
 | GR-123 | Jamming and chaff from aircraft |
@@ -81,7 +80,6 @@ Detection, classification and identification change only where they break the ga
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| S4 | Real land that blocks radar. Today only screens drawn in a scenario do. | 5.2.8 | M | Rulebook | Land heights are in the game already |
 | S5 | Recognizing ship classes by radar image | 5.2.3 | S |  |  |
 | S6 | Time to stream a towed array | 5.4.2 | S |  |  |
 | S7 | Lasers, wake sensors, starshells, searchlights and smoke (low priority) | 5.6, 5.7.3, 5.8.7 | M |  |  |
@@ -90,6 +88,7 @@ Detection, classification and identification change only where they break the ga
 | S10 | Aircraft that find the place of a radar by themselves. No such set is in the catalogue yet. | 5.3.1 | M |  |  |
 | S11 | Height limits of airborne radars; over-the-horizon radars. W6 needs the second. | 5.2.5, 5.2.6 | M |  |  |
 | S12 | Sighting targets on land, local squalls, smoke from funnels. X1 needs the first. | 5.8.5, 5.8.6.3, 5.8.11 | S |  |  |
+| S13 | Sonar hears through islands and headlands on its direct path (found while S4 was built). `LandSight` in `shared/game_land_sight.hpp` knows where land lies. | 5.4 | S |  | Changes submarine play near the coast |
 
 ### Movement
 
@@ -266,7 +265,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 |---|---|---|---|
 | 2–3 Turn, ships and submarines | Yes | Nearly all | M1–M3 |
 | 4 Aircraft and missile movement | Yes | Most | A6–A8, A26 |
-| 5 Detection | Yes | Most | S4–S12 |
+| 5 Detection | Yes | Most | S5–S13 |
 | 6 Combat systems and fire control | Yes | All of it that fits real time: GR-082 to GR-084 | F5 |
 | 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W22, W23 |
 | 8 Surface warfare | First look | Point defense, gunnery, missiles, torpedoes | W3–W6, W24–W27, A13 |
@@ -328,6 +327,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 - S1. MAD (GR-108)
 - S2. Sonobuoys (GR-110)
 - S3. Infrared cameras and search-and-track sets of aircraft (GR-109)
+- S4. Real land blocks radar, radar warning, radio, sight and seekers (GR-120)
 
 ### Weapons and defense
 
@@ -431,3 +431,4 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Dale (rulebook session) | Went through all 14 chapters of the rulebook. Moved the punch list and the table of rule gaps here and deleted `docs/PUNCHLIST_4.5.md`. Added 17 rules that no list had. |
 | 2026-12-31 | Claude, for Dale (weapons session) | Bombs and strikes on bases (GR-117, GR-118). |
 | 2026-12-31 | Claude, for Dale (weapons session) | Height and wingmen in dogfights, shells on the unit's page (GR-119). |
+| 2026-12-31 | Claude, for Dale (rulebook session) | Real land blocks radar, radio and sight (GR-120). |
