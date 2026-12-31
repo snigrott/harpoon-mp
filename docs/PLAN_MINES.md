@@ -1,6 +1,6 @@
 # Mines: plan and to-do list (X4)
 
-**Written:** 2026-12-31, for whoever builds it. **Status:** nothing is built. **Asked for by:** a player who wants a minelaying scenario.
+**Written:** 2026-12-31, for whoever builds it. **Status:** stage 1 is built ([GR-113](../rules/GR-113-mines.md)), its numbers not yet checked against the pages. Stages 2 and 3 are not. **Asked for by:** a player who wants a minelaying scenario.
 **Rulebook:** Harpoon V chapter 13, pages 13-1 to 13-5 (PDF pages 120 to 124). The PDF is not in the repository: ask Dale. What follows is a summary in our own words; check the numbers against the pages before you use them.
 
 Read [AGENTS.md](../AGENTS.md) first: a branch for each stage, PR into `version-2.7`, merge when **Quick check** is green, no force-push.
@@ -70,18 +70,18 @@ Streaming needs 5 knots or less. Mines with two fuzes need both sweeps at once. 
 
 ## Stage 1: playable (branch `mines-1`, about 2 hours)
 
-- [ ] **Mine records** in the catalogue: type (contact, magnetic, acoustic, pressure, or several), moored or on the bottom, generation, greatest depth of water and case, damage. Start with four with public sources: a moored contact mine, the Mk 52 or Quickstrike, a Soviet AMD or MDM bottom mine, and one of 1939 to 1945. Mark estimates.
-- [ ] **`game_mines.hpp`:** the field, the chance of a hit, the size changes, the stretch between attacks, the damage. Tested without a simulation.
-- [ ] **Fields in the simulation:** each keeps its area, its lines, how many mines are left and who laid it. A unit's way through it is summed up as it moves; each stretch is one throw with `weapon_roll`, so that saved games come out the same (GR-062). A mine that has gone off is gone.
-- [ ] **Water depth** from the map (`water_depth_m`) decides whether a mine works there.
-- [ ] **A hit** goes through `apply_hull_damage` with an underwater source. Messages: the victim's side hears of an underwater explosion only; the side that laid the field hears nothing unless it can see or hear it.
-- [ ] **Fields that are there at the start:** `minefields` for a side in the scenario: a line or a box, type, lines, distance.
-- [ ] **Laying by order:** ships and submarines with mines aboard (`mines` in the unit's stores). The player draws the line on the map; the unit sails it and lays as it goes, as fast as the table allows. Refused with a reason: too fast, too rough, too deep.
-- [ ] **Aircraft** drop their load at a point.
-- [ ] **On the map:** own fields with their outline, shaded, with the type and the number of mines left. The enemy's are not shown. The snapshot already carries small lists of this kind: see `BuoyMark` (GR-110).
-- [ ] **A ship knows its own side's fields** and routes around them: the computer's units too. Otherwise they sail into their own mines.
-- [ ] **A scenario:** a submarine or a destroyer has to close a strait by night before a convoy comes through. Use `objectives` (GR-112): `reach` for the convoy, points for ships sunk. Take a strait with 20 to 60 m of water.
-- [ ] Rule page GR-113, schema of the scenario, player's handbook, tests, HANDOFF.md.
+- [x] **Mine records** in the catalogue: type (contact, magnetic, acoustic, pressure, or several), moored or on the bottom, generation, greatest depth of water and case, damage. Start with four with public sources: a moored contact mine, the Mk 52 or Quickstrike, a Soviet AMD or MDM bottom mine, and one of 1939 to 1945. Mark estimates.
+- [x] **`game_mines.hpp`:** the field, the chance of a hit, the size changes, the stretch between attacks, the damage. Tested without a simulation.
+- [x] **Fields in the simulation:** each keeps its area, its lines, how many mines are left and who laid it. A unit's way through it is summed up as it moves; each stretch is one throw with `weapon_roll`, so that saved games come out the same (GR-062). A mine that has gone off is gone.
+- [x] **Water depth** from the map (`water_depth_m`) decides whether a mine works there.
+- [x] **A hit** goes through `apply_hull_damage` with an underwater source. Messages: the victim's side hears of an underwater explosion only; the side that laid the field hears nothing unless it can see or hear it.
+- [x] **Fields that are there at the start:** `minefields` for a side in the scenario: a line or a box, type, lines, distance.
+- [x] **Laying by order:** ships and submarines with mines aboard (`mines` in the unit's stores). The player draws the line on the map; the unit sails it and lays as it goes, as fast as the table allows. Refused with a reason: too fast, too rough, too deep.
+- [x] **Aircraft** drop their load at a point.
+- [x] **On the map:** own fields with their outline, shaded, with the type and the number of mines left. The enemy's are not shown. The snapshot already carries small lists of this kind: see `BuoyMark` (GR-110).
+- [x] **A ship knows its own side's fields** and routes around them: the computer's units too. Otherwise they sail into their own mines.
+- [x] **A scenario:** a submarine or a destroyer has to close a strait by night before a convoy comes through. Use `objectives` (GR-112): `reach` for the convoy, points for ships sunk. Take a strait with 20 to 60 m of water.
+- [x] Rule page GR-113, schema of the scenario, player's handbook, tests, HANDOFF.md.
 
 ## Stage 2: known fields, sweeping and hunting (branch `mines-2`, about 1.5 hours)
 

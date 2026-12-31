@@ -1,0 +1,126 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "taichung_mines",
+    "title": "Mines off Taichung",
+    "description": "A Chinese submarine has four hours of darkness to close the harbour of Taichung with mines before a convoy comes in. About five hours of game time, most of it at high speed. Play it as RED. The operation is invented."
+  },
+  "time": {
+    "start_time_utc": "2026-05-12T14:00:00Z",
+    "duration_min": 360
+  },
+  "environment": {
+    "sea_state": 2,
+    "thermal_layer": "none",
+    "visibility_percent": 80,
+    "game_sensor_environment": {
+      "rain": "none",
+      "terrain_screens": []
+    },
+    "game_surface_horizon_scale_nm": 8.8
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 24.4,
+    "center_lon": 120.2,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "objectives": [
+        {"type": "reach", "units": [11, 12, 13], "count": 3, "points": 40, "decides": true,
+         "place": {"latitude": 24.262, "longitude": 120.479, "radius_nm": 0.7},
+         "text": "Bring all three merchants into Taichung"}
+      ],
+      "name": "Republic of China Navy",
+      "briefing": "You command the frigate Cheng Kung, which brings a tanker, a container ship and a bulk carrier into Taichung before dawn. Chinese submarines have been heard off the harbour, and mines have been found on the beaches farther south.",
+      "relations": {
+        "RED": "hostile",
+        "NEUTRAL": "neutral"
+      },
+      "rules_of_engagement": {
+        "weapons_air": "tight",
+        "weapons_surface": "tight",
+        "weapons_subsurface": "tight",
+        "radar": "active",
+        "sonar": "passive"
+      }
+    },
+    {
+      "id": "RED",
+      "objectives": [
+        {"type": "destroy", "units": [11, 12, 13], "count": 1, "points": 40, "decides": true,
+         "text": "Sink one of the three merchants"}
+      ],
+      "name": "PLA Navy",
+      "briefing": "You command the submarine Yuan Zheng 68, with 24 C-1-1000 bottom mines. It is 22:00. A convoy with one frigate reaches Taichung at about 02:00, from the north-west: it comes down a line through 24.36 N 120.37 E to the harbour mouth at 24.26 N 120.48 E.\n1. Right-click your boat, choose Lay Mines and a distance between the mines, then click both ends of the line on the map. Lay it across the convoy's way, a mile or two outside the harbour, where the water is less than 25 m deep. Deeper down these mines do little to a ship.\n2. She goes there and lays them by herself, at two or three knots. The water is too shallow to stay submerged for all of it. Mines work three minutes after they are laid.\n3. Get out of the way, but stay within torpedo range. A mine cripples a large merchant and seldom sinks her: finish her with torpedoes. The shaded box south of you is a field that aircraft have laid. Your own mines do not know your boat.\nThe closer the mines, the better the chance, and the shorter the line: 100 yards apart, 24 of them close 1.1 miles. Your WRA (Weapons Release Authorization) is Hold: nothing leaves until you order it.",
+      "relations": {
+        "BLUE": "hostile",
+        "NEUTRAL": "neutral"
+      },
+      "rules_of_engagement": {
+        "weapons_air": "hold",
+        "weapons_surface": "hold",
+        "weapons_subsurface": "hold",
+        "radar": "passive",
+        "sonar": "passive"
+      },
+      "minefields": [
+        {"weapon_id": 999000304, "from": {"latitude": 24.205, "longitude": 120.35}, "to": {"latitude": 24.205, "longitude": 120.40}, "lines": 2, "spacing_yd": 300}
+      ]
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 999000095,
+      "name": "Yuan Zheng 68",
+      "side": "RED",
+      "nationality": "China",
+      "position": {"latitude": 24.30, "longitude": 120.31},
+      "navigation": {"course_deg": 95, "heading_deg": 95, "speed_kts": 5},
+      "operating_domain": "PERISCOPE",
+      "depth_m": 18,
+      "battery_pct": 95,
+      "mines": [{"weapon_id": 999000304, "count": 24}]
+    },
+    {
+      "unit_id": 10,
+      "ship_id": 999000056,
+      "name": "ROCS Cheng Kung",
+      "side": "BLUE",
+      "nationality": "Taiwan",
+      "position": {"latitude": 24.72, "longitude": 119.80},
+      "navigation": {"course_deg": 127, "heading_deg": 127, "speed_kts": 12},
+      "route": [{"latitude": 24.36, "longitude": 120.37, "speed_kts": 12}, {"latitude": 24.262, "longitude": 120.479, "speed_kts": 0}]
+    },
+    {
+      "unit_id": 11,
+      "ship_id": 999000275,
+      "name": "Formosa Pearl",
+      "side": "BLUE",
+      "position": {"latitude": 24.735, "longitude": 119.78},
+      "navigation": {"course_deg": 127, "heading_deg": 127, "speed_kts": 12},
+      "route": [{"latitude": 24.36, "longitude": 120.37, "speed_kts": 12}, {"latitude": 24.262, "longitude": 120.479, "speed_kts": 0}]
+    },
+    {
+      "unit_id": 12,
+      "ship_id": 999000001,
+      "name": "Ever Harmony",
+      "side": "BLUE",
+      "position": {"latitude": 24.75, "longitude": 119.76},
+      "navigation": {"course_deg": 127, "heading_deg": 127, "speed_kts": 12},
+      "route": [{"latitude": 24.36, "longitude": 120.37, "speed_kts": 12}, {"latitude": 24.262, "longitude": 120.479, "speed_kts": 0}]
+    },
+    {
+      "unit_id": 13,
+      "ship_id": 999000277,
+      "name": "Penghu Trader",
+      "side": "BLUE",
+      "position": {"latitude": 24.765, "longitude": 119.74},
+      "navigation": {"course_deg": 127, "heading_deg": 127, "speed_kts": 12},
+      "route": [{"latitude": 24.36, "longitude": 120.37, "speed_kts": 12}, {"latitude": 24.262, "longitude": 120.479, "speed_kts": 0}]
+    }
+  ]
+}

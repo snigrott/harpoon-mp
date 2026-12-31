@@ -113,6 +113,13 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
     for (const auto& b : buoys) if (debug_truth || b.side == viewer_side) // GR-110.
         snap.buoys.push_back({static_cast<float>(b.lon), static_cast<float>(b.lat), b.type.kind, static_cast<uint8_t>(b.heard_by != 0),
             static_cast<uint8_t>(b.contact_sec >= 0.0 && sim_time - b.contact_sec <= 60.0), static_cast<float>((b.until_sec - sim_time) / 60.0)});
+    for (const auto& f : minefields) if ((debug_truth || f.side == viewer_side) && f.mines_laid() > 0) { // GR-113.
+        MineMark mark{static_cast<float>(f.from.lon), static_cast<float>(f.from.lat), static_cast<float>(f.to.lon), static_cast<float>(f.to.lat), static_cast<float>(f.depth_nm()),
+            static_cast<uint16_t>(std::min(65535, f.mines_laid())), static_cast<uint16_t>(std::min(65535, f.mines_left())), static_cast<uint8_t>(f.lines()),
+            static_cast<uint8_t>(game_mines::armed(mine_rules, f, f.to, water_depth_m(f.to.lon, f.to.lat), sim_time)), {}};
+        std::snprintf(mark.name, sizeof(mark.name), "%s", f.type.name.c_str());
+        snap.mines.push_back(mark);
+    }
 
     const std::string& client_event =
         viewer_side == Side::Blue ? blue_client_event_line :
@@ -458,6 +465,15 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
             if (!friendly && persisted_contact) describe_threat(viewer_side, *persisted_contact, t);
             t.dp = static_cast<int16_t>(friendly ? e.dogfight.shell_damage > 0.0 && e.alive ? std::max(1, static_cast<int>(std::ceil(e.dp - e.dogfight.shell_damage))) : e.dp : 0);
             t.max_dp = static_cast<int16_t>(friendly ? e.max_dp : 0);
+            if (friendly) { // GR-113.
+                t.laying_mines = e.laying.type != 0;
+                for (const auto& stock : e.mines) {
+                    auto& entry = t.mines[t.mine_kinds++];
+                    entry.type = static_cast<uint32_t>(stock.type); entry.count = static_cast<uint16_t>(stock.count);
+                    entry.least_yd = static_cast<uint16_t>(mine_rules.least_yd(mine_types.at(stock.type)));
+                    std::snprintf(entry.name, sizeof(entry.name), "%s", mine_types.at(stock.type).name.c_str());
+                }
+            }
             if (friendly && e.buoys.fitted()) {
                 t.has_buoys = 1;
                 t.buoys_passive = static_cast<uint8_t>(std::min(255, e.buoys.left(BuoyKind::Passive)));

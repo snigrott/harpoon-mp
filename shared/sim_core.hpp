@@ -400,6 +400,28 @@ public:
     Entity buoy_ear{}; // Stands for one buoy after another while it listens.
     std::map<uint32_t, double> ping_nm; // How near the buoy is that a boat runs from.
     detectors::Settings detector_settings; // GR-108, GR-109.
+    // GR-113, sim/mines.cpp.
+    game_mines::Settings mine_rules;
+    std::map<int, game_mines::Type> mine_types; // By catalogue number.
+    std::vector<game_mines::Field> minefields;
+    std::map<std::pair<uint32_t, uint32_t>, double> sailed_in_field; // By unit and field: miles since the last attack.
+    uint32_t next_field = 1, mine_throws = 0;
+    struct MineAttack { uint32_t unit, field; size_t line; geo::Place at; };
+    std::vector<MineAttack> mine_attacks; // Of this step.
+    void set_off_mines();
+    const game_mines::Type* mine_type(int id) const;
+    game_mines::Field* find_field(uint32_t id);
+    void read_mine_records(const std::filesystem::path& root, const std::map<int, nlohmann::json>& weapons);
+    void read_mines_aboard(Entity& e, const nlohmann::json& attrs, const nlohmann::json& unit) const;
+    void read_minefields(const nlohmann::json& root);
+    uint32_t add_field(game_mines::Field f);
+    void order_mines(Entity& e, const CommandPacket& cmd);
+    void stop_laying(Entity& e, const char* why);
+    void mind_laying(Entity& e);
+    double own_field_ahead_nm(const Entity& e, double course_deg, double reach_nm) const;
+    double course_round_own_fields(const Entity& e, double wanted_deg) const;
+    void sail_among_mines(Entity& e, geo::Place from);
+    void attack_by_mine(Entity& e, game_mines::Field& f, size_t line, geo::Place at);
     std::map<std::pair<uint32_t, uint32_t>, double> magnetic_told;
     game_hailing::Settings hailing;
     bool may_be_asked(const SideContact& contact) const;

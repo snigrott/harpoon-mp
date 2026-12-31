@@ -613,6 +613,7 @@ void Simulation::mind_sea_floor(Entity& e, bool under_way) {
 // water it cannot stay submerged in.
 double Simulation::room_nm(const Entity& e, double course_deg, double reach_nm) const {
     double room = sea_room_nm(e.lon, e.lat, course_deg, reach_nm);
+    if (!minefields.empty()) room = std::min(room, own_field_ahead_nm(e, course_deg, reach_nm)); // GR-113.
     if (!e.submerged() || sonar_conditions.water_depth_m > 0.0 || !sea_depths) return room;
     for (double nm = 0.5; nm < room; nm += 0.5) {
         const auto water = water_at(geo::ahead(e, course_deg, nm));
@@ -639,7 +640,7 @@ void Simulation::get_underway(Entity& e) {
 
 void Simulation::keep_lookout(Entity& e) {
     namespace ground = game_grounding;
-    if ((!coastline && !sea_depths) || !e.handles_as_ship()) return;
+    if ((!coastline && !sea_depths && minefields.empty()) || !e.handles_as_ship()) return;
     if (e.aground_until_sec >= 0.0) {
         if (sim_time < e.aground_until_sec) return;
         e.aground_until_sec = -1.0;
@@ -656,17 +657,17 @@ void Simulation::keep_lookout(Entity& e) {
         const double room = room_nm(e, e.course_made_good_deg(), reach);
         const bool near = room < reach;
         if (near && !e.land_reported)
-            tell_damage(e, "HELM", (e.submerged() ? "land or shoal water ahead, " : "land ahead, ") + std::to_string(std::max(1, static_cast<int>(std::lround(room / e.speed_kts * 60.0)))) + " min");
+            tell_damage(e, "HELM", (!minefields.empty() && own_field_ahead_nm(e, e.course_made_good_deg(), reach) <= room ? "one of our minefields ahead, " : e.submerged() ? "land or shoal water ahead, " : "land ahead, ") + std::to_string(std::max(1, static_cast<int>(std::lround(room / e.speed_kts * 60.0)))) + " min");
         e.land_reported = near;
         return;
     }
-    const double wanted = e.ordered_heading_deg.value_or(e.heading_deg);
+    const double wanted = minefields.empty() ? e.ordered_heading_deg.value_or(e.heading_deg) : course_round_own_fields(e, e.ordered_heading_deg.value_or(e.heading_deg));
     double reach = ground::lookout_nm(e.speed_kts);
     if (!e.route.empty()) // Land beyond the next point does not matter yet.
         reach = std::min(reach, std::max(1.0, geo::distance(e, e.route.front())));
     const double course = ground::clear_course(e.heading_deg, wanted, reach, e.lookout_side,
         [&](double way, double nm) { return room_nm(e, way, nm); });
-    e.lookout_course_deg = e.lookout_side || course != wanted ? course : -1.0;
+    e.lookout_course_deg = e.lookout_side || course != e.ordered_heading_deg.value_or(e.heading_deg) ? course : -1.0;
     const double ahead = room_nm(e, e.heading_deg, 3.0);
     const double astern = sea_room_nm(e.lon, e.lat, e.heading_deg + 180.0, 0.5);
     const bool must_turn = std::abs(game_ship_handling::turn_between(e.heading_deg, course)) > 10.0;

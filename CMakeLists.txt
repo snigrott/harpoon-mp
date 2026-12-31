@@ -87,6 +87,7 @@ add_library(sim_core STATIC
     shared/sensors/magnetic.cpp
     shared/sensors/infrared.cpp
     shared/sensors/sonobuoys.cpp
+    shared/sim/mines.cpp
     shared/doctrine/commander.cpp
     shared/doctrine/captain.cpp
     shared/doctrine/air.cpp
@@ -390,6 +391,11 @@ if(BUILD_TESTING)
     target_link_libraries(test_sonobuoys PRIVATE sim_core)
     target_compile_definitions(test_sonobuoys PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME sonobuoys COMMAND test_sonobuoys)
+
+    add_executable(test_mines tests/test_mines.cpp)
+    target_link_libraries(test_mines PRIVATE sim_core)
+    target_compile_definitions(test_mines PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME mines COMMAND test_mines)
     add_executable(test_hailing tests/test_hailing.cpp)
     target_link_libraries(test_hailing PRIVATE sim_core)
     target_compile_definitions(test_hailing PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

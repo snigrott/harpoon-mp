@@ -2071,6 +2071,48 @@
       "path": "database/weapons/999000294_kab_500l.json",
       "name": "KAB-500L",
       "purpose": "Bombs (GR-118)"
+    },
+    {
+      "id": 999000300,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000300_mk_52_mod_5.json",
+      "name": "Mk 52 Mod 5",
+      "purpose": "Mines (GR-113)"
+    },
+    {
+      "id": 999000301,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000301_mk_6_mine.json",
+      "name": "Mk 6 mine",
+      "purpose": "Mines (GR-113)"
+    },
+    {
+      "id": 999000302,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000302_amd_2_500.json",
+      "name": "AMD-2-500",
+      "purpose": "Mines (GR-113)"
+    },
+    {
+      "id": 999000303,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000303_m_08_mine.json",
+      "name": "M-08 mine",
+      "purpose": "Mines (GR-113)"
+    },
+    {
+      "id": 999000304,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000304_c_1_1000.json",
+      "name": "C-1-1000",
+      "purpose": "Mines (GR-113)"
+    },
+    {
+      "id": 999000305,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000305_emc_mine.json",
+      "name": "EMC mine",
+      "purpose": "Mines (GR-113)"
     }
   ]
 }

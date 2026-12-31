@@ -228,6 +228,25 @@
           "id": { "enum": ["BLUE", "RED", "NEUTRAL"] },
           "name": { "type": "string" },
           "briefing": { "type": "string", "description": "Shown to a player of this side." },
+          "minefields": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "GR-113. Fields of this side that are there at the start: parallel lines of mines between two places.",
+            "items": {
+              "type": "object",
+              "required": ["weapon_id", "from", "to", "spacing_yd"],
+              "additionalProperties": false,
+              "properties": {
+                "weapon_id": { "type": "integer", "description": "A record of category mine." },
+                "from": { "$ref": "#/$defs/point" },
+                "to": { "$ref": "#/$defs/point" },
+                "lines": { "type": "integer", "minimum": 1, "maximum": 20, "description": "Default 1." },
+                "spacing_yd": { "type": "number", "minimum": 50, "maximum": 2000, "description": "Between the mines of a line. At least 75 for influence mines." },
+                "line_gap_yd": { "type": "number", "minimum": 200, "maximum": 5000, "description": "Between the lines. Default in config/mines.json." },
+                "case_depth_m": { "type": "number", "minimum": 0, "description": "How deep moored mines hang. More than 25 m is for submarines only. Default in config/mines.json." }
+              }
+            }
+          },
           "satellite_links": { "type": "integer", "minimum": 0, "description": "GR-043. How many unmanned vehicles of this side can use a satellite link at a time. Default no limit." },
           "doctrine": { "$ref": "#/$defs/doctrine" },
           "play_style": { "type": "string", "pattern": "^[a-z0-9_]{1,23}$", "description": "How BLUE or RED plays (GR-104): normal, sneaky, bold, conservative, or one of the player's own. Omitted: normal. Rules of engagement given here count more." },
@@ -883,6 +902,20 @@
                 }
               }
             ]
+          },
+          "mines": {
+            "type": "array",
+            "maxItems": 4,
+            "description": "GR-113. Mines on board, for its side to lay.",
+            "items": {
+              "type": "object",
+              "required": ["weapon_id", "count"],
+              "additionalProperties": false,
+              "properties": {
+                "weapon_id": { "type": "integer", "description": "A record of category mine that this kind of unit can lay." },
+                "count": { "type": "integer", "minimum": 1, "maximum": 1000 }
+              }
+            }
           },
           "controller_id": {
             "type": "integer",

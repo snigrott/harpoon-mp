@@ -1,0 +1,33 @@
+{
+  "weapon_id": 999000302,
+  "name": "AMD-2-500",
+  "category": "mine",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://navweaps.com/Weapons/WAMRussian_Mines.php"
+  },
+  "description": "Soviet bottom mine of 1945, set off by a ship's magnetism and noise. Laid by ships it is called KMD-2-500.",
+  "notes": "ESTIMATED (GR-032, GR-113): damage by the formula for torpedoes, from the charge. Charge 300 kg TNT and 6 to 50 m of water from NavWeaps. The generation is ESTIMATED.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "subsurface"
+    ],
+    "damage_dp": 132,
+    "submarine_damage_dp": 93,
+    "mine": {
+      "fuzes": [
+        "magnetic",
+        "acoustic"
+      ],
+      "moored": false,
+      "generation": 1,
+      "max_water_m": 50,
+      "laid_by": [
+        "ship",
+        "aircraft"
+      ]
+    }
+  }
+}

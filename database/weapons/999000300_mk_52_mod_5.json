@@ -1,0 +1,32 @@
+{
+  "weapon_id": 999000300,
+  "name": "Mk 52 Mod 5",
+  "category": "mine",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.navweaps.com/Weapons/WAMUS_Mines.php"
+  },
+  "description": "American bottom mine, set off by a ship's magnetism and noise.",
+  "notes": "ESTIMATED (GR-032, GR-113): damage by the formula for torpedoes, from the charge. Charge 625 lb HBX-1 and the fuzes from NavWeaps; HBX-1 is rated as HBX-3. The greatest depth of water, 46 m, the generation and that aircraft lay it are ESTIMATED: the page does not say.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "subsurface"
+    ],
+    "damage_dp": 149,
+    "submarine_damage_dp": 105,
+    "mine": {
+      "fuzes": [
+        "magnetic",
+        "acoustic"
+      ],
+      "moored": false,
+      "generation": 2,
+      "max_water_m": 46,
+      "laid_by": [
+        "aircraft"
+      ]
+    }
+  }
+}
