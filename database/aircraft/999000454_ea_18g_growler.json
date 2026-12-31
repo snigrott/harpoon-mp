@@ -1,0 +1,149 @@
+{
+  "aircraft_id": 999000454,
+  "name": "EA-18G Growler",
+  "year": 2010,
+  "era": "Modern",
+  "category": "fixed_wing",
+  "role": "attack",
+  "map_symbol": "01110104",
+  "operator_country": "United States",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Boeing_EA-18G_Growler"
+  },
+  "description": "U.S. Navy two-seat jamming aircraft, based on the F/A-18F.",
+  "notes": "Wikipedia: empty weight 15,011 kg, 1,030 kt, 1,275 nm, 50,000 ft, up to five ALQ-99 pods, no gun, usually two AIM-120 and two HARM. Flight data otherwise as for the F/A-18E. Estimates: strength of the jammer, load.",
+  "characteristics": {
+    "crew": 2,
+    "length_m": 18.3,
+    "wingspan_m": 13.6,
+    "height_m": 4.9,
+    "empty_weight_kg": 15011,
+    "max_takeoff_weight_kg": 29937,
+    "max_payload_kg": 8050,
+    "engine_model": "F414-GE-400",
+    "engine_count": 2,
+    "fuel_kg": 6300,
+    "best_climb_mps": 228
+  },
+  "game_attributes": {
+    "data_link": {
+      "type": "real_time",
+      "name": "Link 16",
+      "family": "NATO",
+      "basis": "published"
+    },
+    "max_speed_kts": 1030,
+    "max_range_nm": 1275,
+    "climb_rate_mps": 45,
+    "max_altitude_ft": 50000,
+    "damage_points": 10,
+    "agility": 3,
+    "radar_signature": "small",
+    "role": "attack",
+    "missile_countermeasures": {
+      "radar_jammer": 4,
+      "decoys": 4,
+      "basis": "estimated",
+      "notes": "AN/ALQ-214 and AN/ALE-47. Its towed decoys are counted in."
+    },
+    "flight": {
+      "engine": "jet",
+      "size": "medium",
+      "maneuver_rating": 3.0,
+      "speeds_kts": {
+        "low": {
+          "cruise": 450,
+          "full_military": 590,
+          "afterburner": 729
+        },
+        "medium": {
+          "cruise": 482,
+          "full_military": 600,
+          "afterburner": 850
+        },
+        "high": {
+          "cruise": 482,
+          "full_military": 560,
+          "afterburner": 1030
+        }
+      },
+      "cruise_range_nm": 1275,
+      "takes_fuel": "drogue",
+      "minimum_speed_kts": 120,
+      "drop_tanks": {
+        "max": 3,
+        "added_range_nm": 289
+      },
+      "runway_m": 1200,
+      "carrier_gear": true,
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 46.5,
+        "max_load_factor_g": 7.5,
+        "load_kg": 3000,
+        "thrust_each_kn": {
+          "military": 58,
+          "afterburner": 98
+        },
+        "fuel_g_per_kn_s": {
+          "military": 20.5,
+          "afterburner": 49
+        },
+        "estimated": [
+          "load_kg",
+          "fuel_g_per_kn_s.afterburner"
+        ]
+      }
+    },
+    "radar_jammer": {
+      "name": "AN/ALQ-99",
+      "halves_at_nm": 55,
+      "basis": "estimated",
+      "notes": "ESTIMATED: from how far it halves the range of a radar of the third generation. No published figure. Taken as stronger than that of the EA-6B of 1987."
+    }
+  },
+  "sensor_fit": [
+    {
+      "model": "AN/APG-79",
+      "type": "air-to-air fire-control radar"
+    },
+    {
+      "model": "AN/ALR-67(V)3",
+      "type": "radar warning receiver"
+    }
+  ],
+  "references": [
+    {
+      "title": "Wikipedia, Boeing EA-18G Growler",
+      "url": "https://en.wikipedia.org/wiki/Boeing_EA-18G_Growler"
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_id": 999000265,
+      "quantity": 1,
+      "label": "AN/APG-79"
+    },
+    {
+      "sensor_id": 999000267,
+      "quantity": 1,
+      "label": "AN/ALR-67(V)3"
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000259,
+      "label": "AIM-120C AMRAAM",
+      "quantity": 2,
+      "notes": "Usual load (Wikipedia)."
+    },
+    {
+      "weapon_id": 999000284,
+      "label": "AGM-88B HARM",
+      "quantity": 2,
+      "notes": "Usual load (Wikipedia)."
+    }
+  ]
+}

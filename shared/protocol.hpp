@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 105;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 106;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 // Name: calls the unit's group by name; without one, the server suggests another.
@@ -120,7 +120,7 @@ enum class WeaponControlStatus : uint8_t {
 #pragma pack(push, 1)
 // The typical target a range ring is measured against (GR-023).
 enum class RangeBasis : uint8_t { None = 0, Ship = 1, Aircraft = 2, Submarine = 3 };
-struct SensorState { uint32_t sensor_id = 0; SensorFamily family = SensorFamily::None; EmconMode mode = EmconMode::Passive; uint8_t emitting = 0; uint8_t controllable = 0; char name[48]{}; float range_nm = 0.0f; uint8_t range_requires_emission = 0; RangeBasis range_basis = RangeBasis::None; float nominal_range_nm = 0.0f; /* Catalogue range; truth view only. */ };
+struct SensorState { uint32_t sensor_id = 0; SensorFamily family = SensorFamily::None; EmconMode mode = EmconMode::Passive; uint8_t emitting = 0; uint8_t controllable = 0; char name[48]{}; float range_nm = 0.0f; uint8_t range_requires_emission = 0; RangeBasis range_basis = RangeBasis::None; uint8_t range_left = 100; /* GR-123: per cent, when jammed. */ float nominal_range_nm = 0.0f; /* Catalogue range; truth view only. */ };
 
 inline constexpr int JAMMER_ROW_ID = 0x7FFFFFFE; // GR-085: a ship has one jammer; it stands for no sensor record.
 
@@ -478,6 +478,7 @@ struct CommandPacket {
     uint8_t set_path = 0;
     uint32_t torpedo_id = 0; // GR-040: own torpedo on its wire. Such an order does nothing else.
     SwitchOrder link_jammer_order = SwitchOrder::Preserve; // GR-043.
+    SwitchOrder jam_radars = SwitchOrder::Preserve, lay_chaff = SwitchOrder::Preserve; // GR-123. Such an order does nothing else.
     SwitchOrder press_on_order = SwitchOrder::Preserve; // GR-033: faster than the sea allows, at the risk of damage.
     uint8_t call_up = 0; // GR-043: signal a submerged vehicle to come up and report. Such an order does nothing else.
     uint8_t ask_identity = 0; // GR-102: ask target_contact_handle by radio who it is. Such an order does nothing else.
@@ -613,6 +614,8 @@ struct TrackState {
     uint8_t link_jammed = 0;
     uint8_t navigation_lost = 0;   // Neither link nor satellite navigation.
     uint8_t link_jammer = 0;       // 0 not fitted, 1 off, 2 on.
+    uint8_t radar_jammer = 0, chaff_lane = 0; // GR-123: the same. Own units only.
+    float chaff_left_nm = 0.0f;
     uint8_t joined = 0;          // 1 held by a ship that struck it, 2 it struck and must back off.
     uint8_t routes_finished = 0; // Counts up when the last point is reached; wraps round.
     uint8_t route_loop = 0;

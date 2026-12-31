@@ -1,0 +1,111 @@
+{
+  "aircraft_id": 999000455,
+  "name": "Badger J",
+  "year": 1985,
+  "era": "Cold War",
+  "category": "fixed_wing",
+  "role": "attack",
+  "map_symbol": "01110103",
+  "operator_country": "Soviet Union",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Tupolev_Tu-16"
+  },
+  "description": "Soviet jamming aircraft on the airframe of the Tu-16 bomber.",
+  "notes": "Wikipedia: sizes, empty weight 37,200 kg, engines of 93.2 kN each, 1,050 km/h, 7,200 km, 12,800 m; escort for strikes. Estimates: fuel, strength of the jammer, length of its chaff lane, all speeds but the highest, load, load limit, fuel use, climb, damage points. Its tail guns and radar are not modelled.",
+  "characteristics": {
+    "crew": 7,
+    "length_m": 34.8,
+    "wingspan_m": 33.0,
+    "height_m": 10.36,
+    "empty_weight_kg": 37200,
+    "max_takeoff_weight_kg": 79000,
+    "engine_model": "AM-3M-500",
+    "engine_count": 2,
+    "fuel_kg": 34000
+  },
+  "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "max_speed_kts": 567,
+    "max_range_nm": 3888,
+    "climb_rate_mps": 12,
+    "max_altitude_ft": 42000,
+    "damage_points": 20,
+    "agility": 1,
+    "radar_signature": "large",
+    "role": "attack",
+    "flight": {
+      "engine": "jet",
+      "size": "large",
+      "maneuver_rating": 1.0,
+      "speeds_kts": {
+        "low": {
+          "cruise": 350,
+          "full_military": 420
+        },
+        "medium": {
+          "cruise": 420,
+          "full_military": 530
+        },
+        "high": {
+          "cruise": 430,
+          "full_military": 567
+        }
+      },
+      "cruise_range_nm": 3888,
+      "minimum_speed_kts": 130,
+      "runway_m": 2000,
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 165,
+        "max_load_factor_g": 2.5,
+        "load_kg": 4000,
+        "thrust_each_kn": {
+          "military": 93.2
+        },
+        "fuel_g_per_kn_s": {
+          "military": 27.8
+        },
+        "estimated": [
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kn_s"
+        ]
+      }
+    },
+    "radar_jammer": {
+      "name": "SPS jammers",
+      "halves_at_nm": 35,
+      "basis": "estimated",
+      "notes": "ESTIMATED: from how far it halves the range of a radar of the third generation. No published figure."
+    },
+    "chaff_lane_nm": 80,
+    "missile_countermeasures": {
+      "radar_jammer": 2,
+      "decoys": 1,
+      "basis": "estimated",
+      "notes": "Of the 1970s."
+    }
+  },
+  "references": [
+    {
+      "title": "Wikipedia, Tupolev Tu-16",
+      "url": "https://en.wikipedia.org/wiki/Tupolev_Tu-16"
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_id": 2943,
+      "quantity": 1,
+      "label": "SPO-15 Beryoza [L-006]",
+      "notes": "Stand-in: fit not confirmed."
+    }
+  ],
+  "weapons": [],
+  "national_designation": "Tu-16P"
+}

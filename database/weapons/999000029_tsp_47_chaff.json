@@ -12,6 +12,7 @@
   "game_attributes": {
     "target_domains": [],
     "countermeasure_type": "chaff",
+    "distraction": true,
     "role": "countermeasure",
     "caliber_mm": 140,
     "fire_control": {
