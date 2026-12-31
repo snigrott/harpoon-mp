@@ -1,0 +1,122 @@
+{
+  "ship_id": 999000543,
+  "name": "Glorious [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.navypedia.org/ships/uk/brit_cv1_courageous.htm"
+  },
+  "notes": "April 1940 air group; displacement per https://www.sas.cglnm.com.ar/public/PAC/166/NavalBalance1940.pdf and class standard per https://www.uboat.net/allies/warships/class.html?ID=98&navy=HMS ; refit catapults and arresting gear per https://en.wikipedia.org/wiki/HMS_Glorious ; no helicopter spots are assigned. Gun quantities and arcs estimates; light AA documented only. DP from GR-032.",
+  "class_name": "Courageous",
+  "hull_number": null,
+  "ship_type": "Aircraft Carrier",
+  "map_symbol": "30120100",
+  "operator_country": "United Kingdom",
+  "characteristics": {
+    "year_commissioned": 1930,
+    "displacement_standard_t": 22500,
+    "displacement_full_t": 27400,
+    "length_m": 239.8,
+    "beam_m": 27.6,
+    "draft_m": 8.5,
+    "crew": 1216,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false,
+    "aircraft_facilities": [
+      {
+        "facility_id": null,
+        "name": "Hangars and flight deck",
+        "capacity": 48
+      }
+    ],
+    "flight_deck": {
+      "type": "straight",
+      "catapults": 2,
+      "bow_catapults": 2,
+      "arresting_gear": true,
+      "helicopter_spots": 0
+    }
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 3
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000525,
+      "label": "4.7-inch/40 QF Mk VIII (single)",
+      "mounts": 16,
+      "quantity": 2800,
+      "firing_arc": "P/S/P/S/P/S/P/S/P/S/P/S/P/S/P/S",
+      "firing_arc_status": "estimated"
+    }
+  ],
+  "mounts": [
+    {
+      "label": "4.7-inch/40 QF Mk VIII (single)",
+      "weapons": [
+        {
+          "weapon_id": 999000525,
+          "label": "4.7-inch/40 QF Mk VIII (single)",
+          "quantity": 2800
+        }
+      ]
+    },
+    {
+      "label": "2-pounder and other light AA",
+      "weapons": [],
+      "notes": "Not rated in this period model."
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 1,
+      "basis": "estimated"
+    },
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 7.6,
+      "deck_cm": 2.5,
+      "basis": "estimated",
+      "notes": "Representative belt and protective deck; 10% DP underwater protection provisional.",
+      "torpedo_protection_dp": 70
+    },
+    "game_horizon_category": "aircraft_carrier",
+    "max_speed_kts": 30,
+    "damage_points": 680,
+    "in_service_year": 1930,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": [
+    {
+      "aircraft_id": 999000540,
+      "quantity": 18,
+      "role": "fleet defence"
+    },
+    {
+      "aircraft_id": 999000538,
+      "quantity": 11,
+      "role": "attack"
+    }
+  ]
+}

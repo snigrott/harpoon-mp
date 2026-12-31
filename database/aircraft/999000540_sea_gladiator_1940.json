@@ -1,0 +1,100 @@
+{
+  "aircraft_id": 999000540,
+  "name": "Sea Gladiator [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "category": "fixed_wing",
+  "role": "fighter",
+  "map_symbol": "01110104",
+  "operator_country": "United Kingdom",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://airpages.ru/eng/uk/glad.shtml"
+  },
+  "description": "Sea Gladiator [1940], period Fleet Air Arm profile.",
+  "notes": "Sea variant weights/speed/range from Airpages, ceiling and climb representative of Sea/land Mk II. Cruise estimated at 75% top speed; fuel and minimum speed estimated. GR-049: DP, radar size, maneuver and runway length are estimates; minimum speed and fuel consumption provisional. GR-100: flight physics data. No radar.",
+  "characteristics": {
+    "crew": 1,
+    "length_m": 8.36,
+    "wingspan_m": 9.83,
+    "height_m": 3.57,
+    "empty_weight_kg": 1612,
+    "max_takeoff_weight_kg": 2277,
+    "engine_model": "Bristol Mercury VIIIA",
+    "engine_count": 1,
+    "fuel_kg": 270
+  },
+  "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "max_speed_kts": 220,
+    "max_range_nm": 361,
+    "climb_rate_mps": 11.0,
+    "max_altitude_ft": 32300,
+    "damage_points": 3,
+    "agility": 4,
+    "radar_signature": "small",
+    "role": "fighter",
+    "flight": {
+      "engine": "propeller",
+      "size": "small",
+      "maneuver_rating": 3.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 165,
+          "full_military": 220
+        }
+      },
+      "cruise_range_nm": 361,
+      "minimum_speed_kts": 60,
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 30.01,
+        "max_load_factor_g": 6,
+        "load_kg": 220,
+        "power_each_kw": 619,
+        "fuel_g_per_kwh": 315,
+        "top_speed_at_m": 4420,
+        "full_power_to_m": 4420,
+        "estimated": [
+          "fuel_kg",
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kwh",
+          "full_power_to_m"
+        ]
+      },
+      "runway_m": 350,
+      "carrier_gear": true
+    },
+    "gun": {
+      "name": "4 × .303 Browning",
+      "rounds": 2000,
+      "rounds_per_minute": 4600,
+      "muzzle_velocity_mps": 740,
+      "shell_g": 11.3,
+      "estimated": [
+        "rounds_per_minute",
+        "muzzle_velocity_mps",
+        "shell_g",
+        "rounds"
+      ]
+    }
+  },
+  "references": [
+    {
+      "title": "airpages.ru",
+      "url": "https://airpages.ru/eng/uk/glad.shtml"
+    },
+    {
+      "title": "www.baesystems.com",
+      "url": "https://www.baesystems.com/heritage/page/gloster-gladiator"
+    }
+  ],
+  "sensors": [],
+  "weapons": []
+}

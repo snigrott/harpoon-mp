@@ -1,0 +1,41 @@
+{
+  "facility_id": 999000567,
+  "name": "Fornebu [1940]",
+  "class_name": "Air Base",
+  "category": "air_base",
+  "map_symbol": "20121301",
+  "operator_country": "Norway",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.forgottenairfields.com/airfield-fornebu-371.html"
+  },
+  "description": "Historical 1940 air station; control assigned by scenario.",
+  "notes": "Period airfield; location approximate, effective runway provisional. Capacity, damage points, helicopter slot schema placeholder and runway where unspecified provisional; no modern equipment.",
+  "location": {
+    "latitude": 59.896,
+    "longitude": 10.617,
+    "elevation_m": 0
+  },
+  "runways_m": [
+    800
+  ],
+  "game_attributes": {
+    "damage_points": 150,
+    "aircraft_capacity": 24,
+    "helicopter_spots": 1,
+    "game_horizon_category": "high"
+  },
+  "sensors": [],
+  "weapons": [],
+  "references": [
+    {
+      "title": "www.forgottenairfields.com",
+      "url": "https://www.forgottenairfields.com/airfield-fornebu-371.html"
+    },
+    {
+      "title": "www.ww2.dk",
+      "url": "https://www.ww2.dk/Airfields%20-%20Norway.pdf"
+    }
+  ]
+}

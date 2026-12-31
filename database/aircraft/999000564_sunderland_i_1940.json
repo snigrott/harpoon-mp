@@ -1,0 +1,183 @@
+{
+  "aircraft_id": 999000564,
+  "name": "Sunderland I [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "category": "fixed_wing",
+  "role": "maritime_patrol",
+  "map_symbol": "01110110",
+  "operator_country": "United Kingdom",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Short_Sunderland"
+  },
+  "description": "Flying boat of RAF Coastal Command for patrols of up to 13 hours.",
+  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. Radar is left out: Wikipedia has it fitted from October 1941. Bombs are a loadout (GR-122); depth charges are left out. It needs sheltered water, for which the runway stands: it can use bases, not ships. 2026-12-30 flight performance (GR-100): Wing, power, 2,552 gallons of fuel and the height of the top speed from Wikipedia, fuel use from its page on the Pegasus. Estimates: load limit, load, usual turn. 2026-12-31 guns (GR-107): the turrets of the Mark I and two guns by hand in the side hatches. 500 rounds for each tail gun, because the next turret had twice as many with 1,000. The rest of the figures, and the arcs, are estimates. 1940 fit: Early no-radar configuration; water runway proxy; depth charges not assigned.",
+  "characteristics": {
+    "crew": 9,
+    "length_m": 26.01,
+    "wingspan_m": 34.38,
+    "height_m": 10.02,
+    "empty_weight_kg": 15649,
+    "max_takeoff_weight_kg": 26308,
+    "engine_model": "Bristol Pegasus XVIII",
+    "engine_count": 4,
+    "fuel_kg": 8350
+  },
+  "game_attributes": {
+    "bombsight": "ballistic",
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "max_speed_kts": 182,
+    "max_range_nm": 1547,
+    "climb_rate_mps": 3.7,
+    "max_altitude_ft": 17200,
+    "damage_points": 12,
+    "agility": 1,
+    "radar_signature": "large",
+    "role": "maritime_patrol",
+    "gun_mounts": [
+      {
+        "name": "Tail turret, 4 Browning .303 inch",
+        "aimed": "power",
+        "faces_deg": 180,
+        "arc_deg": 90,
+        "rounds": 2000,
+        "rounds_per_minute": 4600,
+        "muzzle_velocity_mps": 740,
+        "shell_g": 11.3,
+        "estimated": [
+          "arc_deg",
+          "rounds",
+          "rounds_per_minute",
+          "muzzle_velocity_mps",
+          "shell_g"
+        ]
+      },
+      {
+        "name": "Nose turret, 1 Vickers K .303 inch",
+        "aimed": "power",
+        "faces_deg": 0,
+        "arc_deg": 95,
+        "rounds": 500,
+        "rounds_per_minute": 950,
+        "muzzle_velocity_mps": 740,
+        "shell_g": 11.3,
+        "estimated": [
+          "arc_deg",
+          "rounds",
+          "rounds_per_minute",
+          "muzzle_velocity_mps",
+          "shell_g"
+        ]
+      },
+      {
+        "name": "Right side hatch, 1 Vickers K .303 inch",
+        "aimed": "hand",
+        "faces_deg": 90,
+        "arc_deg": 60,
+        "rounds": 500,
+        "rounds_per_minute": 950,
+        "muzzle_velocity_mps": 740,
+        "shell_g": 11.3,
+        "estimated": [
+          "arc_deg",
+          "rounds",
+          "rounds_per_minute",
+          "muzzle_velocity_mps",
+          "shell_g"
+        ]
+      },
+      {
+        "name": "Left side hatch, 1 Vickers K .303 inch",
+        "aimed": "hand",
+        "faces_deg": 270,
+        "arc_deg": 60,
+        "rounds": 500,
+        "rounds_per_minute": 950,
+        "muzzle_velocity_mps": 740,
+        "shell_g": 11.3,
+        "estimated": [
+          "arc_deg",
+          "rounds",
+          "rounds_per_minute",
+          "muzzle_velocity_mps",
+          "shell_g"
+        ]
+      }
+    ],
+    "flight": {
+      "engine": "propeller",
+      "size": "large",
+      "maneuver_rating": 0.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 155,
+          "full_military": 182
+        }
+      },
+      "cruise_range_nm": 1547,
+      "minimum_speed_kts": 75,
+      "runway_m": 1500,
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 138.1,
+        "max_load_factor_g": 2.5,
+        "load_kg": 2000,
+        "power_each_kw": 794,
+        "fuel_g_per_kwh": 316,
+        "top_speed_at_m": 2000,
+        "full_power_to_m": 2000,
+        "ordinary_turn_g": 1.4,
+        "estimated": [
+          "max_load_factor_g",
+          "load_kg",
+          "full_power_to_m",
+          "ordinary_turn_g"
+        ]
+      }
+    }
+  },
+  "references": [
+    {
+      "title": "Wikipedia, Short Sunderland",
+      "url": "https://en.wikipedia.org/wiki/Short_Sunderland"
+    },
+    {
+      "title": "Wikipedia, Bristol Pegasus",
+      "url": "https://en.wikipedia.org/wiki/Bristol_Pegasus"
+    },
+    {
+      "title": "Weapons and Warfare, Short Sunderland (turrets and rounds)",
+      "url": "https://weaponsandwarfare.com/?p=20731"
+    },
+    {
+      "title": "History of War, Short Sunderland I",
+      "url": "https://www.historyofwar.org/articles/weapons_short_sunderland_I.html"
+    },
+    {
+      "title": "www.historyofwar.org",
+      "url": "https://www.historyofwar.org/articles/weapons_short_sunderland_I.html"
+    }
+  ],
+  "sensors": [],
+  "weapons": [],
+  "loadouts": [
+    {
+      "id": "gp250",
+      "name": "Bombs: 8 GP 250 lb",
+      "notes": "Representative load.",
+      "weapons": [
+        {
+          "weapon_id": 999000452,
+          "label": "GP 250 lb",
+          "quantity": 8
+        }
+      ]
+    }
+  ]
+}

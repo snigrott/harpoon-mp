@@ -1,0 +1,75 @@
+{
+  "aircraft_id": 999000561,
+  "name": "Fw 200 C-1 [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "category": "fixed_wing",
+  "role": "maritime_patrol",
+  "map_symbol": "01110110",
+  "operator_country": "Germany",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://erenow.org/ww/narrow-margin-battle-britain-rise-air-power-1930-1940/21.php"
+  },
+  "description": "Representative early-war Fw 200 C-1 [1940] profile.",
+  "notes": "Public historical airframe specifications; no later radar. GR-049 and GR-100: game ratings, climb, minimum speed, cruise where not published, fuel, useful load, g limit, consumption, top speed altitude and runway are provisional. Early C-1 specifications; empty weight estimated; no later radar or anti-shipping modifications. Sea-level top-speed calibration is assumed; omitted altitude uses the engine's documented sea-level default.",
+  "characteristics": {
+    "crew": 6,
+    "length_m": 23.85,
+    "wingspan_m": 33,
+    "height_m": 7.11,
+    "empty_weight_kg": 12500,
+    "max_takeoff_weight_kg": 22000,
+    "engine_model": "BMW 132",
+    "engine_count": 4,
+    "fuel_kg": 6000
+  },
+  "game_attributes": {
+    "max_speed_kts": 217,
+    "max_range_nm": 2111,
+    "climb_rate_mps": 3,
+    "max_altitude_ft": 21500,
+    "damage_points": 12,
+    "agility": 1,
+    "radar_signature": "large",
+    "role": "maritime_patrol",
+    "flight": {
+      "engine": "propeller",
+      "size": "large",
+      "maneuver_rating": 1,
+      "speeds_kts": {
+        "low": {
+          "cruise": 156,
+          "full_military": 217
+        }
+      },
+      "cruise_range_nm": 2111,
+      "minimum_speed_kts": 75,
+      "runway_m": 1200,
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 119.8,
+        "max_load_factor_g": 3,
+        "load_kg": 1800,
+        "power_each_kw": 649,
+        "fuel_g_per_kwh": 315,
+        "estimated": [
+          "fuel_kg",
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kwh",
+          "top_speed_at_m"
+        ]
+      }
+    }
+  },
+  "references": [
+    {
+      "title": "erenow.org",
+      "url": "https://erenow.org/ww/narrow-margin-battle-britain-rise-air-power-1930-1940/21.php"
+    }
+  ],
+  "sensors": [],
+  "weapons": []
+}

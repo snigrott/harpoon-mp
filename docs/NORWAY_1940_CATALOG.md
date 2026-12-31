@@ -79,7 +79,7 @@ Historical roster context: [Naval-History.net, Norwegian Campaign](https://www.n
 ## Remaining catalogue and scenario work
 
 - Other German and Allied cruiser/destroyer variants; further research for period fit, including Lützow AA chronology and Repulse secondary fit.
-- Carriers Glorious, Furious and Ark Royal, period air groups/loads, and Norwegian air and coastal assets. Eidsvold/Norge armor and hull figures are available but the [NavWeaps 21 cm Pattern C page](https://navweaps.com/Weapons/WNNOR_83-44_EOC.php) explicitly lacks ballistic facts; do not fabricate required gun formula inputs. Find another credible source. No Norwegian combat units asserted in this tranche.
+- Norwegian air and coastal assets; follow-up aviation work below. Eidsvold/Norge armor and hull figures are available but the [NavWeaps 21 cm Pattern C page](https://navweaps.com/Weapons/WNNOR_83-44_EOC.php) explicitly lacks ballistic facts; do not fabricate required gun formula inputs. Find another credible source. No Norwegian combat units asserted in this tranche.
 - German and British submarines, period ASDIC and sonar, mines and depth charges (unrated in these records pending support/source data), aircraft-directed gunfire, and full campaign logistics. Some individual scout aircraft are represented by existing catalogue records; there are no carrier air groups. British air-warning radar and small-caliber AA are omitted. Supply auxiliaries remain generic profiles with radar off; turn-on would be anachronistic. Some exact weapons magazine, armor and fit values remain illustrative estimates; the records explicitly flag this.
 - The new surface data is useful for a playable campaign-inspired encounter but does not constitute every combatant/ship class or actual April–June 1940 order of battle. Rebalance through playtesting.
 
@@ -107,3 +107,47 @@ Seven new ship profiles and eight mount variants from public ship specifications
 | 999000526 | 6-inch/50 BL Mk XXIII (twin) | [technical data](https://www.navweaps.com/Weapons/WNBR_6-50_mk23.php) |
 | 999000527 | 28 cm/52 SK C/28 (triple) | [technical data](https://www.navweaps.com/Weapons/WNGER_11-52_skc28.php) |
 | 999000528 | 8.8 cm/78 SK C/31 (twin) | [technical data](https://www.navweaps.com/Weapons/WNGER_88mm-78_skc31.php) |
+
+## Naval aviation expansion
+
+Three carrier hulls and five aircraft profiles, including early Walrus, plus the Mark XII aerial torpedo, are source-backed. The historical April groups of Ark Royal and Glorious and May group of Furious are recorded as catalogue capacity and aircraft entries. The scenario starts with Ark Royal and Glorious and ten representative aircraft (40 total units) rather than all aircraft of their historical groups. No land-based German aircraft added in this tranche.
+
+| Carrier | Historical air group | Deck |
+|---|---|---|
+| Ark Royal | 5 Roc, 18 Skua, 21 Swordfish, 1 Walrus | 2 catapults, straight deck |
+| Glorious | 18 Sea Gladiator, 11 Skua | 2 catapults, straight deck |
+| Furious | 24 Swordfish | Straight deck, no confirmed catapult; not in scenario |
+
+Carrier data: [Ark Royal](https://www.navypedia.org/ships/uk/brit_cv1_ark_royal.htm), [Glorious](https://www.navypedia.org/ships/uk/brit_cv1_courageous.htm), [Furious](https://navypedia.org/ships/uk/brit_bb1_furious.htm). Aircraft raw inputs: tools/data/norway_1940_aircraft_facts.json. Aircraft data are converted to game units and flight physics uses GR-100, with estimates explicitly flagged. GR-049 has no aircraft DP or maneuver-rating equation. Published ranges may be representative loaded or economical ranges rather than combat radii.
+
+Game restrictions: ordinary deck-run launch not supported by GR-057; no invented catapult on Furious. Aircraft torpedo release uses the generic simulation, not a dedicated historical envelope; Skua uses documented 250 lb GP alternative, no dive-bombing logic or SAP bomb model added. Ship light AA remains unmodeled. The scenario is a counterfactual composite; play balance and flight operations need live validation.
+
+## Land aviation and locations
+
+The composite now has 56 units: 30 ships, 24 aircraft (10 carrier-based, 14 land-based) and two land bases. Surface deployment, objectives and routes were shifted 2.4° east as a fictional game-design adjustment; this is not a historical disposition. The map centre is 67.5° N, 11.5° E. Carriers have their own group, separate from the battle squadron. Aircraft and bases use the same existing scenario/air operations model.
+
+| ID | Aircraft | Speed kt | Range nm | Source basis |
+|---|---|---:|---:|---|
+| 999000545 | Gladiator II [1940] | 220 | 386 | [Published specifications](https://erenow.org/ww/narrow-margin-battle-britain-rise-air-power-1930-1940/21.php) |
+| 999000546 | Hurricane I [1940] | 276 | 382 | [Published specifications](https://www.canada.ca/en/air-force/services/aircraft/hawker-hurricane.html?wbdisable=true) |
+| 999000547 | Bf 109 E-3 [1940] | 302 | 432 | [Published specifications](https://www.luftfahrtmuseum-hannover.de/index.php/en/museum/modell-of-the-month/model-of-the-month-april-2018-messerschmitt-bf-109) |
+| 999000548 | Bf 110 C [1940] | 292 | 591 | [Published specifications](https://aeropedia.com.au/content/messerschmitt-bf-110/) |
+| 999000549 | Ju 88 A-1 [1940] | 249 | 1350 | [Published specifications](https://erenow.org/ww/narrow-margin-battle-britain-rise-air-power-1930-1940/21.php) |
+| 999000550 | He 111 H-3 [1940] | 222 | 1338 | [Published specifications](https://erenow.org/ww/narrow-margin-battle-britain-rise-air-power-1930-1940/21.php) |
+| 999000551 | Ju 87 R-2 [1940] | 221 | 829 | [Published specifications](https://airpages.ru/eng/lw/ju87r.shtml) |
+
+Historical basing: [RAF campaign narrative](https://www.raf.mod.uk/what-we-do/our-history/air-historical-branch/second-world-war-campaign-narratives/campaign-in-norway-april-june-1940/), [RAF Medical Services history](https://www.generalstaff.org/WW2/Hist_UK/RoyalAirForceMedicalServicesVol3.pdf), and [Luftwaffe May order of battle](https://www.generalstaff.org/NAF/Pt_I_1939-1940/940geal.pdf). Bardufoss fields Gladiator II and Hurricane I (two each); Værnes fields two each of Bf 109 E-3, Bf 110 C, Ju 88 A-1, He 111 H-3 and Ju 87 R-2. Not all were based at Værnes concurrently: Ju 88 A-1 and the exact fighter variants are representative forward detachments, not a claim about the actual May 30 roster. Range is reference range, not combat radius; short-range fighters may need to remain local or take limited sorties. No Norwegian national fighter formation, floatplane bases or further airfields are deployed yet.
+
+| ID | Facility | Runway(s), m | Scenario |
+|---|---|---|---|
+| 999000552 | Bardufoss [1940] | 650 (provisional) | BLUE |
+| 999000553 | Værnes [1940] | 1100 (provisional) | RED |
+| 999000554 | Sola [1940] | 850, 920 (original 1937 lengths) | Selectable, not deployed |
+
+Site reference locations, not surveyed 1940 runway endpoints; no modern radar or air defenses. DP, capacity, most flight-related ratings and unknown technical parameters explicitly estimated. The SC 50 load is a reduced game substitute for heavier bombs; no dive bombing, separate mixed forward gun batteries or dedicated torpedo-air-release behavior introduced. Swordfish's existing torpedo required explicit single-mount arc/tube data in the aircraft schema and weapon references; the torpedo wake test now counts the additional visible-wake record. No game engine code changed.
+
+## Follow-up five-area catalogue pass
+
+Added Norwegian Gladiator, Fokker C.V-D, DT-2 (catalogue only), He 115N; German He 115 B, Do 18, Fw 200 and Ar 196; RAF Hudson I, Sunderland I and Blenheim IV. All are date-specific game profiles, with uncertain physical and performance quantities marked provisional in the records and `tools/data/norway_1940_aircraft_facts.json`. Bodø, Fornebu, Kjevik and Skattøra are historical facility records; no later expansions. Seaplane facilities use a water-runway proxy. Scenario adds Bodø and Skattøra with two representative Norwegian He 115s; not an exact historical deployment. The remaining catalogue records are selectable without changing the starting roster.
+
+Four early-war submarine profiles (Type VIIB, IXA, British S II and T I), early Mark VIII** torpedo, British Mark XVII contact mine, and SC 250, SC 500 and GP 500 lb bomb profiles use the existing engine schema and formula checker. The existing German EMC mine is reused; its entry was developed separately. Period depth-charge research is retained here, not misclassified as a free bomb or torpedo: [British Mk VII](https://www.navweaps.com/Weapons/WAMBR_ASW.php) was an early-war ship depth charge; [German Wasserbomben](https://navweaps.com/Weapons/WAMGER_ASW.php) were the corresponding family. [RAF armament history](https://www.raf.mod.uk/what-we-do/our-history/air-historical-branch/second-world-war-thematic-studies/armament-vol-i-bombs-and-bombing-equipment/) dates the airborne Mk VIII to November 1940, outside this campaign. Depth charges lack an appropriate playable weapon type and must await the ASW engine work. Submarine tube groups are aggregate, no deck guns or unverified sonar fits, and early aircraft armament is incomplete where evidence is missing. No shared engine code modified.

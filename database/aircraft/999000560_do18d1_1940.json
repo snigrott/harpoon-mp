@@ -1,0 +1,75 @@
+{
+  "aircraft_id": 999000560,
+  "name": "Do 18 D-1 [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "category": "fixed_wing",
+  "role": "maritime_patrol",
+  "map_symbol": "01110110",
+  "operator_country": "Germany",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.warbirdsresourcegroup.org/LRG/luftwaffe_dornier_do18.html"
+  },
+  "description": "Representative early-war Do 18 D-1 [1940] profile.",
+  "notes": "Public historical airframe specifications; no later radar. GR-049 and GR-100: game ratings, climb, minimum speed, cruise where not published, fuel, useful load, g limit, consumption, top speed altitude and runway are provisional. Effective water runway proxy; representative D-1 source data. Sea-level top-speed calibration is assumed; omitted altitude uses the engine's documented sea-level default.",
+  "characteristics": {
+    "crew": 4,
+    "length_m": 19.25,
+    "wingspan_m": 23.7,
+    "height_m": 5.45,
+    "empty_weight_kg": 5850,
+    "max_takeoff_weight_kg": 10000,
+    "engine_model": "Jumo 205",
+    "engine_count": 2,
+    "fuel_kg": 2900
+  },
+  "game_attributes": {
+    "max_speed_kts": 140,
+    "max_range_nm": 1890,
+    "climb_rate_mps": 2,
+    "max_altitude_ft": 13780,
+    "damage_points": 6,
+    "agility": 1,
+    "radar_signature": "medium",
+    "role": "maritime_patrol",
+    "flight": {
+      "engine": "propeller",
+      "size": "medium",
+      "maneuver_rating": 1,
+      "speeds_kts": {
+        "low": {
+          "cruise": 92,
+          "full_military": 140
+        }
+      },
+      "cruise_range_nm": 1890,
+      "minimum_speed_kts": 55,
+      "runway_m": 1000,
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 98,
+        "max_load_factor_g": 3,
+        "load_kg": 900,
+        "power_each_kw": 447,
+        "fuel_g_per_kwh": 315,
+        "estimated": [
+          "fuel_kg",
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kwh",
+          "top_speed_at_m"
+        ]
+      }
+    }
+  },
+  "references": [
+    {
+      "title": "www.warbirdsresourcegroup.org",
+      "url": "https://www.warbirdsresourcegroup.org/LRG/luftwaffe_dornier_do18.html"
+    }
+  ],
+  "sensors": [],
+  "weapons": []
+}
