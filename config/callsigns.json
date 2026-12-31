@@ -1,0 +1,10 @@
+{
+  "about": "GR-111: what each side calls its own units on its own nets, by country and type. Only the side itself sees these callsigns. The first rule that fits a unit counts. A rule may have: side (BLUE, RED), country (as in the unit's record, such as United States), tradition (nato, soviet, chinese, other), type, and class (the beginning of the class name); what is left out fits everybody. In a callsign [num] counts 1, 2, 3, [nn] 01, 02, 03, [flight] 11 to 14, 21 to 24 and so on, for flights of four, and [word] is a word of names.json, drawn for each game, country and type. Units without a rule are called as under otherwise. Your own rules go into player/callsigns.json, in the same form: they come before the scenario's, and those before the ones here.",
+  "types": "fighter, attack, bomber, maritime_patrol, tanker, transport, helicopter, drone, carrier, battleship, cruiser, destroyer, frigate, corvette, submarine, ship, merchant, base; also aircraft and warship for all of them",
+  "rules": [
+    { "country": "United States", "type": "fighter", "callsign": "EAGLE-[num]" },
+    { "country": "United Kingdom", "type": "fighter", "callsign": "PENCE-[num]" },
+    { "tradition": "nato", "type": "frigate", "callsign": "TUNA-[num]" }
+  ],
+  "otherwise": { "nato": "[word]-[num]", "soviet": "[word]-[nn]", "chinese": "[word]-[nn]", "other": "[word]-[num]" }
+}

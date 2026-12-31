@@ -21,7 +21,7 @@ An order for a group is still one ordinary order for each unit, sent by the clie
 
 ## Names
 
-`shared/game_group_names.hpp` suggests a name in the way of the group's navy. The words and patterns are in `config/group_names.json` (`player/group_names.json`). No two groups of a side get the same name, and hardly ever the same word while others are left.
+`shared/naming.hpp` suggests a name in the way of the group's navy. The words and patterns are in `config/names.json` (`player/names.json`). No two groups of a side get the same name, and hardly ever the same word while others are left.
 
 **Whose way:** that of most of the units' countries. A side without known countries follows NATO as BLUE and the Soviet Union as RED. Germany, Italy and Japan before 1949, and countries not on the lists, get plain words.
 

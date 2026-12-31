@@ -7,7 +7,7 @@
 #include "entity.hpp"
 #include "doctrine/civilians.hpp"
 #include "doctrine/dogfight.hpp"
-#include "game_group_names.hpp"
+#include "naming.hpp"
 #include "game_civilians.hpp"
 #include "game_sinking.hpp"
 #include "game_track_management.hpp"
@@ -250,8 +250,17 @@ public:
     // GR-098. By side and number. suggested: by the game, and changed by it while the group is put together.
     struct GroupName { std::string name; bool suggested = true; int kind = -1; uint64_t tries = 0; };
     std::map<std::pair<Side, uint8_t>, GroupName> group_names;
-    game_group_names::Catalog group_words;
+    naming::Catalog group_words;
     void name_groups(Side side);
+    // GR-111.
+    naming::CallsignRules callsign_rules;
+    std::map<Side, uint64_t> mission_tries; // So that each suggestion differs.
+    std::vector<Entity*> units_of(Side side);
+    naming::Tradition tradition_of(Side side);
+    std::string mission_name(Side side);
+    std::string callsign_for(const Entity& e, const std::string& wanted);
+    void give_callsigns();
+    void order_callsign(Side side, const CommandPacket& cmd);
     void apply_helm_order(Entity& ship, const CommandPacket& cmd);
     bool queue_command(Side side, const CommandPacket& cmd, uint64_t order_id = 0);
     void take_orders();
