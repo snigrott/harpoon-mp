@@ -595,6 +595,7 @@ bool Simulation::give_order(Side side, const CommandPacket& cmd) {
     if (unit) {
         before = {unit->ordered_heading_deg.value_or(unit->heading_deg), unit->ordered_speed_kts.value_or(unit->astern ? -unit->speed_kts : unit->speed_kts), unit->contact_type == "air"};
         if (const auto* item = weapon_in_slot(const_cast<Entity&>(*unit), cmd.weapon_slot)) weapon = item->name;
+        else if (cmd.weapon_slot == STRAFING_WEAPON_ID) weapon = unit->dogfight.gun.name;
     }
     const uint64_t id = player_orders.add(side, sim_time, for_all ? "" : unit ? unit->name : "?",
         order_log::describe(cmd, before, contact_name(side, cmd.target_contact_handle), weapon));
@@ -727,13 +728,13 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
         static_cast<unsigned>(cmd.sensor_family) > static_cast<unsigned>(SensorFamily::ESM) ||
         cmd.set_sensor_emcon > 1 || static_cast<unsigned>(cmd.sensor_emcon) > 2 ||
         (cmd.set_sensor_emcon && (cmd.sensor_family == SensorFamily::None || cmd.sensor_family == SensorFamily::ESM || cmd.sensor_id == 0)) ||
-        cmd.fire_missile > 1 || cmd.weapon_slot >= MAX_TRACK_WEAPONS ||
+        cmd.fire_missile > 1 || (cmd.weapon_slot >= MAX_TRACK_WEAPONS && cmd.weapon_slot != STRAFING_WEAPON_ID) ||
         cmd.deploy_chaff > 1 || cmd.fire_gun > 1 || cmd.set_contact_affiliation > 1 ||
         static_cast<unsigned>(cmd.contact_affiliation) > 3 ||
         static_cast<unsigned>(cmd.doctrine_scope) > 3 ||
         cmd.set_elevation > 1 || cmd.set_callsign > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 || cmd.ask_identity > 1 || cmd.ram > 1 ||
         cmd.set_follow > 1 || cmd.follow_count > MAX_FOLLOWED || (cmd.set_follow && (!std::isfinite(cmd.follow_nm) || !(cmd.station_deg >= 0.0f && cmd.station_deg < 360.0f))) || static_cast<unsigned>(cmd.station) > 2 || static_cast<unsigned>(cmd.computer_order) > 2 || static_cast<unsigned>(cmd.fire_hold) > 2 ||
-        static_cast<unsigned>(cmd.torpedo_speed) > 3 || cmd.set_path > 1 || !game_weapon_path::valid(cmd.path) || static_cast<unsigned>(cmd.link_jammer_order) > 2 || static_cast<unsigned>(cmd.press_on_order) > 2 ||
+        static_cast<unsigned>(cmd.torpedo_speed) > 3 || cmd.set_path > 1 || !game_weapon_path::valid(cmd.path) || static_cast<unsigned>(cmd.link_jammer_order) > 2 || static_cast<unsigned>(cmd.jam_radars) > 2 || static_cast<unsigned>(cmd.lay_chaff) > 2 || static_cast<unsigned>(cmd.press_on_order) > 2 ||
         static_cast<unsigned>(cmd.group_order) > 4 || static_cast<unsigned>(cmd.air_order) > 6 || cmd.accept_risk > 1 ||
         static_cast<unsigned>(cmd.mast_order) > 2 || static_cast<unsigned>(cmd.wire_order) > 2 || static_cast<unsigned>(cmd.snorkel_order) > 2 ||
         (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m))) return nullptr;
@@ -809,6 +810,7 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
         if (ship->press_on != on) tell_damage(*ship, "HELM", on ? "presses on whatever the sea" : "slows down for the sea again");
         ship->press_on = on;
     }
+    if (cmd.jam_radars != SwitchOrder::Preserve || cmd.lay_chaff != SwitchOrder::Preserve) { order_jamming(*ship, cmd); return nullptr; } // GR-123.
     if (cmd.link_jammer_order != SwitchOrder::Preserve && ship->link_jammer.fitted) {
         const bool on = cmd.link_jammer_order == SwitchOrder::On;
         if (ship->link_jammer.on != on) tell_damage(*ship, "EMCON", on ? "jams control links" : "stopped jamming control links");
@@ -823,6 +825,7 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
             std::abs(cmd.target_speed_kts - ship->ordered_speed_kts.value_or(ship->speed_kts)) > 1.0)) set_computer_command(*ship, false);
     if (!cmd.by_computer && ship->flight.fitted() && (cmd.new_course || cmd.set_follow || cmd.set_elevation)) ship->dogfight.obeys_until_sec = sim_time + dogfights.obeys_sec; // GR-094.
     if (ship->bomb_run.active() && (cmd.new_course || cmd.set_follow)) { // GR-118.
+        if (ship->bomb_run.height_before_m && !cmd.set_elevation) ship->vertical.ordered_elevation_m = ship->bomb_run.height_before_m;
         ship->bomb_run = {};
         side_weapon_event(ship->side, std::string(ship->name) + " breaks off the bombing run");
     }
@@ -1024,6 +1027,8 @@ void Simulation::apply_planned_actions(Side side, const CommandPacket& cmd) {
         } else if (!unit_knows(ship->id, cmd.target_contact_handle)) { // GR-082.
             log_event("WEAPON RELEASE REJECTED: [%s] %s has had no report of this contact", side_str(side), ship->name);
             side_weapon_event(side, std::string("NOT FIRED: ") + ship->name + " has had no report of this contact");
+        } else if (cmd.fire_missile && cmd.weapon_slot == STRAFING_WEAPON_ID && ship->flight.fitted()) {
+            order_bombs(*ship, *target, nullptr, 1, cmd.path.aim_part, false); // GR-122.
         } else if (!selected) {
             log_event("WEAPON RELEASE REJECTED: [%s] no inventory item selected", side_str(side));
         } else if (selected->category == WeaponInventoryCategory::Gun) {

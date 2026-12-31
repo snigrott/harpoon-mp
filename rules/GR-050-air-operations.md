@@ -50,7 +50,7 @@ the hour: at a base with a single aircraft, and at one with only large ones, whi
 
 ## Limitations
 
-- Computer players launch aircraft only to strike ships and to intercept aircraft ([GR-086](GR-086-computer-air-strikes.md)).
+- Computer players launch aircraft to strike ships, to intercept aircraft ([GR-086](GR-086-computer-air-strikes.md)) and to attack bases ([GR-125](GR-125-computer-attacks-bases.md)).
 - Ships and bases never run out of stores or fuel for aircraft.
 - Every aircraft carries the weapons of its record; other loads cannot be chosen before a flight.
 - No ship record has figures for stabilizers or haul-down gear yet, so none gets the bonus.

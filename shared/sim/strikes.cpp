@@ -3,7 +3,8 @@
 #include "geo.hpp"
 
 // Automatic: what hurts most of what the weapon can hurt.
-BasePart Simulation::part_to_hit(const Entity& base, BasePart wanted) const {
+BasePart Simulation::part_to_hit(const Entity& base, BasePart wanted, bool cuts_runways) const {
+    if (!cuts_runways && (wanted == BasePart::Runway || wanted == BasePart::Automatic)) return base.weapon_inventory.empty() ? BasePart::Shelters : BasePart::Defences;
     if (wanted == BasePart::Runway && base.field.runways.empty()) return BasePart::Buildings;
     if (wanted == BasePart::Radar && base.radars.empty()) return BasePart::Buildings;
     if (wanted == BasePart::Defences && base.weapon_inventory.empty()) return BasePart::Buildings;

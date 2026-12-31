@@ -29,6 +29,7 @@ have one, whether a player or the computer commands them. So nobody has to set u
 | Computer asks unknown contacts (GR-102) | On | On | Off | On | On |
 | Transponder (GR-103) | Off in a fight | Off in a fight | Off in a fight, with the lie | Off in a fight | Off |
 | Computer hides ships among merchants (GR-097) | Off | Off | On | Off | Off |
+| Computer attacks bases (GR-125) | Never | **With care** | From afar | Press home | From afar |
 
 *Before* is what a side got that said nothing about itself, until this rule. Lies end as soon as a unit knows of shooting, as in GR-102.
 

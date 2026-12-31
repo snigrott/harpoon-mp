@@ -26,8 +26,8 @@ Values: `bombs` in `config/strikes.json`; `bomb` and `cep_m` in weapon records, 
 ## Limitations
 
 - Damage is estimated from the filling with the formula for missiles.
-- The computer does not launch bombers. An aircraft that it flies does drop its bombs at a ship when it comes near.
+- The computer launches bombers at bases only ([GR-125](GR-125-computer-attacks-bases.md)). An aircraft that it flies does drop its bombs at a ship when it comes near.
 - Bombs cannot be shot down, and are not seen on the map while they fall.
-- No dive bombing, retarded bombs, cluster bombs, rockets or torpedo bombers, and no attack by several aircraft at one moment.
+- Retarded and cluster bombs, rockets and strafing: see [GR-122](GR-122-low-attacks.md). No dive bombing or torpedo bombers, and no attack by several aircraft at one moment.
 
 Code: `shared/sim/bombs.cpp`. Tests: `tests/test_strikes.cpp`.

@@ -121,6 +121,8 @@ inline std::string describe(const CommandPacket& c, const Before& before, const 
     if (c.snorkel_order != MastOrder::Preserve) parts.emplace_back("Snorkel");
     if (c.emcon_order != EmconModeOrder::Preserve) parts.push_back(std::string("All radars ") + (c.emcon_order == EmconModeOrder::Follow ? "as the mission says" : mode_name(static_cast<EmconMode>(static_cast<int>(c.emcon_order) - 1))));
     if (c.set_sensor_emcon) parts.push_back(std::string("One sensor ") + mode_name(c.sensor_emcon));
+    if (c.jam_radars != SwitchOrder::Preserve) return c.jam_radars == SwitchOrder::On ? "Jam radars" : "Stop jamming radars";
+    if (c.lay_chaff != SwitchOrder::Preserve) return c.lay_chaff == SwitchOrder::On ? "Lay chaff" : "Stop laying chaff";
     if (c.link_jammer_order != SwitchOrder::Preserve) parts.push_back(std::string("Link jammer ") + (c.link_jammer_order == SwitchOrder::On ? "on" : "off"));
     if (c.press_on_order != SwitchOrder::Preserve) parts.push_back(c.press_on_order == SwitchOrder::On ? "Press on in heavy seas" : "Slow down in heavy seas");
     std::string text;

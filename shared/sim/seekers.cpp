@@ -64,9 +64,15 @@ void Simulation::burst_over_radar(Entity& missile, Entity& target) {
     std::vector<std::string> report{std::string(radar->name) + " lost"};
     target.radars.erase(radar);
     sensors_changed(target);
-    const int hits = game_critical_hits::airburst_hits(missile.warhead_kg, damage_die(target, 6));
+    fragments(target, game_critical_hits::airburst_hits(missile.warhead_kg, damage_die(target, 6)) - 1, std::move(report));
+}
+
+// What bursts above a unit or sweeps over it breaks what stands in the open.
+void Simulation::fragments(Entity& target, int hits, std::vector<std::string> report) {
+    using game_critical_hits::Hit;
+    if (target.damage.sensors_fitted < 0) target.damage.sensors_fitted = sensor_count(target);
     double secondary_dp = 0.0;
-    for (int n = 1; n < hits && target.alive; ++n) {
+    for (int n = 0; n < hits && target.alive; ++n) {
         const Hit what = game_critical_hits::roll(game_critical_hits::Column::Airburst, damage_die(target, 100));
         if (target.land_base) { // GR-052: a base has nothing else yet that fragments could break.
             if (what != Hit::Sensor || target.radars.empty()) continue;
@@ -79,7 +85,7 @@ void Simulation::burst_over_radar(Entity& missile, Entity& target) {
     std::string text;
     for (auto item = report.begin(); item != report.end(); ++item)
         if (std::find(report.begin(), item, *item) == item) text += (text.empty() ? "" : ", ") + *item;
-    tell_damage(target, "DAMAGE", "fragments from above: " + text);
+    tell_damage(target, "DAMAGE", "fragments: " + (text.empty() ? std::string("nothing important hit") : text));
     if (secondary_dp > 0.0) apply_hull_damage(target, secondary_dp, "Explosions");
 }
 

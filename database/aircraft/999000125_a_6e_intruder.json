@@ -151,6 +151,30 @@
       "weapons": [
         { "weapon_id": 999000292, "label": "GBU-12 Paveway II", "quantity": 4 }
       ]
+    },
+    {
+      "id": "snakeye",
+      "name": "Low bombs: 12 Mk 82 Snakeye",
+      "notes": "Representative load.",
+      "weapons": [
+        { "weapon_id": 999000295, "label": "Mk 82 Snakeye", "quantity": 12 }
+      ]
+    },
+    {
+      "id": "rockeye",
+      "name": "Cluster bombs: 12 Mk 20 Rockeye",
+      "notes": "Representative load.",
+      "weapons": [
+        { "weapon_id": 999000296, "label": "Mk 20 Rockeye II", "quantity": 12 }
+      ]
+    },
+    {
+      "id": "zuni",
+      "name": "Rockets: 16 Zuni",
+      "notes": "Representative load.",
+      "weapons": [
+        { "weapon_id": 999000298, "label": "Zuni 5 in rocket", "quantity": 16 }
+      ]
     }
   ]
 }

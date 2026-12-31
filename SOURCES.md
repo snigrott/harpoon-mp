@@ -183,9 +183,9 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
 
 ## Every page used, and by what
 
-Written by `tools/sources.py --write`; do not edit by hand. 457 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
+Written by `tools/sources.py --write`; do not edit by hand. 467 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
 
-<details><summary>en.wikipedia.org (162)</summary>
+<details><summary>en.wikipedia.org (171)</summary>
 
 | Page | Used by |
 |---|---|
@@ -212,11 +212,13 @@ Written by `tools/sources.py --write`; do not edit by hand. 457 pages. To update
 | <https://en.wikipedia.org/wiki/Bergen_Airport,_Flesland> | facilities/bergen_flesland |
 | <https://en.wikipedia.org/wiki/Bismarck-class_battleship> | ships/bismarck_1941, ships/tirpitz_1942 |
 | <https://en.wikipedia.org/wiki/Bodø_Main_Air_Station> | facilities/bodo |
+| <https://en.wikipedia.org/wiki/Boeing_EA-18G_Growler> | aircraft/999000454_ea_18g_growler |
 | <https://en.wikipedia.org/wiki/Boeing_F/A-18E/F_Super_Hornet> | aircraft/999000272_fa_18e_super_hornet, sensors/an_alr_67_v3 |
 | <https://en.wikipedia.org/wiki/Boeing_KC-135_Stratotanker> | GR-056, aircraft/999000117_kc135r_stratotanker |
 | <https://en.wikipedia.org/wiki/Bristol_Pegasus> | aircraft/999000230_walrus, aircraft/999000232_sunderland_1941 |
 | <https://en.wikipedia.org/wiki/Buk_missile_system> | weapons/999000075_9m38m1_uragan |
 | <https://en.wikipedia.org/wiki/Buyan-class_corvette> | sensors/pozitiv_m, ships/buyan_m_project_21631 |
+| <https://en.wikipedia.org/wiki/CBU-100_Cluster_Bomb> | weapons/999000296_mk_20_rockeye |
 | <https://en.wikipedia.org/wiki/Conte_di_Cavour-class_battleship> | ships/conte_di_cavour_1940 |
 | <https://en.wikipedia.org/wiki/Dunkerque-class_battleship> | ships/dunkerque_1939 |
 | <https://en.wikipedia.org/wiki/FAB-250> | weapons/999000290_fab_250_m62 |
@@ -271,7 +273,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 457 pages. To update
 | <https://en.wikipedia.org/wiki/MG_81_machine_gun> | aircraft/999000231_ar_196 |
 | <https://en.wikipedia.org/wiki/MIM-23_Hawk> | weapons/999000286_mim_23b_i_hawk |
 | <https://en.wikipedia.org/wiki/Mahan-class_destroyer> | ships/mahan_1942 |
-| <https://en.wikipedia.org/wiki/Mark_82_bomb> | weapons/999000288_mk_82 |
+| <https://en.wikipedia.org/wiki/Mark_82_bomb> | weapons/999000288_mk_82, weapons/999000295_mk_82_snakeye |
 | <https://en.wikipedia.org/wiki/Mark_84_bomb> | weapons/999000289_mk_84 |
 | <https://en.wikipedia.org/wiki/McDonnell_Douglas_F-15_Eagle> | aircraft/4674_f_15c_eagle |
 | <https://en.wikipedia.org/wiki/Mech_radar> | sensors/slot_back_n001, tools/data/public_facts.json |
@@ -286,6 +288,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 457 pages. To update
 | <https://en.wikipedia.org/wiki/New_Orleans-class_cruiser> | ships/new_orleans_1942 |
 | <https://en.wikipedia.org/wiki/Nimitz-class_aircraft_carrier> | ships/nimitz_class_nimitz_1987 |
 | <https://en.wikipedia.org/wiki/North_Carolina-class_battleship> | ships/north_carolina_1942 |
+| <https://en.wikipedia.org/wiki/Northrop_Grumman_EA-6B_Prowler> | aircraft/999000453_ea_6b_prowler |
 | <https://en.wikipedia.org/wiki/Northrop_Grumman_MQ-4C_Triton> | aircraft/999000098_mq4c_triton, sensors/an_zpy_3 |
 | <https://en.wikipedia.org/wiki/Northrop_Grumman_MQ-8_Fire_Scout> | aircraft/999000096_mq8b_fire_scout, sensors/brite_star_ii |
 | <https://en.wikipedia.org/wiki/Northrop_Grumman_RQ-4_Global_Hawk> | aircraft/999000098_mq4c_triton |
@@ -297,12 +300,16 @@ Written by `tools/sources.py --write`; do not edit by hand. 457 pages. To update
 | <https://en.wikipedia.org/wiki/R-77> | weapons/999000263_r_77_1_adder |
 | <https://en.wikipedia.org/wiki/RAF_Kinloss> | facilities/kinloss |
 | <https://en.wikipedia.org/wiki/RAF_Lossiemouth> | facilities/lossiemouth |
+| <https://en.wikipedia.org/wiki/RBK-500> | weapons/999000297_rbk_500 |
 | <https://en.wikipedia.org/wiki/RBU-1000> | weapons/999000077_rgb_10_salvo |
 | <https://en.wikipedia.org/wiki/RIM-7_Sea_Sparrow> | sensors/mk95_nssm, weapons/999000120_rim_7m_sea_sparrow |
 | <https://en.wikipedia.org/wiki/RK-55> | weapons/1115_ss_n_21a_sampson_s_10_granat_nuclear |
 | <https://en.wikipedia.org/wiki/RUM-139_VL-ASROC> | weapons/999000243_rum_139_vla |
 | <https://en.wikipedia.org/wiki/Richelieu-class_battleship> | ships/richelieu_1940 |
 | <https://en.wikipedia.org/wiki/S-125_Neva/Pechora> | weapons/999000287_sa_3b_goa |
+| <https://en.wikipedia.org/wiki/S-5_rocket> | weapons/999000450_s_5 |
+| <https://en.wikipedia.org/wiki/S-8_(rocket)> | weapons/999000299_s_8 |
+| <https://en.wikipedia.org/wiki/SC50_bomb> | weapons/999000451_sc_50 |
 | <https://en.wikipedia.org/wiki/SK_radar> | sensors/sk_radar_wwii |
 | <https://en.wikipedia.org/wiki/Scharnhorst-class_battleship> | ships/scharnhorst_1943 |
 | <https://en.wikipedia.org/wiki/Seetakt> | sensors/fumo_23_seetakt |
@@ -329,6 +336,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 457 pages. To update
 | <https://en.wikipedia.org/wiki/Tomahawk_missile> | weapons/999000234_rgm_109b_tasm, weapons/999000235_rgm_109c_tlam_c |
 | <https://en.wikipedia.org/wiki/Tor_missile_system> | sensors/cross_sword_3r95, weapons/999000074_9m330_kinzhal |
 | <https://en.wikipedia.org/wiki/Tribal-class_destroyer_(1936)> | ships/tribal_1941 |
+| <https://en.wikipedia.org/wiki/Tupolev_Tu-16> | aircraft/999000455_badger_j |
 | <https://en.wikipedia.org/wiki/Tupolev_Tu-22M> | aircraft/999000248_backfire_c, sensors/down_beat_pna |
 | <https://en.wikipedia.org/wiki/Type_052D_destroyer> | GR-036, sensors/nrj_6a, sensors/sjd_9, sensors/sjg_311, ships/type_052d_luyang_iii |
 | <https://en.wikipedia.org/wiki/Type_054A_frigate> | GR-036, sensors/h_sjg_206, sensors/hz_100, sensors/rm_1290, ships/type_054a_jiangkai_ii, weapons/999000084_yu_8, weapons/999000088_type_726_chaff |
@@ -350,6 +358,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 457 pages. To update
 | <https://en.wikipedia.org/wiki/Yamato-class_battleship> | ships/yamato_1942 |
 | <https://en.wikipedia.org/wiki/Yu-7_torpedo> | weapons/999000083_yu_7 |
 | <https://en.wikipedia.org/wiki/Zaslon> | sensors/flash_dance, tools/data/public_facts.json |
+| <https://en.wikipedia.org/wiki/Zuni_(rocket)> | weapons/999000298_zuni |
 | <https://en.wikipedia.org/wiki/Ørland_Main_Air_Station> | facilities/orland |
 
 </details>
@@ -573,7 +582,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 457 pages. To update
 
 </details>
 
-<details><summary>Other sites (111)</summary>
+<details><summary>Other sites (112)</summary>
 
 | Page | Used by |
 |---|---|
@@ -687,6 +696,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 457 pages. To update
 | <https://www.usni.org/magazines/proceedings/1991/june/combat-fleets> | ships/udaloy_project_1155 |
 | <https://www.wargamevault.com/product/320161/Harpoon-V-Jumpstart> | aircraft/7542_sh60b_seahawk, ships/belknap_class_biddle_1989, ships/nanuchka_iii_project_1234_1_osa_m, ships/nanuchka_iii_project_1234_1_osa_ma, ships/oliver_hazard_perry_long_hull_1989, weapons/1410_76mm_62_he_pd_burst_4_rnds, weapons/1760_9m33m_osa_m_sa_n_4b_gecko, weapons/1912_rgm_84d_harpoon_ic, weapons/2210_mk46_neartip_mod_5, weapons/999000020_phalanx_blk0_internal, weapons/999000026_ak_630m_burst, weapons/999000027_ak_176_he_burst, weapons/999000031_rim_66e6_sm_1mr_blk_vib, weapons/999000050_rim_67_sm_2er_blk_ii, weapons/999000051_rur_5a_asroc_mk46, weapons/999000052_127mm_54_mk42_burst, weapons/999000053_p_120_malakhit, weapons/999000054_9m33m2_osa_ma |
 | <https://weaponsandwarfare.com/?p=20731> | aircraft/999000232_sunderland_1941 |
+| <https://weaponsandwarfare.com/?p=24987> | weapons/999000452_gp_250_lb |
 | <https://weaponsystems.net/system/1288-Kamov%2BKa-27PL> | aircraft/999000021_ka27pl_helix_a |
 
 </details>

@@ -24,6 +24,8 @@ A runway that is cut gets shorter, and heavy aircraft are the first that can no 
 
 Some aircraft can be loaded with bombs. Engage the target from any distance: the aircraft flies there and drops them when it is near enough ([GR-118](../../rules/GR-118-bombs.md)). Set its height first. Low is accurate but dangerous; high is safer. Laser bombs need a view without clouds, and the aircraft has to survive until they land. Satellite bombs hit bases, not moving ships.
 
+**Low attacks** ([GR-122](../../rules/GR-122-low-attacks.md)) are ordered in the same way. Cluster bombs and the gun break weapons and radars on deck but do not sink a ship; choose the gun in the Engage window. For rockets and the gun the aircraft goes down by itself and climbs back afterwards. Retarded bombs can be dropped from very low.
+
 ## Torpedoes
 
 Some torpedoes have two or three speeds; slower ones run farther and are harder to hear ([GR-040](../../rules/GR-040-two-speed-torpedoes.md)). Choose one in the Engage window. **Search depth** there sends a torpedo above or below the thermal layer ([GR-087](../../rules/GR-087-torpedo-wires-and-searches.md)). While it is still on its wire, right-click the torpedo to change it.

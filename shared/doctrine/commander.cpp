@@ -45,8 +45,10 @@ std::vector<CommandPacket> ComputerCommander::think(const SnapshotPacket& pictur
             else if (!surviving) start_route(*unit, std::max(memory.home_speed, 12.0));
             continue;
         }
+        if (surviving) if (const auto task = air_tasks_.find(unit->id); task != air_tasks_.end()) task->second.run_sec = -1.0; // The new course has ended its bombing run.
         if (!surviving && !(unit->is_aircraft && fly_task(*unit))) steer(*unit, memory);
         pace_fire(*unit, memory);
+        if (!surviving && !unit->is_aircraft) { fire_at_bases(*unit, memory); shell_base(*unit, memory); }
     }
     if (!handed_over_only) launch_aircraft(picture); // A player launches their own.
     return std::move(orders_);
@@ -108,7 +110,7 @@ std::vector<CommandPacket> ComputerCommander::hand_over(const SnapshotPacket& pi
         if (t.solution == ContactSolution::Exact && found != units_.end() && found->second.holding) hold_fire(t, false);
         if (t.solution == ContactSolution::Exact && found != units_.end() && found->second.hiding) silence(t, found->second, false);
     }
-    units_.clear(); evidence_.clear(); air_tasks_.clear(); inquiries_.clear(); looked_into_.clear(); asked_.clear(); next_think_sec_ = 0.0;
+    units_.clear(); evidence_.clear(); air_tasks_.clear(); raids_.clear(); shots_.clear(); base_notes_.clear(); flying_.clear(); inquiries_.clear(); looked_into_.clear(); asked_.clear(); next_think_sec_ = 0.0;
     return std::move(orders_);
 }
 
@@ -127,15 +129,17 @@ bool ComputerCommander::look(const SnapshotPacket& picture) {
     sunk_.clear();
     for (const auto& marker : picture.sunk) if (marker.affiliation != ContactAffiliation::Friendly) sunk_.push_back(marker.id);
     std::erase_if(trails_, [&](const Trail& t) { return t.enemy && std::find(sunk_.begin(), sunk_.end(), t.enemy) != sunk_.end(); });
-    own_.clear(); contacts_.clear(); all_contacts_.clear(); homeward_.clear(); own_missiles_.clear(); commanded_ = nullptr;
+    own_.clear(); contacts_.clear(); all_contacts_.clear(); homeward_.clear(); own_missiles_.clear(); bases_.clear(); commanded_ = nullptr;
     for (size_t i = 0; i < picture.track_count; ++i) {
         const auto& t = picture.tracks[i];
         if (t.solution != ContactSolution::Exact) {
-            if (t.platform_domain != PlatformDomain::Land) contacts_.push_back(&t); // GR-052: it has no orders about bases.
+            if (t.platform_domain != PlatformDomain::Land) contacts_.push_back(&t);
+            else if (plotted(t) && t.affiliation == ContactAffiliation::Hostile) bases_.push_back(&t); // GR-125.
         } else if (t.is_missile) own_missiles_.push_back(&t);
         else if (!t.abandoned && !t.is_base) (t.returning_to ? homeward_ : own_).push_back(&t);
     }
     all_contacts_ = contacts_;
+    note_bases(picture);
     return true;
 }
 

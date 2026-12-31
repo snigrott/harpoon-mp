@@ -64,6 +64,11 @@ void Simulation::read_air_operations(Entity& e, const nlohmann::json& record, co
             catch (const std::exception& error) { throw std::runtime_error(std::string(e.name) + ": " + error.what()); }
         } else log_event("DATA: %s lacks flight performance data in its record: it turns by its maneuver rating", e.name);
         e.dogfight.length_m = body.value("length_m", 0.0); e.dogfight.span_m = body.value("wingspan_m", 0.0); e.dogfight.height_m = body.value("height_m", 0.0);
+        if (const auto jammer = attrs.find("radar_jammer"); jammer != attrs.end()) { // GR-123.
+            e.radar_jammer = {jammer->at("name").get<std::string>(), jammer->at("halves_at_nm").get<double>(), false};
+            if (!(e.radar_jammer.halves_at_nm > 0.0)) throw std::runtime_error(std::string(e.name) + ": invalid radar_jammer");
+        }
+        e.chaff_dispenser.full_nm = e.chaff_dispenser.left_nm = attrs.value("chaff_lane_nm", 0.0);
         e.bombsight = strikes::bombsight_named(attrs.value("bombsight", std::string("computing"))); // GR-118.
         if (attrs.contains("gun")) {
             e.dogfight.gun = game_air_gun::read_gun(attrs.at("gun"));
@@ -270,9 +275,16 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         if (!hailing_problem.empty()) log_event("[WARN] player/names.json not used: %s", hailing_problem.c_str());
         mission_tries.clear();
         falling_bombs.clear();
+        chaff_lanes.clear(); lures.clear(); jammers_on.clear();
+        try { jamming_rules = game_jamming::load(project_root, hailing_problem); }
+        catch (const std::exception& error) { throw std::runtime_error(std::string("config/jamming.json: ") + error.what()); }
+        if (!hailing_problem.empty()) log_event("[WARN] player/jamming.json not used: %s", hailing_problem.c_str());
         try { strike_rules = strikes::load(project_root, hailing_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/strikes.json: ") + error.what()); }
         if (!hailing_problem.empty()) log_event("[WARN] player/strikes.json not used: %s", hailing_problem.c_str());
+        try { air_war_rules = air_war::load(project_root, hailing_problem); }
+        catch (const std::exception& error) { throw std::runtime_error(std::string("config/air_war.json: ") + error.what()); }
+        if (!hailing_problem.empty()) log_event("[WARN] player/air_war.json not used: %s", hailing_problem.c_str());
         std::vector<naming::CallsignRule> callsigns; // The player's, then the scenario's, then ours.
         try { callsign_rules = naming::load_callsigns(project_root, callsigns, hailing_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/callsigns.json: ") + error.what()); }

@@ -393,6 +393,12 @@ void MainWindow::buildInterface() {
     linkJammer_ = new QCheckBox("Jam control links", statusGroup);
     linkJammer_->setToolTip("Cuts the line-of-sight links of other sides' unmanned vehicles when this unit is near enough to the vehicle or to its ship. Others can take a bearing on it, as on a radar.");
     statusForm->addRow(linkJammer_);
+    radarJammer_ = new QCheckBox("Jam radars", statusGroup); // GR-123.
+    radarJammer_->setToolTip("Noise that shortens the range of all hostile radars within its horizon, most of those that look towards it. It hides others behind it. Everybody can take a bearing on it.");
+    statusForm->addRow(radarJammer_);
+    chaffLane_ = new QCheckBox("Lay chaff", statusGroup);
+    chaffLane_->setToolTip("Leaves a lane of chaff behind the aircraft, at its height. Radars do not see what is behind it; modern ones see aircraft at half the range. It lasts half an hour, sinks, and drifts with the wind.");
+    statusForm->addRow(chaffLane_);
     elevationLabel_ = statusForm->labelForField(elevation_);
     // Ships have no depth or altitude to order, so these rows hide for them.
     elevationRows_ = {elevationPreset_, elevation_, mast_, statusForm->labelForField(elevationPreset_),
@@ -1235,6 +1241,18 @@ void MainWindow::buildInterface() {
         pendingLinkJammer_ = on ? SwitchOrder::On : SwitchOrder::Off;
         sendCommand();
     });
+    const auto sendJamming = [this](SwitchOrder radars, SwitchOrder chaff) { // GR-123.
+        CommandPacket command{};
+        command.controlled_id = controlledId_;
+        command.jam_radars = radars; command.lay_chaff = chaff;
+        if (const TrackState* own = findTrack(controlledId_)) {
+            command.target_heading_deg = std::fmod(own->ordered_heading_deg + 360.0f, 360.0f);
+            command.target_speed_kts = own->ordered_speed_kts;
+        }
+        sendPacket(&command, sizeof(command), "The order was not sent");
+    };
+    connect(radarJammer_, &QCheckBox::clicked, this, [sendJamming](bool on) { sendJamming(on ? SwitchOrder::On : SwitchOrder::Off, SwitchOrder::Preserve); });
+    connect(chaffLane_, &QCheckBox::clicked, this, [sendJamming](bool on) { sendJamming(SwitchOrder::Preserve, on ? SwitchOrder::On : SwitchOrder::Off); });
     connect(emcon_, qOverload<int>(&QComboBox::currentIndexChanged), this,
             [this](int i) {
                 if (syncedOrders_ && connected_ && i >= 0 && i <= 2)
@@ -1952,7 +1970,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 if (unavailable)
                     nameItem->setToolTip(weapon.weapon_type == 5
                         ? "Defensive store retained separately from weapon employment."
-                        : weapon.weapon_type == 6 ? "The crew fires it by itself in a dogfight."
+                        : weapon.weapon_type == 6 ? "The crew fires it by itself in a dogfight. The pilot can be ordered to strafe a ship or base with a fixed gun."
                         : "Carried aboard; its catalogue record has no usable range, speed or damage.");
                 else if (weapon.limit == WeaponLimit::Damaged)
                     nameItem->setToolTip("Out of action");
@@ -2030,6 +2048,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 button->setStyleSheet(sensor.emitting ? theme::stateActive() : theme::stateFixed());
             }
             else if (!sensor.controllable) { button->setText(sensor.family == SensorFamily::Radar ? "UNAVAILABLE" : "PASSIVE"); button->setStyleSheet(theme::stateFixed()); }
+            else if (sensor.range_left < 95 && sensor.emitting) { button->setText(QString("JAMMED, %1%").arg(sensor.range_left)); button->setStyleSheet(theme::stateIntermittent()); button->setToolTip("Noise from a jammer leaves this much of its range, and much less in the direction of the jammer. " + button->toolTip()); } // GR-123.
             else if (sensor.mode == EmconMode::Active) { button->setText("ACTIVE"); button->setStyleSheet(theme::stateActive()); }
             else if (sensor.mode == EmconMode::Intermittent) { button->setText("INTERMITTENT"); button->setStyleSheet(theme::stateIntermittent()); }
             else { button->setText("PASSIVE"); button->setStyleSheet(theme::statePassive()); }
@@ -2408,6 +2427,8 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     if (own->control_link == static_cast<uint8_t>(game_unmanned::Link::Satellite)) warnings << (own->link_jammed ? "Satellite link, line of sight jammed" : "Satellite link");
     if (own->control_link == static_cast<uint8_t>(game_unmanned::Link::Acoustic)) warnings << "Acoustic link: reports one contact at a time";
     if (own->link_jammer == 2) warnings << "Jamming control links";
+    if (own->radar_jammer == 2) warnings << "JAMMING RADARS";
+    if (own->chaff_lane == 2) warnings << "Laying chaff";
     for (uint8_t i = 0; i < own->sensor_count; ++i)
         if (own->sensors[i].family == SensorFamily::Jammer && own->sensors[i].emitting) warnings << "JAMMING A MISSILE SEEKER";
     if (own->engine_readiness)
@@ -2667,6 +2688,16 @@ void MainWindow::refreshElevation(const TrackState* own) {
     }
     linkJammer_->setVisible(own && own->link_jammer && (!simple_ || own->link_jammer == 2));
     linkJammer_->setEnabled(own && connected_ && !debugView_);
+    for (auto [box, state] : {std::pair{radarJammer_, own ? own->radar_jammer : uint8_t{0}}, {chaffLane_, own ? own->chaff_lane : uint8_t{0}}}) {
+        const QSignalBlocker block(box);
+        box->setChecked(state == 2);
+        box->setVisible(state != 0);
+        box->setEnabled(own && connected_ && !debugView_);
+    }
+    if (own && own->chaff_lane) {
+        chaffLane_->setText(QString("Lay chaff, %1 nm left").arg(own->chaff_left_nm, 0, 'f', 0));
+        chaffLane_->setEnabled(chaffLane_->isEnabled() && own->chaff_left_nm > 0.0f);
+    }
     if (!own) elevationStatus_->setText("No controlled unit");
     else if (!own->elevation_controllable)
         elevationStatus_->setText(own->is_aircraft ? "Altitude not set" : own->cavitating ? "Surface, CAVITATING" : "Surface");
@@ -4399,7 +4430,8 @@ void MainWindow::allocateWeapons() {
         return game_missile_reach::launch_limit_nm({ship.lon, ship.lat, ship.speed_kts, 0.0, ship.is_aircraft != 0},
             {at.lon, at.lat, at.heading_deg, at.speed_kts, at.motion_known != 0}, weapon.air_run_nm, weapon.speed_kts);
     };
-    auto employable = [](const WeaponState& weapon) { return weapon.weapon_type == 1 || weapon.weapon_type == 2 || weapon.weapon_type == 4; };
+    const bool below = target->platform_domain == PlatformDomain::Land || target->platform_domain == PlatformDomain::Surface;
+    auto employable = [below](const WeaponState& weapon) { return weapon.weapon_type == 1 || weapon.weapon_type == 2 || weapon.weapon_type == 4 || (weapon.weapon_type == 6 && weapon.bomb && below); }; // GR-122.
 
     QDialog dialog(this);
     dialog.setWindowTitle("Engage " + QString::fromUtf8(target->label));
@@ -4476,7 +4508,7 @@ void MainWindow::allocateWeapons() {
         const auto& weapon = own->weapons[i];
         if (!employable(weapon) || weapon.ammo == 0) continue;
         weaponChoice->addItem(QString::fromUtf8(weapon.name), static_cast<uint>(weapon.weapon_id));
-        const bool usable = weapon.ready && weapon_allows_engagement(target, &weapon) && targetRange <= (flying(weapon, *target) ? airReach(weapon, *own, *target) : reachAt(weapon, TorpedoSpeed::Automatic));
+        const bool usable = weapon.ready && weapon_allows_engagement(target, &weapon) && (weapon.bomb || targetRange <= (flying(weapon, *target) ? airReach(weapon, *own, *target) : reachAt(weapon, TorpedoSpeed::Automatic)));
         if (chosen.isValid() && chosen.toUInt() == weapon.weapon_id) {
             weaponChoice->setCurrentIndex(weaponChoice->count() - 1);
             chosenUsable = usable;
@@ -4537,7 +4569,7 @@ void MainWindow::allocateWeapons() {
             form->labelForField(searchRow)->setVisible(false);
         }
         popUp->setVisible(!simple_ && weapon && weapon->popup == 1);
-        const bool ashore = !simple_ && weapon && weapon->weapon_type == 1 && contact && contact->platform_domain == PlatformDomain::Land;
+        const bool ashore = !simple_ && weapon && (weapon->weapon_type == 1 || weapon->weapon_type == 6) && contact && contact->platform_domain == PlatformDomain::Land;
         aimPart->setVisible(ashore); form->labelForField(aimPart)->setVisible(ashore);
         const bool homes = !simple_ && weapon && weapon->weapon_type == 4 && weapon->spread == 0;
         searchLayer->setVisible(homes); form->labelForField(searchLayer)->setVisible(homes);
@@ -4565,7 +4597,7 @@ void MainWindow::allocateWeapons() {
                 if (is_bearing_only_launch(contact, weapon))
                     outlook = weapon->spread ? "Fired down the bearing: it may hit any ship along the line." : "Bearing-only launch: the seeker may lock any ship along the line.";
                 else if (weapon->bomb)
-                    outlook = "The aircraft flies to the target and drops them. A new course breaks off the run."; // GR-118.
+                    outlook = weapon->weapon_type == 6 ? "The aircraft goes down and strafes the target once. A new course breaks it off." : "The aircraft flies to the target and drops them. A new course breaks off the run."; // GR-118.
                 else if (ranged && line.range_nm > reach)
                     problem = QString(flying(*weapon, *contact) ? "Out of range: fire within %1 nm." : "Out of range: this weapon reaches %1 nm.").arg(reach, 0, 'f', 1);
                 else if (const std::string why = plots && path.count ? game_weapon_path::problem(path, way, weapon->path_points, reach,
@@ -4583,13 +4615,13 @@ void MainWindow::allocateWeapons() {
             }
         }
         if (weapon) {
-            const bool gun = weapon->weapon_type == 2; // One order fires one gun salvo, then it reloads.
+            const bool gun = weapon->weapon_type == 2 || weapon->weapon_type == 6; // One order fires one gun salvo, then it reloads.
             quantity->setRange(1, gun ? 1 : weapon->spread ? std::max<int>(weapon->spreads_ready, 1) : std::clamp<int>(weapon->ammo, 1, weapon->bomb ? 50 : 8));
-            if (const int chosen = weapon->bomb ? weapon->weapon_id : -1; chosen != bombsShown) { // GR-118: usually all in one run.
+            if (const int chosen = weapon->bomb && !gun ? weapon->weapon_id : -1; chosen != bombsShown) { // GR-118: usually all in one run.
                 bombsShown = chosen;
-                if (weapon->bomb) quantity->setValue(quantity->maximum());
+                if (weapon->bomb && !gun) quantity->setValue(quantity->maximum());
             }
-            quantity->setSuffix(gun ? QString(" salvo") : weapon->spread ? QString(" of %1 loaded mounts, %2 tubes each").arg(weapon->spreads_ready).arg(weapon->spread)
+            quantity->setSuffix(gun ? QString(weapon->weapon_type == 6 ? " pass" : " salvo") : weapon->spread ? QString(" of %1 loaded mounts, %2 tubes each").arg(weapon->spreads_ready).arg(weapon->spread)
                                                        : QString(" of %1").arg(weapon->ammo));
         }
         assessment->setText(problem.isEmpty() ? outlook : problem);

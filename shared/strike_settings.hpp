@@ -24,12 +24,18 @@ inline Bombsight bombsight_named(const std::string& name) {
     if (name == "advanced") return Bombsight::Advanced;
     throw std::runtime_error("unknown bombsight \"" + name + "\"");
 }
-enum class BombKind : uint8_t { None, Free, Laser, Satellite };
+enum class BombKind : uint8_t { None, Free, Laser, Satellite, Retarded, Cluster, Rocket, Gun };
+// GR-122: only a heavy bomb that comes down hard makes a hole in a runway.
+inline bool cuts_runways(BombKind kind) { return kind == BombKind::Free || kind == BombKind::Laser || kind == BombKind::Satellite; }
+inline bool aimed_by_pilot(BombKind kind) { return kind != BombKind::Laser && kind != BombKind::Satellite; }
 inline BombKind bomb_named(const std::string& name) {
     if (name.empty()) return BombKind::None;
     if (name == "free") return BombKind::Free;
     if (name == "laser") return BombKind::Laser;
     if (name == "satellite") return BombKind::Satellite;
+    if (name == "retarded") return BombKind::Retarded;
+    if (name == "cluster") return BombKind::Cluster;
+    if (name == "rocket") return BombKind::Rocket;
     throw std::runtime_error("unknown kind of bomb \"" + name + "\"");
 }
 inline double fall_sec(double height_m) { return std::sqrt(2.0 * std::max(height_m, 0.0) / 9.81); }
@@ -45,14 +51,27 @@ inline double on_deck(double length_m, double beam_m, double cep_m) {
 
 struct Bombs { std::array<double, 3> mils{}; double least_cep_m = 8.0, under_fire = 1.4, lowest_m = 100.0, dodge = 0.15, within_deg = 20.0; };
 
+// GR-122. Zero highest_m: from any height. Zero reach_m: thrown by the speed of the aircraft.
+struct Low { double lowest_m = 0.0, highest_m = 0.0, attack_m = 0.0, reach_m = 0.0, speed_mps = 0.0; };
+
 struct Settings {
     Bombs bombs;
+    Low retarded, cluster, rockets, strafing;
+    double braked = 0.5, covers_m = 40.0, burst_sec = 2.0, strafing_dp = 2.0;
+    Low flown(BombKind kind) const {
+        return kind == BombKind::Retarded ? retarded : kind == BombKind::Cluster ? cluster : kind == BombKind::Rocket ? rockets : kind == BombKind::Gun ? strafing : Low{bombs.lowest_m, 0.0, 0.0, 0.0, 0.0};
+    }
+    double drop_m(BombKind kind, double height_m, double speed_mps) const {
+        const Low how = flown(kind);
+        if (how.reach_m > 0.0) return how.reach_m;
+        return (kind == BombKind::Retarded ? braked : 1.0) * drop_distance_m(kind, height_m, speed_mps);
+    }
     double best = 0.85, default_cep_m = 15.0, repair_sec = 10800.0, runway_damage = 0.25, runway_shell_mm = 120.0;
     std::array<double, static_cast<size_t>(BasePart::Count)> size_m{};  // By BasePart.
     std::array<double, static_cast<size_t>(BasePart::Count)> shells{};  // Shares, 0 to 1.
     // Half of the weapons fall within the CEP.
-    double chance(BasePart part, double cep_m) const {
-        const double cep = cep_m > 0.0 ? cep_m : default_cep_m, r = size_m[static_cast<size_t>(part)] / cep;
+    double chance(BasePart part, double cep_m, double covers = 0.0) const {
+        const double cep = cep_m > 0.0 ? cep_m : default_cep_m, r = (size_m[static_cast<size_t>(part)] + covers) / cep;
         return best * (1.0 - std::exp2(-r * r));
     }
     // What a salvo that is on target comes down on. roll: 0 to 1. Automatic: empty ground.
@@ -115,6 +134,18 @@ inline Settings read(const nlohmann::json& file) {
     s.bombs.lowest_m = number(bombs, "lowest_drop_m", 0, 10000);
     s.bombs.dodge = number(bombs, "ship_dodges_share", 0, 1);
     s.bombs.within_deg = number(bombs, "drop_within_deg", 1, 90);
+    const auto& low = file.at("low_attacks");
+    const auto low_of = [&](const char* name, bool dives) {
+        const auto& from = low.at(name);
+        Low way{number(from, "lowest_m", 0, 5000)};
+        if (dives) { way.highest_m = number(from, "highest_m", 50, 10000); way.attack_m = number(from, "attack_m", 30, 10000); way.reach_m = number(from, "reach_m", 100, 10000); }
+        return way;
+    };
+    s.retarded = low_of("retarded", false); s.braked = number(low.at("retarded"), "thrown_share", 0.05, 1);
+    s.cluster = low_of("cluster", false); s.covers_m = number(low.at("cluster"), "covers_m", 0, 1000);
+    s.rockets = low_of("rockets", true); s.rockets.speed_mps = number(low.at("rockets"), "speed_mps", 50, 3000);
+    s.strafing = low_of("strafing", true); s.burst_sec = number(low.at("strafing"), "burst_sec", 0.1, 30); s.strafing_dp = number(low.at("strafing"), "base_damage", 0, 100);
+    if (s.rockets.attack_m > s.rockets.highest_m || s.strafing.attack_m > s.strafing.highest_m) throw std::runtime_error("attack_m must not be above highest_m");
     const auto& size = file.at("size_m");
     const auto& shells = file.at("shells");
     for (const auto& [name, part] : {std::pair{"runway", BasePart::Runway}, std::pair{"shelters", BasePart::Shelters}, std::pair{"buildings", BasePart::Buildings}, std::pair{"defences", BasePart::Defences}, std::pair{"radar", BasePart::Radar}}) {

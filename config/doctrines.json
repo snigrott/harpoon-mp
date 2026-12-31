@@ -8,31 +8,31 @@
     "range_air": 85, "range_surface": 85, "range_subsurface": 85,
     "radar": "passive", "sonar": "passive", "radio": "intermittent", "radio_interval": 3, "urgent_reports": true,
     "withdraw_below": 40, "aggressiveness": "cautious",
-    "answer_calls": "tell_the_truth", "ask_contacts": true, "transponder": "off_in_a_fight", "hide_among_merchants": false
+    "answer_calls": "tell_the_truth", "ask_contacts": true, "transponder": "off_in_a_fight", "hide_among_merchants": false, "attack_bases": "never"
   },
   "play_styles": [
     { "key": "normal", "name": "Normal", "summary": "Fights known enemies, looks around with radar, and tells the truth about itself.",
       "rules_of_engagement": {
         "weapons_air": "tight", "weapons_surface": "tight", "weapons_subsurface": "tight", "aggressiveness": "normal",
-        "radar": "intermittent"
+        "radar": "intermittent", "attack_bases": "with_care"
       } },
     { "key": "sneaky", "name": "Sneaky", "summary": "Keeps quiet, hides among merchants, lies about who it is, and fires from close by.",
       "rules_of_engagement": {
         "aggressiveness": "cautious", "withdraw_below": 50, "range_air": 70, "range_surface": 60,
         "radar": "passive", "sonar": "passive", "radio": "intermittent", "radio_interval": 10,
-        "answer_calls": "lie", "ask_contacts": false, "hide_among_merchants": true
+        "answer_calls": "lie", "ask_contacts": false, "hide_among_merchants": true, "attack_bases": "from_afar"
       } },
     { "key": "bold", "name": "Bold", "summary": "Radar on, straight at the enemy, fires early and much, and gives up late.",
       "rules_of_engagement": {
         "aggressiveness": "press_the_attack", "withdraw_below": 15, "uncertain_targets": "any", "self_defense": "free",
         "chaff_reserve": 0, "rounds_surface": 4, "range_air": 95, "range_surface": 95,
-        "radar": "active", "radio": "active"
+        "radar": "active", "radio": "active", "attack_bases": "press_home"
       } },
     { "key": "conservative", "name": "Conservative", "summary": "Keeps its distance, fires only when sure, saves weapons, and withdraws early.",
       "rules_of_engagement": {
         "aggressiveness": "cautious", "withdraw_below": 60, "uncertain_targets": "precise_only", "self_defense": "free",
         "chaff_reserve": 2, "missile_reserve": 2, "rounds_missile": 3, "range_surface": 70,
-        "answer_calls": "stay_silent", "transponder": "off"
+        "answer_calls": "stay_silent", "transponder": "off", "attack_bases": "from_afar"
       } }
   ],
   "doctrines": [

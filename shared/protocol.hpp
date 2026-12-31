@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 104;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 107;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 // Name: calls the unit's group by name; without one, the server suggests another.
@@ -120,7 +120,7 @@ enum class WeaponControlStatus : uint8_t {
 #pragma pack(push, 1)
 // The typical target a range ring is measured against (GR-023).
 enum class RangeBasis : uint8_t { None = 0, Ship = 1, Aircraft = 2, Submarine = 3 };
-struct SensorState { uint32_t sensor_id = 0; SensorFamily family = SensorFamily::None; EmconMode mode = EmconMode::Passive; uint8_t emitting = 0; uint8_t controllable = 0; char name[48]{}; float range_nm = 0.0f; uint8_t range_requires_emission = 0; RangeBasis range_basis = RangeBasis::None; float nominal_range_nm = 0.0f; /* Catalogue range; truth view only. */ };
+struct SensorState { uint32_t sensor_id = 0; SensorFamily family = SensorFamily::None; EmconMode mode = EmconMode::Passive; uint8_t emitting = 0; uint8_t controllable = 0; char name[48]{}; float range_nm = 0.0f; uint8_t range_requires_emission = 0; RangeBasis range_basis = RangeBasis::None; uint8_t range_left = 100; /* GR-123: per cent, when jammed. */ float nominal_range_nm = 0.0f; /* Catalogue range; truth view only. */ };
 
 inline constexpr int JAMMER_ROW_ID = 0x7FFFFFFE; // GR-085: a ship has one jammer; it stands for no sensor record.
 
@@ -146,14 +146,15 @@ inline EmconDisplayMode summarize_ship_emcon(const SensorState* sensors, size_t 
 enum class DoctrineField : uint8_t {
     WeaponsAir, WeaponsSurface, WeaponsSubsurface, SelfDefense, AutoChaff, AutoPointDefense, RadarWhenAttacked,
     ReturnFire, Evade, ChaffReserve, AutoGuns, UncertainTargets, MissileReserve, RoundsMissile, RoundsAir, RoundsSurface,
-    RoundsSubsurface, RangeAir, RangeSurface, RangeSubsurface, Radar, Sonar, Radio, RadioInterval, UrgentReports, WithdrawBelow, Aggressiveness, AnswerCalls, AskContacts, Transponder, HideAmongMerchants, Count
+    RoundsSubsurface, RangeAir, RangeSurface, RangeSubsurface, Radar, Sonar, Radio, RadioInterval, UrgentReports, WithdrawBelow, Aggressiveness, AnswerCalls, AskContacts, Transponder, HideAmongMerchants, AttackBases, Count
 };
 inline constexpr size_t DOCTRINE_FIELDS = static_cast<size_t>(DoctrineField::Count);
+static_assert(DOCTRINE_FIELDS <= 32, "One bit for each: a further rule needs wider masks wherever doctrine_bit is used.");
 constexpr uint32_t doctrine_bit(DoctrineField field) { return 1u << static_cast<unsigned>(field); }
 
 struct Doctrine {
     // Weapons start on Hold so that opening fire stays deliberate.
-    uint8_t value[DOCTRINE_FIELDS]{0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 85, 85, 85, 1, 1, 2, 3, 1, 40, 0, 0, 1, 1, 0};
+    uint8_t value[DOCTRINE_FIELDS]{0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 85, 85, 85, 1, 1, 2, 3, 1, 40, 0, 0, 1, 1, 0, 0};
     bool operator==(const Doctrine&) const = default;
     uint8_t& operator[](DoctrineField field) { return value[static_cast<size_t>(field)]; }
     uint8_t operator[](DoctrineField field) const { return value[static_cast<size_t>(field)]; }
@@ -384,7 +385,7 @@ struct WeaponPath {
 enum class WeaponLimit : uint8_t { None = 0, FireControlRadar = 1, HeightRadar = 2, TooDeep = 3, Submerged = 4, TooHigh = 5, Damaged = 6 };
 struct WeaponState {
     uint8_t weapon_id;       // Stable per-platform inventory index
-    uint8_t weapon_type;     // 1 = missile, 2 = gun, 3 = inventory-only, 4 = torpedo, 5 = defensive store, 6 = gun that the crew of an aircraft fires by itself
+    uint8_t weapon_type;     // 1 = missile, 2 = gun, 3 = inventory-only, 4 = torpedo, 5 = defensive store, 6 = gun of an aircraft: fired by the crew itself, and at ships and bases when bomb is set
     uint32_t ammo;           // Rounds left. Like max_ammo below, the real number: neither is capped.
     uint8_t ready;
     uint32_t max_ammo;
@@ -408,9 +409,12 @@ struct WeaponState {
     uint8_t in_tubes = 0;            // GR-114: it leaves through a torpedo tube.
     uint8_t tubes_loaded = 0;        // Tubes that hold it.
     float tube_ready_sec = 0.0f;     // Until the next one is in; zero when none is being loaded.
-    uint8_t bomb = 0;                // GR-118: the aircraft flies to the target to drop it, from any distance.
+    uint8_t bomb = 0;                // GR-118: the aircraft flies to the target to drop it, from any distance. For weapon_type 1 a strikes::BombKind.
+    uint8_t land = 0;                // GR-125: whether it can be fired at a base, by order. Bits below.
 };
 
+inline constexpr uint8_t LAND_CAN = 1, LAND_ONLY = 2, LAND_NUCLEAR = 4; // WeaponState::land.
+constexpr uint8_t STRAFING_WEAPON_ID = 254; // GR-122: the gun that the pilot aims, ordered at a ship or base.
 constexpr uint8_t MAX_TRACK_WEAPONS = 64;
 
 // GR-114. By WeaponState.weapon_id, 255 for none.
@@ -474,6 +478,7 @@ struct CommandPacket {
     uint8_t set_path = 0;
     uint32_t torpedo_id = 0; // GR-040: own torpedo on its wire. Such an order does nothing else.
     SwitchOrder link_jammer_order = SwitchOrder::Preserve; // GR-043.
+    SwitchOrder jam_radars = SwitchOrder::Preserve, lay_chaff = SwitchOrder::Preserve; // GR-123. Such an order does nothing else.
     SwitchOrder press_on_order = SwitchOrder::Preserve; // GR-033: faster than the sea allows, at the risk of damage.
     uint8_t call_up = 0; // GR-043: signal a submerged vehicle to come up and report. Such an order does nothing else.
     uint8_t ask_identity = 0; // GR-102: ask target_contact_handle by radio who it is. Such an order does nothing else.
@@ -618,6 +623,8 @@ struct TrackState {
     uint8_t link_jammed = 0;
     uint8_t navigation_lost = 0;   // Neither link nor satellite navigation.
     uint8_t link_jammer = 0;       // 0 not fitted, 1 off, 2 on.
+    uint8_t radar_jammer = 0, chaff_lane = 0; // GR-123: the same. Own units only.
+    float chaff_left_nm = 0.0f;
     uint8_t joined = 0;          // 1 held by a ship that struck it, 2 it struck and must back off.
     uint8_t routes_finished = 0; // Counts up when the last point is reached; wraps round.
     uint8_t route_loop = 0;
@@ -822,6 +829,8 @@ struct AircraftAboard {
     float minutes = 0.0f;     // Until ready; while ready, until it stands down.
     // GR-086. Reach of its missiles against ships and against aircraft, zero without any, and how far out it can work.
     float strike_nm = 0.0f, intercept_nm = 0.0f, radius_nm = 0.0f;
+    float land_nm = 0.0f;     // GR-125: reach of its missiles against bases, zero without any,
+    uint8_t bombs = 0, guided_bombs = 0, light_bombs = 0; // and its bombs and rockets, how many of them are guided, and how many cut no runway.
     PatrolState patrol; // GR-092.
     double minutes_to_launch() const { return status >= 4 ? 0.0 : minutes; } // game_air_operations::Status::Ready.
 };

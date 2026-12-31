@@ -1,4 +1,5 @@
 #pragma once
+#include "air_war_settings.hpp"
 #include "geo.hpp"
 #include "air_use.hpp"
 #include "fire_control_settings.hpp"
@@ -265,20 +266,36 @@ public:
     void burst_over_radar(Entity& missile, Entity& target);
     bool hears_radar(const Entity& missile, const Entity& target) const;
     void lead_salvos(); // GR-116.
+    // GR-123.
+    game_jamming::Settings jamming_rules;
+    std::vector<uint32_t> jammers_on;
+    std::vector<game_jamming::Lane> chaff_lanes;
+    std::vector<game_jamming::Lure> lures;
+    bool jams_radars(const Entity& e) const;
+    double radar_noise(const Entity& radar, std::optional<double> course_deg) const;
+    bool chaff_between(const Entity& radar, const Entity& target) const;
+    void order_jamming(Entity& unit, const CommandPacket& cmd);
+    void mind_jamming(double dt_sec);
+    void distract_missiles();
+    bool takes_the_lure(Entity& missile, const Entity& ship);
     // GR-117.
     strikes::Settings strike_rules;
-    BasePart part_to_hit(const Entity& base, BasePart wanted) const;
+    air_war::Settings air_war_rules; // GR-125.
+    BasePart part_to_hit(const Entity& base, BasePart wanted, bool cuts_runways = true) const;
     void strike_part(Entity& base, BasePart part, double damage_dp, const char* with, game_critical_hits::Source source);
     bool hits_part(const Entity& weapon, const Entity& base, BasePart part, double cep_m) const;
     void land_on_base(Entity& missile, Entity& base);
     void repair_bases();
     // GR-118.
-    struct FallingBombs { Entity bomb; int count = 0; double lands_sec = 0.0, cep_m = 0.0; BasePart part = BasePart::Automatic; strikes::BombKind kind = strikes::BombKind::Free; double fall_sec = 0.0; };
+    struct FallingBombs { Entity bomb; int count = 0; double lands_sec = 0.0, cep_m = 0.0, damage_dp = 0.0; BasePart part = BasePart::Automatic; strikes::BombKind kind = strikes::BombKind::Free; double fall_sec = 0.0; };
     std::vector<FallingBombs> falling_bombs;
-    bool order_bombs(Entity& plane, const Entity& target, WeaponInventoryItem& weapon, int count, BasePart part, bool automatic);
+    bool order_bombs(Entity& plane, const Entity& target, WeaponInventoryItem* weapon, int count, BasePart part, bool automatic);
     std::optional<double> mind_bombs(Entity& plane);
-    double drop_distance_nm(const Entity& plane, const WeaponInventoryItem& weapon) const;
+    double drop_distance_nm(const Entity& plane, strikes::BombKind kind, double farthest_nm) const;
+    double pilots_cep_m(const Entity& plane, const Entity& target) const;
     void drop_bombs(Entity& plane, const Entity& target, WeaponInventoryItem& weapon);
+    void strafe(Entity& plane, Entity& target);
+    void fragments(Entity& target, int hits, std::vector<std::string> report); // GR-115, GR-122.
     void land_bombs();
     void steer_seeker_missile(Entity& missile, double dt_sec);
     void order_tube(Side side, const CommandPacket& cmd); // GR-114.
@@ -696,6 +713,7 @@ public:
     // ---- Snapshots: sim/snapshot.cpp ----
     void describe_flight(const Entity& e, TrackState& t) const;
     void describe_aboard(Side side, SnapshotPacket& snap) const;
+    static uint8_t for_land(const WeaponInventoryItem& item);
 
 private:
     static constexpr double RUNNING_SEC = 900.0; // Until the next order, at most.
