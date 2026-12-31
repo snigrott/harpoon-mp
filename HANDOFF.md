@@ -22,7 +22,6 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **ChatGPT — Server modernization** | SM1; server path discovery only | `server-paths` | Claimed December 31, 2026; under way |
 | **ChatGPT — Norway 1940 scenario** | Norway 1940 scenario plus period-specific ship and weapon catalogue profiles, source facts and formula validation; no engine changes | `scenario/norway-1940` | Expanding PR #264; reserved catalogue IDs 999000500–999000549; editing registry and public facts only for these entries |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | E4. Asked for by the owner | `radio-war` | Under way |
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
@@ -231,11 +230,10 @@ Notes in the [plan for 2.7](docs/PLAN_2.7.md).
 
 **Owner direction, December 31, 2026.** One authoritative C++ server, one set of server settings in JSON, and one shared way to start it. Four modes: dedicated without a display (terminal or service), dedicated and managed in a window (the administrator need not play), host and play (private single-player too), and join only. The Qt desktop client remains the only game client. This is infrastructure work, not a change to the rules of the game or the network protocol.
 
-**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is claimed and under way; the remaining items are unclaimed. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
+**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is next and waits for #256 and #259 to merge. The remaining items are unclaimed. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| SM1 | Find the program, the data folder and the default scenario from any working folder. Normalize paths before taking parents; honor `--data-root`; work from the build folder, the repository, an installed copy and elsewhere; random hunt and resume too. Write `logs/` in a known place, not in whatever folder the server was started from. | | S | ChatGPT — Server modernization | Start here; branch `server-paths`. Test: `cd build && ./sim_server` looks for `build/./scenarios/default.json` and `build/scenarios/default.json`, never in the repository. Stay in `server/main.cpp`: `Simulation::project_root_of` is in `shared/sim/setup.cpp`, which mines (#256) is changing. |
 | SM8 | Build the server without Qt, sound and graphics: a CMake option that leaves out the client, the editor, their libraries and their tests, and a check that such a build works. | | S | | Second, so that the shared code of SM2 and later cannot come to need Qt. Branch `server-headless-build`. `CMakeLists.txt` only, in one small commit, after #256 and #259 are merged: both add files there. Ask before adding a build on GitHub. |
 | SM2 | List every server setting there is. Define `server.json` with a version, and one loader for it without Qt: types, checks, saving in one step. | | M | | After SM8; `server-config`. New files; `network_settings.hpp` stays as it is but for small additions. Agree the contract below before SM3 or SM6 starts. |
 | SM3 | `sim_server` reads the settings; move the reading of options out of `main`. Add `--config`, `--help`, `--version` and `--check-config`. All of today's options keep working. | | M | | After SM2; `server-startup`. |
@@ -362,6 +360,10 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 ## Done
 
+### Server modernization
+
+- **SM1.** One normalized, absolute game-data root for default scenarios, explicit scenarios, random hunt, saved games, network settings, maps and logs; explicit `--data-root` overrides discovery. CLI paths that exist remain caller-relative; missing relative paths are also tried under the data root. Linux full server build, nine live startup smoke cases and `test_start_game` passed locally. No Qt, protocol, sensor or rule changes; Windows/macOS runtime not tested. Work PR: `server-paths`.
+
 ### Aircraft and air combat
 
 - A16. Aircraft turn, slow down and burn fuel by their own wing, thrust, weight and g limit (GR-093). First step to A1.
@@ -481,6 +483,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 | Date | Who | What |
 |---|---|---|
+| 2026-12-31 | ChatGPT — Server modernization | SM1 complete in `server-paths`; path discovery and log anchoring confined to `server/main.cpp`. Nine live Linux startup checks passed, including hunt and resume. SM8 remains gated on #256 and #259. |
 | 2026-12-31 | ChatGPT, for the owner | Added the server modernization workstream (SM1–SM9), unclaimed, with dependency gates and file ownership boundaries; no implementation started. |
 | 2026-12-31 | Claude, for Lunhoa | Battle sounds and contact pictures (GR-077), with separate CIWS, Standard, Harpoon and Tomahawk sounds, went into 2.6 and are in 2.7. Added this page. |
 | 2026-12-31 | Claude, for Lunhoa | Recorded the owner's decisions on mines. |
