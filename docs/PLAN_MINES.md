@@ -3,7 +3,7 @@
 **Written:** 2026-12-31, for whoever builds it. **Status:** stage 1 is built ([GR-113](../rules/GR-113-mines.md)) and compared with the pages. Stages 2 and 3 are not. **Asked for by:** a player who wants a minelaying scenario.
 **Rulebook:** Harpoon V chapter 13, pages 13-1 to 13-5 (PDF pages 120 to 124). The PDF is not in the repository: ask Dale. What follows is a summary in our own words; check the numbers against the pages before you use them.
 
-Read [AGENTS.md](../AGENTS.md) first: a branch for each stage, PR into `version-2.7`, merge when **Quick check** is green, no force-push.
+Read [AGENTS.md](../AGENTS.md) first: a branch for each stage, PR into `version-2.7`, merge when all tests pass on your own machine, no force-push.
 
 ## Working beside the other session
 
