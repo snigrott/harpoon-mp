@@ -259,7 +259,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         try { const auto all = game_sonobuoys::load(project_root, hailing_problem); buoy_settings = game_sonobuoys::read(all); buoy_habits = game_sonobuoys::read_habits(all); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/sonobuoys.json: ") + error.what()); }
         if (!hailing_problem.empty()) log_event("[WARN] player/sonobuoys.json not used: %s", hailing_problem.c_str());
-        buoys.clear(); ping_told.clear(); next_buoy = 1;
+        buoys.clear(); ping_nm.clear(); next_buoy = 1;
         try { hailing = game_hailing::load(project_root, hailing_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/hailing.json: ") + error.what()); }
         if (!hailing_problem.empty()) log_event("[WARN] player/hailing.json not used: %s", hailing_problem.c_str());

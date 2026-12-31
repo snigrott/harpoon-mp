@@ -41,7 +41,7 @@ struct Buoy {
 
 struct Settings {
     double radio_nm = 0.0, highest_m = 0.0, between_sec = 0.0, works_after_sec = 0.0, listens_sec = 0.0, pings_sec = 0.0;
-    double depth_m = 0.0, shallow_m = 0.0, bearing_error_deg = 0.0, place_error_nm = 0.0;
+    double depth_m = 0.0, shallow_m = 0.0, bearing_error_deg = 0.0, place_error_nm = 0.0, alarm_sec = 0.0;
 };
 // Of a computer pilot.
 struct Habits { double search_apart_nm = 4.0, kept = 0.5, contact_nm = 6.0, contact_apart_nm = 1.5, active_nm = 1.5; };
@@ -72,6 +72,7 @@ inline Settings read(const nlohmann::json& j) {
     s.works_after_sec = number(j, "works_after_sec", 0.0, 3600.0); s.listens_sec = number(j, "listens_every_sec", 1.0, 600.0); s.pings_sec = number(j, "pings_every_sec", 1.0, 600.0);
     s.depth_m = number(j, "depth_m", 1.0, 1000.0); s.shallow_m = number(j, "shallow_depth_m", 1.0, 1000.0);
     s.bearing_error_deg = number(j, "bearing_error_deg", 0.1, 45.0); s.place_error_nm = number(j, "place_error_nm", 0.0, 5.0);
+    s.alarm_sec = number(j, "submarine_alarmed_sec", 0.0, 7200.0);
     return s;
 }
 inline Habits read_habits(const nlohmann::json& all) {

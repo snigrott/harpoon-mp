@@ -71,11 +71,16 @@ void Simulation::hear_through_buoys(Side side, const Entity& target, const std::
         sonar.scan_due = sonar.active_scan_due = true;
         const auto environment = evaluate_detection_environment(buoy_ear, target);
         const auto pair = game_sensor_availability::evaluate_pair(environment, target.is_submarine || target.munition.kind == Munition::Torpedo);
-        if (active && target.is_submarine && range <= 2.0 * b.type.half_range_nm && sim_time - ping_told[target.id] > game_radar_altitude::TACTICAL_TURN_SEC) {
-            ping_told[target.id] = sim_time;
-            char text[128]{};
-            std::snprintf(text, sizeof(text), "SONAR: %s hears an active sonobuoy, bearing %03.0f", target.name, std::fmod(std::round(heading_to(target, b.lon, b.lat)), 360.0));
-            queue_side_event(target.side, text);
+        if (active && target.is_submarine && range <= 2.0 * b.type.half_range_nm) { // The nearest one counts.
+            Entity& boat = *find_by_id(target.id);
+            const bool news = sim_time > boat.ping_until_sec;
+            if (news || range <= ping_nm[target.id]) { ping_nm[target.id] = range; boat.ping_bearing_deg = heading_to(target, b.lon, b.lat); }
+            boat.ping_until_sec = sim_time + buoy_settings.alarm_sec;
+            if (news) {
+                char text[128]{};
+                std::snprintf(text, sizeof(text), "SONAR: %s hears an active sonobuoy, bearing %03.0f", target.name, std::fmod(std::round(boat.ping_bearing_deg), 360.0));
+                queue_side_event(target.side, text);
+            }
         }
         if (!b.heard_by) continue; // Nobody receives it.
         game_sensor_detection::PairDetections heard;

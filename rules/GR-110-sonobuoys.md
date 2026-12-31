@@ -20,7 +20,7 @@ A sonobuoy is a sonar that stays where it is dropped. It is heard as any other s
 
 - **With a direction** (DIFAR, VLAD, RGB-2): a bearing, good to about 8°. Two buoys that hear the same boat give its position.
 - **Without a direction** (RGB-1, RGB-NM-1): only that something is near. The contact is drawn beside the buoy with an ellipse as wide as the buoy hears.
-- **Active** (DICASS, RGB-3): pings every 30 seconds and gives a position. The submarine hears it, up to twice as far as it can be found, and its side is told from where.
+- **Active** (DICASS, RGB-3): pings every 30 seconds and gives a position. The submarine hears it, up to twice as far as it can be found, and its side is told from where. A computer captain then slips away from the nearest one for 10 minutes: deep, and no faster than he stays quiet, if *Evade* is on.
 
 A buoy hears 1 to 2.6 nm on average conditions. It starts after a minute, and lasts from half an hour (active) to 8 hours (VLAD). It hangs 120 m deep, or 27 m where the water is too shallow.
 
@@ -55,9 +55,8 @@ Small circles with an aerial, for the own side only. Filled: heard something wit
 ## Limitations
 
 - Ships do not receive buoys, and an aircraft receives any number of them.
-- A computer submarine does not run from an active buoy; it only knows of it.
 - Buoys do not drift, cannot be seen or picked up, and their depth cannot be chosen.
 - No pattern by one order.
 - One contact does not hide another from a buoy.
 
-Network protocol 95; games saved before do not load. Code: `shared/game_sonobuoys.hpp`, `shared/sensors/sonobuoys.cpp`. Tests: `tests/test_sonobuoys.cpp`.
+Network protocol 96; games saved before do not load. Code: `shared/game_sonobuoys.hpp`, `shared/sensors/sonobuoys.cpp`. Tests: `tests/test_sonobuoys.cpp`.

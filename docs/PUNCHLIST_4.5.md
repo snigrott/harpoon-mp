@@ -160,7 +160,7 @@ For the doctrine and rules-of-engagement work:
 - [ ] C11. Use groups, for example to attack together (GR-098)
 - [x] C12. Play styles tied to doctrine: normal (default), sneaky, bold, conservative, with default rules for each side. Set by the scenario, changeable by the host, shown to everybody (GR-104)
 - [x] K1. A ship whose missiles do not reach stays with her group (GR-075)
-- [ ] K2 and K3. After an attack from out of sight: aircraft launched to search, a search that widens (GR-030; [plan](PLAN_2.7.md))
+- [x] K2 and K3. After an attack from out of sight: aircraft launched to search, a search that widens (GR-030; [plan](PLAN_2.7.md))
 
 ### Playing the game
 
