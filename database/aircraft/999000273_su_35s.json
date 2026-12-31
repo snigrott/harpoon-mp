@@ -182,6 +182,24 @@
         { "weapon_id": 999000263, "label": "AA-12B Adder [R-77-1]", "quantity": 2 },
         { "weapon_id": 1896, "label": "AA-11 Archer [R-73]", "quantity": 2 }
       ]
+    },
+    {
+      "id": "rbk500",
+      "name": "Cluster bombs: 6 RBK-500",
+      "notes": "Representative load.",
+      "weapons": [
+        { "weapon_id": 999000297, "label": "RBK-500", "quantity": 6 },
+        { "weapon_id": 1896, "label": "AA-11 Archer [R-73]", "quantity": 2 }
+      ]
+    },
+    {
+      "id": "s8",
+      "name": "Rockets: 80 S-8",
+      "notes": "Representative load.",
+      "weapons": [
+        { "weapon_id": 999000299, "label": "S-8 rocket", "quantity": 80 },
+        { "weapon_id": 1896, "label": "AA-11 Archer [R-73]", "quantity": 2 }
+      ]
     }
   ]
 }

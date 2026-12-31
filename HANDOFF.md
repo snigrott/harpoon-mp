@@ -22,7 +22,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **Weapons** (Dale's chat "Version 2.7 fixes") | A4, then E1, then E4. Asked for by the owner | `air-weapons`, `air-jamming`, `radio-war` | A4 under way |
+| **Weapons** (Dale's chat "Version 2.7 fixes") | E1, then E4. Asked for by the owner | `air-jamming`, `radio-war` | E1 under way |
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
 | **Mines** | X4, stage 1. The owner says go (December 31, 2026) | `mines-1`, not there yet | Free to start: nothing blocks it |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
@@ -35,7 +35,6 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | GR-113 | Mines |
 | GR-120 | Land that blocks radar |
 | GR-121 | Infrared scanners of ships |
-| GR-122 | Rockets, cluster bombs, retarded bombs and strafing |
 | GR-123 | Jamming and chaff from aircraft |
 | GR-124 | Radio jamming and bearings on radios |
 | GR-125 | The computer attacks bases |
@@ -49,7 +48,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 ## What comes next
 
-The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, sonobuoys, infrared, chapter 7. Left from the [plan for 2.7](docs/PLAN_2.7.md): **A2, A4, A9, A11, A12, A13, A15, A24, A25** and **E4**. A13 changes every air defense battle, so it goes on its own, with W24. The owner says what is first.
+The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, sonobuoys, infrared, chapter 7. Left from the [plan for 2.7](docs/PLAN_2.7.md): **A2, A9, A11, A12, A13, A15, A24, A25** and **E4**. A13 changes every air defense battle, so it goes on its own, with W24. The owner says what is first.
 
 ## What remains to be done
 
@@ -67,7 +66,6 @@ Size is a guess: S, M or L. Rule is the section of Harpoon V. An empty **Who** m
 | A13 | Missiles of ships against aircraft and missiles by the same table. Changes every air defense battle, so on its own. | 8.1.1 | L | Rulebook, later |  |
 | A11 | Guided bombs and missiles from aircraft hit by seeker generation, target size and countermeasures | 9.6.8 | M |  |  |
 | A12 | Aircraft drop torpedoes at no more than half their full speed. Today only the height counts. | 9.7.1 | S | Rulebook, later |  |
-| A4 | Rockets, cluster bombs, retarded bombs and strafing. Bombs are built (GR-118). | 9.6 | M | Weapons | For landings |
 | A5 | Depth charges from aircraft | 9.7.2 | M |  | Same rules as W4 |
 | A6 | Weight of weapons and its effect on range (needs weapon weights); choosing the load before a flight | 4.7.5, 9.1 | L |  | Needs weapon weights in the records |
 | A7 | Moving parked aircraft on deck, lifts; seaplanes landing on the water (floatplanes use any ship with room, GR-076) | 4.6.1, 4.6.3–4.6.6 | M |  |  |
@@ -270,7 +268,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 6 Combat systems and fire control | Yes | All of it that fits real time: GR-082 to GR-084 | F5 |
 | 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W22, W23 |
 | 8 Surface warfare | First look | Point defense, gunnery, missiles, torpedoes | W3–W6, W24–W27, A13 |
-| 9 Air warfare | Yes | Evading missiles, missile reach by speed of the launch, own radar of missiles, torpedoes from aircraft, dogfights, gunners (GR-107) | A2, A4, A5, A9, A11, A12, A27 |
+| 9 Air warfare | Yes | Evading missiles, missile reach by speed of the launch, own radar of missiles, torpedoes from aircraft, dogfights, gunners (GR-107) | A2, A5, A9, A11, A12, A27 |
 | 10 Submarine warfare | 10.1–10.5 | Torpedo attacks, guided and unguided | W7, W28 |
 | 11 Strikes on land targets | First look | Bases with parts, repair and air defenses; missiles, shells and bombs against them (GR-117, GR-118) | X5, X6 |
 | 12 Electronic warfare | First look | Jammers and decoys of ships and submarines | E1–E3 |
@@ -314,6 +312,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 - A16. Aircraft turn, slow down and burn fuel by their own wing, thrust, weight and g limit (GR-093). First step to A1.
 - A17. Turn and fuel data for every aircraft, propellers and helicopters included (GR-100); what is still estimated is in the [list](docs/AIRCRAFT_DATA_GAPS.md)
+- A4. Bombs (GR-118), and rockets, cluster bombs, retarded bombs and strafing (GR-122)
 - A21 to A23. Climbs and dives in a dogfight, wingmen, and shells left on the unit's page (GR-119)
 - A19. Turrets and tail guns: Sunderland, Hudson, Walrus, Ar 196, Tu-22M3 (GR-107)
 - A20. A damaged aircraft slows down, turns worse and goes home (GR-107)
@@ -431,3 +430,4 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Dale (rulebook session) | Went through all 14 chapters of the rulebook. Moved the punch list and the table of rule gaps here and deleted `docs/PUNCHLIST_4.5.md`. Added 17 rules that no list had. |
 | 2026-12-31 | Claude, for Dale (weapons session) | Bombs and strikes on bases (GR-117, GR-118). |
 | 2026-12-31 | Claude, for Dale (weapons session) | Height and wingmen in dogfights, shells on the unit's page (GR-119). |
+| 2026-12-31 | Claude, for Dale (weapons session) | Rockets, cluster bombs, retarded bombs and strafing (GR-122). |

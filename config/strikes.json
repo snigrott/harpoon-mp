@@ -21,5 +21,12 @@
     "lowest_drop_m": 100,
     "ship_dodges_share": 0.15,
     "drop_within_deg": 20
+  },
+  "low_attacks": {
+    "_comment": "GR-122. Retarded bombs are braked: they can be dropped low and stay behind. Cluster bombs cover this much more ground on every side. Rockets and guns need a dive from no higher than highest_m, and are fired at reach_m; the aircraft comes down for it to attack_m.",
+    "retarded": { "lowest_m": 30, "thrown_share": 0.5 },
+    "cluster": { "lowest_m": 100, "covers_m": 40 },
+    "rockets": { "lowest_m": 30, "highest_m": 1500, "attack_m": 500, "reach_m": 1500, "speed_mps": 600 },
+    "strafing": { "lowest_m": 30, "highest_m": 1500, "attack_m": 300, "reach_m": 800, "burst_sec": 2, "base_damage": 2 }
   }
 }

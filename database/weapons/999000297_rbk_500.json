@@ -1,0 +1,53 @@
+{
+  "weapon_id": 999000297,
+  "name": "RBK-500",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/RBK-500"
+  },
+  "description": "Russian 500 kg cluster bomb.",
+  "notes": "500 kg (Wikipedia). ESTIMATED: 90 kg of explosive; damage for land targets only, half that of a bomb with this filling. Recorded as a missile, since the catalogue has no category for bombs. The speed is only a place holder.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 5,
+    "speed_kts": 450,
+    "damage_dp": 15,
+    "bomb": "cluster",
+    "guidance": "None",
+    "role": "anti_ship",
+    "warhead": {
+      "weight_kg": 90
+    },
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "The aircraft flies to its target (GR-118, GR-122)."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "inertial"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "high",
+      "notes": "It does not transmit."
+    },
+    "radar_signature": "very_small"
+  }
+}

@@ -13,7 +13,7 @@
     "url": "https://en.wikipedia.org/wiki/Short_Sunderland"
   },
   "description": "Flying boat of RAF Coastal Command for patrols of up to 13 hours.",
-  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. Radar is left out: Wikipedia has it fitted from October 1941. Bombs and depth charges are left out: no records of that time. It needs sheltered water, for which the runway stands: it can use bases, not ships. 2026-12-30 flight performance (GR-100): Wing, power, 2,552 gallons of fuel and the height of the top speed from Wikipedia, fuel use from its page on the Pegasus. Estimates: load limit, load, usual turn. 2026-12-31 guns (GR-107): the turrets of the Mark I and two guns by hand in the side hatches. 500 rounds for each tail gun, because the next turret had twice as many with 1,000. The rest of the figures, and the arcs, are estimates.",
+  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. Radar is left out: Wikipedia has it fitted from October 1941. Bombs are a loadout (GR-122); depth charges are left out. It needs sheltered water, for which the runway stands: it can use bases, not ships. 2026-12-30 flight performance (GR-100): Wing, power, 2,552 gallons of fuel and the height of the top speed from Wikipedia, fuel use from its page on the Pegasus. Estimates: load limit, load, usual turn. 2026-12-31 guns (GR-107): the turrets of the Mark I and two guns by hand in the side hatches. 500 rounds for each tail gun, because the next turret had twice as many with 1,000. The rest of the figures, and the arcs, are estimates.",
   "characteristics": {
     "crew": 9,
     "length_m": 26.01,
@@ -26,6 +26,7 @@
     "fuel_kg": 8350
   },
   "game_attributes": {
+    "bombsight": "ballistic",
     "data_link": {
       "type": "voice",
       "name": "Voice and teletype",
@@ -160,5 +161,15 @@
     }
   ],
   "sensors": [],
-  "weapons": []
+  "weapons": [],
+  "loadouts": [
+    {
+      "id": "gp250",
+      "name": "Bombs: 8 GP 250 lb",
+      "notes": "Representative load.",
+      "weapons": [
+        { "weapon_id": 999000452, "label": "GP 250 lb", "quantity": 8 }
+      ]
+    }
+  ]
 }
