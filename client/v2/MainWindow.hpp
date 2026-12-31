@@ -134,6 +134,7 @@ private:
     enum class UnitNames { Names, Callsigns, Both };
     void labelUnits(SnapshotPacket& picture) const;
     void nameCallsign();
+    void addTubeItems(QMenu* menu, const TrackState& boat); // GR-114.
     void readResult(const std::string& text); // GR-112.
     void showResult();
     nlohmann::json result_;

@@ -84,6 +84,29 @@ void wires() {
     CHECK(!sim.wire_holds(t, nullptr));
 }
 
+// 10.2.7: after a miss, a wire that has held takes the torpedo back.
+void after_a_miss() {
+    Simulation sim; miles::map = {}; load(sim);
+    int missed = 0, held = 0;
+    for (int i = 0; i < 1500; ++i) {
+        sim.sim_time = i * 7.0;
+        Entity t = torpedo(static_cast<uint32_t>(9000 + i), 60, -0.1, 0);
+        t.munition.hit_probability = 0.0; t.munition.wire_guided = false; t.munition.wire_trails = i % 10 != 0; // One in ten had lost it before.
+        t.missile_guidance = MissileGuidance::Terminal; t.target_id = 2;
+        const bool trailed = t.munition.wire_trails;
+        sim.attack_with_torpedo(t, sim.entities[1]);
+        CHECK(t.alive && !t.munition.wire_trails && (trailed || !t.munition.wire_guided) && t.missile_guidance == MissileGuidance::Search);
+        if (trailed) { ++missed; held += t.munition.wire_guided; CHECK(!t.munition.wire_guided || t.munition.lost_target_id == 0); }
+    }
+    CHECK(std::abs(held / double(missed) - 0.6) < 0.05);
+    // Homing by itself, it still loses the wire when the boat hurries away.
+    Entity& boat = sim.entities[0];
+    Entity t = torpedo(20000, 60, -5, 0);
+    t.munition.wire_guided = false; t.munition.wire_trails = true;
+    boat.speed_kts = 30;
+    CHECK(!sim.wire_holds(t, &boat) && !t.munition.wire_trails && !t.munition.wire_guided);
+}
+
 void each_other() {
     Simulation sim; miles::map = {}; load(sim);
     const auto after = [&](Entity second, MissileGuidance first_does) {
@@ -161,6 +184,7 @@ void layers() {
 int main() {
     settings();
     wires();
+    after_a_miss();
     each_other();
     layers();
     std::puts("GR-087 torpedo wires and searches: ok");

@@ -122,7 +122,7 @@ int main() {
         const auto shown = saved_games::read(file);
         CHECK(shown.problem.empty() && !shown.title.empty() && !shown.turns && shown.game_sec > 0.0 && shown.game_sec <= whole.sim.sim_time && shown.game_sec > whole.sim.sim_time - 60.0);
         auto older = saved;
-        older.replace(older.find("\"protocol\":"), 12, "\"protocol\":1");
+        older.replace(older.find("\"protocol\":"), 12, "\"protocol\":7");
         put(other, older);
         const auto old = saved_games::read(other);
         CHECK(old.problem.find("another version") != std::string::npos && old.title == shown.title);

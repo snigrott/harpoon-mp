@@ -427,6 +427,29 @@ void Simulation::order_callsign(Side side, const CommandPacket& cmd) {
     (*found)->tactical = callsign_for(**found, player_name::clean(std::string_view(cmd.name, strnlen(cmd.name, sizeof(cmd.name))), "", sizeof(cmd.name) - 1));
 }
 
+// slot: as WeaponState.weapon_id.
+WeaponInventoryItem* Simulation::weapon_in_slot(Entity& unit, uint8_t slot) {
+    uint8_t next = 3;
+    for (auto& item : unit.weapon_inventory) {
+        const uint8_t own = item.catalogue_id == unit.weapon_catalogue_id ? 0 : item.catalogue_id == unit.alt_weapon_catalogue_id ? 1
+            : item.catalogue_id == unit.gun_catalogue_id ? 2 : next++;
+        if (own == slot) return &item;
+    }
+    return nullptr;
+}
+
+// GR-114.
+void Simulation::order_tube(Side side, const CommandPacket& cmd) {
+    Entity* boat = find_by_id(cmd.controlled_id);
+    if (!boat || !boat->alive || boat->side != side) return;
+    const WeaponInventoryItem* weapon = weapon_in_slot(*boat, cmd.weapon_slot);
+    if (!weapon) return;
+    const std::string why = boat->torpedo_room.change(cmd.change_tube - 1u, weapon->catalogue_id, boat->tube_stock());
+    const std::string text = weapon->name + (why.empty() ? " goes into tube " + std::to_string(cmd.change_tube) : " " + why);
+    if (!why.empty() && answer) { answer->refused = true; answer->text = text; }
+    side_weapon_event(side, std::string("TUBES: ") + boat->name + ": " + text);
+}
+
 // Every group has a name. While it is put together the game's suggestion follows what is in it; a player's name stays.
 void Simulation::name_groups(Side side) {
     namespace names = naming;
@@ -571,12 +594,7 @@ bool Simulation::give_order(Side side, const CommandPacket& cmd) {
     std::string weapon;
     if (unit) {
         before = {unit->ordered_heading_deg.value_or(unit->heading_deg), unit->ordered_speed_kts.value_or(unit->astern ? -unit->speed_kts : unit->speed_kts), unit->contact_type == "air"};
-        uint8_t next = 3; // As WeaponState.weapon_id.
-        for (const auto& item : unit->weapon_inventory) {
-            const uint8_t slot = item.catalogue_id == unit->weapon_catalogue_id ? 0 : item.catalogue_id == unit->alt_weapon_catalogue_id ? 1
-                : item.catalogue_id == unit->gun_catalogue_id ? 2 : next++;
-            if (slot == cmd.weapon_slot) { weapon = item.name; break; }
-        }
+        if (const auto* item = weapon_in_slot(const_cast<Entity&>(*unit), cmd.weapon_slot)) weapon = item->name;
     }
     const uint64_t id = player_orders.add(side, sim_time, for_all ? "" : unit ? unit->name : "?",
         order_log::describe(cmd, before, contact_name(side, cmd.target_contact_handle), weapon));
@@ -722,6 +740,7 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
     if (cmd.doctrine_scope != DoctrineScope::None) { apply_doctrine_order(side, cmd); return nullptr; }
     if (cmd.torpedo_id) { order_torpedo_speed(side, cmd); return nullptr; }
     if (cmd.air_order != AirOrder::None) { order_aircraft(side, cmd); return nullptr; }
+    if (cmd.change_tube) { order_tube(side, cmd); return nullptr; }
     if (cmd.set_callsign) { order_callsign(side, cmd); return nullptr; }
     if (cmd.group_order != GroupOrder::None) { order_group(side, cmd); return nullptr; }
     if (cmd.ask_identity) { ask_identity(side, cmd); return nullptr; }

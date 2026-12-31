@@ -286,6 +286,7 @@ void Simulation::tick(double dt_sec) {
         if (!ship.alive || ship.is_missile) continue;
         update_damage(ship, dt_sec);
         if (!ship.alive) continue;
+        if (!ship.torpedo_room.tubes.empty()) ship.torpedo_room.work(sim_time, ship.tube_stock());
         sonar_sensor::run_emcon(ship, dt_sec);
         radar_sensor::run_emcon(ship, dt_sec);
     }

@@ -3,6 +3,7 @@
 #include "../geo.hpp"
 #include "sim_core.hpp"
 #include "doctrine/assess.hpp"
+#include <utility>
 #include <cstdio>
 #include <string_view>
 
@@ -127,6 +128,12 @@ void Simulation::attack_with_torpedo(Entity& torpedo, Entity& target) {
     geo::put_aim(launch, geo::ahead(torpedo, torpedo.heading_deg, on));
     torpedo.missile_guidance = MissileGuidance::Search;
     torpedo.target_id = 0;
+    // 10.2.7: with a wire that is still whole it is steered back at what the boat knows of the target.
+    if (std::exchange(profile.wire_trails, false)) {
+        profile.wire_guided = weapon_roll(torpedo, target.id, 22) >= torpedo_rules.wire.after_miss;
+        side_weapon_event(torpedo.side, std::string("TORPEDO: the wire of ") + torpedo.name + (profile.wire_guided ? " has held; it can be steered back" : " broke after the miss; it goes on by itself"));
+        if (profile.wire_guided) profile.lost_target_id = 0; // The boat shows it where to look.
+    }
 }
 
 bool Simulation::torpedo_can_home(const Entity& torpedo, const Entity& target) const {
@@ -191,7 +198,7 @@ void Simulation::lay_wire(Entity& torpedo, const Entity& launcher) {
 bool Simulation::wire_holds(Entity& torpedo, const Entity* launcher) {
     auto& profile = torpedo.munition;
     const auto& wire = torpedo_rules.wire;
-    if (!profile.wire_guided) return false;
+    if (!profile.wire_guided && !profile.wire_trails) return false;
     bool broken = !launcher || !launcher->alive;
     if (!broken && launcher->vertical.domain == OperatingDomain::Air) broken = launcher->speed_kts > wire.helicopter_kts;
     else if (!broken) {
@@ -205,7 +212,7 @@ bool Simulation::wire_holds(Entity& torpedo, const Entity* launcher) {
         broken = profile.wire_throw < wire.breaks(launcher->speed_kts, turned);
     }
     if (!broken) return true;
-    profile.wire_guided = false;
+    profile.wire_guided = profile.wire_trails = false;
     side_weapon_event(torpedo.side, std::string("TORPEDO: the wire of ") + torpedo.name + " broke; it goes on by itself");
     return false;
 }
@@ -379,6 +386,7 @@ void Simulation::update_torpedo(Entity& torpedo, double dt_sec) {
     namespace rules = game_weapon_employment;
     auto& launch = torpedo.missile_launch;
     auto& profile = torpedo.munition;
+    if (profile.wire_trails) wire_holds(torpedo, find_by_id(torpedo.missile_launcher_id));
     if (torpedo.missile_guidance == MissileGuidance::Terminal) {
         Entity* target = find_by_id(torpedo.target_id);
         if (!target || !torpedo_can_home(torpedo, *target) ||
@@ -386,6 +394,7 @@ void Simulation::update_torpedo(Entity& torpedo, double dt_sec) {
             log_event("TORPEDO LOST CONTACT: #%u %s searching again", torpedo.id, torpedo.name);
             torpedo.missile_guidance = MissileGuidance::Search;
             torpedo.target_id = 0;
+            profile.wire_guided = std::exchange(profile.wire_trails, false);
         } else {
             const double range = distance(torpedo, *target);
             const bool wake = follows_wake(torpedo, *target);
@@ -463,7 +472,7 @@ void Simulation::update_torpedo(Entity& torpedo, double dt_sec) {
             if (chosen) {
                 torpedo.missile_guidance = MissileGuidance::Terminal;
                 torpedo.target_id = chosen->id;
-                profile.wire_guided = false;
+                profile.wire_trails = std::exchange(profile.wire_guided, false);
                 set_torpedo_speed(torpedo, TorpedoSpeed::Fast);
                 if (profile.watched_id != chosen->id) watch_target(profile, *chosen);
                 log_event("TORPEDO HOMING: #%u %s acquired #%u %s at %.2f nm",

@@ -72,6 +72,7 @@
       "notes": "Assumed."
     }
   ],
+  "torpedo_tubes": {"groups": [{"count": 6, "weapons": [999000094, 611]}], "reloaded_at_once": 4, "notes": "Six 533 mm bow tubes."},
   "weapons": [
     {
       "weapon_id": 999000094,

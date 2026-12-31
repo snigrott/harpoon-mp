@@ -3,6 +3,7 @@
   "wire": {
     "_comment": "Chances in per cent. One throw decides for each period_sec. The lists are for speeds of up to 10, up to 15, up to 20 and more knots: at that speed alone, and with a turn of more than turn_deg or another depth since the launch as well.",
     "breaks_at_launch_percent": 20,
+    "breaks_after_miss_percent": 40,
     "period_sec": 180,
     "up_to_kts": [10, 15, 20],
     "speed_percent": [0, 25, 50, 100],

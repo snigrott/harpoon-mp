@@ -105,6 +105,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-110](GR-110-sonobuoys.md) | Sonobuoys | Implemented; live acceptance pending |
 | [GR-111](GR-111-names-and-callsigns.md) | Names and callsigns | Implemented; live acceptance pending |
 | [GR-112](GR-112-victory.md) | Victory, points and the time limit | Implemented; live acceptance pending |
+| [GR-114](GR-114-torpedo-tubes.md) | Torpedo tubes of submarines | Implemented; live acceptance pending |
 
 The [punch list](../docs/PUNCHLIST_4.5.md) tracks open work. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the punch list.
 

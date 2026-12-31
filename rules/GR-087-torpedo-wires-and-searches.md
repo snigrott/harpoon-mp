@@ -20,6 +20,7 @@ Extends [GR-017](GR-017-sam-torpedo-asw-employment.md) and [GR-064](GR-064-torpe
 
 - One throw decides for each three minutes. It breaks at the moment the unit does what the throw does not allow, so slowing down in time helps only against the next throw.
 - A torpedo dropped by a helicopter keeps its wire only while the helicopter goes at most 50 kt.
+- **After a miss** (10.2.7): the wire trails on while the torpedo homes, in danger as before. If the torpedo then misses, the wire breaks in 40% of cases. Otherwise the boat steers it again: at the contact by itself, or where the player orders it.
 - The side is told. The torpedo goes on by itself to where it was last sent, and takes no more orders.
 - The computer's submarines stay below 10 kt while they wait for their torpedoes, unless they have to run.
 
@@ -62,7 +63,7 @@ Torpedoes from aircraft and rockets search in circles of half a mile. When there
 ## Limits
 
 - The search depth of a torpedo carried by a rocket cannot be chosen.
-- The wire is given up when the torpedo finds a target. In the rulebook it can be steered back after a miss (10.2.7).
+- While it homes, the torpedo takes no orders.
 - Ice is not in the game.
 - The placement roll of the rulebook is not made, so coating and shallow water shorten the seeker's range. For another attack after a miss they also count as in GR-064.
 - A wire cannot be cut on purpose, and does not keep its tube from being loaded again.

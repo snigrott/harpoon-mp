@@ -13,7 +13,7 @@
 namespace torpedo_settings {
 
 struct Wire {
-    double at_launch = 0.0, period_sec = 180.0, turn_deg = 45.0, helicopter_kts = 50.0;
+    double at_launch = 0.0, after_miss = 1.0, period_sec = 180.0, turn_deg = 45.0, helicopter_kts = 50.0;
     std::array<double, 3> up_to_kts{};
     std::array<double, 4> speed{}, speed_and_turn{};
     // Chance in each period that the wire breaks.
@@ -61,6 +61,7 @@ inline Settings read(const nlohmann::json& file) {
     Settings s;
     const auto& wire = part("wire");
     s.wire.at_launch = one(wire, "breaks_at_launch_percent", 0, 100) / 100.0;
+    s.wire.after_miss = one(wire, "breaks_after_miss_percent", 0, 100) / 100.0;
     s.wire.period_sec = one(wire, "period_sec", 1, 3600);
     s.wire.turn_deg = one(wire, "turn_deg", 0, 180);
     s.wire.helicopter_kts = one(wire, "helicopter_kts", 0, 1000);

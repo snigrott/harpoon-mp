@@ -261,6 +261,9 @@ public:
     std::string mission_name(Side side);
     std::string callsign_for(const Entity& e, const std::string& wanted);
     void give_callsigns();
+    void order_tube(Side side, const CommandPacket& cmd); // GR-114.
+    std::string tube_refusal(const Entity& ship, const WeaponInventoryItem& weapon) const;
+    WeaponInventoryItem* weapon_in_slot(Entity& unit, uint8_t slot);
     void order_callsign(Side side, const CommandPacket& cmd);
     // GR-112.
     game_victory::Rules victory;

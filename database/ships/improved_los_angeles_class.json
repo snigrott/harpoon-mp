@@ -113,6 +113,7 @@
       "notes": "Existing catalogue record."
     }
   ],
+  "torpedo_tubes": {"groups": [{"count": 4, "weapons": [999000025]}], "reloaded_at_once": 2, "notes": "Four 533 mm tubes amidships."},
   "weapons": [
     {
       "weapon_id": 2459,

@@ -563,6 +563,22 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                         }
                         w.ready = supported && w.spreads_ready > 0 ? 1 : 0;
                     }
+                    if (e.torpedo_room.holds(item.catalogue_id)) { // GR-114.
+                        const auto& room = e.torpedo_room;
+                        w.in_tubes = 1;
+                        w.tubes_loaded = static_cast<uint8_t>(room.loaded(item.catalogue_id));
+                        if (const double next = room.next_ready_sec(item.catalogue_id); next >= 0.0) w.tube_ready_sec = static_cast<float>(std::max(1.0, next - sim_time));
+                        w.ready = supported && w.tubes_loaded > 0 ? 1 : 0;
+                        t.tube_count = static_cast<uint8_t>(std::min<size_t>(room.tubes.size(), MAX_TUBES));
+                        for (size_t i = 0; i < t.tube_count; ++i) {
+                            const auto& tube = room.tubes[i];
+                            if (tube.loaded == item.catalogue_id) t.tubes[i].loaded = w.weapon_id;
+                            if (tube.next == item.catalogue_id) t.tubes[i].next = w.weapon_id;
+                            t.tubes[i].changing = tube.changing ? 1 : 0;
+                            t.tubes[i].ready_sec = tube.done_sec >= 0.0 ? static_cast<float>(std::max(1.0, tube.done_sec - sim_time)) : 0.0f;
+                            if (game_torpedo_tubes::Room::fits(tube, item.catalogue_id) && w.weapon_id < 64) t.tubes[i].fits |= 1ull << w.weapon_id;
+                        }
+                    }
                     w.range_nm = static_cast<float>(item.max_range_nm);
                     w.surface_range_nm = static_cast<float>(item.surface_reach_nm());
                     const auto reach = weapon_reach(e, item);
