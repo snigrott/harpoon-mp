@@ -13,7 +13,7 @@ The owner opened the 2.7 line on December 30, 2026, and all work goes there ([AG
 | 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | T1 to T4 are done. T5 is dropped for now |
 | 6. Aircraft, air combat and airliners: A20 to A25, V1 to V9 | V2, V3, V9 and A20 are done |
 | 7. The rest of the agreed order: MAD, sonobuoys, infrared, chapters 7 and 9 | The three sensors are done |
-| 8. Answering an attack from out of sight: K1 to K3 | K1 is done |
+| 8. Answering an attack from out of sight: K1 to K3 | Done |
 | 9. Loose ends: C10, C11, U8, U9, G5, G6, O4 | Not started. Small, each on its own |
 | 10. Play styles and default rules for each side: C12 | Done ([GR-104](../rules/GR-104-play-styles.md)) |
 
@@ -113,7 +113,7 @@ The owner agreed to this order: dogfights, MAD, sonobuoys, infrared, then what i
 | Next | What to know |
 |---|---|
 | S1. MAD | Done ([GR-108](../rules/GR-108-magnetic-detectors.md)) |
-| S2. Sonobuoys | Done ([GR-110](../rules/GR-110-sonobuoys.md)). *Left open:* computer submarines that run from an active buoy, ships that receive them, patterns by one order |
+| S2. Sonobuoys | Done ([GR-110](../rules/GR-110-sonobuoys.md)). *Left open:* ships that receive them, patterns by one order |
 | S3. Infrared | Done for aircraft ([GR-109](../rules/GR-109-infrared-sensors.md)). *Left open:* the sets of the J-11B, J-15 and Su-35S, which need a source |
 | W17, W18, W20, W21 | Rest of chapter 7. For W18 the catalogue needs an anti-radiation missile first |
 | A2, A4, A9, A11, A12, A13, A15 | Rest of chapter 9. A13 changes every air defense battle: on its own, with a comparison before and after. A9 needs an older heat seeker in the catalogue |
@@ -128,10 +128,8 @@ How we decide when the rulebook and our engine disagree: real physics and the en
 Since #207 the computer looks for whoever fired at it and fires back ([GR-030](../rules/GR-030-computer-opponent.md), [GR-075](../rules/GR-075-captains-in-surface-battles.md)). Known limits:
 
 - **K1. A ship whose missiles do not reach.** Done: she stays beside a ship that reaches farther ([GR-075](../rules/GR-075-captains-in-surface-battles.md)). With nobody beside her she closes, as before.
-- **K2. No aircraft in the air.** Then only ships search. `launch_aircraft` in `shared/doctrine/air.cpp` sends aircraft up only against an
-  enemy that is on the plot. It should also launch one to search after an attack.
-- **K3. Waypoints.** Harpoons sent round by waypoints lead the search the wrong way. That is fair, but a searcher that finds nothing could
-  widen its search instead of flying the same line again.
+- **K2. No aircraft in the air.** Done ([GR-030](../rules/GR-030-computer-opponent.md)): one is launched to search, a helicopter first.
+- **K3. A search that finds nothing.** Done: each leg goes farther to the side, and the ring around the last known place grows.
 
 ## 9. Loose ends found when 2.6 was checked
 

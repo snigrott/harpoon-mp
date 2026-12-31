@@ -146,9 +146,28 @@ void pilots() {
     CHECK(orders({}, false, W::Tight, 20) == (P{1, 0}) && orders({buoy(2)}, false, W::Tight, 20) == (P{0, 0}) && orders({buoy(5)}, false, W::Tight, 20) == (P{1, 0}));
     CHECK(orders({buoy(2)}, true, W::Tight, 20) == (P{0, 1}) && orders({buoy(2)}, true, W::Hold, 20) == (P{1, 0}) && orders({buoy(1)}, true, W::Hold, 20) == (P{0, 0}));
 }
+// GR-110: a boat hears the pinging, and a computer captain slips away from it. The passive ones he does not notice.
+void running_away() {
+    const int boat = record_of("victor_iii_project_671rtmk.json");
+    for (const BuoyKind kind : {BuoyKind::Passive, BuoyKind::Active}) {
+        Simulation sim;
+        load(sim, Json::array({unit(1, ORION, "BLUE", 0, 1, 210, 500), unit(2, boat, "RED", 0, 0, 5, -60)}));
+        drop(sim, 1, kind);
+        for (int i = 0; i < 100; ++i) { put(sim, 1, 10, 0); sim.tick(1.0); }
+        const auto picture = sim.build_snapshot(Side::Red);
+        const auto own = std::find_if(picture.tracks.begin(), picture.tracks.begin() + picture.track_count, [](const TrackState& t) { return t.id == 2; });
+        CHECK(own->ping_warning == (kind == BuoyKind::Active));
+        if (kind == BuoyKind::Active) CHECK(std::abs(std::remainder(own->ping_bearing_deg - sim.heading_to(at(sim, 2), sim.buoys[0].lon, sim.buoys[0].lat), 360.0)) < 10.0);
+        ComputerCommander c;
+        double course = -1.0, speed = 0.0;
+        for (const auto& order : c.think(picture)) if (order.controlled_id == 2 && order.new_course) { course = order.target_heading_deg; speed = order.target_speed_kts; }
+        if (kind == BuoyKind::Active) CHECK(std::abs(std::remainder(course - own->ping_bearing_deg - 180.0, 360.0)) < 2.0 && speed > 0.0 && speed < 13.0);
+    }
+}
 } // namespace
 
 int main() {
+    running_away();
     dropping();
     pilots();
     listening();

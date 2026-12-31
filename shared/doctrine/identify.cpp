@@ -142,6 +142,7 @@ void ComputerCommander::note_attack(const TrackState& unit, Unit& memory) {
             }
             trail->alarm = now_;
         }
+    for (const Trail& trail : trails_) if (trail.launched == unit.id) { memory.told_of = trail.missile; return; } // K2: sent for this.
     for (const Trail& trail : trails_) // One far away is for others to answer.
         if (geo::distance(unit, trail) <= ANSWERS_NM && std::any_of(contacts_.begin(), contacts_.end(), [&](const TrackState* c) { return c->id == trail.missile; })) memory.told_of = trail.missile;
 }
@@ -168,8 +169,8 @@ const TrackState* ComputerCommander::suspect_on(const Trail& trail, const TrackS
     return nearest(unit, [&](const TrackState& c) {
         return unknown_vessel(c) && c.platform_domain != PlatformDomain::Subsurface && concerns(c) && evidence(c).civil_since < 0.0 &&
             (!unit.is_aircraft || evidence(c).looked_sec < LOOK_SEC) &&
-            (trail.enemy ? geo::distance(geo::Place{trail.seen_x, trail.seen_y}, c) <= 2.0 * TRAIL_AROUND_NM
-                         : std::abs(turn(trail.bearing_deg, bearing(trail.x, trail.y, c.lon, c.lat))) <= TRAIL_DEG); });
+            (trail.enemy ? geo::distance(geo::Place{trail.seen_x, trail.seen_y}, c) <= trail.around_nm() + TRAIL_AROUND_NM
+                         : std::abs(turn(trail.bearing_deg, bearing(trail.x, trail.y, c.lon, c.lat))) <= TRAIL_DEG + trail.widest_deg()); });
 }
 
 // One aircraft that has heard of the attack searches back along the missile's path. Once an enemy ship is on
@@ -183,6 +184,7 @@ bool ComputerCommander::find_attacker(const TrackState& unit, Unit& memory) {
     if (const TrackState* enemy = enemy_on(*trail, unit)) {
         const double speed = std::max(memory.home_speed, 60.0);
         because(unit, doctrine::Stage::Fight, "keeps an eye on", enemy);
+        trail->legs = 0;
         go(unit, course_to_range(unit, *enemy, SCOUT_STANDOFF_NM, speed), speed, height);
         return true;
     }
@@ -197,16 +199,20 @@ bool ComputerCommander::find_attacker(const TrackState& unit, Unit& memory) {
     const geo::Place attacked{trail->x, trail->y};
     if (trail->enemy) { // Around the place where it was.
         because(unit, doctrine::Stage::Identify, "searches where the enemy was last seen");
-        const auto corner = [&] { to = geo::ahead(geo::Place{trail->seen_x, trail->seen_y}, memory.search_bearing, TRAIL_AROUND_NM); };
+        const auto corner = [&] { to = geo::ahead(geo::Place{trail->seen_x, trail->seen_y}, memory.search_bearing, trail->around_nm()); };
         corner();
-        if (geo::distance(unit, to) < 3.0) { memory.search_bearing = wrap(memory.search_bearing + 60.0); corner(); }
+        if (geo::distance(unit, to) < 3.0) { ++trail->legs; memory.search_bearing = wrap(memory.search_bearing + 60.0); corner(); } // Each round is wider.
     } else { // Out along the line and back.
         because(unit, doctrine::Stage::Identify, "searches where the missiles came from");
-        const double along = geo::along_track(attacked, trail->bearing_deg, unit);
-        if (along >= TRAIL_NM) trail->back = true;
-        else if (along <= 5.0) trail->back = false;
-        const double next = trail->back ? along - 10.0 : std::max(along, 0.0) + 10.0;
-        to = geo::ahead(attacked, trail->bearing_deg, next);
+        const auto line = [&] { return wrap(trail->bearing_deg + trail->aside_deg()); };
+        double along = geo::along_track(attacked, line(), unit);
+        // At each end it changes to the next line, so that it does not fly the same way twice.
+        if (!trail->back ? along >= TRAIL_NM : along <= 5.0) {
+            trail->back = !trail->back;
+            ++trail->legs;
+            along = geo::along_track(attacked, line(), unit);
+        }
+        to = geo::ahead(attacked, line(), trail->back ? along - 10.0 : std::max(along, 0.0) + 10.0);
     }
     go(unit, geo::bearing(unit, to), speed, height);
     return true;

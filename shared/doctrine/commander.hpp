@@ -289,6 +289,7 @@ private:
     std::map<uint64_t, AirTask> air_tasks_; // By aircraft, from the order to launch until it turns for home.
     double next_air_plan_sec_ = 0.0;
     void launch_aircraft(const SnapshotPacket& picture);
+    void launch_searchers(const SnapshotPacket& picture);
     bool fly_task(const TrackState& unit);
     bool fly_look(const TrackState& unit, AirTask& task);
 
@@ -353,6 +354,12 @@ private:
         uint64_t missile = 0, scout = 0, enemy = 0;
         double x = 0.0, y = 0.0, bearing_deg = 0.0, alarm = 0.0, seen_x = 0.0, seen_y = 0.0;
         bool back = false; // The aircraft has been to the end of the line and searches it the other way.
+        int legs = 0;      // K3: how often it has turned without finding anybody. The search widens with it.
+        uint64_t launched = 0; double launched_sec = 0.0; // K2: sent up to search.
+        // Out to one side of the line, then to the other, each time farther from it.
+        double aside_deg() const { const int n = std::min(legs, 6); return (n % 2 ? 1.0 : -1.0) * ((n + 1) / 2) * TRAIL_DEG; }
+        double widest_deg() const { return (std::min(legs, 6) + 1) / 2 * TRAIL_DEG; }
+        double around_nm() const { return TRAIL_AROUND_NM * (1.0 + 0.5 * std::min(legs / 6, 6)); }
     };
     std::vector<Trail> trails_; // One for each fight.
     std::vector<uint64_t> sunk_; // Enemies known to have gone down.

@@ -327,7 +327,7 @@ struct Entity {
         return {game_visual::size_class(displacement_t), merchant_hull, controllable_pitch, base_max_speed_kts, waterjet};
     }
     game_sonobuoys::Rack buoys; // GR-110.
-    double next_buoy_sec = 0.0;
+    double next_buoy_sec = 0.0, ping_until_sec = -1.0, ping_bearing_deg = 0.0;
     detectors::Fit detectors; // GR-108, GR-109.
     game_dogfight::State dogfight; // GR-094, GR-096.
     double evading_missile_until_sec = -1.0; // GR-048, aircraft only.

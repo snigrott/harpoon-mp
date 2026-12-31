@@ -190,6 +190,10 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 t.missile_warning = 1;
                 t.missile_warning_deg = static_cast<float>(e.guided_on_deg);
             }
+            if (friendly && sim_time <= e.ping_until_sec) {
+                t.ping_warning = 1;
+                t.ping_bearing_deg = static_cast<float>(e.ping_bearing_deg);
+            }
             if (friendly && sim_time <= e.wake_until_sec) {
                 t.wake_warning = 1;
                 t.wake_bearing_deg = static_cast<float>(e.wake_bearing_deg);

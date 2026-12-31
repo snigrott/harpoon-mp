@@ -158,6 +158,11 @@ void ComputerCommander::sail(const TrackState& unit, Unit& memory) {
 }
 
 void ComputerCommander::stalk(const TrackState& unit, Unit& memory) {
+    // GR-110: an active sonobuoy has found it, or soon will. Away from it, deep, and no louder than before.
+    if (unit.ping_warning && unit.doctrine[DoctrineField::Evade]) {
+        because(unit, doctrine::Stage::Survive, "slips away from an active sonobuoy");
+        return go(unit, wrap(unit.ping_bearing_deg + 180.0), std::min(memory.quiet_speed, QUIET_WITHDRAWAL_KTS), unit.min_elevation_m * 0.75);
+    }
     // Quiet comes first: never faster than the propeller stays silent.
     if (unit.cavitating && unit.helm != HelmMode::Hard) memory.quiet_speed = std::max(4.0, std::min(memory.quiet_speed, unit.speed_kts - 1.5));
     // A torpedo that may still be on its wire keeps it slow (GR-087).

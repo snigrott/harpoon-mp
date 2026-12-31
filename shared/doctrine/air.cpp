@@ -10,7 +10,36 @@ constexpr double STRIKE_REACH_NM = 15.0;    // A missile must reach beyond the g
 constexpr double INTERCEPT_NM = 200.0;      // Fighters are not sent farther than this.
 constexpr double READY_WITHIN_MIN = 45.0;   // Others are for the next raid.
 constexpr double TARGET_LOST_SEC = 600.0;   // Goes on this long to where the target was last reported.
+constexpr double SEARCH_FOR_SEC = 1800.0;   // After the last missile of an attack somebody is still sent to look.
+constexpr double LAUNCHED_BY_SEC = 3600.0;  // One that is not in the air by then never will be.
 constexpr size_t STRIKERS = 4, FIGHTERS = 2; // For one target.
+}
+
+// K2: missiles came from nobody on the plot, and no aircraft is up to look for him. One is launched. It needs no
+// weapons: a helicopter goes first, then whoever is ready soonest. It comes home when its fuel says so.
+void ComputerCommander::launch_searchers(const SnapshotPacket& picture) {
+    for (Trail& trail : trails_) {
+        const auto up = [&](uint64_t id) { return id && std::any_of(own_.begin(), own_.end(), [&](const TrackState* t) { return t->id == id; }); };
+        if (trail.enemy || now_ - trail.alarm > SEARCH_FOR_SEC || up(trail.scout) || up(trail.launched) || (trail.launched && now_ - trail.launched_sec < LAUNCHED_BY_SEC)) continue;
+        const AircraftAboard* best = nullptr;
+        const auto rank = [](const AircraftAboard& a) { return std::tuple(!a.rotary, a.strike_nm > 0.0f, a.minutes_to_launch(), a.id); };
+        for (const TrackState* host : own_) {
+            if (!host->air_aboard || host->abandoned || geo::distance(*host, trail) > ANSWERS_NM) continue;
+            const auto style = picture.orders_of(host->mission).style;
+            const auto memory = units_.find(host->id);
+            if (style.look_first == LookFirst::Nobody || style.enemy == EnemyAction::Ignore || memory == units_.end() || memory->second.told_of != trail.missile) continue; // It has not heard of it.
+            for (const auto& a : picture.aircraft)
+                if (a.host_id == host->id && a.host_ready && !a.launch_ordered && a.risk_pct == 0 && a.minutes_to_launch() <= READY_WITHIN_MIN && !air_tasks_.contains(a.id) &&
+                    a.radius_nm >= geo::distance(*host, trail) + 0.5 * TRAIL_NM && (!best || rank(a) < rank(*best))) best = &a;
+        }
+        if (!best) continue;
+        CommandPacket order = blank(nullptr);
+        order.controlled_id = best->id;
+        order.air_order = AirOrder::Launch;
+        orders_.push_back(order);
+        trail.launched = best->id; trail.launched_sec = now_;
+        reasons_.push_back(std::string("DECISION: ") + best->name + " " + doctrine::name(doctrine::Stage::Identify) + ": launched to search for whoever fired at us");
+    }
 }
 
 // What a base or carrier has been told of decides, not the whole picture of the side.
@@ -22,6 +51,7 @@ void ComputerCommander::launch_aircraft(const SnapshotPacket& picture) {
         return std::none_of(own_.begin(), own_.end(), [&](const TrackState* t) { return t->id == entry.first; }) &&
             std::none_of(picture.aircraft.begin(), picture.aircraft.end(), [&](const AircraftAboard& a) { return a.id == entry.first && a.launch_ordered; }) &&
             now_ - entry.second.ordered_sec > PLAN_SEC; });
+    launch_searchers(picture);
     for (size_t i = 0; i < picture.track_count; ++i) {
         const TrackState& host = picture.tracks[i];
         if (host.solution != ContactSolution::Exact || host.air_aboard == 0 || host.abandoned) continue;

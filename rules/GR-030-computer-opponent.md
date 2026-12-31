@@ -62,7 +62,10 @@ commands the side, who can change them at any time.
   whoever is there and does not sound like a merchant. Once an enemy ship is on the plot it stays 30 nm from it, so that the
   others can fire; when it is lost, the aircraft searches around the place where it was. **It goes on** until that ship is seen to sink or
   the orders change. Fuel and missiles aimed at it come first. Ships go there as well, unless their captain is cautious ([GR-075](GR-075-captains-in-surface-battles.md)).
-  A missile sent round by waypoints leads them astray.
+  With no aircraft in the air, a ship or base that has heard of the attack launches one within 30 minutes of the last missile: a helicopter first, then one without
+  missiles for ships, then whichever is ready soonest. A player's side launches its own.
+  A missile sent round by waypoints leads them astray at first. A search that finds nobody widens: each time the aircraft turns it takes a line 20° farther to the
+  side, up to 60°, and around the place where an enemy was last seen it flies ever wider rings, from 15 to 60 nm.
 - **Distances** to fight from stay within the range that the rules allow (`range_surface`, `range_subsurface`).
 - **Clear shot:** no missile or torpedo is fired while a friendly, neutral or unknown
   ship could be near the target when it arrives. If another enemy is clear, that one

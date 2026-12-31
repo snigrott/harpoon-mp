@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 95;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 96;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 enum class GroupOrder : uint8_t { None = 0, Join = 1, Leave = 2, Split = 3 };
@@ -641,6 +641,8 @@ struct TrackState {
     uint8_t torpedo_has_medium = 0;
     uint8_t missile_warning = 0; // Own aircraft: a radar guides a missile onto it, GR-048.
     float missile_warning_deg = 0.0f; // Where that radar is.
+    uint8_t ping_warning = 0;         // Own submarine: an active sonobuoy near by, GR-110.
+    float ping_bearing_deg = 0.0f;
     uint8_t wake_warning = 0;         // Own ship: torpedo tracks in sight, GR-074.
     float wake_bearing_deg = 0.0f, wake_track_deg = 0.0f; // Where they are, and which way they run.
     uint8_t known_torpedo = 0; // A contact this side takes for a torpedo, whatever its label says.

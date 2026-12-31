@@ -158,6 +158,48 @@ int main() {
         CHECK(said(search(true, {elsewhere, suspect}), (std::string("may have fired at us, takes a look at ") + suspect.label).c_str()));
         CHECK(said(search(true, {elsewhere, contact(0x100000009ULL, 30, 28, ContactAffiliation::Hostile)}), "keeps an eye on"));
 
+        // K2: nobody is in the air. A helicopter is launched for it once, and only from a ship that has heard of the attack.
+        const auto launches = [](bool told, bool airborne) {
+            ComputerCommander c;
+            auto ship = own_ship(1, 0, 0), scout = own_ship(2, -5, 0);
+            ship.air_aboard = 2; scout.is_aircraft = 1; scout.weapon_count = 0; scout.speed_kts = scout.ordered_speed_kts = 80;
+            auto missile = contact(0x10000000AULL, 20, 20, ContactAffiliation::Hostile); missile.speed_kts = 550; missile.heading_deg = 225; missile.platform_domain = PlatformDomain::Air;
+            missile.aging = static_cast<uint8_t>(contact_aging::Kind::Missile); std::snprintf(missile.label, sizeof(missile.label), "VAMPIRE-010");
+            AircraftAboard jet, helicopter;
+            jet.id = 50; helicopter.id = 51; helicopter.rotary = 1;
+            for (auto* plane : {&jet, &helicopter}) { plane->host_id = 1; plane->host_ready = 1; plane->status = 4; plane->radius_nm = 200.0f; }
+            std::vector<uint32_t> launched;
+            for (double now = 0.0; now <= 600.0; now += 5.0) {
+                std::vector<TrackState> all{ship};
+                if (airborne) all.push_back(scout);
+                if (now < 20.0) all.push_back(missile);
+                auto p = picture(now, all); p.aircraft = {jet, helicopter};
+                for (const auto& order : c.think(p, false, [told](uint64_t, uint64_t) { return told; })) if (order.air_order == AirOrder::Launch) launched.push_back(order.controlled_id);
+            }
+            return launched;
+        };
+        CHECK(launches(true, false) == std::vector<uint32_t>{51} && launches(false, false).empty() && launches(true, true).empty());
+        // K3: it does not fly the same line again. Each time it turns, it looks farther to the side.
+        {
+            ComputerCommander c;
+            auto ship = own_ship(1, 0, 0), scout = own_ship(2, 0, 1);
+            scout.is_aircraft = 1; scout.weapon_count = 0;
+            auto missile = contact(0x10000000AULL, 0, 20, ContactAffiliation::Hostile); missile.speed_kts = 550; missile.heading_deg = 180; missile.platform_domain = PlatformDomain::Air;
+            missile.aging = static_cast<uint8_t>(contact_aging::Kind::Missile); std::snprintf(missile.label, sizeof(missile.label), "VAMPIRE-010");
+            double widest = 0.0, first = 0.0, course = 0.0;
+            for (double now = 0.0; now <= 5400.0; now += 5.0) {
+                std::vector<TrackState> all{ship, scout};
+                if (now < 20.0) all.push_back(missile);
+                if (const double ordered = course_of(c.think(picture(now, all)), 2); ordered >= 0.0) course = ordered;
+                const auto on = geo::ahead(scout, course, 200.0 * 5.0 / 3600.0); // At 200 knots.
+                geo::put(scout, on); scout.heading_deg = scout.ordered_heading_deg = static_cast<float>(course);
+                const double aside = std::abs(geo::offset(ship, scout).east);
+                if (now <= 1000.0) first = std::max(first, aside);
+                widest = std::max(widest, aside);
+            }
+            CHECK(first < 5.0 && widest > 20.0);
+        }
+
         // It goes on, even after an hour and with a stranger near, until the enemy is seen to sink. The captain's setting says whether a ship runs or goes there too.
         const auto fight = [](uint8_t how, bool found, bool sunk) {
             ComputerCommander c;
