@@ -124,9 +124,9 @@ Detection, classification and identification change only where they break the ga
 
 ### Strikes, mines
 
-- [ ] X1. Missiles and aircraft against land targets (11.1–11.3)
-- [ ] X2. Runways, radars and other parts of a base as separate targets; repair (11.5)
-- [ ] X3. Air defenses at bases
+- [ ] X1. Missiles and aircraft against land targets (11.1–11.3). Missiles: done (GR-117)
+- [x] X2. Runways, radars and other parts of a base as separate targets; repair (11.5)
+- [x] X3. Air defenses at bases (GR-117)
 - [ ] X4. Mines: laying, fields, sweeping, damage (chapter 13). Plan and list: [PLAN_MINES.md](PLAN_MINES.md)
 
 ### Electronic warfare

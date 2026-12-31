@@ -14,6 +14,12 @@ Weapons only fire where the ship's structure lets them ([GR-036](../../rules/GR-
 
 **Pop-up attack** in the Engage window makes a missile that can do it, such as the Harpoon, climb before its target and dive onto it ([GR-051](../../rules/GR-051-missile-turns-and-pop-up.md)).
 
+## Bases ashore
+
+A missile for land can be aimed at a part of a base: a runway, the aircraft shelters, the buildings, the air defences or the radar. Choose it under "Aim at" when you fire. Small parts are hit less often.
+
+A runway that is cut gets shorter, and heavy aircraft are the first that can no longer use it. Crews fill one cut every three hours. Click a base and open Air Operations to see how much of your own runway is left.
+
 ## Torpedoes
 
 Some torpedoes have two or three speeds; slower ones run farther and are harder to hear ([GR-040](../../rules/GR-040-two-speed-torpedoes.md)). Choose one in the Engage window. **Search depth** there sends a torpedo above or below the thermal layer ([GR-087](../../rules/GR-087-torpedo-wires-and-searches.md)). While it is still on its wire, right-click the torpedo to change it.

@@ -627,6 +627,8 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
         : maneuver == "none" ? game_point_defense::Maneuver::None : game_point_defense::Maneuver::Unknown;
     missile.popup = path.popup || pop_up == game_missile_flight::PopUp::Always;
     missile.warhead_kg = weapon.catalogue_attributes.value("warhead", nlohmann::json::object()).value("weight_kg", 0.0);
+    missile.aim_part = path.aim_part;
+    missile.cep_m = weapon.catalogue_attributes.value("cep_m", 0.0);
     missile.salvo_scout = weapon.catalogue_attributes.value("salvo_scout", false);
     if (missile.missile_seeker.passive_radar) {
         solution.launched_sec = sim_time;
