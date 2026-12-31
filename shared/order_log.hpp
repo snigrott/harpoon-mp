@@ -89,6 +89,7 @@ inline std::string describe(const CommandPacket& c, const Before& before, const 
         case AirOrder::Refuel: return "Refuel";
         case AirOrder::Patrol: return c.follow_count ? "Air patrol" : "End the air patrol";
     }
+    if (c.set_callsign) return "Change its callsign";
     if (c.group_order != GroupOrder::None) return c.group_order == GroupOrder::Join ? "Join a group" : c.group_order == GroupOrder::Leave ? "Leave its group" : c.group_order == GroupOrder::Name ? "Name its group" : "Split its group";
     if (c.call_up) return "Come up and report";
     if (c.drop_buoy != BuoyKind::None) return c.drop_buoy == BuoyKind::Active ? "Drop an active sonobuoy" : "Drop a passive sonobuoy";

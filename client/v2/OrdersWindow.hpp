@@ -45,6 +45,9 @@ private:
     QLabel* about_{nullptr};
     QLabel* nameLabel_{nullptr};
     QLineEdit* name_{nullptr};
+    QPushButton* suggest_{nullptr};
+    std::vector<std::string> countries_; // Of the side's units: how it names its missions (GR-111).
+    Side side_{Side::Neutral};
     StrategyPanel* strategy_{nullptr};
     QLabel* unitsLabel_{nullptr};
     QListWidget* units_{nullptr};

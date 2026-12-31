@@ -183,7 +183,7 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
 
 ## Every page used, and by what
 
-Written by `tools/sources.py --write`; do not edit by hand. 436 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
+Written by `tools/sources.py --write`; do not edit by hand. 439 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
 
 <details><summary>en.wikipedia.org (151)</summary>
 
@@ -559,7 +559,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 436 pages. To update
 
 </details>
 
-<details><summary>Other sites (104)</summary>
+<details><summary>Other sites (107)</summary>
 
 | Page | Used by |
 |---|---|
@@ -589,6 +589,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 436 pages. To update
 | <https://www.dvidshub.net/image/9209945/sailors-and-aircrew-attached-light-helicopter-anti-submarine-squadron-47-conduct-hot-flight-refueling-sh-60b> | GR-055 |
 | <https://encdirect.noaa.gov/theme_layers/data/shipping_lanes/shippinglanes.zip> | tools/map_import/generate_sea_use.py |
 | <https://engineering.purdue.edu/~propulsi/propulsion/jets/tprops/t56.html> | aircraft/149_p_3c_orion |
+| <https://www.esd.whs.mil/Portals/54/Documents/FOID/Reading%20Room/Joint_Staff/17-FR-1608_CJCSM_3150.29E.pdf> | GR-111 |
 | <https://esp.fsvts.gov.ru/catalog/1113.en.html> | weapons/999000250_kalibr_3m54, weapons/999000251_kalibr_3m14, weapons/999000252_club_3m54e, weapons/999000253_club_3m54e1, weapons/999000254_club_3m14e |
 | <https://everyspec.com/MIL-SPECS/MIL-SPECS-MIL-O/MIL-O-89102_13076/> | GR-006 |
 | <https://everyspec.com/MIL-SPECS/MIL-SPECS-MIL-T/MIL-T-89101_26055/> | GR-006 |
@@ -604,6 +605,8 @@ Written by `tools/sources.py --write`; do not edit by hand. 436 pages. To update
 | <https://hdl.handle.net/10945/36571> | GR-028 |
 | <https://www.historyofwar.org/articles/weapons_short_sunderland_I.html> | aircraft/999000232_sunderland_1941 |
 | <https://iho-ohi.github.io/S-102-Product-Specification/documents/2.2.0/document.pdf> | GR-006 |
+| <https://informationtechniciantraining.tpub.com/14226/css/Radiotelephone-Call-Signs-50.htm> | GR-111 |
+| <https://irp.fas.org/doddir/usaf/33-217.htm> | GR-111 |
 | <https://www.janes.com/osint-insights/defence-news/planaf-j-15-fighters-seen-operating-from-lingshui-airbase-in-south-china-sea> | facilities/lingshui |
 | <https://www.jcs.mil/Portals/36/Documents/Doctrine/Other_Pubs/ms_2525c.pdf> | GR-005 |
 | <https://www.jcs.mil/Portals/36/Documents/Doctrine/Other_Pubs/ms_2525d.pdf> | GR-005 |

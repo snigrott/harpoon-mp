@@ -206,7 +206,7 @@ bool Simulation::order_strategy(Side side, const StrategyPacket& order) {
         follow_orders(side);
         return true;
     }
-    if (std::memchr(order.name, '\0', sizeof(order.name)) == nullptr || !order.name[0]) return false;
+    if (std::memchr(order.name, '\0', sizeof(order.name)) == nullptr) return false;
     Mission* mission = find_mission(side, order.mission);
     if (order.mission == NEW_MISSION) {
         if (list.size() >= MAX_MISSIONS) return false;
@@ -216,10 +216,11 @@ bool Simulation::order_strategy(Side side, const StrategyPacket& order) {
         mission = &list.back();
     }
     if (!mission) return false;
-    // Scenario files and players tell missions apart by name.
-    game_strategy::set_text(mission->name, order.name);
+    // Scenario files and players tell missions apart by name. Without one the game makes one up (GR-111).
+    const std::string wanted = order.name[0] ? std::string(order.name) : mission_name(side);
+    game_strategy::set_text(mission->name, wanted);
     for (int n = 2; std::any_of(list.begin(), list.end(), [&](const Mission& m) { return &m != mission && std::string(mission->name) == m.name; }); ++n)
-        game_strategy::number_name(mission->name, order.name, n);
+        game_strategy::number_name(mission->name, wanted.c_str(), n);
     mission->orders = orders;
     side_weapon_event(side, std::string("MISSION: ") + mission->name + ": " + orders.style.name);
     follow_orders(side);
@@ -354,7 +355,7 @@ void Simulation::order_group(Side side, const CommandPacket& cmd) {
     if (cmd.group_order == GroupOrder::Name) {
         if (!e->group) return;
         auto& called = group_names[{side, e->group}];
-        const std::string wanted = player_name::clean(std::string_view(cmd.group_name, strnlen(cmd.group_name, sizeof(cmd.group_name))), "", sizeof(cmd.group_name) - 1);
+        const std::string wanted = player_name::clean(std::string_view(cmd.name, strnlen(cmd.name, sizeof(cmd.name))), "", sizeof(cmd.name) - 1);
         if (wanted.empty()) { ++called.tries; called.kind = -1; called.suggested = true; name_groups(side); }
         else { called.name = wanted; called.suggested = false; }
         return;
@@ -375,9 +376,60 @@ void Simulation::order_group(Side side, const CommandPacket& cmd) {
     name_groups(side);
 }
 
+// All units of a side, also those on deck and those that are yet to come.
+std::vector<Entity*> Simulation::units_of(Side side) {
+    std::vector<Entity*> units;
+    for (Entity& e : entities) if (e.alive && e.side == side && !e.is_missile) units.push_back(&e);
+    for (Stowed& s : aboard) if (s.unit.side == side) units.push_back(&s.unit);
+    for (Departure& d : departures) if (d.unit.side == side) units.push_back(&d.unit);
+    return units;
+}
+
+static std::string country_of(const Entity& e) { return e.nationality[0] ? std::string(e.nationality) : e.country; }
+
+naming::Tradition Simulation::tradition_of(Side side) {
+    std::vector<std::string> countries;
+    for (const Entity* e : units_of(side)) countries.push_back(country_of(*e));
+    return naming::tradition_of(group_words, countries, side, scenario_year.value_or(9999));
+}
+
+std::string Simulation::mission_name(Side side) {
+    std::vector<std::string> used;
+    for (const auto& m : missions[side]) used.emplace_back(m.name);
+    return naming::suggest_mission(group_words, tradition_of(side), used, seed() ^ (static_cast<uint64_t>(side) << 40) ^ ++mission_tries[side] * 0x9E3779B97F4A7C15ull);
+}
+
+// GR-111: wanted, or by the rules when that is empty, with the first number that nobody else of the side has.
+std::string Simulation::callsign_for(const Entity& e, const std::string& wanted) {
+    const std::string country = country_of(e);
+    const naming::Named unit{e.side, country, naming::tradition_of(group_words, {country}, e.side, scenario_year.value_or(9999)), e.unit_type, e.class_name};
+    std::string pattern = wanted;
+    if (pattern.empty()) { const auto* rule = naming::rule_for(callsign_rules.rules, unit); pattern = rule ? rule->callsign : callsign_rules.otherwise[static_cast<size_t>(unit.tradition)]; }
+    std::vector<std::string> used, words;
+    for (const Entity* other : units_of(e.side)) {
+        if (other->id == e.id || other->tactical.empty()) continue;
+        used.push_back(other->tactical);
+        if (other->unit_type != e.unit_type || country_of(*other) != country) words.push_back(other->tactical.substr(0, other->tactical.find_first_of("- ")));
+    }
+    if (const size_t at = pattern.find("[word]"); at != std::string::npos) pattern.replace(at, 6, naming::callsign_word(group_words, unit, words, seed()));
+    return naming::numbered(pattern, used);
+}
+
+void Simulation::give_callsigns() {
+    for (const Side side : {Side::Blue, Side::Red})
+        for (Entity* e : units_of(side)) if (e->tactical.empty() && !e->civilian) e->tactical = callsign_for(*e, {});
+}
+
+void Simulation::order_callsign(Side side, const CommandPacket& cmd) {
+    const auto units = units_of(side);
+    const auto found = std::find_if(units.begin(), units.end(), [&](const Entity* e) { return e->id == cmd.controlled_id; });
+    if (found == units.end()) return;
+    (*found)->tactical = callsign_for(**found, player_name::clean(std::string_view(cmd.name, strnlen(cmd.name, sizeof(cmd.name))), "", sizeof(cmd.name) - 1));
+}
+
 // Every group has a name. While it is put together the game's suggestion follows what is in it; a player's name stays.
 void Simulation::name_groups(Side side) {
-    namespace names = game_group_names;
+    namespace names = naming;
     std::map<uint8_t, std::vector<const Entity*>> members;
     for (const Entity& e : entities) if (e.alive && e.side == side && e.group) members[e.group].push_back(&e);
     for (const Stowed& s : aboard) if (s.unit.side == side && s.unit.group) members[s.unit.group].push_back(&s.unit);
@@ -661,7 +713,7 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
         cmd.deploy_chaff > 1 || cmd.fire_gun > 1 || cmd.set_contact_affiliation > 1 ||
         static_cast<unsigned>(cmd.contact_affiliation) > 3 ||
         static_cast<unsigned>(cmd.doctrine_scope) > 3 ||
-        cmd.set_elevation > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 || cmd.ask_identity > 1 || cmd.ram > 1 ||
+        cmd.set_elevation > 1 || cmd.set_callsign > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 || cmd.ask_identity > 1 || cmd.ram > 1 ||
         cmd.set_follow > 1 || cmd.follow_count > MAX_FOLLOWED || (cmd.set_follow && (!std::isfinite(cmd.follow_nm) || !(cmd.station_deg >= 0.0f && cmd.station_deg < 360.0f))) || static_cast<unsigned>(cmd.station) > 2 || static_cast<unsigned>(cmd.computer_order) > 2 || static_cast<unsigned>(cmd.fire_hold) > 2 ||
         static_cast<unsigned>(cmd.torpedo_speed) > 3 || cmd.set_path > 1 || !game_weapon_path::valid(cmd.path) || static_cast<unsigned>(cmd.link_jammer_order) > 2 || static_cast<unsigned>(cmd.press_on_order) > 2 ||
         static_cast<unsigned>(cmd.group_order) > 4 || static_cast<unsigned>(cmd.air_order) > 6 || cmd.accept_risk > 1 ||
@@ -670,6 +722,7 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
     if (cmd.doctrine_scope != DoctrineScope::None) { apply_doctrine_order(side, cmd); return nullptr; }
     if (cmd.torpedo_id) { order_torpedo_speed(side, cmd); return nullptr; }
     if (cmd.air_order != AirOrder::None) { order_aircraft(side, cmd); return nullptr; }
+    if (cmd.set_callsign) { order_callsign(side, cmd); return nullptr; }
     if (cmd.group_order != GroupOrder::None) { order_group(side, cmd); return nullptr; }
     if (cmd.ask_identity) { ask_identity(side, cmd); return nullptr; }
     Entity* ship = cmd.controlled_id ? find_by_id(cmd.controlled_id) : find_ship(side);

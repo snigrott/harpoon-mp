@@ -4,6 +4,7 @@
   "year": 1983,
   "era": "Cold War",
   "category": "fixed_wing",
+  "role": "bomber",
   "map_symbol": "01110103",
   "operator_country": "Soviet Union",
   "source": {

@@ -69,10 +69,10 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 97;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 98;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
-// Name: calls the unit's group group_name; without one, the server suggests another.
+// Name: calls the unit's group by name; without one, the server suggests another.
 enum class GroupOrder : uint8_t { None = 0, Join = 1, Leave = 2, Split = 3, Name = 4 };
 inline constexpr uint8_t MAX_GROUPS = 99;
 
@@ -481,7 +481,8 @@ struct CommandPacket {
     uint32_t base_id = 0;                // Return and Refuel: where to; zero for the nearest.
     GroupOrder group_order = GroupOrder::None; // GR-098.
     uint32_t group_with = 0;
-    char group_name[24]{};
+    char name[24]{};             // For GroupOrder::Name and set_callsign.
+    uint8_t set_callsign = 0;    // GR-111. To name, which may hold [num]; empty: as the rules say.
     uint8_t patrol_count = 0;            // Patrol: aircraft kept up at a time.
     uint8_t accept_risk = 0;             // Launch: in a sea that is too high for it.
     uint8_t by_computer = 0; // Steering it by hand takes a unit back; the computer's own orders do not.
@@ -716,7 +717,9 @@ struct TrackState {
     char claim[96]{};         // GR-102: who it says it is, for contacts. Nobody has checked it.
     float claim_age_sec = 0.0f;
     uint8_t claim_military = 0; // It says that it is one.
-    char callsign[24]{};      // Own units.
+    char callsign[24]{};      // Own units: on the radio, for everybody (GR-102).
+    char tactical[24]{};      // Own units: on their own nets (GR-111).
+    uint8_t unit_type = 0;    // naming::UnitType. Own units.
     // GR-103. Contacts: what the transponder said, and nothing if none has been received. Own units: what they send now.
     char signal[96]{};
     float signal_age_sec = 0.0f;
@@ -766,6 +769,8 @@ inline constexpr size_t MAX_AIRCRAFT_ABOARD = 512;
 struct AircraftAboard {
     uint32_t id = 0, host_id = 0;
     char name[32]{}, class_name[32]{};
+    char tactical[24]{}, nationality[24]{};
+    uint8_t unit_type = 0;    // naming::UnitType.
     uint8_t status = 0;       // game_air_operations::Status.
     uint8_t armed = 0, launch_ordered = 0;
     uint8_t rotary = 0;
@@ -971,7 +976,7 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
         if (!std::isfinite(marker.lon) || !std::isfinite(marker.lat)) return false;
         marker.label[sizeof(marker.label) - 1] = marker.symbol[sizeof(marker.symbol) - 1] = '\0';
     }
-    for (auto& plane : decoded.aircraft) plane.name[sizeof(plane.name) - 1] = plane.class_name[sizeof(plane.class_name) - 1] = '\0';
+    for (auto& plane : decoded.aircraft) plane.name[sizeof(plane.name) - 1] = plane.tactical[sizeof(plane.tactical) - 1] = plane.nationality[sizeof(plane.nationality) - 1] = plane.class_name[sizeof(plane.class_name) - 1] = '\0';
     const auto end_names = [](Strategy& s) { s.style.key[sizeof(s.style.key) - 1] = s.style.name[sizeof(s.style.name) - 1] = '\0'; };
     end_names(decoded.side_strategy);
     for (auto& mission : decoded.missions) { mission.name[sizeof(mission.name) - 1] = '\0'; end_names(mission.orders); }
@@ -983,7 +988,7 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
         if (track.follow_count > MAX_FOLLOWED) track.follow_count = MAX_FOLLOWED;
         if (track.route_count > MAX_ROUTE_POINTS) track.route_count = MAX_ROUTE_POINTS;
         if (track.weapon_count > MAX_TRACK_WEAPONS) track.weapon_count = MAX_TRACK_WEAPONS;
-        track.label[sizeof(track.label) - 1] = track.group_name[sizeof(track.group_name) - 1] = '\0';
+        track.label[sizeof(track.label) - 1] = track.group_name[sizeof(track.group_name) - 1] = track.tactical[sizeof(track.tactical) - 1] = '\0';
         track.nationality[sizeof(track.nationality) - 1] = '\0';
         track.voyage_from[sizeof(track.voyage_from) - 1] = track.voyage_to[sizeof(track.voyage_to) - 1] = '\0';
         track.class_name[sizeof(track.class_name) - 1] = '\0';

@@ -258,9 +258,19 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         if (!hailing_problem.empty()) log_event("[WARN] player/detectors.json not used: %s", hailing_problem.c_str());
         magnetic_told.clear();
         group_names.clear();
-        try { group_words = game_group_names::load(project_root, hailing_problem); }
-        catch (const std::exception& error) { throw std::runtime_error(std::string("config/group_names.json: ") + error.what()); }
-        if (!hailing_problem.empty()) log_event("[WARN] player/group_names.json not used: %s", hailing_problem.c_str());
+        try { group_words = naming::load(project_root, hailing_problem); }
+        catch (const std::exception& error) { throw std::runtime_error(std::string("config/names.json: ") + error.what()); }
+        if (!hailing_problem.empty()) log_event("[WARN] player/names.json not used: %s", hailing_problem.c_str());
+        mission_tries.clear();
+        std::vector<naming::CallsignRule> callsigns; // The player's, then the scenario's, then ours.
+        try { callsign_rules = naming::load_callsigns(project_root, callsigns, hailing_problem); }
+        catch (const std::exception& error) { throw std::runtime_error(std::string("config/callsigns.json: ") + error.what()); }
+        if (!hailing_problem.empty()) log_event("[WARN] player/callsigns.json not used: %s", hailing_problem.c_str());
+        if (root.contains("sides") && root.at("sides").is_array())
+            for (const auto& entry : root.at("sides"))
+                if (entry.is_object() && entry.contains("callsigns"))
+                    for (auto& rule : naming::read_rules(entry.at("callsigns"))) { rule.side = entry.value("id", std::string{}); callsigns.push_back(std::move(rule)); }
+        callsign_rules.rules.insert(callsign_rules.rules.begin(), std::make_move_iterator(callsigns.begin()), std::make_move_iterator(callsigns.end()));
         try { const auto all = game_sonobuoys::load(project_root, hailing_problem); buoy_settings = game_sonobuoys::read(all); buoy_habits = game_sonobuoys::read_habits(all); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/sonobuoys.json: ") + error.what()); }
         if (!hailing_problem.empty()) log_event("[WARN] player/sonobuoys.json not used: %s", hailing_problem.c_str());
@@ -513,7 +523,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
             ent.group = static_cast<uint8_t>(group);
             if (const std::string called = player_name::clean(unit.value("group_name", std::string{}), "", sizeof(TrackState::group_name) - 1); group && !called.empty())
                 group_names[{ent.side, ent.group}] = {called, false};
-            ent.country = ship.value("operator_country", std::string{});
+            if (ship.contains("operator_country") && ship.at("operator_country").is_string()) ent.country = ship.at("operator_country").get<std::string>();
             if (unit.contains("voyage"))
                 for (const auto& [key, field] : {std::pair{"from", ent.voyage_from}, std::pair{"to", ent.voyage_to}}) {
                     const std::string place = unit.at("voyage").value(key, std::string{});
@@ -524,6 +534,8 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
             const std::string callsign = unit.value("callsign", ent.civilian && ent.contact_type != "air" ? name.substr(0, sizeof(ent.callsign) - 1) : ent.civilian ? game_hailing::civil_name(hailing, name) : game_hailing::callsign(hailing.military, name + side_str(ent.side)));
             if (callsign.empty() || callsign.size() >= sizeof(ent.callsign)) throw std::runtime_error("callsign: 1 to 23 letters: " + name);
             std::snprintf(ent.callsign, sizeof(ent.callsign), "%s", callsign.c_str());
+            ent.unit_type = naming::type_of(ent.is_submarine ? "submarine" : ent.contact_type, ship_type_for_domain, ship.value("role", std::string{}), ship.value("category", std::string{}), ent.civilian);
+            ent.tactical = player_name::clean(unit.value("tactical_callsign", std::string{}), "", naming::MAX_BYTES);
             ent.land_base = ent.contact_type == "land" && facilities.contains(ship_id);
             const bool based = unit.contains("based_on");
             if (based && ent.contact_type != "air") throw std::runtime_error("only an aircraft can be based_on another unit: " + name);
@@ -1170,6 +1182,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         assign_controllers();
         settle_aircraft();
         for (const Side side : {Side::Blue, Side::Red, Side::Neutral}) name_groups(side); // GR-098.
+        give_callsigns();
         chart_bases();
         log_event("ENVIRONMENT: scenario-wide game rain=%s | sea state=%d %s visibility=%.0f%% radar duct=%s | terrain screens=%zu",
                   game_sensor_environment.rain.c_str(),

@@ -481,7 +481,7 @@ int main() {
         // It has a name at once, in the way of its side. A player can ask for another, or give it one, which then stays.
         const auto called = [&](uint8_t number) { const auto p = sim.build_snapshot(Side::Blue); for (const auto& t : p.tracks) if (t.group == number) return std::string(t.group_name); return std::string(); };
         const auto rename = [&](const char* text) {
-            CommandPacket cmd{}; cmd.controlled_id = blue[0]; cmd.group_order = GroupOrder::Name; std::snprintf(cmd.group_name, sizeof(cmd.group_name), "%s", text);
+            CommandPacket cmd{}; cmd.controlled_id = blue[0]; cmd.group_order = GroupOrder::Name; std::snprintf(cmd.name, sizeof(cmd.name), "%s", text);
             CHECK(sim.queue_command(Side::Blue, cmd)); sim.take_orders();
             return called(1);
         };
@@ -503,12 +503,34 @@ int main() {
         send(Side::Blue, blue[0], GroupOrder::Split); CHECK(!group(blue[0]) && !group(blue[3]) && !group(plane->unit.id));
         CommandPacket wrong{}; wrong.controlled_id = blue[0]; wrong.group_order = static_cast<GroupOrder>(9);
         sim.queue_command(Side::Blue, wrong); sim.take_orders(); CHECK(!group(blue[0]));
+        // GR-111: every unit of BLUE and RED has a tactical callsign of its own, which only its side is told.
+        const auto tactical = [&](uint32_t id) { for (Entity* e : sim.units_of(Side::Blue)) if (e->id == id) return e->tactical; return std::string(); };
+        std::set<std::string> called_by;
+        for (const Side side : {Side::Blue, Side::Red}) for (const Entity* e : sim.units_of(side)) CHECK(e->civilian || (!e->tactical.empty() && called_by.insert(std::string(player_side_name(side)) + e->tactical).second));
+        for (const Entity* e : sim.units_of(Side::Blue)) if (std::string(e->class_name).starts_with("F-14")) CHECK(e->tactical.starts_with("EAGLE-"));
+        for (const auto& t : enemy.tracks) CHECK(t.side == Side::Red || !t.tactical[0]);
+        const auto callsign = [&](Side side, uint32_t id, const char* text) {
+            CommandPacket cmd{}; cmd.controlled_id = id; cmd.set_callsign = 1; std::snprintf(cmd.name, sizeof(cmd.name), "%s", text);
+            CHECK(sim.queue_command(side, cmd)); sim.take_orders();
+        };
+        const std::string by_rule = tactical(blue[0]);
+        callsign(Side::Blue, blue[0], "PIKE-[num]"); callsign(Side::Blue, blue[1], "PIKE-[num]"); callsign(Side::Blue, plane->unit.id, "PIKE-[num]");
+        CHECK(tactical(blue[0]) == "PIKE-1" && tactical(blue[1]) == "PIKE-2" && tactical(plane->unit.id) == "PIKE-3");
+        callsign(Side::Red, blue[0], "SPY"); CHECK(tactical(blue[0]) == "PIKE-1");
+        callsign(Side::Blue, blue[0], ""); CHECK(tactical(blue[0]) == by_rule);
+        // A mission without a name gets one, another each time.
+        StrategyPacket mission; mission.mission = NEW_MISSION; mission.strategy = sim.side_strategy[Side::Blue];
+        const size_t missions = sim.missions[Side::Blue].size();
+        CHECK(sim.order_strategy(Side::Blue, mission) && sim.order_strategy(Side::Blue, mission) && sim.missions[Side::Blue].size() == missions + 2);
+        CHECK(sim.missions[Side::Blue][missions].name[0] && std::string(sim.missions[Side::Blue][missions].name) != sim.missions[Side::Blue][missions + 1].name);
         // From the scenario.
         nlohmann::json file = nlohmann::json::parse(std::ifstream(root / "scenarios/default.json"));
         for (auto& u : file["units"]) if (u["unit_id"] == blue[0] || u["unit_id"] == blue[1]) u["group"] = 7, u["group_name"] = "TG 60.1";
+        file["sides"][0]["callsigns"] = nlohmann::json::parse(R"([{"type":"warship","callsign":"PIKE-[num]"}])");
         Simulation loaded; miles::map = {};
         CHECK(miles::load_json(loaded, file, root) && std::count_if(loaded.entities.begin(), loaded.entities.end(), [](const Entity& e) { return e.group == 7; }) == 2);
         CHECK(loaded.group_names.at({Side::Blue, 7}).name == "TG 60.1");
+        for (const Entity* e : loaded.units_of(Side::Blue)) if (naming::warship(e->unit_type)) CHECK(e->tactical.starts_with("PIKE-"));
         file["units"][0]["group"] = 100; Simulation refused; CHECK(!miles::load_json(refused, file, root));
     }
     // GR-089: the guide goes at the pace of its escorts, and another takes over when it is lost.

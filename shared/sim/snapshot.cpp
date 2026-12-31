@@ -54,6 +54,9 @@ void Simulation::describe_aboard(Side side, SnapshotPacket& snap) const {
         a.id = s.unit.id; a.host_id = s.host_id;
         std::snprintf(a.name, sizeof(a.name), "%s", s.unit.name);
         std::snprintf(a.class_name, sizeof(a.class_name), "%s", s.unit.class_name);
+        std::snprintf(a.tactical, sizeof(a.tactical), "%s", s.unit.tactical.c_str());
+        std::snprintf(a.nationality, sizeof(a.nationality), "%s", s.unit.nationality[0] ? s.unit.nationality : s.unit.country.c_str());
+        a.unit_type = static_cast<uint8_t>(s.unit.unit_type);
         a.status = static_cast<uint8_t>(s.work.status);
         a.armed = s.work.armed ? 1 : 0;
         a.launch_ordered = s.work.launch ? 1 : 0;
@@ -225,6 +228,8 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
             t.has_transponder = friendly ? has_transponder(e) : known_domain == "air" ? year >= hailing.iff_since : known_domain == "surface" && year >= hailing.ais_since;
             if (friendly) {
                 std::snprintf(t.callsign, sizeof(t.callsign), "%s", e.callsign);
+                if (!e.is_missile && !debug_truth) std::snprintf(t.tactical, sizeof(t.tactical), "%s", e.tactical.c_str());
+                t.unit_type = static_cast<uint8_t>(e.unit_type);
                 const auto sent = transponder_sends(e);
                 if (sent == game_hailing::Answer::Truth) std::snprintf(t.signal, sizeof(t.signal), "%s", true_identity(e).c_str());
                 else if (sent == game_hailing::Answer::Lie) std::snprintf(t.signal, sizeof(t.signal), "%s", e.false_name.empty() ? "a false name" : e.false_name.c_str());
@@ -241,7 +246,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
             }
             t.platform_identified = friendly || (persisted_contact && persisted_contact->platform_identified) ? 1 : 0;
             if (t.platform_identified) {
-                std::snprintf(t.nationality, sizeof(t.nationality), "%s", e.nationality);
+                std::snprintf(t.nationality, sizeof(t.nationality), "%s", friendly && !e.nationality[0] ? e.country.c_str() : e.nationality);
                 std::snprintf(t.voyage_from, sizeof(t.voyage_from), "%s", e.voyage_from);
                 std::snprintf(t.voyage_to, sizeof(t.voyage_to), "%s", e.voyage_to);
                 std::snprintf(t.class_name, sizeof(t.class_name), "%s", e.class_name);

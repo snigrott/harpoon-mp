@@ -138,6 +138,7 @@ Named as open in a merged pull request or a rule page, but on no list until Dece
 - **C10. Paths for missiles that the computer fires**, and for automatic fire ([GR-047](../rules/GR-047-weapon-paths.md)). Both always shoot straight at the target. Decision in `shared/doctrine/`.
 - **C11. The computer uses groups** ([GR-098](../rules/GR-098-groups.md)). An attack by several ships is still ordered ship by ship.
 - **U8. Groups:** names and a field in the Scenario Editor: done ([GR-098](../rules/GR-098-groups.md)).
+- **U10. Callsigns and mission names:** done ([GR-111](../rules/GR-111-names-and-callsigns.md)). Left: a window for the rules.
 - **U9. Air patrols** ([GR-092](../rules/GR-092-air-patrols.md)): set them up in a scenario, and a sector to search instead of a point.
 - **G5. Credits of 95 pictures** in `database/images`. `CREDITS.csv` says "Not recorded": the owner collected them from public sources. Find author and license, or a picture with a known one. The repository is public.
 - **G6. Kalibr ships in a scenario.** The Buyan-M and the Kilo 636.3 are in none, so no play tester meets them. The 91R, the anti-submarine Kalibr, is missing.

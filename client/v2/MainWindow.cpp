@@ -1,4 +1,6 @@
 #include "geo.hpp"
+#include "player_folder.hpp"
+#include "naming.hpp"
 #include "unit_command.hpp"
 #include "../../shared/game_missile_reach.hpp" // Before Qt, whose macros clash with it.
 #include "ClientSettings.hpp"
@@ -14,6 +16,8 @@
 #include "game_low_flight.hpp"
 #include "Theme.hpp"
 #include "PanelSection.hpp"
+#include <QRandomGenerator>
+#include <QFileDialog>
 #include <QFile>
 #include <QProgressBar>
 #include "harpoon_version.hpp"
@@ -257,6 +261,7 @@ void MainWindow::buildInterface() {
     unitName_->setFont(nameFont);
     facts->addWidget(unitName_, 0, 0, 1, 4);
     unitType_ = new QLabel(header);
+    unitType_->setWordWrap(true);
     unitType_->setObjectName("UnitFact");
     facts->addWidget(unitType_, 1, 0, 1, 4);
     const auto fact = [&](const QString& name, int row, int column) {
@@ -682,6 +687,8 @@ void MainWindow::buildInterface() {
     command(ordersMenu, "Formation Editor…", {QKeySequence("F4"), QKeySequence("Ctrl+4")}, [this] { showFormation(); });
     command(ordersMenu, "Join Group", {QKeySequence("F7"), QKeySequence("Ctrl+7")}, [this] { joinGroup(); });
     command(ordersMenu, "Split Group", {QKeySequence("F8"), QKeySequence("Ctrl+8")}, [this] { splitGroup(); });
+    command(ordersMenu, "Tactical Callsign…", {}, [this] { nameCallsign(); });
+    command(ordersMenu, "Load Callsign Rules…", {}, [this] { loadCallsigns(); });
     ordersMenu->addSeparator();
     command(ordersMenu, "Emergency Blow (Submarine)", {}, [this] { emergencyBlow(); });
     command(ordersMenu, "Crash Dive (Submarine)", {}, [this] { crashDive(); });
@@ -889,6 +896,16 @@ void MainWindow::buildInterface() {
     rangeMenu->addSeparator();
     rangeToggle("Show Every Radar and Sonar", "ring_every_sensor", &RangeDisplayOptions::every_sensor);
     rangeToggle("Show Rings for All Own Units", "ring_all_units", &RangeDisplayOptions::all_units);
+    auto* namesMenu = mapMenu->addMenu("Own Units By");
+    auto* namesChoice = new QActionGroup(this);
+    unitNames_ = static_cast<UnitNames>(std::clamp(ClientSettings().value("map/unit_names", 0).toInt(), 0, 2));
+    for (const auto& [text, how] : {std::pair{"Name", UnitNames::Names}, std::pair{"Callsign", UnitNames::Callsigns}, std::pair{"Name and Callsign", UnitNames::Both}}) {
+        auto* action = namesMenu->addAction(text);
+        action->setCheckable(true);
+        action->setChecked(unitNames_ == how);
+        namesChoice->addAction(action);
+        connect(action, &QAction::triggered, this, [this, how = how] { unitNames_ = how; ClientSettings().setValue("map/unit_names", static_cast<int>(how)); });
+    }
     auto* contactDisplayMenu = mapMenu->addMenu("Contact Display");
     auto displayToggle = [this, contactDisplayMenu](const QString& text, const QString& key, bool ContactDisplayOptions::*field) {
         auto* action = contactDisplayMenu->addAction(text);
@@ -1355,6 +1372,7 @@ void MainWindow::pollNetwork() {
                     for (auto& weapon : track.weapons)
                         weapon.name[sizeof(weapon.name) - 1] = 0;
                 }
+                labelUnits(incoming);
                 handleSnapshot(incoming);
             } else if (connected_ && debugView_ && event.packet->dataLength > 0 &&
                        event.packet->data[0] == static_cast<uint8_t>(PacketType::DebugTruthSnapshot)) {
@@ -2213,6 +2231,7 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     unitType_->setText(QString("%1, %2 side").arg(own->is_base ? "Air base" : own->is_submarine ? "Submarine" : own->is_aircraft ? "Aircraft" : "Surface ship",
         side_ == Side::Blue ? "Blue" : side_ == Side::Red ? "Red" : "Neutral") +
         (own->class_name[0] ? ", " + QString::fromUtf8(own->class_name) : QString{}) +
+        (own->tactical[0] ? ", " + QString::fromUtf8(own->tactical) : QString{}) +
         (own->nationality[0] ? ", " + QString::fromUtf8(own->nationality) : QString{}) +
         (voyage_of(*own).isEmpty() ? QString{} : ", " + voyage_of(*own)) +
         // GR-103: what it tells everybody.
@@ -2836,7 +2855,7 @@ void MainWindow::orderGroup(uint64_t unit, GroupOrder order, uint64_t with, cons
     command.controlled_id = static_cast<uint32_t>(unit);
     command.group_order = order;
     command.group_with = static_cast<uint32_t>(with);
-    std::snprintf(command.group_name, sizeof(command.group_name), "%s", name.toUtf8().constData());
+    std::snprintf(command.name, sizeof(command.name), "%s", name.toUtf8().constData());
     sendPacket(&command, sizeof(command), "Group order not sent");
 }
 
@@ -2881,6 +2900,99 @@ void MainWindow::splitGroup() {
     const bool had = number || !group_.empty();
     setGroup({}, false);
     statusBar()->showMessage(number ? groupName(number) + " split" : had ? "Orders go to one unit again" : "This unit is in no group", 3000);
+}
+
+// GR-111: own units under their name, their tactical callsign or both, wherever the client shows them.
+void MainWindow::labelUnits(SnapshotPacket& picture) const {
+    if (unitNames_ == UnitNames::Names) return;
+    const auto label = [this](auto& text, const char* callsign) {
+        if (!callsign[0]) return;
+        const std::string called = unitNames_ == UnitNames::Callsigns ? std::string(callsign) : player_name::clean(text, "", sizeof(text) - 4 - std::strlen(callsign)) + " (" + callsign + ")";
+        std::snprintf(text, sizeof(text), "%s", called.c_str());
+    };
+    for (size_t i = 0; i < picture.track_count; ++i) label(picture.tracks[i].label, picture.tracks[i].tactical);
+    for (auto& plane : picture.aircraft) label(plane.name, plane.tactical);
+}
+
+void MainWindow::orderCallsign(uint64_t unit, const QString& callsign) {
+    CommandPacket command{};
+    command.controlled_id = static_cast<uint32_t>(unit);
+    command.set_callsign = 1;
+    std::snprintf(command.name, sizeof(command.name), "%s", callsign.toUtf8().constData());
+    sendPacket(&command, sizeof(command), "Callsign not sent");
+}
+
+// For the unit under command, or all that are selected.
+void MainWindow::nameCallsign() {
+    const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
+    if (!canCommand() || !own) return void(statusBar()->showMessage("Take command of a unit first", 3000));
+    std::vector<uint64_t> units;
+    for (const TrackState* t : groupUnits()) units.push_back(t->id);
+    if (units.empty()) units.push_back(own->id);
+    auto* dialog = new QDialog(this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setWindowTitle("Tactical Callsign");
+    auto* column = new QVBoxLayout(dialog);
+    auto* about = new QLabel(QString("%1. Only your side sees it. [num] counts the units: EAGLE-[num] gives EAGLE-1, EAGLE-2.")
+        .arg(units.size() == 1 ? QString::fromUtf8(own->label).toHtmlEscaped() : QString("%1 units").arg(units.size())), dialog);
+    about->setWordWrap(true);
+    column->addWidget(about);
+    auto* field = new QLineEdit(QString::fromUtf8(own->tactical), dialog);
+    if (units.size() > 1) field->setText(field->text().section('-', 0, 0) + "-[num]");
+    field->setMaxLength(23);
+    field->setMinimumWidth(320);
+    field->selectAll();
+    column->addWidget(field);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, dialog);
+    auto* another = buttons->addButton("Suggest Another", QDialogButtonBox::ActionRole);
+    auto* rules = buttons->addButton("By the Rules", QDialogButtonBox::ResetRole);
+    rules->setToolTip("Back to what callsigns.json says for its country and type");
+    column->addWidget(buttons);
+    const naming::Named unit{side_, own->nationality, naming::Tradition::Other, static_cast<naming::UnitType>(own->unit_type), own->class_name};
+    connect(another, &QPushButton::clicked, dialog, [this, field, unit] {
+        std::string problem;
+        try {
+            const auto all = naming::load(ScenarioEditor::dataRoot(), problem);
+            auto asked = unit;
+            asked.tradition = naming::tradition_of(all, {unit.country}, side_);
+            std::vector<std::string> used;
+            for (size_t i = 0; i < snapshot_.track_count; ++i) if (const std::string called = snapshot_.tracks[i].tactical; !called.empty()) used.push_back(called.substr(0, called.find_first_of("- ")));
+            field->setText(QString::fromStdString(naming::callsign_word(all, asked, used, QRandomGenerator::global()->generate64())) + "-[num]");
+        } catch (const std::exception& error) { statusBar()->showMessage(QString("No suggestion: %1").arg(error.what()), 5000); }
+    });
+    connect(rules, &QPushButton::clicked, dialog, [this, dialog, units] { for (const uint64_t id : units) orderCallsign(id, {}); dialog->accept(); });
+    connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
+    connect(buttons, &QDialogButtonBox::accepted, dialog, [this, dialog, field, units] {
+        if (const QString text = field->text().trimmed(); !text.isEmpty()) for (const uint64_t id : units) orderCallsign(id, text);
+        dialog->accept();
+    });
+    dialog->show();
+}
+
+// A player's own conventions, for the units that no other player commands. The others keep what they are called.
+void MainWindow::loadCallsigns() {
+    if (!canCommand()) return;
+    ClientSettings settings;
+    const auto own = player_folder::of(ScenarioEditor::dataRoot());
+    const QString path = QFileDialog::getOpenFileName(this, "Load Callsign Rules", settings.value("callsigns/file", QString::fromStdString(media::utf8(own))).toString(), "Callsign rules (*.json)");
+    if (path.isEmpty()) return;
+    std::vector<naming::CallsignRule> rules;
+    naming::Catalog all;
+    try {
+        std::string problem;
+        rules = naming::read_rules(std::filesystem::path(path.toStdU16String()));
+        all = naming::load(ScenarioEditor::dataRoot(), problem);
+    } catch (const std::exception& error) { QMessageBox::warning(this, "Load Callsign Rules", QString("This file cannot be used.\n\n%1").arg(error.what())); return; }
+    settings.setValue("callsigns/file", path);
+    int changed = 0;
+    const auto apply = [&](uint64_t id, const char* country, uint8_t type, const char* class_name) {
+        if (const QString who = commander(id); !who.isEmpty() && who != playerName_ && lobby_.mates().contains(who)) return;
+        const auto* rule = naming::rule_for(rules, {side_, country, naming::tradition_of(all, {country}, side_), static_cast<naming::UnitType>(type), class_name});
+        if (rule) { orderCallsign(id, QString::fromStdString(rule->callsign)); ++changed; }
+    };
+    for (size_t i = 0; i < snapshot_.track_count; ++i) if (const auto& t = snapshot_.tracks[i]; t.tactical[0]) apply(t.id, t.nationality, t.unit_type, t.class_name);
+    for (const auto& plane : snapshot_.aircraft) if (plane.tactical[0]) apply(plane.id, plane.nationality, plane.unit_type, plane.class_name);
+    statusBar()->showMessage(changed ? QString("New callsigns for %1 units").arg(changed) : QString("No rule in this file fits one of your units"), 6000);
 }
 
 void MainWindow::addGroupItems(QMenu* menu) {
@@ -3359,7 +3471,8 @@ void MainWindow::refreshInspector() {
             emconSummary == EmconDisplayMode::Unavailable
                 ? QString::fromLatin1(emcon_mode_name(track->radar_emcon))
                 : QString::fromLatin1(emcon_mode_name(static_cast<EmconMode>(emconSummary)));
-        if (track->callsign[0] && track->is_aircraft) details += "Callsign: " + QString::fromUtf8(track->callsign).toHtmlEscaped() + "<br>";
+        if (track->tactical[0]) details += "Tactical callsign: " + QString::fromUtf8(track->tactical).toHtmlEscaped() + "<br>";
+        if (track->callsign[0] && track->is_aircraft) details += "On the radio: " + QString::fromUtf8(track->callsign).toHtmlEscaped() + "<br>";
         details += QString("Ship EMCON: %1<br>Radar emission: %2<br>Hull: %3 / %4<br>"
                            "Missile ammunition: %5<br>Secondary ammunition: %6<br>Gun ammunition: %7")
                        .arg(emconText)
@@ -3549,6 +3662,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         if (track->is_base) { movement->setEnabled(false); followed->setEnabled(false); computer->setEnabled(false); }
         const auto units = groupUnits();
         const QString title = savedGroup() ? QString("Group %1").arg(savedGroup()) : QString("Group");
+        connect(menu.addAction("Tactical Callsign…"), &QAction::triggered, this, [this] { nameCallsign(); });
         addGroupItems(menu.addMenu(units.empty() ? title : title + QString(" (%1 units)").arg(units.size())));
         menu.addSeparator();
         connect(menu.addAction("Unit Status"), &QAction::triggered, this, [this] { showPanel(commandDock_); });
@@ -4394,7 +4508,7 @@ void MainWindow::refreshUnitList() {
             bearing = QString::number(line.bearing_deg, 'f', 0) + "°";
             range = QString::number(line.range_nm, 'f', 1);
         }
-        const QString cells[] = {QString::fromStdString(map_contact_short_name(*track)) + (track->group && std::count(groups.begin(), groups.end(), track->group) ? " · " + (track->group_name[0] ? QString::fromUtf8(track->group_name) : QString("G%1").arg(track->group)) : QString())
+        const QString cells[] = {QString::fromStdString(map_contact_short_name(*track)) + (unitNames_ == UnitNames::Names && track->tactical[0] ? " · " + QString::fromUtf8(track->tactical) : QString()) + (track->group && std::count(groups.begin(), groups.end(), track->group) ? " · " + (track->group_name[0] ? QString::fromUtf8(track->group_name) : QString("G%1").arg(track->group)) : QString())
             + (friendly && lobby_.mates().contains(commander(track->id)) ? " · " + commander(track->id) : QString()), bearing, range,
                                  track->motion_known ? QString::number(track->speed_kts, 'f', 0) : QString("—")};
         QColor color = friendly || track->affiliation == ContactAffiliation::Friendly ? theme::current().listFriendly

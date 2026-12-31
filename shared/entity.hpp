@@ -33,6 +33,7 @@
 #include "game_dogfight.hpp"
 #include "sensors/detectors.hpp"
 #include "game_sonobuoys.hpp"
+#include "naming.hpp"
 #include "order_log.hpp"
 #include "player_log.hpp"
 #include "protocol.hpp"
@@ -327,6 +328,8 @@ struct Entity {
         return {game_visual::size_class(displacement_t), merchant_hull, controllable_pitch, base_max_speed_kts, waterjet};
     }
     std::string country; // Of its record: who flies or sails the type.
+    std::string tactical; // GR-111: its callsign on the nets of its side.
+    naming::UnitType unit_type = naming::UnitType::Unknown;
     game_sonobuoys::Rack buoys; // GR-110.
     double next_buoy_sec = 0.0, ping_until_sec = -1.0, ping_bearing_deg = 0.0;
     detectors::Fit detectors; // GR-108, GR-109.

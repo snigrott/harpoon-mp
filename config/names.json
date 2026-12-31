@@ -1,0 +1,61 @@
+{
+  "about": "GR-111: the words and patterns behind every name that the game suggests: for groups, missions and callsigns. A player may write any other. Copy to player/names.json and keep only what you change. In a pattern {word} is one of the words, {nn} a number from 10 to 79, {n} one from 1 to 9, {nnn} one from 100 to 899, and {lead} the name of the leading ship; a pattern with {lead} is only used when that is known. A kind of group without patterns takes those of the kind before the dot, then of any. At most 23 letters. A mission is called by one of first and, if there are any, one of second. Which unit gets which callsign is in callsigns.json.",
+  "traditions": {
+    "nato": {
+      "countries": ["United States", "United Kingdom", "Norway", "Canada", "Netherlands", "Belgium", "Denmark", "France", "Germany", "West Germany", "Italy", "Spain", "Portugal", "Greece", "Turkey", "Poland", "Iceland", "Sweden", "Finland", "Japan", "Australia", "New Zealand", "South Korea"],
+      "words": ["Anchor", "Bishop", "Cutlass", "Dagger", "Falcon", "Gambit", "Hammer", "Ivory", "Javelin", "Kestrel", "Lantern", "Marlin", "Nomad", "Osprey", "Panther", "Quarry", "Ranger", "Saber", "Talon", "Viking", "Warden", "Yankee", "Zephyr", "Broadsword", "Longbow"],
+      "callsigns": ["ANVIL", "BANJO", "BISON", "BRICK", "CAMEL", "CHALK", "CLOVER", "COBRA", "CROW", "DINGO", "DRAGON", "FLINT", "GECKO", "HATCH", "HAWK", "IGLOO", "JAGUAR", "KNIFE", "LANCE", "LEMON", "MAPLE", "MOOSE", "NICKEL", "OTTER", "PEDAL", "PISTOL", "PLANK", "QUAIL", "RAVEN", "RHINO", "ROCKET", "SALMON", "SHARK", "SPADE", "STING", "TABLE", "TIGER", "TOPAZ", "VIPER", "WALRUS", "WAGON", "YODEL"],
+      "missions": { "first": ["Able", "Bold", "Brave", "Bright", "Calm", "Cold", "Copper", "Eager", "Early", "Eastern", "Fast", "Final", "Frozen", "Golden", "Granite", "Hollow", "Iron", "Keen", "Long", "Loyal", "Midnight", "Noble", "Northern", "Patient", "Quick", "Quiet", "Rapid", "Resolute", "Silent", "Silver", "Solid", "Steady", "Stormy", "Swift", "Valiant", "Vigilant", "Western", "Winter"],
+                    "second": ["Anchor", "Arrow", "Badger", "Beacon", "Bridge", "Canyon", "Castle", "Compass", "Dagger", "Falcon", "Forge", "Gate", "Guard", "Hammer", "Harbor", "Horizon", "Hunter", "Lantern", "Mariner", "Net", "Oar", "Passage", "Pilot", "Quest", "Reach", "Ridge", "Sentry", "Shield", "Spear", "Talon", "Tide", "Trident", "Wall", "Warden", "Watch", "Wolf"] },
+      "patterns": {
+        "any": ["TG {nn}.{n}"],
+        "surface": ["TG {nn}.{n}", "TU {nn}.{n}.{n}", "SAG {word}"],
+        "surface.strike": ["SAG {word}"],
+        "surface.anti_submarine": ["SAU {word}"],
+        "submarine": ["TU {nn}.{n}.{n}"],
+        "aircraft": ["{word} {n}1"],
+        "mixed": ["TG {nn}.{n}"]
+      }
+    },
+    "soviet": {
+      "countries": ["Soviet Union", "Russia", "East Germany", "Bulgaria", "Belarus", "Ukraine"],
+      "words": ["Agat", "Almaz", "Altair", "Amur", "Baikal", "Bereg", "Berkut", "Beryoza", "Granit", "Kedr", "Kobalt", "Kristall", "Lazur", "Meteor", "Neptun", "Orion", "Rubin", "Shtorm", "Skala", "Sokol", "Topaz", "Uragan", "Volna", "Yantar", "Zenit"],
+      "callsigns": ["AGAT", "ALMAZ", "AMUR", "ARGON", "BERKUT", "BURYA", "GRANIT", "GROZA", "IRTYSH", "KEDR", "KOBALT", "KRECHET", "LENTA", "MAYAK", "NEVA", "ONEGA", "PAMIR", "PRIBOY", "RUBIN", "SAPFIR", "SOKOL", "TAIGA", "TITAN", "URAL", "VIKHR", "VOLGA", "YAKOR", "ZARYA", "ZUBR"],
+      "missions": { "first": ["Uran", "Saturn", "Mars", "Venera", "Yupiter", "Kutuzov", "Suvorov", "Nakhimov", "Iskra", "Granit", "Vostok", "Okean", "Sever", "Zapad", "Shchit", "Molot", "Buran", "Kaskad", "Vikhr", "Polyarnaya Zvezda"],
+                    "second": [] },
+      "patterns": {
+        "any": ["Gruppa {word}"],
+        "surface": ["KUG {word}"],
+        "surface.anti_submarine": ["KPUG {word}"],
+        "surface.patrol": ["Dozor {word}"],
+        "aircraft": ["{word} {nn}", "Zveno {nnn}"],
+        "mixed": ["Otryad {word}"]
+      }
+    },
+    "chinese": {
+      "countries": ["China", "People's Republic of China"],
+      "words": ["Baihu", "Beidou", "Changfeng", "Feilong", "Hailang", "Haiyan", "Jufeng", "Kunlun", "Kunpeng", "Leiting", "Liexing", "Qinglong", "Tianlang", "Xiongying", "Xuanwu", "Zhuque"],
+      "callsigns": ["BAIHU", "CHANGE", "FEILONG", "HAIOU", "HEIYING", "JUFENG", "KUNPENG", "LEITING", "LIEBAO", "LIEYING", "QINGLONG", "SHANDIAN", "TAISHAN", "TIANLANG", "XUANWU", "XUEBAO", "YINHE", "ZHUQUE"],
+      "missions": { "first": ["Lijian", "Leiting", "Haixia", "Donghai", "Nanhai", "Changcheng", "Huanghe", "Feiyue", "Jufeng", "Qianfeng"],
+                    "second": ["Yi", "Er", "San", "Si", "Wu", "Liu", "Qi", "Ba"] },
+      "patterns": {
+        "any": ["{word} Biandui"],
+        "surface": ["{lead} Biandui", "{word} Biandui", "Biandui {nnn}"],
+        "aircraft": ["{word} {nn}", "Biandui {nnn}"]
+      }
+    },
+    "other": {
+      "countries": [],
+      "words": ["Amber", "Birch", "Comet", "Delta", "Ember", "Fjord", "Garnet", "Harbor", "Island", "Juniper", "Lagoon", "Monsoon", "North Star", "Opal", "Pebble", "Reef", "Summit", "Tide", "Willow", "Zircon"],
+      "callsigns": ["AMBER", "BIRCH", "CEDAR", "COMET", "CORAL", "EMBER", "FJORD", "GARNET", "HAZEL", "IVORY", "JASPER", "LAGOON", "MARBLE", "NECTAR", "OPAL", "PEARL", "QUARTZ", "REEF", "SABLE", "TULIP", "UMBER", "WILLOW", "ZIRCON"],
+      "missions": { "first": ["Amber", "Blue", "Crimson", "Distant", "Emerald", "Grey", "High", "Jade", "Lone", "Open", "Red", "Salt", "Tall", "White"],
+                    "second": ["Bay", "Cape", "Coast", "Current", "Dawn", "Island", "Lagoon", "Monsoon", "Reef", "River", "Sail", "Shore", "Star", "Wind"] },
+      "patterns": {
+        "any": ["Group {word}"],
+        "aircraft": ["{word} {nn}"]
+      }
+    }
+  },
+  "other_until": { "year": 1949, "countries": ["Germany", "Italy", "Japan"] },
+  "nobody": ["Civilian / Generic", "Civilian", "Generic"]
+}

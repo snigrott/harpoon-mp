@@ -47,6 +47,10 @@
         "uav"
       ]
     },
+    "role": {
+      "enum": ["fighter", "attack", "bomber", "maritime_patrol", "tanker", "transport", "helicopter", "drone"],
+      "description": "What it is mainly for: chooses its callsign (GR-111). Not needed for helicopters and drones."
+    },
     "operator_country": {
       "type": [
         "string",

@@ -130,6 +130,13 @@ private:
     uint8_t savedGroup() const; // Its number, or zero.
     void refreshGroup();
     void nameGroup();
+    // GR-111.
+    enum class UnitNames { Names, Callsigns, Both };
+    void labelUnits(SnapshotPacket& picture) const;
+    void nameCallsign();
+    void loadCallsigns();
+    void orderCallsign(uint64_t unit, const QString& callsign);
+    UnitNames unitNames_ = UnitNames::Names;
     void orderGroup(uint64_t unit, GroupOrder order, uint64_t with = 0, const QString& name = {});
     QString groupName(uint8_t number) const;
     void addLaneItems(QMenu* menu, const TrackState& unit);

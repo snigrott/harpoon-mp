@@ -93,3 +93,5 @@ More in [GR-101](../../rules/GR-101-network-play.md); how to run a server in [Ne
 ## Time
 
 The buttons **1x, 5x, 15x and 30x** above the map, in every theme, set the speed of time, as does **Game > Time**. At 30x an hour of the game takes two minutes. It returns to real time when something needs you, such as a new contact. With two players, both must ask for it ([GR-034](../../rules/GR-034-time-and-routes.md)).
+
+**Callsigns:** each of your units has a callsign that only your side sees, such as EAGLE-3. **Map > Own Units By** shows it on the map. **Orders > Tactical Callsign** changes it for the selected units, and **Orders > Load Callsign Rules** takes your own file ([GR-111](../../rules/GR-111-names-and-callsigns.md)).

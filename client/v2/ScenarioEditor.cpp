@@ -14,6 +14,8 @@
 #include "TacticalPlotWidget.hpp"
 #include "Graticule.hpp"
 #include "UnitPalette.hpp"
+#include "naming.hpp"
+#include <QRandomGenerator>
 #include <QDropEvent>
 #include <QGuiApplication>
 #include "Theme.hpp"
@@ -666,7 +668,18 @@ void ScenarioEditor::buildSidesPage(QTabWidget* tabs) {
         const std::string id = side_->currentText().toStdString();
         edit("", [&] {
             Mission fresh;
-            game_strategy::set_text(fresh.name, "Mission " + std::to_string(document_->missions(id).size() + 1));
+            std::string name = "Mission " + std::to_string(document_->missions(id).size() + 1), problem;
+            try { // GR-111.
+                const auto all = naming::load(dataRoot(), problem);
+                std::vector<std::string> used, countries;
+                for (const auto& m : document_->missions(id)) used.emplace_back(m.name);
+                for (const auto& u : document_->units()) if (u.value("side", std::string{}) == id) {
+                    const auto p = catalog_->platforms.find(u.value("ship_id", 0));
+                    countries.push_back(u.contains("nationality") ? u.value("nationality", std::string{}) : p != catalog_->platforms.end() ? p->second.country : std::string{});
+                }
+                name = naming::suggest_mission(all, naming::tradition_of(all, countries, id == "BLUE" ? Side::Blue : id == "RED" ? Side::Red : Side::Neutral), used, QRandomGenerator::global()->generate64());
+            } catch (const std::exception&) {} // Then by number.
+            game_strategy::set_text(fresh.name, name);
             chosenMission_ = document_->set_mission(id, "", fresh);
         });
         refreshSide();

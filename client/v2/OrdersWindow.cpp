@@ -1,8 +1,11 @@
 #include "OrdersWindow.hpp"
+#include "ScenarioEditor.hpp"
+#include "naming.hpp"
 
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMessageBox>
+#include <QRandomGenerator>
 #include <QScrollArea>
 #include <QTabWidget>
 #include <QVBoxLayout>
@@ -46,6 +49,18 @@ OrdersWindow::OrdersWindow(QWidget* parent) : QDialog(parent) {
     name_->setMaxLength(30);
     nameRow->addWidget(nameLabel_);
     nameRow->addWidget(name_, 1);
+    suggest_ = new QPushButton("Suggest Another", right);
+    connect(suggest_, &QPushButton::clicked, this, [this] {
+        std::string problem;
+        try {
+            const auto all = naming::load(ScenarioEditor::dataRoot(), problem);
+            std::vector<std::string> used;
+            for (const auto& m : known_) used.emplace_back(m.name);
+            name_->setText(QString::fromStdString(naming::suggest_mission(all, naming::tradition_of(all, countries_, side_), used, QRandomGenerator::global()->generate64())));
+            compare();
+        } catch (const std::exception&) {} // The name in the field stays.
+    });
+    nameRow->addWidget(suggest_);
     form->addLayout(nameRow);
     strategy_ = new StrategyPanel(right);
     strategy_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
@@ -170,7 +185,7 @@ void OrdersWindow::newMission() {
     if (!canCommand_ || draft_) { joinNew_ = 0; return; }
     StrategyPacket order;
     order.mission = NEW_MISSION;
-    game_strategy::set_text(order.name, "Mission " + std::to_string(known_.size()));
+    // Without a name: the server gives it one that the side has not used (GR-111).
     awaitNew_ = true;
     emit ordered(order);
 }
@@ -203,7 +218,8 @@ void OrdersWindow::refreshButtons() {
     end_->setEnabled(canCommand_ && !draft_ && mission);
     strategy_->setEnabled(canCommand_);
     name_->setEnabled(canCommand_);
-    for (QWidget* part : {static_cast<QWidget*>(nameLabel_), static_cast<QWidget*>(name_), static_cast<QWidget*>(unitsLabel_), static_cast<QWidget*>(units_)}) part->setVisible(mission);
+    suggest_->setEnabled(canCommand_);
+    for (QWidget* part : {static_cast<QWidget*>(nameLabel_), static_cast<QWidget*>(name_), static_cast<QWidget*>(suggest_), static_cast<QWidget*>(unitsLabel_), static_cast<QWidget*>(units_)}) part->setVisible(mission);
     about_->setText(QString(mission ? "What this mission is to do." : "What units without a mission are to do.") +
         " The computer follows it whenever it commands your side; while you command, ships wait for your orders, but the rules of engagement, "
         "radar and sonar that come with it count for them too.");
@@ -211,6 +227,8 @@ void OrdersWindow::refreshButtons() {
 
 void OrdersWindow::refreshMissions(const SnapshotPacket& picture) {
     std::vector<Mission> now{Mission{}};
+    countries_.clear();
+    for (size_t i = 0; i < picture.track_count; ++i) if (const auto& t = picture.tracks[i]; t.tactical[0]) { countries_.emplace_back(t.nationality); side_ = t.side; }
     now.front().orders = picture.side_strategy;
     now.insert(now.end(), picture.missions.begin(), picture.missions.end());
     uint8_t wanted = current_.id;
