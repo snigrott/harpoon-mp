@@ -33,7 +33,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 4 Aircraft and missile movement | Yes | Most | A6–A8, A26 |
 | 5 Detection | Yes | Most | S4–S12 |
 | 6 Combat systems and fire control | Yes | All of it that fits real time: GR-082 to GR-084 | Choosing which sonar contacts to follow |
-| 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W17, W18, W22, W23 |
+| 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W22, W23 |
 | 8 Surface warfare | First look | Point defense, gunnery, missiles, torpedoes | W3–W6, W24–W27, A13 |
 | 9 Air warfare | Yes | Evading missiles, missile reach by speed of the launch, own radar of missiles, torpedoes from aircraft | A2, A4, A5, A9, A11, A12, A27 |
 | 10 Submarine warfare | 10.1–10.5 | Torpedo attacks, guided and unguided | W7, W28 |
