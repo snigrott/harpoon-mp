@@ -22,6 +22,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
+| **ChatGPT — Norway 1940 scenario** | One new WWII scenario requested by the owner; existing catalog profiles only, no engine or catalogue changes | `scenario/norway-1940` | Claimed; working on a single JSON scenario file, validation and historical/proxy notes |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | E4. Asked for by the owner | `radio-war` | Under way |
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
 | **Mines** | X4, stage 1. The owner says go (December 31, 2026) | `mines-1`, not there yet | Free to start: nothing blocks it |
