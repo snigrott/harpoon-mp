@@ -50,12 +50,14 @@ void Simulation::handle_aircraft(Entity& e, double dt_sec) {
     mind_damage(e);
     const double heading_before = e.heading_deg;
     const bool fights = mind_dogfight(e); // GR-094: then he leaves his orders for a while.
+    trade_height(e, fights, dt_sec);
+    const auto bombing = fights || steers_clear(e) ? std::nullopt : mind_bombs(e);
     if (f.returning_to && !fights && !steers_clear(e)) fly_home(e);
     if (f.refuel_from && fights) f.refuel_since_sec = -1.0;
     else if (f.refuel_from) refuel(e);
     const double most = speed_limit_kts(e), least = std::min(most, minimum_kts(e));
     const double wanted = std::clamp(fights ? e.dogfight.plan.speed_kts : e.ordered_speed_kts.value_or(e.speed_kts), least, most);
-    const auto course = fights ? std::optional(e.dogfight.plan.course_deg) : e.ordered_heading_deg;
+    const auto course = fights ? std::optional(e.dogfight.plan.course_deg) : bombing ? bombing : e.ordered_heading_deg;
     // Who throws off a missile, or somebody on his tail, turns as hard as it can.
     const bool hard = f.spec.performance.fitted() && (fights ? e.dogfight.plan.hard : steers_clear(e)) && course &&
         std::abs(std::remainder(*course - e.heading_deg, 360.0)) > HARD_TURN_DEG;

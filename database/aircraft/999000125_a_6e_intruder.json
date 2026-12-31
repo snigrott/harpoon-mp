@@ -27,6 +27,7 @@
     "fuel_kg": 7356
   },
   "game_attributes": {
+    "bombsight": "advanced",
     "data_link": {
       "type": "voice",
       "name": "Voice and teletype",
@@ -125,6 +126,30 @@
       "notes": "Representative load.",
       "weapons": [
         { "weapon_id": 999000284, "label": "AGM-88B HARM", "quantity": 4 }
+      ]
+    },
+    {
+      "id": "mk82",
+      "name": "Bombs: 12 Mk 82",
+      "notes": "Representative load.",
+      "weapons": [
+        { "weapon_id": 999000288, "label": "Mk 82", "quantity": 12 }
+      ]
+    },
+    {
+      "id": "mk84",
+      "name": "Bombs: 4 Mk 84",
+      "notes": "Representative load.",
+      "weapons": [
+        { "weapon_id": 999000289, "label": "Mk 84", "quantity": 4 }
+      ]
+    },
+    {
+      "id": "gbu12",
+      "name": "Laser bombs: 4 GBU-12",
+      "notes": "Representative load.",
+      "weapons": [
+        { "weapon_id": 999000292, "label": "GBU-12 Paveway II", "quantity": 4 }
       ]
     }
   ]

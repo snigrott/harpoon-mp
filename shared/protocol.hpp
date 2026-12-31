@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 101;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 103;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 // Name: calls the unit's group by name; without one, the server suggests another.
@@ -384,7 +384,7 @@ struct WeaponPath {
 enum class WeaponLimit : uint8_t { None = 0, FireControlRadar = 1, HeightRadar = 2, TooDeep = 3, Submerged = 4, TooHigh = 5, Damaged = 6 };
 struct WeaponState {
     uint8_t weapon_id;       // Stable per-platform inventory index
-    uint8_t weapon_type;     // 1 = missile, 2 = gun, 3 = inventory-only, 4 = torpedo, 5 = defensive store
+    uint8_t weapon_type;     // 1 = missile, 2 = gun, 3 = inventory-only, 4 = torpedo, 5 = defensive store, 6 = gun that the crew of an aircraft fires by itself
     uint32_t ammo;           // Rounds left. Like max_ammo below, the real number: neither is capped.
     uint8_t ready;
     uint32_t max_ammo;
@@ -408,6 +408,7 @@ struct WeaponState {
     uint8_t in_tubes = 0;            // GR-114: it leaves through a torpedo tube.
     uint8_t tubes_loaded = 0;        // Tubes that hold it.
     float tube_ready_sec = 0.0f;     // Until the next one is in; zero when none is being loaded.
+    uint8_t bomb = 0;                // GR-118: the aircraft flies to the target to drop it, from any distance.
 };
 
 constexpr uint8_t MAX_TRACK_WEAPONS = 64;

@@ -7,9 +7,19 @@
   },
   "default_cep_m": 15,
   "cut_repair_hours": 3,
+  "runway_damage_percent": 25,
   "shells": {
     "_comment": "Where the shells of a ship come down on a base, in per cent. What is left is empty ground.",
-    "runway": 20, "shelters": 20, "buildings": 15, "defences": 5
+    "runway": 20, "shelters": 20, "buildings": 15, "defences": 5, "radar": 5
   },
-  "smallest_shell_for_runway_mm": 120
+  "smallest_shell_for_runway_mm": 120,
+  "bombs": {
+    "_comment": "Free-falling bombs: half fall within so many metres for each kilometre between aircraft and target, by the bombsight of the aircraft, and never within less than least_cep_m.",
+    "cep_m_per_km": { "ballistic": 25, "computing": 15, "advanced": 8 },
+    "least_cep_m": 8,
+    "under_fire_factor": 1.4,
+    "lowest_drop_m": 100,
+    "ship_dodges_share": 0.15,
+    "drop_within_deg": 20
+  }
 }

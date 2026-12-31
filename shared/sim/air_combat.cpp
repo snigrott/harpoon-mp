@@ -10,7 +10,6 @@ namespace {
 constexpr double THINKS_SEC = 1.0, THINKS_CLOSE_SEC = 0.25, TELLS_AGAIN_SEC = 30.0;
 constexpr double SEEN_LATELY_SEC = 15.0; // Lookouts report every ten seconds.
 constexpr double METRES_PER_NM = 1852.0;
-constexpr double LOWEST_M = 300.0; // He does not follow anybody below this.
 }
 
 bool Simulation::is_fighter(const Entity& e, bool armed) {
@@ -80,8 +79,10 @@ bool Simulation::mind_dogfight(Entity& e) {
     pilot.may_break = evades;
     pilot.may_leave = evades && !busy && is_fighter(e, false);
     pilot.short_of_fuel = e.flight.told >= flying::Fuel::Joker;
-    pilot.friends = static_cast<int>(std::count_if(entities.begin(), entities.end(), [&](const Entity& other) {
-        return other.alive && other.id != e.id && other.side == e.side && is_fighter(other, true) && distance(e, other) <= dogfights.fight_nm; }));
+    pilot.height_m = e.vertical.altitude_m;
+    for (const Entity& other : entities)
+        if (other.alive && other.id != e.id && other.side == e.side && is_fighter(other, true) && distance(e, other) <= dogfights.fight_nm)
+            pilot.friends.push_back({other.id, other.lon, other.lat, other.heading_deg, other.vertical.altitude_m, other.dogfight.plan.move == game_dogfight::Move::Attack ? other.dogfight.plan.opponent : 0u});
     pilot.before = state.plan;
 
     const auto plan = doctrine::dogfight(pilot, opponents, dogfights);
@@ -90,7 +91,8 @@ bool Simulation::mind_dogfight(Entity& e) {
         if (plan.move != pilot.before.move || sim_time - state.told_sec > TELLS_AGAIN_SEC) {
             const auto* contact = contact_for(e.side, plan.opponent);
             const std::string who = contact ? name_known(*contact) : "an aircraft";
-            tell_damage(e, "PILOT", (plan.move == game_dogfight::Move::Attack ? "turns to get behind " : plan.move == game_dogfight::Move::Break ? "breaks: behind him is "
+            const Entity* helped = plan.helps ? find_by_id(plan.helps) : nullptr;
+            tell_damage(e, "PILOT", (helped ? "helps " + std::string(helped->name) + ", turns to get behind " : plan.move == game_dogfight::Move::Attack ? std::string("turns to get behind ") : plan.move == game_dogfight::Move::Break ? "breaks: behind him is "
                 : pilot.short_of_fuel ? "short of fuel, leaves the fight with " : damaged ? "damaged, leaves the fight with " : is_fighter(e, true) ? "outnumbered, leaves the fight with " : "no missiles left, leaves the fight with ") + who);
             state.told_sec = sim_time;
         }
@@ -98,7 +100,7 @@ bool Simulation::mind_dogfight(Entity& e) {
     state.plan = plan;
     if (plan.height_m && e.vertical_limits.controllable) {
         if (!state.climbs) { state.ordered_height_m = e.vertical.ordered_elevation_m; state.climbs = true; }
-        e.vertical.ordered_elevation_m = std::clamp(std::max(*plan.height_m, LOWEST_M), std::min(LOWEST_M, e.vertical_limits.max_elevation_m), e.vertical_limits.max_elevation_m);
+        e.vertical.ordered_elevation_m = std::clamp(std::max(*plan.height_m, dogfights.lowest_m), std::min(dogfights.lowest_m, e.vertical_limits.max_elevation_m), e.vertical_limits.max_elevation_m);
     }
     return true;
 }
@@ -126,6 +128,28 @@ bool Simulation::keeps_eyes_on(const Entity& pilot, const Entity& other) const {
         [&](const auto& seen) { return sim_time - seen.time_sec <= SEEN_LATELY_SEC; });
 }
 
+// GR-119: in a fight he climbs and dives as steeply as he can; afterwards as ever.
+game_vertical_motion::Limits Simulation::climb_limits(const Entity& e) const {
+    auto limits = e.vertical_limits;
+    if (!e.dogfight.plan.active() || !e.flight.spec.performance.fitted()) return limits;
+    const double along = units::knots_to_mps(e.speed_kts);
+    limits.climb_mps = std::max(limits.climb_mps, along * std::sin(dogfights.climb_deg * game_esm::rad));
+    limits.descent_mps = std::max(limits.descent_mps, along * std::sin(dogfights.dive_deg * game_esm::rad));
+    limits.acceleration_mps2 = std::max(limits.acceleration_mps2, dogfights.pull_mps2);
+    return limits;
+}
+
+// Height for speed: what the last step up or down did to it.
+void Simulation::trade_height(Entity& e, bool fights, double dt_sec) {
+    auto& state = e.dogfight;
+    const double height = altitude_of(e), up = state.height_before_m ? height - *state.height_before_m : 0.0;
+    state.height_before_m = height;
+    state.climb_mps = dt_sec > 0.0 ? up / dt_sec : 0.0;
+    if (!fights || !e.flight.spec.performance.fitted()) return;
+    const double along = std::max(units::knots_to_mps(e.speed_kts), 30.0);
+    e.speed_kts = std::clamp(e.speed_kts - game_air_gun::EARTH_GRAVITY * up / along / units::knots_to_mps(1.0), std::min(minimum_kts(e), e.speed_kts), std::max(speed_limit_kts(e), e.speed_kts));
+}
+
 // The gun: fired when the nose is on the lead long enough. Where the shells go is decided by the
 // real aircraft, not by what he believes.
 void Simulation::mind_gun(Entity& e) {
@@ -140,6 +164,9 @@ void Simulation::mind_gun(Entity& e) {
     const double shell_mps = state.gun.muzzle_mps + units::knots_to_mps(e.speed_kts), flight = range / shell_mps;
     const double ahead = units::knots_to_mps(target->speed_kts) * flight / METRES_PER_NM;
     if (std::abs(std::remainder(geo::bearing(e, geo::ahead(*target, target->heading_deg, ahead)) - e.heading_deg, 360.0)) > skill.aim_within_deg) return not_now();
+    // GR-119: up and down the nose goes along the way he flies; the other climbs or dives on until the shells are there.
+    const double nose = std::atan2(state.climb_mps, units::knots_to_mps(std::max(e.speed_kts, 1.0))), there = std::asin(std::clamp((height + target->dogfight.climb_mps * flight) / range, -1.0, 1.0));
+    if (std::abs(there - nose) / game_esm::rad > skill.aim_within_deg + dogfights.pulls_deg) return not_now();
     if (state.aims_since_sec < 0.0) state.aims_since_sec = sim_time;
     if (sim_time - state.aims_since_sec < skill.steady_sec || sim_time < state.fires_again_sec) return;
 
@@ -186,13 +213,13 @@ void Simulation::mind_gunners(Entity& e) {
     if (std::none_of(entities.begin(), entities.end(), [&](const Entity& other) { return other.side != e.side && other.alive && !other.is_missile && other.vertical.domain == OperatingDomain::Air &&
             distance(e, other) * METRES_PER_NM <= farthest; })) return; // Nobody there: saves the rest.
     const auto orders = static_cast<WeaponControlStatus>(e.doctrine[DoctrineField::WeaponsAir]);
-    struct Near { const Entity* it; double range_m, bearing_deg; bool seen; doctrine::InHisArc view; };
+    struct Near { const Entity* it; double range_m, bearing_deg, up_deg; bool seen; doctrine::InHisArc view; };
     std::vector<Near> near_by;
     for (const auto& o : opponents_of(e)) {
         const Entity* other = find_by_id(o.id);
         if (!other || !other->alive || other->is_missile || other->vertical.domain != OperatingDomain::Air) continue;
         const double range = std::hypot(distance(e, *other) * METRES_PER_NM, altitude_of(*other) - altitude_of(e));
-        if (range <= farthest) near_by.push_back({other, range, heading_to(e, other->lon, other->lat), keeps_eyes_on(e, *other),
+        if (range <= farthest) near_by.push_back({other, range, heading_to(e, other->lon, other->lat), std::asin(std::clamp((altitude_of(*other) - altitude_of(e)) / std::max(range, 1.0), -1.0, 1.0)) / game_esm::rad, keeps_eyes_on(e, *other),
             {o.id, range, std::abs(std::remainder(heading_to(*other, e.lon, e.lat) - other->heading_deg, 360.0))}});
     }
     for (size_t i = 0; i < e.dogfight.mounts.size(); ++i) {
@@ -201,7 +228,7 @@ void Simulation::mind_gunners(Entity& e) {
         std::vector<doctrine::InHisArc> in_arc;
         if (mount.rounds > 0) for (const auto& n : near_by)
             if (n.range_m <= gunner.farthest_m && (n.seen || mount.aimed == gunnery::Aimed::Radar) &&
-                std::abs(std::remainder(n.bearing_deg - e.heading_deg - mount.faces_deg, 360.0)) <= mount.arc_deg) in_arc.push_back(n.view);
+                std::cos(std::remainder(n.bearing_deg - e.heading_deg - mount.faces_deg, 360.0) * game_esm::rad) * std::cos(n.up_deg * game_esm::rad) >= std::cos(mount.arc_deg * game_esm::rad)) in_arc.push_back(n.view);
         const uint32_t target_id = doctrine::gunner_fires_at(in_arc, orders, skill.attacks_within_deg);
         if (target_id != mount.target) { mount.target = target_id; mount.aims_since_sec = sim_time; }
         if (!target_id || sim_time - mount.aims_since_sec < skill.steady_sec || sim_time < mount.fires_again_sec) continue;

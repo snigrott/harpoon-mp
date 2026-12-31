@@ -1,0 +1,54 @@
+{
+  "weapon_id": 999000294,
+  "name": "KAB-500L",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/KAB-500L"
+  },
+  "description": "Soviet 500 kg laser-guided bomb.",
+  "notes": "Warhead 450 kg, about half of it explosive; CEP 7 m (Wikipedia). ESTIMATED: range. Damage ESTIMATED from the filling with the missile formula of GR-026. Recorded as a missile, since the catalogue has no category for bombs. The speed is only a place holder.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 5,
+    "speed_kts": 450,
+    "damage_dp": 40,
+    "bomb": "laser",
+    "cep_m": 7,
+    "guidance": "Semi-active laser homing",
+    "role": "anti_ship",
+    "warhead": {
+      "weight_kg": 225
+    },
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "The aircraft flies to its target and drops it (GR-118)."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "inertial"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "high",
+      "notes": "It does not transmit."
+    },
+    "radar_signature": "very_small"
+  }
+}

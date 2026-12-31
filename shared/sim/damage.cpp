@@ -113,14 +113,9 @@ void Simulation::sink(Entity& e, const char* why) {
     tell_damage(e, "IMPACT", std::string(why) + (e.is_submarine ? " — SUBMARINE SUNK!" : " — SHIP SUNK!"));
 }
 
-// One throw for each hit: the part of the base it wrecks is the chance that the radar goes.
 void Simulation::damage_base(Entity& base, int damage) {
     const bool was_out = (base.dp + damage) * 2 <= base.max_dp;
     if (!was_out && base.runways_out()) tell_damage(base, "DAMAGE", "no more flying: runways and hangars are wrecked");
-    if (base.radars.empty() || damage_die(base, 100) > std::lround(200.0 * damage / std::max(1, base.max_dp))) return;
-    base.radars.clear();
-    sensors_changed(base);
-    tell_damage(base, "DAMAGE", "radar destroyed");
 }
 
 // Engine damage without the fire that a weapon would start.

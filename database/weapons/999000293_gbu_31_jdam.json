@@ -1,0 +1,54 @@
+{
+  "weapon_id": 999000293,
+  "name": "GBU-31 JDAM",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Joint_Direct_Attack_Munition"
+  },
+  "description": "American 2,000 lb satellite-guided bomb.",
+  "notes": "Mk 84 with a guidance kit; 24 km, CEP 5 m or less (Wikipedia). In service since 1999. Damage ESTIMATED from the filling with the missile formula of GR-026. Recorded as a missile, since the catalogue has no category for bombs. The speed is only a place holder.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 13,
+    "speed_kts": 450,
+    "damage_dp": 49,
+    "bomb": "satellite",
+    "cep_m": 5,
+    "guidance": "Satellite and inertial",
+    "role": "anti_ship",
+    "warhead": {
+      "weight_kg": 429
+    },
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "The aircraft flies to its target and drops it (GR-118)."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "inertial"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "high",
+      "notes": "It does not transmit."
+    },
+    "radar_signature": "very_small"
+  }
+}

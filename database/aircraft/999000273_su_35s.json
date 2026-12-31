@@ -29,6 +29,7 @@
     "best_climb_mps": 280
   },
   "game_attributes": {
+    "bombsight": "advanced",
     "data_link": {
       "type": "near_real_time",
       "name": "Fighter data link",
@@ -159,6 +160,26 @@
       "weapons": [
         { "weapon_id": 999000285, "label": "AS-17A Krypton [Kh-31P]", "quantity": 2 },
         { "weapon_id": 999000263, "label": "AA-12B Adder [R-77-1]", "quantity": 4 },
+        { "weapon_id": 1896, "label": "AA-11 Archer [R-73]", "quantity": 2 }
+      ]
+    },
+    {
+      "id": "fab500",
+      "name": "Bombs: 6 FAB-500",
+      "notes": "Representative load.",
+      "weapons": [
+        { "weapon_id": 999000291, "label": "FAB-500M-62", "quantity": 6 },
+        { "weapon_id": 999000263, "label": "AA-12B Adder [R-77-1]", "quantity": 2 },
+        { "weapon_id": 1896, "label": "AA-11 Archer [R-73]", "quantity": 2 }
+      ]
+    },
+    {
+      "id": "kab500",
+      "name": "Laser bombs: 4 KAB-500L",
+      "notes": "Representative load.",
+      "weapons": [
+        { "weapon_id": 999000294, "label": "KAB-500L", "quantity": 4 },
+        { "weapon_id": 999000263, "label": "AA-12B Adder [R-77-1]", "quantity": 2 },
         { "weapon_id": 1896, "label": "AA-11 Archer [R-73]", "quantity": 2 }
       ]
     }

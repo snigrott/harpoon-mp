@@ -19,6 +19,7 @@ void Simulation::strike_part(Entity& base, BasePart part, double damage_dp, cons
     case BasePart::Runway:
         base.field.cut(sim_time, strike_rules.repair_sec);
         base.host.runway_m = base.field.longest_m();
+        damage_dp *= strike_rules.runway_damage;
         what = "runway cut, " + std::to_string(std::lround(base.host.runway_m)) + " m left in one piece";
         break;
     case BasePart::Shelters: {

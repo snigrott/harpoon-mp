@@ -145,6 +145,7 @@ struct WeaponInventoryItem {
     bool rail_launched = false; // GR-053: can leave an aircraft that flies very low.
     double max_range_nm = 0.0;
     double surface_range_nm = 0.0; // Against ships and land, if it differs (GR-054). Read it through surface_reach_nm().
+    strikes::BombKind bomb = strikes::BombKind::None; // GR-118.
     double surface_reach_nm() const { return surface_range_nm > 0.0 ? surface_range_nm : max_range_nm; }
     double speed_kts = 0.0;
     std::optional<double> flight_altitude_m; // Game altitude (MSL); unset uses the Very Low profile.
@@ -318,6 +319,10 @@ struct Entity {
     double flying_course_deg = -1.0, flying_speed_kts = 0.0, next_deck_sec = 0.0; // GR-057: steers this for its aircraft.
     bool land_base = false;           // GR-052.
     strikes::Field field;             // GR-117.
+    // GR-118: it flies to the target and drops them.
+    struct BombRun { uint32_t target_id = 0; int weapon_id = 0, count = 0; BasePart part = BasePart::Automatic; bool active() const { return count > 0; } } bomb_run;
+    strikes::Bombsight bombsight = strikes::Bombsight::Computing;
+    double length_m = 0.0, beam_m = 0.0;   // Ships.
     BasePart aim_part = BasePart::Automatic; // Missiles: which part of a base.
     double cep_m = 0.0;
     bool popup = false, popped = false; // GR-051. Missiles.

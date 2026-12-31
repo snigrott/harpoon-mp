@@ -47,6 +47,10 @@ void Simulation::read_air_operations(Entity& e, const nlohmann::json& record, co
         if (!e.host.fitted() || e.host.keep_ready < 0 || e.host.keep_ready > e.host.capacity)
             throw std::runtime_error(std::string(e.name) + ": ready_aircraft must be from 0 to the number of aircraft it has room for");
     }
+    if (const auto body = record.find("characteristics"); body != record.end() && body->is_object() && e.contact_type != "air") { // GR-118.
+        const auto metres = [&](const char* name) { const auto at = body->find(name); return at != body->end() && at->is_number() ? at->get<double>() : 0.0; };
+        e.length_m = metres("length_m"); e.beam_m = metres("beam_m");
+    }
     if (e.contact_type == "air" && attrs.contains("flight")) {
         e.flight.spec = game_flight::read(attrs.at("flight"));
         e.detectors = detectors::read_fit(record);
@@ -60,6 +64,7 @@ void Simulation::read_air_operations(Entity& e, const nlohmann::json& record, co
             catch (const std::exception& error) { throw std::runtime_error(std::string(e.name) + ": " + error.what()); }
         } else log_event("DATA: %s lacks flight performance data in its record: it turns by its maneuver rating", e.name);
         e.dogfight.length_m = body.value("length_m", 0.0); e.dogfight.span_m = body.value("wingspan_m", 0.0); e.dogfight.height_m = body.value("height_m", 0.0);
+        e.bombsight = strikes::bombsight_named(attrs.value("bombsight", std::string("computing"))); // GR-118.
         if (attrs.contains("gun")) {
             e.dogfight.gun = game_air_gun::read_gun(attrs.at("gun"));
             e.dogfight.rounds = e.dogfight.gun.rounds;
@@ -263,6 +268,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/names.json: ") + error.what()); }
         if (!hailing_problem.empty()) log_event("[WARN] player/names.json not used: %s", hailing_problem.c_str());
         mission_tries.clear();
+        falling_bombs.clear();
         try { strike_rules = strikes::load(project_root, hailing_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/strikes.json: ") + error.what()); }
         if (!hailing_problem.empty()) log_event("[WARN] player/strikes.json not used: %s", hailing_problem.c_str());
@@ -892,6 +898,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                     item.min_range_nm = optional_number(ga, "min_range_nm", 0.0);
                     item.max_range_nm = optional_number(ga, "max_range_nm", 0.0);
                     item.surface_range_nm = optional_number(ga, "surface_range_nm", 0.0);
+                    item.bomb = strikes::bomb_named(ga.value("bomb", std::string())); // GR-118.
                     if (!std::isfinite(item.surface_range_nm) || item.surface_range_nm < 0.0 || item.surface_range_nm > item.max_range_nm)
                         throw std::runtime_error("invalid surface_range_nm for weapon " + std::to_string(weapon_id));
                     item.speed_kts = optional_number(ga, "speed_kts", 0.0);

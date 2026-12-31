@@ -1869,7 +1869,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
 
         // Group by physical inventory category, independent of catalogue order.
         auto categoryOrder = [](uint8_t type) {
-            return type == 2 ? 0 : type == 4 ? 2 : type == 5 ? 3 : 1;
+            return type == 2 || type == 6 ? 0 : type == 4 ? 2 : type == 5 ? 3 : 1;
         };
         std::vector<const WeaponState*> ordered;
         ordered.reserve(own.weapon_count);
@@ -1883,6 +1883,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         const auto weaponStatus = [&](const WeaponState& weapon) -> QString {
             if (weapon.weapon_type == 5) return "Defensive";
             if (weapon.weapon_type == 3) return "No data";
+            if (weapon.weapon_type == 6) return weapon.ammo ? "By the crew" : "Empty";
             if (weapon.in_tubes && weapon.ammo && !weapon.tubes_loaded) // GR-114.
                 return weapon.tube_ready_sec > 0.0f ? QString("Loading, %1:%2").arg(static_cast<int>(weapon.tube_ready_sec) / 60).arg(static_cast<int>(weapon.tube_ready_sec) % 60, 2, 10, QChar('0')) : QString("In no tube");
             if (!weapon.ready || !weapon.ammo) return "Not ready";
@@ -1943,11 +1944,12 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 }
                 auto* nameItem = new QTableWidgetItem(QString::fromUtf8(weapon.name));
                 nameItem->setData(Qt::UserRole, weapon.weapon_id);
-                const bool unavailable = weapon.weapon_type == 3 || weapon.weapon_type == 5;
+                const bool unavailable = weapon.weapon_type == 3 || weapon.weapon_type == 5 || weapon.weapon_type == 6;
                 nameItem->setToolTip(nameItem->text()); // Long names are cut short in a narrow panel.
                 if (unavailable)
                     nameItem->setToolTip(weapon.weapon_type == 5
                         ? "Defensive store retained separately from weapon employment."
+                        : weapon.weapon_type == 6 ? "The crew fires it by itself in a dogfight."
                         : "Carried aboard; its catalogue record has no usable range, speed or damage.");
                 else if (weapon.limit == WeaponLimit::Damaged)
                     nameItem->setToolTip("Out of action");
@@ -4450,6 +4452,7 @@ void MainWindow::allocateWeapons() {
 
     // The game keeps running while this is open, so everything is looked up
     // again each time instead of being remembered.
+    int bombsShown = -1;
     auto refresh = [&] {
         const TrackState* ship = findTrack(shooterId);
         const TrackState* contact = findTrack(targetId);
@@ -4509,6 +4512,8 @@ void MainWindow::allocateWeapons() {
             if (weapon && problem.isEmpty()) {
                 if (is_bearing_only_launch(contact, weapon))
                     outlook = weapon->spread ? "Fired down the bearing: it may hit any ship along the line." : "Bearing-only launch: the seeker may lock any ship along the line.";
+                else if (weapon->bomb)
+                    outlook = "The aircraft flies to the target and drops them. A new course breaks off the run."; // GR-118.
                 else if (ranged && line.range_nm > reach)
                     problem = QString(flying(*weapon, *contact) ? "Out of range: fire within %1 nm." : "Out of range: this weapon reaches %1 nm.").arg(reach, 0, 'f', 1);
                 else if (const std::string why = plots && path.count ? game_weapon_path::problem(path, way, weapon->path_points, reach,
@@ -4527,7 +4532,11 @@ void MainWindow::allocateWeapons() {
         }
         if (weapon) {
             const bool gun = weapon->weapon_type == 2; // One order fires one gun salvo, then it reloads.
-            quantity->setRange(1, gun ? 1 : weapon->spread ? std::max<int>(weapon->spreads_ready, 1) : std::clamp<int>(weapon->ammo, 1, 8));
+            quantity->setRange(1, gun ? 1 : weapon->spread ? std::max<int>(weapon->spreads_ready, 1) : std::clamp<int>(weapon->ammo, 1, weapon->bomb ? 50 : 8));
+            if (const int chosen = weapon->bomb ? weapon->weapon_id : -1; chosen != bombsShown) { // GR-118: usually all in one run.
+                bombsShown = chosen;
+                if (weapon->bomb) quantity->setValue(quantity->maximum());
+            }
             quantity->setSuffix(gun ? QString(" salvo") : weapon->spread ? QString(" of %1 loaded mounts, %2 tubes each").arg(weapon->spreads_ready).arg(weapon->spread)
                                                        : QString(" of %1").arg(weapon->ammo));
         }
