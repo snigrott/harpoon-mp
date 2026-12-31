@@ -1,5 +1,6 @@
 // Snapshots. What a player's screen is told, with the range rings (GR-023).
 // Part of class Simulation (sim_core.hpp).
+#include "../geo.hpp"
 #include "sim_core.hpp"
 
 void Simulation::describe_flight(const Entity& e, TrackState& t) const {
@@ -309,7 +310,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 t.max_speed_kts = static_cast<float>(e.base_max_speed_kts);
                 t.sea_limited = e.handles_as_ship() && t.speed_limit_kts < static_cast<float>(e.max_speed_kts) &&
                     sea_limit_kts(e) <= t.speed_limit_kts ? 1 : 0;
-                if (const auto water = e.vertical.domain == OperatingDomain::Air ? std::nullopt : water_at(e.x_nm, e.y_nm)) {
+                if (const auto water = e.vertical.domain == OperatingDomain::Air ? std::nullopt : water_at(geo::place(e))) {
                     t.water_from_m = static_cast<float>(water->from_m); t.water_to_m = static_cast<float>(water->to_m);
                 }
                 t.sea_limit_kts = e.handles_as_ship() ? static_cast<float>(sea_limit_kts(e)) : 0.0f;

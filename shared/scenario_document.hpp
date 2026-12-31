@@ -1,5 +1,6 @@
 #pragma once
 
+#include "geo.hpp"
 #include "game_doctrine.hpp"
 #include "game_strategy.hpp"
 #include "scenario_files.hpp"
@@ -237,7 +238,8 @@ public:
         const auto& p = unit["position"];
         if (p.contains("x_m")) return {units::m_to_nm(p["x_m"].get<double>()), units::m_to_nm(p.value("y_m", 0.0))};
         if (p.contains("x_nm")) return {p["x_nm"].get<double>(), p.value("y_nm", 0.0)};
-        return {(p.value("longitude", 0.0) - center_lon()) * nm_per_degree(), (p.value("latitude", 0.0) - center_lat()) * 60.0};
+        const auto [x, y] = geo::Chart{center_lat(), center_lon()}.place({p.value("longitude", 0.0), p.value("latitude", 0.0)});
+        return {x, y};
     }
     void put_on_deck(Json& unit, uint32_t host, const std::string& status) {
         for (const char* key : {"altitude_m", "operating_domain", "position", "route", "route_repeat", "follow"}) unit.erase(key);
@@ -262,8 +264,9 @@ public:
         const auto tidy = [](double value, double step) { return std::round(value / step) * step; };
         if (p.contains("x_m")) { p["x_m"] = std::round(units::nm_to_m(x)); p["y_m"] = std::round(units::nm_to_m(y)); }
         else if (p.contains("latitude")) {
-            p["longitude"] = tidy(center_lon() + x / nm_per_degree(), 1e-5);
-            p["latitude"] = tidy(center_lat() + y / 60.0, 1e-5);
+            const auto at = geo::Chart{center_lat(), center_lon()}.point({x, y});
+            p["longitude"] = tidy(at.lon, 1e-5);
+            p["latitude"] = tidy(at.lat, 1e-5);
         } else { p["x_nm"] = std::round(x * 100.0) / 100.0; p["y_nm"] = std::round(y * 100.0) / 100.0; }
     }
     static double course(const Json& unit) {
@@ -408,10 +411,10 @@ public:
         if (!lead) return;
         const Json& follow = (*entry)["follow"];
         const double heading = course(*lead);
-        const double bearing = (follow["bearing_deg"].get<double>() + (follow.value("bearing_true", false) ? 0.0 : heading)) * 3.14159265358979323846 / 180.0;
+        const double bearing = (follow["bearing_deg"].get<double>() + (follow.value("bearing_true", false) ? 0.0 : heading));
         const double nm = follow.value("distance_nm", 2.0), knots = speed(*lead);
-        const Place at = place(*lead);
-        set_place(*entry, at.x + std::sin(bearing) * nm, at.y + std::cos(bearing) * nm);
+        const auto [x, y] = geo::ahead(place(*lead), bearing, nm);
+        set_place(*entry, x, y);
         set_course(*entry, heading);
         if (domain(*entry, catalog) == PlatformDomain::Air) return;
         const auto platform = catalog.find((*entry)["ship_id"].get<int>());
@@ -440,7 +443,7 @@ public:
             for (const auto& other : root_["units"]) {
                 if (other.value("unit_id", 0u) <= id || domain(other, catalog) != domain(unit, catalog) || domain(unit, catalog) == PlatformDomain::Air) continue;
                 const Place there = place(other);
-                if (std::hypot(at.x - there.x, at.y - there.y) < 0.3)
+                if (geo::distance(there, at) < 0.3)
                     found.push_back({false, name + " and " + other.value("name", std::string("Unit")) + " are so close that they may collide.", id});
             }
         }
@@ -487,7 +490,6 @@ public:
 
 private:
     static std::string lower(std::string text) { for (char& c : text) if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + 32); return text; }
-    double nm_per_degree() const { return std::max(0.5, 60.0 * std::cos(center_lat() * 3.14159265358979323846 / 180.0)); }
     uint32_t next_id() {
         uint32_t id = 0;
         for (const auto& unit : root_["units"]) id = std::max(id, unit.value("unit_id", 0u));

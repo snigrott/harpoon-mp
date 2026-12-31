@@ -1,4 +1,5 @@
 #pragma once
+#include "../geo.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -146,8 +147,8 @@ inline Solution select(std::vector<Bearing>& observations, double now = 0) {
         const double ax = std::sin(a.degrees * rad), ay = std::cos(a.degrees * rad);
         for (size_t j = i + 1; j < observations.size(); ++j) {
             const auto& b = observations[j];
-            const double dx = b.x - a.x, dy = b.y - a.y;
-            if (!b.share || a.observer == b.observer || std::hypot(dx, dy) <= 0.05) continue;
+            if (!b.share || a.observer == b.observer || geo::distance(a, b) <= 0.05) continue;
+            const auto [dx, dy] = geo::offset(a, b);
             const double bx = std::sin(b.degrees * rad), by = std::cos(b.degrees * rad);
             const double cross = ax * by - ay * bx;
             if (std::abs(cross) < std::sin(10.0 * rad)) continue;
@@ -164,7 +165,8 @@ inline Solution select(std::vector<Bearing>& observations, double now = 0) {
             const double major = sigma / std::sqrt(1.0 - alignment);
             const double minor = sigma / std::sqrt(1.0 + alignment);
             if (best.count == 2 && best.major <= major) continue;
-            best = {a, b, 2, eligible_count, a.x + da * ax, a.y + da * ay, major, minor};
+            const auto [x, y] = geo::moved(a, {da * ax, da * ay});
+            best = {a, b, 2, eligible_count, x, y, major, minor};
         }
     }
     return best;

@@ -9,7 +9,7 @@ The owner opened the 2.7 line on December 30, 2026, and all work goes there ([AG
 | 1. Opening the 2.7 line | Done |
 | 2. Turrets and tail guns (A19) | Not started. Nobody has it yet: write your branch here when you take it |
 | 3. Interface, left from the readability work (#197): U1 to U7 | U2 and U3 done; U4 waits for the testers |
-| 4. Latitude and longitude for distances and movement (G1) | Not started. Touches much of the game: agree on a moment with whoever else is working |
+| 4. Latitude and longitude for distances and movement (G1) | Step 1 of 3 done: one place for the math. Touches much of the game: agree on a moment with whoever else is working |
 | 5. Merchant traffic, lanes and hiding (GR-091, GR-095, GR-097): T1 to T9 | T1, T2 and T4 are done. T5 is dropped for now |
 | 6. Aircraft, air combat and airliners: A20 to A25, V1 to V9 | V2, V3 and V9 are done. A20 after part 2 |
 | 7. The rest of the agreed order: MAD, sonobuoys, infrared, chapters 7 and 9 | Not started |
@@ -52,73 +52,19 @@ From the Wikipedia pages in the records. **Rounds, rates of fire and arcs were n
 
 The figures used for the fixed .303 Brownings, themselves estimates: 1,150 rounds a minute each, 740 m/s, 11.3 g.
 
-### Suggested way
-
-1. **Data:** a list `turrets` beside `gun` in the record and in `database/schemas/aircraft.schema.json`: name, rounds, rate, muzzle velocity, shell weight, middle of the arc and its width, `estimated`. Make it a list; the Sunderland has several.
-2. **State:** `game_dogfight::State` has one gun, its rounds and its aiming time. A turret needs its own rounds, aiming time and next burst. `restock` in `shared/sim/setup.cpp` must fill them up too.
-3. **Firing:** `mind_gun` in `shared/sim/air_combat.cpp` does the fixed gun: it aims with the nose and fires only while the pilot attacks. Take out what both share (lead, share of hits, damage, messages) and add a function for turrets. It must run for **every** aircraft with turrets, not only one whose pilot fights: today `handle_aircraft` calls `mind_gun` only `if (fights)`.
-4. **Physics that differs from the nose gun:** a shell fired backwards leaves with muzzle velocity **less** the speed of the aircraft, and the target flies towards it. A gunner aims by hand or by motor from a moving mount: give him his own scatter, turning rate and reach in `config/dogfight.json`, not the pilot's 8 thousandths.
-5. **Who is fired at:** decide it in `shared/doctrine/`, never in `sim/`. Hostile aircraft in the arc that somebody aboard sees, nearest first. *Weapons, air* on Hold silences the gunners, except in self-defense: they fire back at whoever attacks their aircraft (decided by the owner on December 30, 2026).
-6. **The attacker's side:** a pilot might choose where to come from, or break off when hit. First see how it plays without.
-
-### Traps
-
-- **What a crew knows, not the truth.** Use `keeps_eyes_on` and `opponents_of`, as the pilot does.
-- `behind_his_back` counts only for aircraft with air-to-air missiles (`is_fighter`). So patrol aircraft already see astern, and gunners can too. The Ar 196 also sees astern: it has an observer.
-- Use the seeded rolls (`weapon_roll`), with a purpose number of their own, or saved games no longer replay. `mind_gun` uses 60.
-- Damage goes into `dogfight.shell_damage` and counts only when it reaches the damage points. An aircraft that is hit flies on as before; that is open too (A2).
-- Rifle bullets do little: 0.3 damage points each. Four guns at 1,150 a minute make some 75 bullets a second, so hits still add up. Check that a Sunderland is a hard target, not a fortress.
-- `tests/test_dogfight.cpp` has the 1941 fights (`of_1941`). It expects an Ar 196 to shoot down a Sunderland. **That check has to change with this work.**
-- Run each fight at the game's step of 0.25 s. At 1 s steps the results differ.
-- Balance: what share an attacker should lose is the owner's call. Show him the table above, before and after.
-
-### Done when
-
-Rule page GR-096 (or a new one) says how it works, records and schema have the data with `estimated`, tests cover arc, Hold, running out of rounds and a fight, `python3 tools/sources.py --write` was run, A19 is ticked, and the table above is filled in anew.
-
-## 3. Interface, left from #197
-
-#197 made map labels and entry fields readable, let the Map menu be torn off and gave Hold, Tight and Free the name WRA. Left:
-
-- **U1. Try it on real computers.** Seen only on Ubuntu 24.04 with a plain window manager, not on Linux Mint's own desktop. On a Mac nobody has tried **Map > Open in a Window**; the dashed line does not exist in its menu bar. The Night theme has passed only the contrast test (`tests/test_theme.cpp`).
-- **U2. Words for missile defense.** Done: **Hold, Tight, Free**, the same as WRA. The owner chose this on December 30, 2026, instead of Off, Defensive, Full ([GR-029](../rules/GR-029-doctrine.md)).
-- **U3. Tell a choice from a default.** Done with C12: `StartWindow::keep` and the network settings write only what the player changed. Files that exist already stay as they are.
-- **U4. The name WRA (owner, testers).** In Command: Modern Operations it means rounds and ranges, here Hold, Tight and Free. Ask testers who know that game whether it confuses them.
-- **U5. Themes as data.** The map colors of a theme are in `config/map_palette.json`, but those of panels, letters and units are in `client/v2/Theme.hpp`. Moved to a JSON file, a player could change a theme or make one. `test_theme` must then check the file.
-- **U6. Old words.** A few pages still say "weapons Tight" or "Weapons free" instead of WRA: `git grep -nE "[Ww]eapons (Hold|Tight|[Ff]ree)" docs rules`. The state of torn-off menus is not remembered between sessions; decide whether it should be.
-- **U7. The handbook in the game.** `docs/gameplay/` is installed with the game, but nothing opens it: add **Help > Player's Handbook**. The files are Markdown, so show them in a `QTextBrowser` or make HTML of them.
-
-Games are open to other computers by default since #197. That makes **P1, passwords for sides**, in the punch list more urgent.
-
-## 4. Latitude and longitude for distances and movement (G1)
-
-**Asked for by the owner on December 30, 2026:** calculate distances, movement and the like from projected latitude and longitude. The design was adopted on December 17 ([GR-007](../rules/GR-007-geographic-coordinate-model.md)) but never built.
-
-**Why.** A position is `x_nm`, `y_nm` on a flat map around the middle of the scenario. East and west are right only at the latitude of that middle: north of it everything is too long, south of it too short. In `scenarios/default.json` (middle 61.3° N):
-
-| From, to | Real | In the game | Error |
-|---|---|---|---|
-| Andoya, Severomorsk | 368 nm | 498 nm | +35% |
-| Andoya, Olenya | 382 nm | 504 nm | +32% |
-| Bergen, Shetland | 194 nm | 188 nm | −3% |
-
-So flights take too long, fuel runs out too early, and ranges and bearings are wrong far from the middle.
-
-**How big.** `x_nm` is on about 400 lines in 67 files, and distances are worked out by hand with `std::hypot` in 50 files (`shared`, `server`, `client`), besides some 30 tests.
-
-### Suggested way
+### The way
 
 Each step is a pull request of its own that leaves the game playable.
 
-1. **One place for the math, results unchanged.** Functions for distance, bearing, "so far on this course" and closest approach, and all code calls them instead of `std::hypot` and `std::atan2`. They still calculate flat, so repeatable games must come out exactly the same. This is most of the work and little of the risk.
-2. **Then calculate on the globe** inside those functions. `namespace globe` in `shared/airways.hpp` has distance, bearing and great circles already; move it to a file of its own.
-3. **Positions become latitude and longitude** in `Entity`, routes, contacts, scenarios, saved games and `shared/protocol.hpp`. That needs a new protocol number and ends old saved games.
-4. **The map** draws with a projection that does not change any distance: range rings, uncertainty ellipses, routes and the scale.
+1. **One place for the math, results unchanged: done.** `shared/geo.hpp` has distance, bearing, "so far on this course", offsets, how close a way passes, and the change between the map and the globe. It still calculates flat. `shared/globe.hpp` has the globe. `tests/test_geo.cpp` fails if anybody in `shared` or `server` works out a place by hand.
+2. **Positions become latitude and longitude** in `Entity`, routes, contacts, scenarios, saved games and `shared/protocol.hpp`, **and** `geo.hpp` calculates on the globe. These two were separate steps, but functions that get only two places in miles cannot know where on the globe they are. It needs a new protocol number and ends old saved games.
+3. **The map** draws with a projection that does not change any distance: range rings, uncertainty ellipses, routes and the scale. Suggested: stereographic, which keeps angles and draws range rings as circles, also in the far north.
 
 A **local projection** around the fight itself is right for dogfights, torpedoes, gunnery and position tracking: within some 50 nm it is as good as the globe, faster, and that code can stay as it is. What must go is one projection for the whole map.
 
 ### Decided by the owner on December 30, 2026
 
+- **Great circles on a sphere, for everything.** Not Vincenty on the ellipsoid: a sphere is at most about 0.5% off, 2 nm in 400 and less than the thickness of a symbol at tactical distances, and it is faster. What counts is that all of the game uses the same. The tests measure it against Vincenty.
 - **Calculate on the globe.** A flat projection only for drawing the map and for fights at close range, as GR-007 says.
 - **A unit that is given a course keeps that course.** Routes between two places follow from the math of latitude and longitude, so they become great circles, for ships, aircraft and on land. That is not automatic: a steady course is not a great circle, so a unit on its way to a waypoint must steer for it anew as it goes.
 
@@ -127,7 +73,8 @@ A **local projection** around the fight itself is right for dogfights, torpedoes
 - `heading_deg` stays a compass course. On a great circle it changes under way.
 - Longitude jumps at 180°: use `wrapped`. Near the poles nothing may divide by the cosine of the latitude.
 - Old scenarios give `x_nm`, `y_nm` or latitude and longitude. Convert the first with the old formula, or units move.
-- Several places have the flat formula of their own: `scenario_document.hpp`, `scenario_shipping.hpp`, `air_use.hpp`, `sea_way.hpp`, `sim/skippers.cpp`, `sim/flight.cpp`, `sim/unmanned.cpp`, `sim/setup.cpp`, `doctrine/blend.cpp`. Find them with `git grep -nE "center_lat|nm_per_deg|lon_nm"`.
+- The client still has flat math of its own in `client/v2/TacticalPlotWidget.cpp` (step 3). `sea_use.hpp` measures lanes with a formula of its own, on latitude and longitude already.
+- To compare two versions, play both with the same seed and compare every position. **Results that change by the last decimal can turn a decision between two equal choices** and look like a mistake: step 1 found one, a ship running with the enemy right astern.
 - **Balance changes:** the Kola bases come much closer to Norway. Play the default scenario before and after.
 - Measure the time for each step of a large battle: sines and cosines cost more than `hypot`.
 

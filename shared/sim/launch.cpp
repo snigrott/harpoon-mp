@@ -1,5 +1,6 @@
 // Launching weapons. May this weapon be fired at that contact, and how: arcs, directors, reach, paths; then the launch.
 // Part of class Simulation (sim_core.hpp).
+#include "../geo.hpp"
 #include "sim_core.hpp"
 
 // 4.3: whoever fires at a hovering helicopter may take it for a target in the air or on the
@@ -96,7 +97,7 @@ std::string Simulation::plan_path(const Entity& ship, const WeaponInventoryItem&
     std::vector<std::pair<double, double>> points;
     double x = ship.x_nm, y = ship.y_nm, before = 0.0;
     for (size_t i = 0; i < path.count; ++i) {
-        before += std::hypot(path.x_nm[i] - x, path.y_nm[i] - y);
+        before += geo::distance(geo::Place{x, y}, geo::Place{path.x_nm[i], path.y_nm[i]});
         points.emplace_back(x = path.x_nm[i], y = path.y_nm[i]);
     }
     std::tie(solution.aim_x_nm, solution.aim_y_nm) = game_missile_guidance::predicted_aim_point(x, y, contact->estimated_x_nm,
@@ -106,7 +107,7 @@ std::string Simulation::plan_path(const Entity& ship, const WeaponInventoryItem&
             weapon.path_points, range_nm, torpedo ? 0.0 : game_weapon_path::SHARPEST_TURN_DEG); !why.empty()) return why;
     // It leaves along the first leg. A missile may use turns it has left over for that.
     const double first_x = points.empty() ? solution.aim_x_nm : points.front().first, first_y = points.empty() ? solution.aim_y_nm : points.front().second;
-    solution.bearing_deg = std::fmod(std::atan2(first_x - ship.x_nm, first_y - ship.y_nm) / game_esm::rad + 360.0, 360.0);
+    solution.bearing_deg = geo::bearing(ship, geo::Place{first_x, first_y});
     if (!weapon.arcs.empty()) {
         game_firing_arcs::Sectors arc = 0;
         for (const auto& mount : weapon.arcs)
@@ -153,16 +154,16 @@ const Entity* Simulation::friendly_beside(const Entity& ship, const WeaponInvent
 }
 
 // 7.4.4: whether an older radar seeker that looks from here sees land close to its target.
-bool Simulation::land_draws(const MissileSeekerRuntime& seeker, double from_x_nm, double from_y_nm, double heading_deg, double target_x_nm, double target_y_nm) const {
+bool Simulation::land_draws(const MissileSeekerRuntime& seeker, geo::Place from, double heading_deg, geo::Place target) const {
     if (!coastline || !game_missile_guidance::has_modelled_seeker(seeker) ||
         (seeker.generation > 0 ? seeker.generation : game_missile_guidance::DEFAULT_SEEKER_GENERATION) > weapon_rules.land_generation) return false;
     for (int bearing = 0; bearing < 360; bearing += 10) {
-        const double sx = std::sin(bearing * game_esm::rad) * weapon_rules.land_nm, sy = std::cos(bearing * game_esm::rad) * weapon_rules.land_nm;
-        const auto shore = shore_between(target_x_nm, target_y_nm, target_x_nm + sx, target_y_nm + sy);
+        const auto out = geo::ahead(target, bearing, weapon_rules.land_nm);
+        const auto shore = shore_between(target, out);
         if (!shore) continue;
-        const double x = target_x_nm + sx * *shore - from_x_nm, y = target_y_nm + sy * *shore - from_y_nm;
-        if (std::hypot(x, y) <= seeker.detection_range_nm &&
-            std::abs(std::remainder(std::atan2(x, y) / game_esm::rad - heading_deg, 360.0)) <= game_missile_guidance::SEEKER_HALF_ANGLE_DEG) return true;
+        const auto land = geo::offset(from, geo::between(target, out, *shore));
+        if (land.nm() <= seeker.detection_range_nm &&
+            std::abs(std::remainder(land.course() - heading_deg, 360.0)) <= game_missile_guidance::SEEKER_HALF_ANGLE_DEG) return true;
     }
     return false;
 }
@@ -366,8 +367,7 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
         std::tie(solution.aim_x_nm, solution.aim_y_nm) = game_missile_guidance::predicted_aim_point(
             ship.x_nm, ship.y_nm, contact->estimated_x_nm, contact->estimated_y_nm, contact->motion_known,
             contact->estimated_heading_deg, contact->estimated_speed_kts, setting.kts);
-        solution.bearing_deg = std::fmod(std::atan2(solution.aim_x_nm - ship.x_nm,
-            solution.aim_y_nm - ship.y_nm) / game_esm::rad + 360.0, 360.0);
+        solution.bearing_deg = geo::bearing(ship, geo::aim(solution));
     }
     shot.missile_launch = solution;
     shot.heading_deg = solution.bearing_deg;
@@ -452,7 +452,7 @@ bool Simulation::gets_there(const Entity& ship, const SideContact& contact, doub
     if (speed_kts <= 0.0 || (contact.motion_known && contact.estimated_speed_kts >= speed_kts)) return true; // No telling.
     const auto [x, y] = game_missile_guidance::predicted_aim_point(ship.x_nm, ship.y_nm, contact.estimated_x_nm, contact.estimated_y_nm,
         contact.motion_known, contact.estimated_heading_deg, contact.estimated_speed_kts, speed_kts);
-    return std::hypot(x - ship.x_nm, y - ship.y_nm) <= range_nm;
+    return geo::distance(ship, geo::Place{x, y}) <= range_nm;
 }
 
 // Returns a torpedo to add after the weapon loop: adding one during it
@@ -557,8 +557,7 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
     if (sea_stops(ship, weapon)) return reject("cannot be fired in this sea");
     if (!bearing_only && !plotted) { // GR-088, by what the side knows. A player may try all the same.
         const double course = heading_to(ship, contact->estimated_x_nm, contact->estimated_y_nm), left = std::min(d, seeker.terminal_activation_range_nm);
-        if (land_draws(seeker, contact->estimated_x_nm - std::sin(course * game_esm::rad) * left, contact->estimated_y_nm - std::cos(course * game_esm::rad) * left,
-                course, contact->estimated_x_nm, contact->estimated_y_nm)) {
+        if (land_draws(seeker, geo::ahead(geo::estimated(*contact), course, -left), course, geo::estimated(*contact))) {
             if (auto_triggered) return false;
             side_weapon_event(ship.side, "CAUTION: land near the target can draw the seeker of " + weapon.name);
         }
@@ -623,8 +622,7 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
                 ship.x_nm, ship.y_nm, contact->estimated_x_nm, contact->estimated_y_nm,
                 contact->motion_known, contact->estimated_heading_deg,
                 contact->estimated_speed_kts, weapon.speed_kts);
-            solution.bearing_deg = std::fmod(std::atan2(solution.aim_x_nm - ship.x_nm,
-                solution.aim_y_nm - ship.y_nm) / game_esm::rad + 360.0, 360.0);
+            solution.bearing_deg = geo::bearing(ship, geo::aim(solution));
         }
         missile.missile_launch = solution;
         missile.heading_deg = solution.bearing_deg;

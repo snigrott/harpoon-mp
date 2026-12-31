@@ -1,5 +1,6 @@
 // Sonar, the part that needs the game: water, arrays, masking, operators, EMCON orders, range
 // rings and loading. See sonar.hpp.
+#include "../geo.hpp"
 #include "sim_core.hpp"
 
 namespace { constexpr double SONAR_FULL_NOTICE_SEC = 900.0; }
@@ -31,10 +32,12 @@ void Simulation::set_water_between(game_sonar::Conditions& sonar, double x1, dou
     sonar.water_depth_m = here > 0.0 && there > 0.0 ? std::min(here, there) : std::max(here, there);
     sonar.path_depth_m = here > 0.0 && there > 0.0 ? sonar.water_depth_m : 0.0;
     if (sonar.path_depth_m < game_sea_floor::LONG_PATH_MIN_M) return;
-    const double range = std::hypot(x2 - x1, y2 - y1);
+    const geo::Place from{x1, y1}, to{x2, y2};
+    const double range = geo::distance(from, to);
     const int steps = std::min(game_sea_floor::MAX_SAMPLES, static_cast<int>(range / game_sea_floor::SAMPLE_NM));
     for (int i = 1; i < steps && sonar.path_depth_m >= game_sea_floor::LONG_PATH_MIN_M; ++i)
-        sonar.path_depth_m = std::min(sonar.path_depth_m, water_depth_m(x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps));
+        if (const auto at = geo::between(from, to, static_cast<double>(i) / steps); true)
+            sonar.path_depth_m = std::min(sonar.path_depth_m, water_depth_m(at.x_nm, at.y_nm));
 }
 
 // GR-022: whether an array can be in the water now. Streaming and recovery

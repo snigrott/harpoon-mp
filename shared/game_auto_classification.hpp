@@ -1,6 +1,7 @@
 #pragma once
 
 #include <limits>
+#include "geo.hpp"
 #include "sensors/esm_rules.hpp"
 #include "sensors/sonar_rules.hpp"
 #include "protocol.hpp"
@@ -82,7 +83,7 @@ double speed_sigma_kts(const Contact& c) { return std::sqrt(std::max(0.0, c.velo
 
 template<class Contact>
 bool meets_own_missile(const Contact& c, const OwnUnit& missile) {
-    const double x = c.estimated_x_nm - missile.x_nm, y = c.estimated_y_nm - missile.y_nm;
+    const auto [x, y] = geo::offset(missile, geo::estimated(c));
     const double vx = c.velocity_x - missile.vx_nm_sec, vy = c.velocity_y - missile.vy_nm_sec;
     const double v2 = vx * vx + vy * vy;
     if (v2 <= 0.0) return false;
@@ -93,7 +94,7 @@ bool meets_own_missile(const Contact& c, const OwnUnit& missile) {
 
 template<class Contact>
 bool on_collision_course(const Contact& c, const OwnUnit& unit) {
-    const double x = c.estimated_x_nm - unit.x_nm, y = c.estimated_y_nm - unit.y_nm;
+    const auto [x, y] = geo::offset(unit, geo::estimated(c));
     const double vx = c.velocity_x - unit.vx_nm_sec, vy = c.velocity_y - unit.vy_nm_sec;
     const double v2 = vx * vx + vy * vy;
     if (v2 <= 0.0) return false;
@@ -110,8 +111,7 @@ bool on_collision_course(const Contact& c, const OwnUnit& unit) {
 template<class Contact>
 double distance_to_launch_nm(const Contact& missile, const Contact& other) {
     const double bx = -missile.velocity_x * UNSEEN_FLIGHT_SEC, by = -missile.velocity_y * UNSEEN_FLIGHT_SEC;
-    const double x = other.estimated_x_nm - missile.automatic.origin_x_nm;
-    const double y = other.estimated_y_nm - missile.automatic.origin_y_nm;
+    const auto [x, y] = geo::offset(geo::origin(missile.automatic), geo::estimated(other));
     const double length2 = bx * bx + by * by;
     const double behind = length2 > 0.0 ? (x * bx + y * by) / std::sqrt(length2) : 0.0;
     const double flown = std::hypot(missile.velocity_x, missile.velocity_y) *
@@ -126,18 +126,17 @@ template<class Contact>
 bool course_leads_back_to(const Contact& missile, const Contact& ship) {
     const double speed = std::hypot(missile.velocity_x, missile.velocity_y);
     if (speed <= 0.0) return false;
-    const double x = ship.estimated_x_nm - missile.estimated_x_nm, y = ship.estimated_y_nm - missile.estimated_y_nm;
+    const auto [x, y] = geo::offset(geo::estimated(missile), geo::estimated(ship));
     const double behind = -(x * missile.velocity_x + y * missile.velocity_y) / speed;
     const double beside = std::abs(x * missile.velocity_y - y * missile.velocity_x) / speed;
-    const double flown = std::hypot(missile.estimated_x_nm - missile.automatic.origin_x_nm, missile.estimated_y_nm - missile.automatic.origin_y_nm);
+    const double flown = geo::distance(geo::origin(missile.automatic), geo::estimated(missile));
     return behind <= TRACE_NM && behind >= flown - missile.automatic.origin_sigma_nm - ship.uncertainty_major_nm &&
         beside <= std::min(TRACE_MISS_NM, 1.0 + behind * std::tan(TRACE_COURSE_DEG * game_esm::rad) + ship.uncertainty_major_nm);
 }
 
 template<class Contact>
 bool on_back_bearing(const Contact& missile, const Contact& other) {
-    const double x = other.estimated_x_nm - missile.automatic.origin_x_nm;
-    const double y = other.estimated_y_nm - missile.automatic.origin_y_nm;
+    const auto [x, y] = geo::offset(geo::origin(missile.automatic), geo::estimated(other));
     const double back = std::atan2(-missile.velocity_x, -missile.velocity_y);
     return std::abs(std::remainder(std::atan2(x, y) - back, 2.0 * 3.14159265358979323846)) / game_esm::rad <= BACK_BEARING_DEG;
 }

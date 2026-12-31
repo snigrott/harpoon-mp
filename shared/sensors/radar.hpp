@@ -2,6 +2,7 @@
 // Radar: the sets themselves, when they transmit, how far they reach and what they find.
 // All radar logic is here and in radar.cpp; the tables are in radar_rules.hpp (GR-008, GR-012, GR-020).
 
+#include "../geo.hpp"
 #include "common.hpp"
 #include "esm_rules.hpp"
 #include "radar_rules.hpp"
@@ -340,11 +341,7 @@ std::optional<RadarObservation> detect(
     // Every radar that succeeds contributes its own event.
     // Measurement noise is keyed to this sensor, not to the
     // selected fused-track reporter.
-    const double dx = target.x_nm - sensor.x_nm;
-    const double dy = target.y_nm - sensor.y_nm;
-    const double true_bearing = std::fmod(
-        std::atan2(dx, dy) * 180.0 / 3.14159265358979323846 + 360.0,
-        360.0);
+    const double true_bearing = geo::bearing(sensor, target);
     // Independent errors for every scan, so repeated looks really do average
     // out, but reproducible for the same target, platform, sensor and scan.
     const auto uniform_error = [&](uint32_t salt, double limit) {

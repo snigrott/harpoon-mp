@@ -1,5 +1,6 @@
 #pragma once
 
+#include "geo.hpp"
 #include "game_sensor_availability.hpp"
 #include "game_sensor_detection.hpp"
 #include "game_sensor_evidence.hpp"
@@ -169,15 +170,12 @@ inline constexpr double INFRARED_HALF_ANGLE_DEG = 45.0; // and what it sees ahea
 inline std::pair<double, double> predicted_aim_point(double ship_x, double ship_y,
         double track_x, double track_y, bool motion_known, double heading_deg,
         double speed_kts, double missile_kts, double flown_before_nm = 0.0) {
-    double x = track_x, y = track_y;
-    if (!motion_known || missile_kts <= 0.0 || speed_kts >= missile_kts) return {x, y};
+    const geo::Place ship{ship_x, ship_y}, track{track_x, track_y};
+    geo::Place aim = track;
+    if (!motion_known || missile_kts <= 0.0 || speed_kts >= missile_kts) return {aim.x_nm, aim.y_nm};
     // A weapon hardly faster than its target needs many steps; fewer would aim short.
-    for (int i = 0; i < 100; ++i) {
-        const double travel = speed_kts * (flown_before_nm + std::hypot(x - ship_x, y - ship_y)) / missile_kts;
-        x = track_x + std::sin(heading_deg * game_esm::rad) * travel;
-        y = track_y + std::cos(heading_deg * game_esm::rad) * travel;
-    }
-    return {x, y};
+    for (int i = 0; i < 100; ++i) aim = geo::ahead(track, heading_deg, speed_kts * (flown_before_nm + geo::distance(ship, aim)) / missile_kts);
+    return {aim.x_nm, aim.y_nm};
 }
 
 // Seconds until a weapon steering for a moving target meets it; negative if it
@@ -198,16 +196,16 @@ inline double intercept_seconds(double x_nm, double y_nm, double target_heading_
 // Way left to the aim point, over the points of its path.
 inline double remaining_nm(const MissileLaunchSolution& launch, double x_nm, double y_nm) {
     double way = 0.0;
-    for (const auto& [x, y] : launch.path) { way += std::hypot(x - x_nm, y - y_nm); x_nm = x; y_nm = y; }
-    return way + (launch.aim_reached ? 0.0 : std::hypot(launch.aim_x_nm - x_nm, launch.aim_y_nm - y_nm));
+    for (const auto& [x, y] : launch.path) { way += geo::distance(geo::Place{x_nm, y_nm}, geo::Place{x, y}); x_nm = x; y_nm = y; }
+    return way + (launch.aim_reached ? 0.0 : geo::distance(geo::Place{x_nm, y_nm}, geo::aim(launch)));
 }
 
 // GR-047: the course to the next point of a path, taking off those it has reached.
 // Nothing once it is on the last leg.
 inline std::optional<double> follow_path(MissileLaunchSolution& launch, double x_nm, double y_nm, double step_nm) {
     while (!launch.path.empty()) {
-        const double dx = launch.path.front().first - x_nm, dy = launch.path.front().second - y_nm;
-        if (std::hypot(dx, dy) > std::max(0.02, step_nm)) return std::fmod(std::atan2(dx, dy) / game_esm::rad + 360.0, 360.0);
+        const auto leg = geo::offset(geo::Place{x_nm, y_nm}, geo::Place{launch.path.front().first, launch.path.front().second});
+        if (leg.nm() > std::max(0.02, step_nm)) return leg.course();
         launch.path.erase(launch.path.begin());
         if (launch.seeker_point > 0 && --launch.seeker_point == 0) launch.seeker_nm = std::numeric_limits<double>::infinity();
     }
@@ -232,14 +230,12 @@ inline std::optional<double> gate_offset(const MissileLaunchSolution& launch,
         double x_nm, double y_nm, double now_sec) {
     const double drift = ASSUMED_TARGET_SPEED_KTS * std::max(0.0, now_sec - launch.launched_sec) / 3600.0;
     if (!launch.bearing_only) {
-        const double offset = std::hypot(x_nm - launch.aim_x_nm, y_nm - launch.aim_y_nm);
+        const double offset = geo::distance(geo::aim(launch), geo::Place{x_nm, y_nm});
         if (offset > std::max(MIN_ACQUISITION_GATE_NM, 3.0 * launch.sigma_nm) + drift) return std::nullopt;
         return offset;
     }
-    const double dx = x_nm - launch.origin_x_nm, dy = y_nm - launch.origin_y_nm;
-    const double sx = std::sin(launch.bearing_deg * game_esm::rad);
-    const double sy = std::cos(launch.bearing_deg * game_esm::rad);
-    const double along = dx * sx + dy * sy, across = std::abs(dx * sy - dy * sx);
+    const auto seen = geo::seen_from(geo::origin(launch), launch.bearing_deg, geo::Place{x_nm, y_nm});
+    const double along = seen.ahead, across = std::abs(seen.right);
     const double spread = std::max(0.0, along) *
         std::tan(std::min(60.0, 3.0 * launch.bearing_sigma_deg) * game_esm::rad);
     if (along < 0.0 || across > std::max(MIN_ACQUISITION_GATE_NM, spread) + drift) return std::nullopt;
@@ -252,10 +248,9 @@ template<class Missile, class Target>
 std::optional<RadarObservation> seeker_look(const Missile& missile, const Target& target,
         const GameDetectionEnvironment& environment, double now_sec) {
     if (target.vertical.domain != OperatingDomain::Surface && !target.hovers()) return std::nullopt;
-    const double dx = target.x_nm - missile.x_nm, dy = target.y_nm - missile.y_nm;
-    const double range = std::hypot(dx, dy);
-    if (range > 1e-6 && std::abs(std::remainder(
-            std::atan2(dx, dy) / game_esm::rad - missile.heading_deg, 360.0)) > SEEKER_HALF_ANGLE_DEG)
+    const auto there = geo::offset(missile, target);
+    const double range = there.nm();
+    if (range > 1e-6 && std::abs(std::remainder(there.course() - missile.heading_deg, 360.0)) > SEEKER_HALF_ANGLE_DEG)
         return std::nullopt;
     RadarSensorRuntime seeker{};
     seeker.sensor_id = SEEKER_SENSOR_ID;

@@ -1,4 +1,5 @@
 #pragma once
+#include "../geo.hpp"
 #include "../contact_aging.hpp"
 #include "../game_doctrine.hpp"
 #include "../game_track_management.hpp"
@@ -72,14 +73,14 @@ inline bool in_the_way(double from_target_nm, double target_uncertainty_nm, bool
 // ---- The same contact, from a side's track and from the picture ----
 
 inline double course_off(double heading_deg, double from_x, double from_y, double to_x, double to_y) {
-    return std::remainder(heading_deg - std::atan2(to_x - from_x, to_y - from_y) * 180.0 / 3.14159265358979323846, 360.0);
+    return std::remainder(heading_deg - geo::bearing(geo::Place{from_x, from_y}, geo::Place{to_x, to_y}), 360.0);
 }
 inline Report report(const SideContact& c, double now, double unit_x, double unit_y, bool heard) {
     Report r;
     r.kind = contact_aging::kind_of(c); r.affiliation = c.affiliation;
     r.vampire = game_auto_classification::is_vampire(c.contact_type);
     r.lost = !current(c, now); r.plotted = is_positional(c.kind); r.heard = heard;
-    r.range_nm = std::hypot(c.estimated_x_nm - unit_x, c.estimated_y_nm - unit_y);
+    r.range_nm = geo::distance(geo::Place{unit_x, unit_y}, geo::estimated(c));
     r.motion_known = c.motion_known; r.speed_kts = c.estimated_speed_kts;
     r.off_deg = course_off(c.estimated_heading_deg, c.estimated_x_nm, c.estimated_y_nm, unit_x, unit_y);
     return r;
@@ -91,8 +92,8 @@ inline Report report(const TrackState& c, const TrackState& unit) {
     r.affiliation = c.affiliation;
     r.vampire = std::string(c.label).rfind("VAMPIRE", 0) == 0;
     r.lost = !current(c); r.plotted = c.solution != ContactSolution::BearingOnly;
-    r.heard = !r.plotted && std::hypot(c.bearing_origin_x_nm - unit.x_nm, c.bearing_origin_y_nm - unit.y_nm) <= 1.0; // Another ship's bearing says nothing about this one.
-    r.range_nm = std::hypot(c.x_nm - unit.x_nm, c.y_nm - unit.y_nm);
+    r.heard = !r.plotted && geo::distance(unit, geo::bearing_origin(c)) <= 1.0; // Another ship's bearing says nothing about this one.
+    r.range_nm = geo::distance(unit, c);
     r.motion_known = c.motion_known; r.speed_kts = c.speed_kts;
     r.off_deg = course_off(c.heading_deg, c.x_nm, c.y_nm, unit.x_nm, unit.y_nm);
     return r;

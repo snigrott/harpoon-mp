@@ -1,5 +1,6 @@
 #pragma once
 // What all sensors share: whether a scan is due, one repeatable roll, and what can sense what at all.
+#include "../geo.hpp"
 #include "game_sensor_environment.hpp"
 #include "protocol.hpp"
 #include "esm_rules.hpp"
@@ -90,8 +91,7 @@ inline double scheduled_scan_time(const Sensor& sensor, double fallback_sec) {
 
 template<class Observer, class Target>
 double true_bearing_deg(const Observer& sensor, const Target& target) {
-    return std::fmod(std::atan2(target.x_nm - sensor.x_nm, target.y_nm - sensor.y_nm) /
-        game_esm::rad + 360.0, 360.0);
+    return geo::bearing(sensor, target);
 }
 
 // Path-specific environmental restrictions are consumed before any sensor evaluates a

@@ -1,5 +1,6 @@
 // Torpedoes. Torpedoes, spreads, decoys and weapons that carry a torpedo.
 // Part of class Simulation (sim_core.hpp).
+#include "../geo.hpp"
 #include "sim_core.hpp"
 #include "doctrine/assess.hpp"
 #include <cstdio>
@@ -59,11 +60,13 @@ bool Simulation::follows_wake(const Entity& torpedo, const Entity& target) { ret
 
 // GR-064: another ship that crosses the wake between the torpedo and its target may take the torpedo along.
 Entity* Simulation::wake_crossed_by(const Entity& torpedo, const Entity& target, double dt_sec) {
-    const double ax = torpedo.x_nm, ay = torpedo.y_nm, bx = target.x_nm - ax, by = target.y_nm - ay;
+    const auto [bx, by] = geo::offset(torpedo, target);
     for (auto& other : entities) {
         if (other.id == target.id || other.id == torpedo.missile_launcher_id || !other.alive || other.is_missile || !leaves_wake(other)) continue;
-        const double run = other.speed_kts * dt_sec / 3600.0, course = other.course_made_good_deg() * game_esm::rad;
-        const double now_x = other.x_nm - ax, now_y = other.y_nm - ay, was_x = now_x - std::sin(course) * run, was_y = now_y - std::cos(course) * run;
+        const double run = other.speed_kts * dt_sec / 3600.0;
+        const auto [now_x, now_y] = geo::offset(torpedo, other);
+        const auto sailed = geo::along(other.course_made_good_deg(), run);
+        const double was_x = now_x - sailed.east, was_y = now_y - sailed.north;
         const double now = bx * now_y - by * now_x, was = bx * was_y - by * was_x;
         if ((now > 0.0) == (was > 0.0) || now == was) continue;
         const double t = was / (was - now), x = was_x + t * (now_x - was_x), y = was_y + t * (now_y - was_y);
@@ -118,10 +121,10 @@ void Simulation::attack_with_torpedo(Entity& torpedo, Entity& target) {
         water > 0.0 && water < game_weapon_employment::SHALLOW_WATER_M, profile.guidance_generation);
     profile.lost_target_id = weapon_roll(torpedo, target.id, 8) * 10.0 < in_ten ? 0 : target.id;
     profile.decoy_attempted = false; profile.decoy_generation = 0;
-    const double on = wake ? rules::WAKE_REATTACK_NM : rules::REATTACK_NM, course = torpedo.heading_deg * game_esm::rad;
+    const double on = wake ? rules::WAKE_REATTACK_NM : rules::REATTACK_NM;
     auto& launch = torpedo.missile_launch;
     launch.path.clear(); launch.bearing_only = false; launch.aim_reached = false;
-    launch.aim_x_nm = torpedo.x_nm + std::sin(course) * on; launch.aim_y_nm = torpedo.y_nm + std::cos(course) * on;
+    geo::put_aim(launch, geo::ahead(torpedo, torpedo.heading_deg, on));
     torpedo.missile_guidance = MissileGuidance::Search;
     torpedo.target_id = 0;
 }
@@ -229,7 +232,7 @@ std::string Simulation::torpedo_ahead(const Entity& ship, const WeaponInventoryI
         if (!on_its_way && (other.munition.kind != Munition::Torpedo || other.name != name)) continue;
         if (!on_its_way && !dropped && !other.munition.dropped &&
             std::abs(std::remainder(other.missile_launch.bearing_deg - course_deg, 360.0)) >= torpedo_rules.search.apart_deg) continue;
-        const double away = on_its_way ? std::hypot(other.missile_launch.aim_x_nm - x, other.missile_launch.aim_y_nm - y) : std::hypot(other.x_nm - x, other.y_nm - y);
+        const double away = on_its_way ? geo::distance(geo::Place{x, y}, geo::aim(other.missile_launch)) : geo::distance(geo::Place{x, y}, other);
         if (away < apart) {
             char why[120];
             std::snprintf(why, sizeof(why), "waits: it would home on the one before, which is still within %.1f nm", apart);
@@ -270,15 +273,15 @@ std::string Simulation::aim_spread(const Entity& ship, uint32_t target_id, Weapo
         std::tie(solution.aim_x_nm, solution.aim_y_nm) = game_missile_guidance::predicted_aim_point(ship.x_nm, ship.y_nm,
             contact.estimated_x_nm, contact.estimated_y_nm, contact.motion_known, contact.estimated_heading_deg, contact.estimated_speed_kts, setting.kts);
         if (contact.motion_known && contact.estimated_speed_kts >= setting.kts) { // Slower than its target: it meets only one that comes closer.
-            const double sec = game_missile_guidance::intercept_seconds(contact.estimated_x_nm - ship.x_nm, contact.estimated_y_nm - ship.y_nm,
+            const auto there = geo::offset(ship, geo::estimated(contact));
+            const double sec = game_missile_guidance::intercept_seconds(there.east, there.north,
                 contact.estimated_heading_deg, contact.estimated_speed_kts, setting.kts);
             if (sec < 0.0) return "would stop before it meets the target";
             const double nm = contact.estimated_speed_kts * sec / 3600.0;
-            solution.aim_x_nm = contact.estimated_x_nm + std::sin(contact.estimated_heading_deg * game_esm::rad) * nm;
-            solution.aim_y_nm = contact.estimated_y_nm + std::cos(contact.estimated_heading_deg * game_esm::rad) * nm;
+            geo::put_aim(solution, geo::ahead(geo::estimated(contact), contact.estimated_heading_deg, nm));
         }
         solution.bearing_deg = heading_to(ship, solution.aim_x_nm, solution.aim_y_nm);
-        const double run = std::hypot(solution.aim_x_nm - ship.x_nm, solution.aim_y_nm - ship.y_nm);
+        const double run = geo::distance(ship, geo::aim(solution));
         if (run > setting.range_nm + 0.01) return "would stop before it meets the target";
         if (automatic && run > straight::AUTOMATIC_RUN_NM) return "is kept for a shorter run";
     }
@@ -299,15 +302,16 @@ std::string Simulation::aim_spread(const Entity& ship, uint32_t target_id, Weapo
 // Whether a spread would pass close to a friendly ship or, unless on Free, to somebody not known to be hostile.
 bool Simulation::lane_blocked(const Entity& ship, uint32_t target_id, double course_deg, const TorpedoSetting& setting, int spread) const {
     const double sx = std::sin(course_deg * game_esm::rad), sy = std::cos(course_deg * game_esm::rad);
-    const auto in_lane = [&](double at_x, double at_y, double course, double kts) {
+    const auto in_lane = [&](geo::Place at, double course, double kts) {
         const double vx = kts * std::sin(course * game_esm::rad), vy = kts * std::cos(course * game_esm::rad);
-        const double x = at_x - ship.x_nm, y = at_y - ship.y_nm, closing = setting.kts - (vx * sx + vy * sy);
+        const auto [x, y] = geo::offset(ship, at);
+        const double closing = setting.kts - (vx * sx + vy * sy);
         const double hours = closing > 0.0 ? (x * sx + y * sy) / closing : -1.0, run = hours * setting.kts;
         if (hours <= 0.0 || run > setting.range_nm) return false;
         return std::abs((x + vx * hours) * sy - (y + vy * hours) * sx) <= 1.5 * game_straight_torpedo::danger_nm(spread, run);
     };
     if (std::any_of(entities.begin(), entities.end(), [&](const Entity& e) {
-            return e.id != ship.id && e.side == ship.side && struck_by_spread(e) && in_lane(e.x_nm, e.y_nm, e.course_made_good_deg(), e.speed_kts); })) return true;
+            return e.id != ship.id && e.side == ship.side && struck_by_spread(e) && in_lane(geo::place(e), e.course_made_good_deg(), e.speed_kts); })) return true;
     const bool free = ship.doctrine[DoctrineField::WeaponsSurface] == static_cast<uint8_t>(WeaponControlStatus::Free);
     const auto& contacts = ship.side == Side::Blue ? blue_contacts : ship.side == Side::Red ? red_contacts : neutral_contacts;
     return std::any_of(contacts.begin(), contacts.end(), [&](const auto& entry) {
@@ -315,7 +319,7 @@ bool Simulation::lane_blocked(const Entity& ship, uint32_t target_id, double cou
         const auto kind = contact_aging::kind_of(c);
         if (entry.first == target_id || c.ended || !doctrine::to_be_spared(c.affiliation, free) || !is_positional(c.kind) ||
             (kind != contact_aging::Kind::Ship && kind != contact_aging::Kind::Unknown)) return false;
-        return in_lane(c.estimated_x_nm, c.estimated_y_nm, c.estimated_heading_deg, c.motion_known ? c.estimated_speed_kts : 0.0);
+        return in_lane(geo::estimated(c), c.estimated_heading_deg, c.motion_known ? c.estimated_speed_kts : 0.0);
     });
 }
 
@@ -330,15 +334,14 @@ void Simulation::run_spread(Entity& spread, double dt_sec) {
     auto& profile = spread.munition;
     advance_munition(spread, dt_sec);
     const double run = spread.missile_distance_travelled_nm;
-    const double sx = std::sin(spread.heading_deg * game_esm::rad), sy = std::cos(spread.heading_deg * game_esm::rad);
     std::vector<std::pair<double, Entity*>> level;
     for (auto& ship : entities) {
         if (ship.id == spread.missile_launcher_id || !struck_by_spread(ship) ||
             std::find(profile.passed.begin(), profile.passed.end(), ship.id) != profile.passed.end()) continue;
-        const double x = ship.x_nm - spread.x_nm, y = ship.y_nm - spread.y_nm, ahead = x * sx + y * sy;
+        const auto [ahead, right] = geo::seen_from(spread, spread.heading_deg, ship);
         if (ahead > 0.0 || ahead < -2.0 * (spread.speed_kts + ship.speed_kts) * dt_sec / 3600.0) continue;
         profile.passed.push_back(ship.id);
-        if (run >= straight::ARMING_NM && std::abs(x * sy - y * sx) <= straight::danger_nm(profile.spread, run)) level.push_back({ahead, &ship});
+        if (run >= straight::ARMING_NM && std::abs(right) <= straight::danger_nm(profile.spread, run)) level.push_back({ahead, &ship});
     }
     std::sort(level.begin(), level.end(), [](const auto& a, const auto& b) { return a.first != b.first ? a.first < b.first : a.second->id < b.second->id; });
     for (const auto& [ahead, ship] : level) {
@@ -419,7 +422,7 @@ void Simulation::update_torpedo(Entity& torpedo, double dt_sec) {
         if (wire_holds(torpedo, find_by_id(torpedo.missile_launcher_id)) && contact && contact->fcs_quality >= FireControlQuality::Positional &&
                  contact->last_evidence_sec > launch.launched_sec) {
             double from_x = torpedo.x_nm, from_y = torpedo.y_nm, before = 0.0;
-            for (const auto& [x, y] : launch.path) { before += std::hypot(x - from_x, y - from_y); from_x = x; from_y = y; }
+            for (const auto& [x, y] : launch.path) { before += geo::distance(geo::Place{from_x, from_y}, geo::Place{x, y}); from_x = x; from_y = y; }
             std::tie(launch.aim_x_nm, launch.aim_y_nm) = game_missile_guidance::predicted_aim_point(
                 from_x, from_y, contact->estimated_x_nm, contact->estimated_y_nm,
                 contact->motion_known, contact->estimated_heading_deg, contact->estimated_speed_kts, torpedo.speed_kts, before);
@@ -497,7 +500,7 @@ void Simulation::deploy_torpedo_decoy(Entity& target, MunitionProfile& torpedo, 
 std::optional<Entity> Simulation::update_asw_flight(Entity& shot, double dt_sec) {
     namespace rules = game_weapon_employment;
     auto& launch = shot.missile_launch;
-    const double to_aim = std::hypot(launch.aim_x_nm - shot.x_nm, launch.aim_y_nm - shot.y_nm);
+    const double to_aim = geo::distance(shot, geo::aim(launch));
     if (to_aim > shot.speed_kts * dt_sec / 3600.0) {
         shot.heading_deg = heading_to(shot, launch.aim_x_nm, launch.aim_y_nm);
         game_vertical_motion::advance_missile(shot.vertical, units::knots_to_mps(shot.speed_kts), dt_sec, -1.0);

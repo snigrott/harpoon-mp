@@ -1,5 +1,6 @@
 // Unmanned vehicles. Drones: control links, jamming, and what they record (GR-043).
 // Part of class Simulation (sim_core.hpp).
+#include "../geo.hpp"
 #include "sim_core.hpp"
 
 // GR-043. Whether a jammer of another side drowns what `receiver` should hear from `sender_nm` away.
@@ -183,7 +184,7 @@ std::string Simulation::describe_record(const PlatformContactRecord& record) con
     for (const auto& o : record.radar_observations) take(o.time_sec, o.measured_bearing_deg, o.measured_range_nm, o.observer_x_nm, o.observer_y_nm);
     for (const auto& o : record.visual_observations) take(o.time_sec, o.measured_bearing_deg, o.measured_range_nm, o.observer_x_nm, o.observer_y_nm);
     if (newest < 0.0) return text + ", no bearing";
-    const double lon_nm = 60.0 * std::cos(map_center_lat * game_esm::rad);
+    const auto from = chart().point({x, y});
     const auto angle = [](double value, char plus, char minus, int width) {
         const int tenths = static_cast<int>(std::lround(std::abs(value) * 600.0));
         char out[32]; std::snprintf(out, sizeof(out), "%0*d-%04.1f%c", width, tenths / 600, tenths % 600 / 10.0, value < 0.0 ? minus : plus);
@@ -192,8 +193,8 @@ std::string Simulation::describe_record(const PlatformContactRecord& record) con
     char where[96];
     if (range >= 0.0) std::snprintf(where, sizeof(where), ", last bearing %03.0f at %.1f nm from ", std::fmod(std::round(bearing), 360.0), range);
     else std::snprintf(where, sizeof(where), ", last bearing %03.0f from ", std::fmod(std::round(bearing), 360.0));
-    return text + where + angle(map_center_lat + y / 60.0, 'N', 'S', 2) + " " +
-        angle(std::remainder(map_center_lon + (std::abs(lon_nm) > 1e-6 ? x / lon_nm : 0.0), 360.0), 'E', 'W', 3);
+    return text + where + angle(from.lat, 'N', 'S', 2) + " " +
+        angle(from.lon, 'E', 'W', 3);
 }
 
 void Simulation::mind_unmanned(Entity& e) {
@@ -234,7 +235,7 @@ void Simulation::mind_unmanned(Entity& e) {
             return;
         }
         if (e.route.empty() && !e.is_submarine)
-            steer_vehicle(e, std::fmod(std::atan2(u.home_x - e.x_nm, u.home_y - e.y_nm) / game_esm::rad + 360.0, 360.0));
+            steer_vehicle(e, geo::bearing(e, geo::Place{u.home_x, u.home_y}));
         return;
     }
     if (u.direct_at_sec < 0.0 || sim_time < u.direct_at_sec) return;

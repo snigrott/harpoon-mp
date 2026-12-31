@@ -1,6 +1,7 @@
 #pragma once
 // GR-099: how an airliner comes down to an airport and lines up with its runway. For making flights
 // (scenario_air_traffic.hpp), and for one that has to land elsewhere (sim/civil_flights.cpp, GR-105).
+#include "geo.hpp"
 #include "air_use.hpp"
 #include <functional>
 
@@ -19,9 +20,9 @@ inline const Kind& kind_of(AirUse::Size size) {
     return Kinds[static_cast<size_t>(size)];
 }
 
-inline double apart(Place a, Place b) { return std::hypot(b[0] - a[0], b[1] - a[1]); }
-inline double course(Place a, Place b) { const double d = std::atan2(b[0] - a[0], b[1] - a[1]) * 180.0 / 3.14159265358979323846; return d < 0.0 ? d + 360.0 : d; }
-inline Place ahead(Place from, double course_deg, double nm) { const double r = course_deg * 3.14159265358979323846 / 180.0; return {from[0] + std::sin(r) * nm, from[1] + std::cos(r) * nm}; }
+inline double apart(Place a, Place b) { return geo::distance(geo::Place{a[0], a[1]}, geo::Place{b[0], b[1]}); }
+inline double course(Place a, Place b) { return geo::bearing(geo::Place{a[0], a[1]}, geo::Place{b[0], b[1]}); }
+inline Place ahead(Place from, double course_deg, double nm) { const auto [x, y] = geo::ahead(geo::Place{from[0], from[1]}, course_deg, nm); return {x, y}; }
 
 // The course of the runway to use: into the wind; without wind the one that lies best for whoever comes or goes this way.
 inline double runway_course(const AirUse::Airport& airport, double way_deg, std::optional<double> wind_from_deg) {

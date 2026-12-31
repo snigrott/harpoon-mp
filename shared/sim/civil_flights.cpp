@@ -1,5 +1,6 @@
 // Civil flights (GR-099): airliners that appear at their time and leave the map where their route ends.
 // Part of class Simulation (sim_core.hpp). Making them is in shared/scenario_air_traffic.hpp.
+#include "../geo.hpp"
 #include "sim_core.hpp"
 #include "air_arrival.hpp"
 
@@ -22,7 +23,7 @@ void Simulation::run_civil_flights() {
         if (sim_time < flight.at_sec) continue;
         // GR-105: nobody takes off beside a fight. Whoever is in the air already comes, and turns away.
         if (flight.unit.vertical.altitude_m.value_or(0.0) < TAKING_OFF_BELOW_M && std::any_of(fights.begin(), fights.end(), [&](const Fight& f) {
-                return knows_of(f, flight.unit) && std::hypot(f.x_nm - flight.unit.x_nm, f.y_nm - flight.unit.y_nm) < civilians.aircraft_keep_off_nm; })) {
+                return knows_of(f, flight.unit) && geo::distance(flight.unit, f) < civilians.aircraft_keep_off_nm; })) {
             flight.at_sec = sim_time + 60.0;
             continue;
         }
@@ -49,10 +50,9 @@ bool Simulation::flies_like_an_airliner(Side side, const SideContact& c) const {
     const auto& first = c.automatic;
     if (!height && (first.origin_sec < 0.0 || std::any_of(entities.begin(), entities.end(), [&](const Entity& e) {
             if (!e.alive || e.is_missile || e.side != side) return false;
-            return std::hypot(e.x_nm - first.origin_x_nm, e.y_nm - first.origin_y_nm) < (e.vertical.domain == OperatingDomain::Air ? LOOKS_DOWN_NM : SKIMMERS_HIDDEN_NM); }))) return false;
+            return geo::distance(geo::origin(first), e) < (e.vertical.domain == OperatingDomain::Air ? LOOKS_DOWN_NM : SKIMMERS_HIDDEN_NM); }))) return false;
     const AirUse::Chart chart{map_center_lat, map_center_lon};
-    const double way = c.estimated_heading_deg * game_esm::rad;
-    const auto at = chart.point(c.estimated_x_nm, c.estimated_y_nm), next = chart.point(c.estimated_x_nm + std::sin(way) * 5.0, c.estimated_y_nm + std::cos(way) * 5.0);
+    const auto at = chart.point(geo::estimated(c)), next = chart.point(geo::ahead(geo::estimated(c), c.estimated_heading_deg, 5.0));
     return static_cast<bool>(air_routes->flown_by(at, AirUse::bearing(at, next), c.estimated_speed_kts, height));
 }
 
@@ -63,8 +63,8 @@ bool Simulation::turned_away(Side side, const SideContact& c) const {
     if (c.estimated_speed_kts > AirUse::CRUISE_KTS[1] || (height_known && c.height_m < AirUse::CRUISE_FROM_M)) return false;
     return std::none_of(entities.begin(), entities.end(), [&](const Entity& e) {
         if (!e.alive || e.is_missile || e.side != side || e.vertical.domain == OperatingDomain::Air) return false;
-        const double dx = e.x_nm - c.estimated_x_nm, dy = e.y_nm - c.estimated_y_nm;
-        return std::hypot(dx, dy) < NEAR_NM && std::abs(std::remainder(std::atan2(dx, dy) / game_esm::rad - c.estimated_heading_deg, 360.0)) < TOWARDS_DEG;
+        const auto way = geo::offset(geo::estimated(c), e);
+        return way.nm() < NEAR_NM && std::abs(std::remainder(way.course() - c.estimated_heading_deg, 360.0)) < TOWARDS_DEG;
     });
 }
 
@@ -86,7 +86,7 @@ void Simulation::look_for_airliners(Side side, std::map<uint32_t, SideContact>& 
 // Something was fired there, or hit.
 void Simulation::note_fight(double x_nm, double y_nm) {
     for (Fight& f : fights)
-        if (std::hypot(f.x_nm - x_nm, f.y_nm - y_nm) <= civilians.same_fight_nm) { f.last_sec = sim_time; f.fresh = true; return; }
+        if (geo::distance(geo::Place{x_nm, y_nm}, f) <= civilians.same_fight_nm) { f.last_sec = sim_time; f.fresh = true; return; }
     fights.push_back({x_nm, y_nm, sim_time});
 }
 
@@ -106,7 +106,7 @@ void Simulation::watch_fights() {
         for (const Entity& e : entities) {
             if (!e.alive || !e.civilian || e.side != Side::Neutral || f.seen_by.contains(e.id)) continue;
             const double sees = (e.vertical.domain == OperatingDomain::Air ? civilians.aircraft_see_nm : civilians.ships_see_nm) * visible;
-            if (std::hypot(e.x_nm - f.x_nm, e.y_nm - f.y_nm) > sees) continue;
+            if (geo::distance(f, e) > sees) continue;
             f.seen_by.insert(e.id);
             if (f.warned_sec >= 0.0 || !radio_works(e)) continue;
             f.warned_sec = sim_time + civilians.warned_after_sec;
@@ -122,7 +122,7 @@ void Simulation::keep_clear_of_fights(Entity& e) {
     const doctrine::Spot at{e.x_nm, e.y_nm};
     std::vector<doctrine::Danger> dangers;
     for (const Fight& f : fights)
-        if (std::hypot(f.x_nm - e.x_nm, f.y_nm - e.y_nm) <= civilians.aircraft_look_ahead_nm && knows_of(f, e)) dangers.push_back({{f.x_nm, f.y_nm}, civilians.aircraft_keep_off_nm});
+        if (geo::distance(e, f) <= civilians.aircraft_look_ahead_nm && knows_of(f, e)) dangers.push_back({{f.x_nm, f.y_nm}, civilians.aircraft_keep_off_nm});
     if (dangers.empty()) return;
     std::vector<doctrine::Spot> planned;
     for (const auto& p : e.route) planned.push_back({p.x_nm, p.y_nm});
@@ -151,10 +151,9 @@ void Simulation::keep_clear_of_fights(Entity& e) {
     }
     if (land_elsewhere(e, dangers)) return;
     // No airport it can reach: straight away, and off the map.
-    double x = 0.0, y = 0.0;
-    for (const auto& d : dangers) { x += (e.x_nm - d.at.x_nm) / dangers.size(); y += (e.y_nm - d.at.y_nm) / dangers.size(); }
-    const double off = std::hypot(x, y);
-    const auto there = off > 0.1 ? doctrine::Spot{e.x_nm + x / off * 400.0, e.y_nm + y / off * 400.0} : doctrine::Spot{e.x_nm, e.y_nm + 400.0};
+    geo::Offset away;
+    for (const auto& d : dangers) away = away + geo::offset(d.at, e) * (1.0 / static_cast<double>(dangers.size()));
+    const auto there = geo::ahead(e, away.nm() > 0.1 ? away.course() : 0.0, 400.0);
     e.route.assign(1, {there.x_nm, there.y_nm, {}});
     log_event("CIVIL: %s turns away from a fight and leaves", e.name);
 }
@@ -172,7 +171,7 @@ bool Simulation::land_elsewhere(Entity& e, const std::vector<doctrine::Danger>& 
     for (const auto& a : air_routes->airports) {
         const auto [x, y] = chart.place(a.at);
         const doctrine::Spot field{x, y};
-        if (a.traffic == 0 || a.runways.empty() || a.runways.front().length_m < RUNWAY_M || std::hypot(x - e.x_nm, y - e.y_nm) >= least) continue;
+        if (a.traffic == 0 || a.runways.empty() || a.runways.front().length_m < RUNWAY_M || geo::distance(e, geo::Place{x, y}) >= least) continue;
         // With room to line up on any side of it.
         if (std::any_of(dangers.begin(), dangers.end(), [&](const auto& d) { return doctrine::apart(field, d.at) < d.keep_off_nm + LINING_UP_NM; })) continue;
         const auto there = doctrine::way_round({e.x_nm, e.y_nm}, field, dangers);
@@ -187,7 +186,10 @@ bool Simulation::land_elsewhere(Entity& e, const std::vector<doctrine::Danger>& 
         doctrine::Spot from{e.x_nm, e.y_nm};
         for (const auto& to : way) {
             const double leg = doctrine::apart(from, to);
-            if (s <= leg && leg > 0.0) return air_arrival::Place{from.x_nm + (to.x_nm - from.x_nm) * s / leg, from.y_nm + (to.y_nm - from.y_nm) * s / leg};
+            if (s <= leg && leg > 0.0) {
+                const auto [x, y] = geo::between(from, to, s / leg);
+                return air_arrival::Place{x, y};
+            }
             s -= leg; from = to;
         }
         return air_arrival::Place{from.x_nm, from.y_nm};

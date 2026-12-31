@@ -1,4 +1,5 @@
 // What a ship does by itself. Nothing here knows the game, only OwnShip (captain.hpp).
+#include "../geo.hpp"
 #include "captain.hpp"
 #include "assess.hpp"
 #include <algorithm>
@@ -60,7 +61,7 @@ bool bystander_near(OwnShip& own, const Known& aimed_at, double range_nm, double
     const SideContact& target = *aimed_at.contact;
     const double hours = weapon_speed_kts > 0.0 ? range_nm / weapon_speed_kts : 0.0;
     const auto near = [&](double x, double y, bool motion_known, double speed) {
-        return in_the_way(std::hypot(x - target.estimated_x_nm, y - target.estimated_y_nm), target.uncertainty_major_nm, motion_known, speed, hours);
+        return in_the_way(geo::distance(geo::estimated(target), geo::Place{x, y}), target.uncertainty_major_nm, motion_known, speed, hours);
     };
     if (own.any_friend([&](const Entity& e) {
             return e.alive && !e.is_missile && e.id != ship.id && !e.is_submarine && !e.land_base && !e.vertical.altitude_m &&
@@ -109,7 +110,7 @@ bool may_return_fire(OwnShip& own) {
     };
     if (attacked(ship)) return true;
     return own.any_friend([&](const Entity& e) {
-        return !e.is_missile && attacked(e) && std::hypot(e.x_nm - ship.x_nm, e.y_nm - ship.y_nm) <= game_doctrine::SAME_FIGHT_NM;
+        return !e.is_missile && attacked(e) && geo::distance(ship, e) <= game_doctrine::SAME_FIGHT_NM;
     });
 }
 

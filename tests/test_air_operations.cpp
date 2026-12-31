@@ -349,7 +349,7 @@ void low_flight() {
         double least = 1e9;
         for (double t = 0; t < seconds && g.find(1) && g.at(1).alive; t += 0.25) {
             g.sim.tick(0.25);
-            const auto ground = g.sim.ground_at(g.at(1).x_nm, g.at(1).y_nm);
+            const auto ground = g.sim.ground_at(geo::place(g.at(1)));
             if (ground.to_m > 0.0) least = std::min(least, g.at(1).vertical.altitude_m.value() - ground.to_m);
         }
         return least;
@@ -487,7 +487,7 @@ void shipped_heights() {
         g.sim.tick(0.25);
         const double altitude = g.at(1).vertical.altitude_m.value();
         highest = std::max(highest, altitude);
-        CHECK(g.at(1).alive && altitude >= g.sim.ground_at(g.at(1).x_nm, 0).to_m);
+        CHECK(g.at(1).alive && altitude >= g.sim.ground_at({g.at(1).x_nm, 0}).to_m);
     }
     CHECK(highest > 1500.0);
 }

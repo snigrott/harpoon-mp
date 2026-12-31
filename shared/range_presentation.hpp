@@ -1,4 +1,5 @@
 #pragma once
+#include "geo.hpp"
 #include "protocol.hpp"
 #include "game_firing_arcs.hpp"
 #include <algorithm>
@@ -64,7 +65,7 @@ inline const char* weapon_limit_text(WeaponLimit limit) {
 inline double turn_to_fire(const TrackState& own, const WeaponState& weapon, const TrackState& target) {
     if (weapon.weapon_type == 5 || target.id == own.id) return 0.0;
     const double bearing = target.solution == ContactSolution::BearingOnly ? target.bearing_deg
-        : std::atan2(target.x_nm - own.x_nm, target.y_nm - own.y_nm) * 180.0 / 3.14159265358979323846;
+        : geo::bearing(own, target);
     return game_firing_arcs::turn_to_bear(weapon.arc, bearing - own.heading_deg);
 }
 

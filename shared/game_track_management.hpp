@@ -1,5 +1,6 @@
 #pragma once
 
+#include "geo.hpp"
 #include "game_hailing.hpp"
 #include "contact_aging.hpp"
 #include "game_uncertainty.hpp"
@@ -294,8 +295,7 @@ inline void correct_position(SideContact& contact, double measured_x,
     if (contact.velocity_var < 0.0) contact.velocity_var = unknown_velocity_var(contact.missile_motion);
     adopt_velocity(contact);
     Matrix position = position_covariance(contact);
-    const double dx = measured_x - contact.estimated_x_nm;
-    const double dy = measured_y - contact.estimated_y_nm;
+    const auto [dx, dy] = geo::offset(geo::estimated(contact), geo::Place{measured_x, measured_y});
     const Matrix expected = (position + measured).inverse();
     if (dx * (expected.xx * dx + expected.xy * dy) + dy * (expected.yx * dx + expected.yy * dy) > SURPRISE) {
         // A fast target or a manoeuvre: the prediction was overconfident, so
@@ -307,8 +307,7 @@ inline void correct_position(SideContact& contact, double measured_x,
     }
     const Matrix weight = (position + measured).inverse(), cov = contact.position_velocity_cov;
     const Matrix position_gain = position * weight, velocity_gain = cov.transposed() * weight;
-    contact.estimated_x_nm += position_gain.xx * dx + position_gain.xy * dy;
-    contact.estimated_y_nm += position_gain.yx * dx + position_gain.yy * dy;
+    geo::put_estimated(contact, geo::moved(geo::estimated(contact), {position_gain.xx * dx + position_gain.xy * dy, position_gain.yx * dx + position_gain.yy * dy}));
     contact.velocity_x += velocity_gain.xx * dx + velocity_gain.xy * dy;
     contact.velocity_y += velocity_gain.yx * dx + velocity_gain.yy * dy;
     contact.position_velocity_cov = cov - position_gain * cov;
@@ -374,8 +373,7 @@ inline void select_non_esm_bearing(SideContact& c, ContactKind kind,
     c.last_update_sec = c.last_evidence_sec;
     // A plot anchor along one LOB is a display aid only, not a range estimate.
     constexpr double LOB_PLOT_ANCHOR_NM = 10.0;
-    c.estimated_x_nm = origin_x_nm + LOB_PLOT_ANCHOR_NM * std::sin(bearing_deg * game_esm::rad);
-    c.estimated_y_nm = origin_y_nm + LOB_PLOT_ANCHOR_NM * std::cos(bearing_deg * game_esm::rad);
+    geo::put_estimated(c, geo::ahead(geo::Place{origin_x_nm, origin_y_nm}, bearing_deg, LOB_PLOT_ANCHOR_NM));
     c.uncertainty_major_nm = c.uncertainty_minor_nm = 0.0;
 }
 
@@ -385,8 +383,7 @@ inline void select_bearing_only(SideContact& c) {
     c.fcs_quality = FireControlQuality::BearingOnly;
     c.last_update_sec = c.last_esm_observation_sec;
     const double anchor = std::min(30.0, c.esm_lob_max_range_nm);
-    c.estimated_x_nm = c.bearing_origin_x_nm + anchor * std::sin(c.bearing_deg * game_esm::rad);
-    c.estimated_y_nm = c.bearing_origin_y_nm + anchor * std::cos(c.bearing_deg * game_esm::rad);
+    geo::put_estimated(c, geo::ahead(geo::bearing_origin(c), c.bearing_deg, anchor));
     c.uncertainty_major_nm = c.uncertainty_minor_nm = 0;
 }
 
@@ -408,8 +405,7 @@ inline void predict(std::map<uint32_t, SideContact>& contacts, double sim_time) 
             forget_motion(contact);
         if (contact.settle_sec > 0.0 && sim_time - contact.last_position_sec > coast_sec) // What was gained is lost again.
             contact.unsettled_share = std::min(1.0, contact.unsettled_share + dt / contact.settle_sec);
-        contact.estimated_x_nm += contact.velocity_x * dt;
-        contact.estimated_y_nm += contact.velocity_y * dt;
+        geo::put_estimated(contact, geo::moved(geo::estimated(contact), {contact.velocity_x * dt, contact.velocity_y * dt}));
         const Matrix& cov = contact.position_velocity_cov;
         set_position_covariance(contact, position_covariance(contact) + (cov + cov.transposed()) * dt +
             contact.velocity_cov * (dt * dt) + Matrix::circle(MANOEUVRE_NOISE * dt * dt * dt / 3.0));
@@ -793,8 +789,8 @@ void process(Side viewer_side, const char* side_label,
         if (fresh_esm_fix)
             offer({esm_position.x, esm_position.y,
                 Ellipse{esm_position.major, esm_position.minor, game_uncertainty::between(esm_position.first.degrees, esm_position.second.degrees)}, ContactKind::PassiveFix,
-                settling(ContactKind::PassiveFix, std::max(std::hypot(esm_position.x - esm_position.first.x, esm_position.y - esm_position.first.y),
-                    std::hypot(esm_position.x - esm_position.second.x, esm_position.y - esm_position.second.y)),
+                settling(ContactKind::PassiveFix, std::max(geo::distance(esm_position.first, esm_position),
+                    geo::distance(esm_position.second, esm_position)),
                     game_uncertainty::between(esm_position.first.degrees, esm_position.second.degrees), esm_position.first.observer, esm_position.second.observer)});
         if (fresh_sonar_fix) {
             // Intercept bearings carry a slow bias like ESM bearings do, so
@@ -807,16 +803,14 @@ void process(Side viewer_side, const char* side_label,
                 game_uncertainty::between(sonar_fix.first.measured_bearing_deg, sonar_fix.second.measured_bearing_deg)}.times(repeated), ContactKind::SonarFix});
         }
         if (active_echo) {
-            const double angle = active_echo->measured_bearing_deg * game_esm::rad;
-            offer({active_echo->observer_x_nm + active_echo->measured_range_nm * std::sin(angle),
-                active_echo->observer_y_nm + active_echo->measured_range_nm * std::cos(angle),
+            const auto [x, y] = geo::ahead(geo::observer(*active_echo), active_echo->measured_bearing_deg, active_echo->measured_range_nm);
+            offer({x, y,
                 game_uncertainty::polar(active_echo->measured_range_nm, active_echo->measured_bearing_deg, active_echo->range_sigma_nm, active_echo->bearing_sigma_deg),
                 ContactKind::ActiveSonarEcho});
         }
         if (const auto* sighting = prepared.visual) {
-            const double angle = sighting->measured_bearing_deg * game_esm::rad;
-            offer({sighting->observer_x_nm + sighting->measured_range_nm * std::sin(angle),
-                sighting->observer_y_nm + sighting->measured_range_nm * std::cos(angle),
+            const auto [x, y] = geo::ahead(geo::observer(*sighting), sighting->measured_bearing_deg, sighting->measured_range_nm);
+            offer({x, y,
                 game_uncertainty::polar(sighting->measured_range_nm, sighting->measured_bearing_deg, sighting->range_sigma_nm, sighting->bearing_sigma_deg), ContactKind::VisualSighting});
         }
         if (esm_count == 0) // ESM names the radar; otherwise an intercept names the sonar.

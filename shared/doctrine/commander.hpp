@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../geo.hpp"
 #include "assess.hpp"
 #include "decision.hpp"
 #include "../game_torpedo_wake.hpp"
@@ -125,6 +126,7 @@ private:
     static constexpr double HEARD_SEC = 900.0;           // Keeps going on a bearing it no longer hears.
     static constexpr double FOLLOW_UP_SEC = 3600.0;      // After this long on a bearing it gives up.
     static constexpr double ARC_MARGIN_DEG = 5.0;        // More than the change of course that is too small to order.
+    static constexpr double EVEN_DEG = 2.0;              // Two turns this close are equally long.
     static constexpr double TRAIL_NM = 70.0;             // Somebody looks for whoever fired at us this far out from the ship attacked,
     static constexpr double TRAIL_DEG = 20.0;            // and this far to each side,
     static constexpr double TRAIL_AROUND_NM = 15.0;      // or around the place where he was last seen.
@@ -175,9 +177,9 @@ private:
 
     static double wrap(double course) { course = std::fmod(course, 360.0); return course < 0.0 ? course + 360.0 : course; }
     static double turn(double from, double to) { return std::remainder(to - from, 360.0); }
-    static double distance(const TrackState& a, const TrackState& b) { return std::hypot(a.x_nm - b.x_nm, a.y_nm - b.y_nm); }
+    static double distance(const TrackState& a, const TrackState& b) { return geo::distance(b, a); }
     static double bearing(double from_x, double from_y, double to_x, double to_y) {
-        return wrap(std::atan2(to_x - from_x, to_y - from_y) * 180.0 / 3.14159265358979323846);
+        return wrap(geo::bearing(geo::Place{from_x, from_y}, geo::Place{to_x, to_y}));
     }
     static double bearing(const TrackState& from, const TrackState& to) { return bearing(from.x_nm, from.y_nm, to.x_nm, to.y_nm); }
     static bool plotted(const TrackState& c) { return c.solution != ContactSolution::BearingOnly; }

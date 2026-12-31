@@ -2,6 +2,7 @@
 // Pure client-side logic behind the staff messages, unit list, course plotting
 // and range/bearing tools. No Qt, so it is tested without a display. It uses
 // only the side-owned snapshot and event text the player already receives.
+#include "geo.hpp"
 #include "protocol.hpp"
 #include "game_route.hpp"
 #include "game_ship_handling.hpp"
@@ -215,10 +216,8 @@ inline std::optional<Alert> alert_from_event(const std::string& event) {
 struct RangeBearing { double range_nm = 0.0; double bearing_deg = 0.0; };
 
 inline RangeBearing range_bearing(double from_x, double from_y, double to_x, double to_y) {
-    const double dx = to_x - from_x, dy = to_y - from_y;
-    double bearing = std::atan2(dx, dy) * 180.0 / 3.14159265358979323846;
-    if (bearing < 0.0) bearing += 360.0;
-    return {std::hypot(dx, dy), bearing};
+    const auto way = geo::offset(geo::Place{from_x, from_y}, geo::Place{to_x, to_y});
+    return {way.nm(), way.course()};
 }
 
 // The course field holds one decimal and stops at 359.9, so 359.96 is north.
@@ -248,7 +247,7 @@ inline std::vector<double> route_minutes(const TrackState& unit, double x_nm, do
     for (size_t i = 0; i < route.count && i < MAX_ROUTE_POINTS; ++i) {
         const bool there = i == 0 && unit.route_hold_min > 0.0f;
         if (!there && time >= 0.0) {
-            const double leg = travel_minutes(std::hypot(route.x_nm[i] - x_nm, route.y_nm[i] - y_nm), speed);
+            const double leg = travel_minutes(geo::distance(geo::Place{x_nm, y_nm}, geo::Place{route.x_nm[i], route.y_nm[i]}), speed);
             time = leg < 0.0 ? -1.0 : time + leg;
         }
         times.push_back(time);

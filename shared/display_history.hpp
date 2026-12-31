@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <vector>
+#include "geo.hpp"
 #include "protocol.hpp"
 #include "contact_presentation.hpp"
 
@@ -101,7 +102,7 @@ private:
             const auto& ghost = it->second;
             const auto was = contact_aging::kind_of(ghost.track);
             if (ghost.current || (kind != Kind::Unknown && was != Kind::Unknown && kind != was)) continue;
-            const double away = std::hypot(ghost.track.x_nm - found.x_nm, ghost.track.y_nm - found.y_nm);
+            const double away = geo::distance(found, ghost.track);
             if (away > ghost.track.uncertainty_major_nm + found.uncertainty_major_nm || (best != records.end() && away >= nearest)) continue;
             best = it; nearest = away;
         }

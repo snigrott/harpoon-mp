@@ -1,5 +1,6 @@
 // Where to be when nothing is more pressing, and what each kind of unit does in turn.
 // Part of class ComputerCommander (commander.hpp).
+#include "../geo.hpp"
 #include "commander.hpp"
 
 // Near enough to where this side has been sent. A ship on its way somewhere
@@ -35,8 +36,8 @@ double ComputerCommander::course_to_range(const TrackState& unit, const TrackSta
         return wrap(toward + ((static_cast<uint64_t>(now_ / LEG_SEC) + unit.id) % 2 ? 90.0 : -90.0));
     if (!c.motion_known || c.speed_kts < 1.0f || speed <= 0.0) return toward;
     // Aim ahead of it.
-    const double hours = std::min(range / speed, 1.0), radians = c.heading_deg * 3.14159265358979323846 / 180.0;
-    return bearing(unit.x_nm, unit.y_nm, c.x_nm + std::sin(radians) * c.speed_kts * hours, c.y_nm + std::cos(radians) * c.speed_kts * hours);
+    const double hours = std::min(range / speed, 1.0);
+    return geo::bearing(unit, geo::ahead(c, c.heading_deg, c.speed_kts * hours));
 }
 
 // The next point of this ship's part of the area or line. Ships and submarines
@@ -51,7 +52,7 @@ void ComputerCommander::hold_station(const TrackState& unit, Unit& memory, doubl
     const auto& orders = task_;
     auto at = game_strategy::station(orders, index, count, memory.leg);
     const double reach = orders.style.travel_first && memory.leg == 0 ? std::max(STATION_NM, 0.5 * orders.radius_nm) : STATION_NM;
-    if (std::hypot(at.x - unit.x_nm, at.y - unit.y_nm) <= reach) at = game_strategy::station(orders, index, count, ++memory.leg);
+    if (geo::distance(unit, at) <= reach) at = game_strategy::station(orders, index, count, ++memory.leg);
     go(unit, bearing(unit.x_nm, unit.y_nm, at.x, at.y), speed, elevation);
 }
 
@@ -106,7 +107,7 @@ void ComputerCommander::patrol(const TrackState& unit, Unit& memory, double spee
     if (game_strategy::bounded(task_)) return hold_station(unit, memory, speed);
     if (unit.route_count > 0) return start_route(unit, speed); // It has been told where to go.
     if (back_on_route(unit, memory)) return go(unit, unit.ordered_heading_deg, speed);
-    const double away = std::hypot(unit.x_nm - memory.home_x, unit.y_nm - memory.home_y);
+    const double away = geo::distance(geo::Place{memory.home_x, memory.home_y}, unit);
     if (away > PATROL_LIMIT_NM) return go(unit, bearing(unit.x_nm, unit.y_nm, memory.home_x, memory.home_y), speed);
     // Keeps going back towards the start until it is well inside the area.
     const double back = bearing(unit.x_nm, unit.y_nm, memory.home_x, memory.home_y);
@@ -224,8 +225,7 @@ void ComputerCommander::fly(const TrackState& unit, Unit& memory) {
         const auto middle = game_strategy::middle(task_);
         x = middle.x; y = middle.y; radius = std::clamp<double>(task_.radius_nm * 0.7, 3.5, SEARCH_RADIUS_NM);
     }
-    const double radians = memory.search_bearing * 3.14159265358979323846 / 180.0;
-    const double to_x = x + std::sin(radians) * radius, to_y = y + std::cos(radians) * radius;
-    if (std::hypot(to_x - unit.x_nm, to_y - unit.y_nm) < 3.0) memory.search_bearing = wrap(memory.search_bearing + 60.0);
-    go(unit, bearing(unit.x_nm, unit.y_nm, to_x, to_y), speed, memory.cruise_elevation);
+    const auto to = geo::ahead(geo::Place{x, y}, memory.search_bearing, radius);
+    if (geo::distance(unit, to) < 3.0) memory.search_bearing = wrap(memory.search_bearing + 60.0);
+    go(unit, geo::bearing(unit, to), speed, memory.cruise_elevation);
 }

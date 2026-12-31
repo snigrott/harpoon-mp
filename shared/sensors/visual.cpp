@@ -1,4 +1,5 @@
 // Eyes, the part that needs the game: light and weather, torpedo tracks and loading. See visual.hpp.
+#include "../geo.hpp"
 #include "sim_core.hpp"
 
 // GR-021: light, weather, motion, background, clouds and cueing.
@@ -57,13 +58,11 @@ void Simulation::sight_conditions(const Entity& observer, const Entity& target, 
         const bool small = target.visual_size() >= 4;
         if (target.speed_kts <= 10.0 && std::any_of(game_sensor_environment.terrain_screens.begin(),
                 game_sensor_environment.terrain_screens.end(), [&](const GameTerrainScreen& land) {
-                    return land.land_clutter > 0 && std::hypot(
-                        target.x_nm - std::clamp(target.x_nm, land.min_x_nm, land.max_x_nm),
-                        target.y_nm - std::clamp(target.y_nm, land.min_y_nm, land.max_y_nm)) <= 3.0;
+                    return land.land_clutter > 0 && geo::distance(target, geo::Place{
+                        std::clamp(target.x_nm, land.min_x_nm, land.max_x_nm), std::clamp(target.y_nm, land.min_y_nm, land.max_y_nm)}) <= 3.0;
                 }))
             result.sight_bonus -= (small ? 0.20 : 0.10) + (result.night ? 0.10 : 0.0);
-        const double aspect = std::abs(std::sin((std::atan2(observer.x_nm - target.x_nm,
-            observer.y_nm - target.y_nm) / game_esm::rad - target.heading_deg) * game_esm::rad));
+        const double aspect = std::abs(std::sin((geo::bearing(target, observer) - target.heading_deg) * game_esm::rad));
         if (target.visual_size() == 5 && aspect < 0.342) result.sight_bonus -= 0.10; // Within 20 degrees of the bow or stern.
     }
     if (const auto side = platform_contacts.find(observer.side); side != platform_contacts.end())
@@ -79,12 +78,11 @@ void Simulation::look_for_wake(const Entity& spread) {
     if (spread.munition.wake == wake::Wake::None) return;
     const double visibility = sighting.visibility(sighting.is_night(sim_time, map_center_lat, map_center_lon), game_sensor_environment.rain, sim_time);
     const double farthest = wake::range_nm(spread.munition.wake, visibility, sea_state);
-    const double sx = std::sin(spread.heading_deg * game_esm::rad), sy = std::cos(spread.heading_deg * game_esm::rad);
     for (auto& ship : entities) {
         if (!ship.alive || ship.is_missile || ship.land_base || ship.side == spread.side || ship.unmanned.fitted ||
             ship.vertical.domain != OperatingDomain::Surface) continue;
-        const double x = ship.x_nm - spread.x_nm, y = ship.y_nm - spread.y_nm, away = std::hypot(x, y);
-        if (away > farthest || x * sx + y * sy < 0.0) continue; // Too far, or it has passed.
+        const double away = distance(spread, ship);
+        if (away > farthest || geo::along_track(spread, spread.heading_deg, ship) < 0.0) continue; // Too far, or it has passed.
         if (away > wake::noticed_at_nm(farthest, weapon_roll(spread, ship.id, 40))) continue;
         const double error = (2.0 * weapon_roll(spread, ship.id, 41) - 1.0) * wake::BEARING_ERROR_DEG;
         const bool first = ship.wake_until_sec < sim_time;

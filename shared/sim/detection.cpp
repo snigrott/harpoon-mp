@@ -1,5 +1,6 @@
 // Detection. The detection phase: conditions between two units, then every sensor, then the evidence (GR-014).
 // Part of class Simulation (sim_core.hpp).
+#include "../geo.hpp"
 #include "sim_core.hpp"
 
 // GR-014 2.1: what lies between two units, before any sensor looks. Each kind of sensor adds its own.
@@ -26,7 +27,7 @@ GameDetectionEnvironment Simulation::evaluate_detection_environment(
         result.height_difference_m = observer.vertical.altitude_m.value_or(0.0);
     }
     result.relative_bearing_deg = std::remainder(
-        std::atan2(target.x_nm - observer.x_nm, target.y_nm - observer.y_nm) / game_esm::rad -
+        geo::bearing(observer, target) -
             observer.heading_deg, 360.0);
     if (target.vertical.domain == OperatingDomain::Air && !target.is_missile) {
         const auto company = std::count_if(entities.begin(), entities.end(), [&](const Entity& other) {

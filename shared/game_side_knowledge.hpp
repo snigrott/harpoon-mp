@@ -1,5 +1,6 @@
 #pragma once
 
+#include "geo.hpp"
 #include "game_uncertainty.hpp"
 #include "game_sensor_evidence.hpp"
 #include "sensors/esm_rules.hpp"
@@ -128,14 +129,12 @@ correlate_radar_esm(const std::vector<game_esm::Bearing>& observations,
                 std::max(MAX_TIME_SKEW_SEC, bearing.valid_sec))
             continue;
         ++result.candidates;
-        const double dx = radar_x_nm - bearing.x;
-        const double dy = radar_y_nm - bearing.y;
-        const double range_nm = std::hypot(dx, dy);
+        const auto there = geo::offset(bearing, geo::Place{radar_x_nm, radar_y_nm});
+        const double range_nm = there.nm();
         if (!std::isfinite(range_nm) || range_nm <= 0.0 ||
             (bearing.limit > 0.0 && range_nm > bearing.limit + 1e-9))
             continue;
-        const double expected = std::fmod(
-            std::atan2(dx, dy) / game_esm::rad + 360.0, 360.0);
+        const double expected = there.course();
         const double residual = angular_residual_deg(
             bearing.degrees, expected);
         result.largest_residual_deg = std::max(
@@ -157,29 +156,29 @@ inline RadarFusion fuse_radar(const std::vector<RadarObservation>& samples,
     using game_uncertainty::Matrix;
     RadarFusion result;
     Matrix total;
-    double weighted_x = 0.0, weighted_y = 0.0;
+    geo::Offset weighted;
+    std::optional<geo::Place> middle; // The first of them; the others are weighed by where they are from it.
     for (const auto& observation : samples) {
-        const double angle = observation.measured_bearing_deg * game_uncertainty::RAD;
-        const double estimate_x = observation.observer_x_nm + observation.measured_range_nm * std::sin(angle);
-        const double estimate_y = observation.observer_y_nm + observation.measured_range_nm * std::cos(angle);
+        const geo::Place estimate = geo::ahead(geo::observer(observation), observation.measured_bearing_deg, observation.measured_range_nm);
+        if (!middle) middle = estimate;
+        const auto [east, north] = geo::offset(*middle, estimate);
         // Good in range and worse across (GR-083). Each counts most where it is best.
         auto error = game_uncertainty::polar(observation.measured_range_nm, observation.measured_bearing_deg, observation.range_sigma_nm, observation.bearing_sigma_deg);
         error.major_nm = std::max(error.major_nm, 1.0e-3); error.minor_nm = std::max(error.minor_nm, 1.0e-3);
         const Matrix weight = game_uncertainty::covariance(error).inverse();
-        weighted_x += weight.xx * estimate_x + weight.xy * estimate_y;
-        weighted_y += weight.yx * estimate_x + weight.yy * estimate_y;
+        weighted = weighted + geo::Offset{weight.xx * east + weight.xy * north, weight.yx * east + weight.yy * north};
         total = total + weight;
         result.total_weight += 1.0;
         if (observation.observer_id == observer_id && observation.sensor_id == sensor_id) {
-            result.primary_x = estimate_x;
-            result.primary_y = estimate_y;
+            result.primary_x = estimate.x_nm;
+            result.primary_y = estimate.y_nm;
             result.primary_range = observation.measured_range_nm;
         }
     }
     if (result.total_weight > 0.0) {
         const Matrix covariance = total.inverse();
-        result.x = covariance.xx * weighted_x + covariance.xy * weighted_y;
-        result.y = covariance.yx * weighted_x + covariance.yy * weighted_y;
+        const auto at = geo::moved(*middle, {covariance.xx * weighted.east + covariance.xy * weighted.north, covariance.yx * weighted.east + covariance.yy * weighted.north});
+        result.x = at.x_nm; result.y = at.y_nm;
         result.error = game_uncertainty::ellipse(covariance);
     }
     return result;
@@ -234,8 +233,7 @@ inline SonarBearingFix select_sonar_bearing_fix(
             const double cross = adx * bdy - ady * bdx;
             const double acute = std::asin(std::min(1.0, std::abs(cross))) / RAD;
             if (acute < MIN_CROSSING_DEG) continue;
-            const double qx = b.observer_x_nm - a.observer_x_nm;
-            const double qy = b.observer_y_nm - a.observer_y_nm;
+            const auto [qx, qy] = geo::offset(geo::observer(a), geo::observer(b));
             if (std::abs(cross) < 1e-9) continue;
             const double ta = (qx * bdy - qy * bdx) / cross;
             const double tb = (qx * ady - qy * adx) / cross;
@@ -245,8 +243,7 @@ inline SonarBearingFix select_sonar_bearing_fix(
             if (geometry <= best_geometry) continue;
             best_geometry = geometry;
             best.valid = true;
-            best.x_nm = a.observer_x_nm + ta * adx;
-            best.y_nm = a.observer_y_nm + ta * ady;
+            geo::put(best, geo::moved(geo::observer(a), {ta * adx, ta * ady}));
             const double sa = std::max(0.1, a.bearing_sigma_deg) * RAD;
             const double sb = std::max(0.1, b.bearing_sigma_deg) * RAD;
             const double sigma = std::max(0.15,

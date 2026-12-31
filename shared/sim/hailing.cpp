@@ -1,5 +1,6 @@
 // Asking somebody by radio who it is (GR-102). Part of class Simulation (sim_core.hpp).
 // For aircraft, ships and submarines alike.
+#include "../geo.hpp"
 #include "sim_core.hpp"
 #include "doctrine/hailing.hpp"
 #include "air_use.hpp"
@@ -17,7 +18,7 @@ const Entity* Simulation::speaker_for(Side side, uint32_t told, const SideContac
     for (const Entity& e : entities) {
         if (e.side != side || !radio_works(e) || e.unmanned.fitted) continue;
         if (e.id != told && static_cast<EmconMode>(e.doctrine[DoctrineField::Radio]) == EmconMode::Passive) continue;
-        const double nm = is_positional(contact.kind) ? std::hypot(e.x_nm - contact.estimated_x_nm, e.y_nm - contact.estimated_y_nm) : e.id == told ? 0.0 : 1.0;
+        const double nm = is_positional(contact.kind) ? geo::distance(geo::estimated(contact), e) : e.id == told ? 0.0 : 1.0;
         if (!best || nm < nearest) { best = &e; nearest = nm; }
     }
     return best;

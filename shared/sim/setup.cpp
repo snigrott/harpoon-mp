@@ -1,5 +1,6 @@
 // Setup. Loading a scenario: units, weapons, sensors and the map around them.
 // Part of class Simulation (sim_core.hpp).
+#include "../geo.hpp"
 #include "sim_core.hpp"
 #include "comms_settings.hpp"
 
@@ -142,7 +143,7 @@ void Simulation::use_land_heights(std::shared_ptr<const LandHeights> map) {
     if (!land_heights) return;
     for (auto& e : entities) {
         if (!e.flight.fitted() || !e.vertical_limits.controllable) continue;
-        const double floor = ground_at(e.x_nm, e.y_nm).to_m, altitude = altitude_of(e);
+        const double floor = ground_at(geo::place(e)).to_m, altitude = altitude_of(e);
         if (altitude >= floor) continue;
         e.vertical.altitude_m = std::min(floor + (altitude <= game_low_flight::OVER_LAND_M ? altitude : game_low_flight::CLEARANCE_M), e.vertical_limits.max_elevation_m);
         log_event("WARNING: %s starts at %.0f m instead of %.0f m, the ground is higher there", e.name, altitude_of(e), altitude);
@@ -354,7 +355,6 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
             throw std::runtime_error("scenario map center latitude/longitude is invalid");
         map_center_lat = center_lat;
         map_center_lon = center_lon;
-        const double lon_nm_per_deg = 60.0 * std::cos(center_lat * 3.14159265358979323846 / 180.0);
         std::string designator_error;
         if (!contact_designators.load(project_root / "config" / "contact_designators.json", designator_error))
             throw std::runtime_error("contact designator catalog: " + designator_error);
@@ -511,7 +511,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
             if (position.empty() && ent.land_base) position = ship.at("location");
             if (position.empty()) throw std::runtime_error("unit requires position: " + name);
             if (position.contains("x_nm") && position.contains("y_nm")) { ent.x_nm = position.at("x_nm").get<double>(); ent.y_nm = position.at("y_nm").get<double>(); }
-            else { const double lat = position.at("latitude").get<double>(), lon = position.at("longitude").get<double>(); ent.y_nm = (lat-center_lat)*60.0; ent.x_nm = (lon-center_lon)*lon_nm_per_deg; }
+            else { const double lat = position.at("latitude").get<double>(), lon = position.at("longitude").get<double>(); geo::put(ent, chart().place({lon, lat})); }
             const auto nav = unit.value("navigation", nlohmann::json::object()); ent.heading_deg = nav.value("heading_deg", nav.value("course_deg",0.0)); ent.speed_kts = nav.value("speed_kts",0.0);
             const auto attrs = ship.value("game_attributes", nlohmann::json::object());
             ent.esm_share = unit.value("esm_share", true);
