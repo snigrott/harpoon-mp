@@ -1,0 +1,79 @@
+{
+  "aircraft_id": 999000558,
+  "name": "He 115N [Norway 1940]",
+  "year": 1940,
+  "era": "WWII",
+  "category": "fixed_wing",
+  "role": "maritime_patrol",
+  "map_symbol": "01110110",
+  "operator_country": "Norway",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.jaermuseet.no/flyhistorisk/wp-content/uploads/sites/4/2015/09/Heinkel_He_115.pdf"
+  },
+  "description": "Representative early-war He 115N [Norway 1940] profile.",
+  "notes": "Public historical airframe specifications; no later radar. GR-049 and GR-100: game ratings, climb, minimum speed, cruise where not published, fuel, useful load, g limit, consumption, top speed altitude and runway are provisional. Norwegian export variant; museum general He 115 specifications used where N-specific figures are unavailable; effective water runway proxy. Sea-level top-speed calibration is assumed; omitted altitude uses the engine's documented sea-level default.",
+  "characteristics": {
+    "crew": 3,
+    "length_m": 17.3,
+    "wingspan_m": 22.2,
+    "height_m": 6.6,
+    "empty_weight_kg": 5390,
+    "max_takeoff_weight_kg": 9080,
+    "engine_model": "BMW 132",
+    "engine_count": 2,
+    "fuel_kg": 1800
+  },
+  "game_attributes": {
+    "max_speed_kts": 188,
+    "max_range_nm": 1134,
+    "climb_rate_mps": 3,
+    "max_altitude_ft": 21391,
+    "damage_points": 6,
+    "agility": 1,
+    "radar_signature": "medium",
+    "role": "maritime_patrol",
+    "flight": {
+      "engine": "propeller",
+      "size": "medium",
+      "maneuver_rating": 1,
+      "speeds_kts": {
+        "low": {
+          "cruise": 140,
+          "full_military": 188
+        }
+      },
+      "cruise_range_nm": 1134,
+      "minimum_speed_kts": 65,
+      "runway_m": 1000,
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 87.5,
+        "max_load_factor_g": 3,
+        "load_kg": 1200,
+        "power_each_kw": 630,
+        "fuel_g_per_kwh": 315,
+        "estimated": [
+          "fuel_kg",
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kwh",
+          "top_speed_at_m"
+        ]
+      }
+    }
+  },
+  "references": [
+    {
+      "title": "www.jaermuseet.no",
+      "url": "https://www.jaermuseet.no/flyhistorisk/wp-content/uploads/sites/4/2015/09/Heinkel_He_115.pdf"
+    },
+    {
+      "title": "en.wikipedia.org",
+      "url": "https://en.wikipedia.org/wiki/Heinkel_He_115"
+    }
+  ],
+  "sensors": [],
+  "weapons": []
+}

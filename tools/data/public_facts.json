@@ -344,19 +344,169 @@
       "source": "https://www.navypedia.org/ships/germany/ger_cr_deutschland.htm",
       "full_t": 14290,
       "standard_t": 10600
+    },
+    {
+      "record": "ships/ark_royal_1940.json",
+      "standard_t": 22000,
+      "full_t": 27720,
+      "source": "https://www.navypedia.org/ships/uk/brit_cv1_ark_royal.htm"
+    },
+    {
+      "record": "ships/glorious_1940.json",
+      "standard_t": 22500,
+      "full_t": 27400,
+      "source": "https://www.navypedia.org/ships/uk/brit_cv1_courageous.htm"
+    },
+    {
+      "record": "ships/furious_1940.json",
+      "standard_t": 22810,
+      "full_t": 26900,
+      "source": "https://navypedia.org/ships/uk/brit_bb1_furious.htm"
+    },
+    {
+      "record": "ships/type_viib_1940.json",
+      "source": "https://www.uboat.net/types/viib.htm",
+      "standard_t": 753,
+      "full_t": 857,
+      "submerged": true,
+      "modifiers": [
+        "submarine"
+      ],
+      "submerged_range_nm": 90
+    },
+    {
+      "record": "ships/type_ixa_1940.json",
+      "source": "https://en.wikipedia.org/wiki/Type_IXA_submarine",
+      "standard_t": 1032,
+      "full_t": 1153,
+      "submerged": true,
+      "modifiers": [
+        "submarine"
+      ],
+      "submerged_range_nm": 72
+    },
+    {
+      "record": "ships/s_class_group2_1940.json",
+      "source": "https://en.wikipedia.org/wiki/HMS_Sealion_%2872S%29",
+      "standard_t": 780,
+      "full_t": 980,
+      "submerged": true,
+      "modifiers": [
+        "submarine"
+      ],
+      "submerged_range_nm": 64
+    },
+    {
+      "record": "ships/t_class_group1_1940.json",
+      "source": "https://rnsubs.co.uk/index.php?PageID=boats%2Fsubs%2Ft-class%2Ftriton.html",
+      "standard_t": 1348,
+      "full_t": 1600,
+      "submerged": true,
+      "modifiers": [
+        "submarine"
+      ],
+      "submerged_range_nm": 80
     }
   ],
   "ship_yardsticks": [
-    {"class": "Project 159A [Petya II]", "standard_t": 950, "modifiers": ["soviet"], "published": 74, "source": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf"},
-    {"class": "Project 1135M [Krivak II]", "standard_t": 3170, "modifiers": ["soviet", "aluminum_superstructure"], "published": 138, "source": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf"},
-    {"class": "Project 1241.1RZ [Tarantul III]", "standard_t": 477, "modifiers": ["soviet", "aluminum_superstructure"], "published": 39, "source": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf"},
-    {"class": "Project 1171 [Alligator]", "standard_t": 2905, "modifiers": ["soviet", "amphibious"], "published": 113, "source": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf"},
-    {"class": "Project 775 [Ropucha]", "standard_t": 2600, "modifiers": ["soviet", "amphibious"], "published": 105, "source": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf"},
-    {"class": "Project 12884 [modified Kamchatka]", "standard_t": 4460, "modifiers": ["soviet", "auxiliary"], "published": 150, "source": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf"},
-    {"class": "Project 266 [Yurka]", "standard_t": 520, "modifiers": ["soviet", "aluminum_hull"], "published": 36, "source": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf"},
-    {"class": "Project 1258 [Yevgenya]", "standard_t": 95, "modifiers": ["soviet", "grp"], "published": 14, "source": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf"},
-    {"class": "Gangut, battleship of 1911", "standard_t": 23360, "modifiers": ["laid_down_before_1925"], "published": 592, "source": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf"},
-    {"class": "Project 1265 [Sonya]", "standard_t": 427, "modifiers": ["soviet", "wood"], "published": 27, "source": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf"}
+    {
+      "class": "Project 159A [Petya II]",
+      "standard_t": 950,
+      "modifiers": [
+        "soviet"
+      ],
+      "published": 74,
+      "source": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf"
+    },
+    {
+      "class": "Project 1135M [Krivak II]",
+      "standard_t": 3170,
+      "modifiers": [
+        "soviet",
+        "aluminum_superstructure"
+      ],
+      "published": 138,
+      "source": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf"
+    },
+    {
+      "class": "Project 1241.1RZ [Tarantul III]",
+      "standard_t": 477,
+      "modifiers": [
+        "soviet",
+        "aluminum_superstructure"
+      ],
+      "published": 39,
+      "source": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf"
+    },
+    {
+      "class": "Project 1171 [Alligator]",
+      "standard_t": 2905,
+      "modifiers": [
+        "soviet",
+        "amphibious"
+      ],
+      "published": 113,
+      "source": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf"
+    },
+    {
+      "class": "Project 775 [Ropucha]",
+      "standard_t": 2600,
+      "modifiers": [
+        "soviet",
+        "amphibious"
+      ],
+      "published": 105,
+      "source": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf"
+    },
+    {
+      "class": "Project 12884 [modified Kamchatka]",
+      "standard_t": 4460,
+      "modifiers": [
+        "soviet",
+        "auxiliary"
+      ],
+      "published": 150,
+      "source": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf"
+    },
+    {
+      "class": "Project 266 [Yurka]",
+      "standard_t": 520,
+      "modifiers": [
+        "soviet",
+        "aluminum_hull"
+      ],
+      "published": 36,
+      "source": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf"
+    },
+    {
+      "class": "Project 1258 [Yevgenya]",
+      "standard_t": 95,
+      "modifiers": [
+        "soviet",
+        "grp"
+      ],
+      "published": 14,
+      "source": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf"
+    },
+    {
+      "class": "Gangut, battleship of 1911",
+      "standard_t": 23360,
+      "modifiers": [
+        "laid_down_before_1925"
+      ],
+      "published": 592,
+      "source": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf"
+    },
+    {
+      "class": "Project 1265 [Sonya]",
+      "standard_t": 427,
+      "modifiers": [
+        "soviet",
+        "wood"
+      ],
+      "published": 27,
+      "source": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf"
+    }
   ],
   "radars": [
     {
@@ -787,6 +937,21 @@
     {
       "record": "weapons/999000235_rgm_109c_tlam_c.json",
       "warhead_kg": 454
+    },
+    {
+      "record": "weapons/999000570_sc250.json",
+      "warhead_kg": 125,
+      "source": "https://nsip-documents.planninginspectorate.gov.uk/published-documents/TR010029-000214-TR010029_M25_j28_6.3_Environmental_Statement_Appendix_10.5_UXO_risk_map.pdf"
+    },
+    {
+      "record": "weapons/999000571_sc500.json",
+      "warhead_kg": 220,
+      "source": "https://www.warbirdsresourcegroup.org/LRG/luftwaffe_ordnance_sc500.html"
+    },
+    {
+      "record": "weapons/999000572_gp500.json",
+      "warhead_kg": 61,
+      "source": "https://www.raf.mod.uk/what-we-do/our-history/air-historical-branch/second-world-war-thematic-studies/armament-vol-i-bombs-and-bombing-equipment/"
     }
   ],
   "sams": [
@@ -1073,6 +1238,41 @@
       "record": "weapons/999000025_mk48_mod_7_adcap_cbass.json",
       "generation": 4,
       "seeker_by_generation": true
+    },
+    {
+      "record": "weapons/999000536_mark_xii_air_torpedo.json",
+      "straight": true,
+      "charge_kg": 176,
+      "explosive": "tnt",
+      "fuze": "contact",
+      "settings": [
+        [
+          3500,
+          37
+        ],
+        [
+          1500,
+          40
+        ]
+      ],
+      "source": "https://www.navweaps.com/Weapons/WTBR_WWII.php"
+    },
+    {
+      "record": "weapons/999000574_mark_viii_early.json",
+      "straight": true,
+      "charge_kg": 327,
+      "explosive": "tnt",
+      "fuze": "contact",
+      "settings": [
+        [
+          7000,
+          41
+        ],
+        [
+          5000,
+          45.5
+        ]
+      ]
     }
   ],
   "sonars": [
@@ -1831,6 +2031,12 @@
     {
       "record": "weapons/999000305_emc_mine.json",
       "charge_kg": 300,
+      "explosive": "tnt",
+      "fuze": "contact"
+    },
+    {
+      "record": "weapons/999000573_mk_xvii_mine.json",
+      "charge_kg": 145,
       "explosive": "tnt",
       "fuze": "contact"
     }

@@ -65,6 +65,7 @@ In *Norwegian Sea* Nimitz has a Tomcat on patrol, Backfires get a MiG-31 as esco
 
 ## Limitations
 
+- Fighters with guns alone, as in the Second World War, are not used for any of this.
 - Patrols do not ask for a tanker to be launched for them.
 - An escort does not know which fighters are the greater danger; it takes the nearest.
 - Fighters keep the radar orders of their side. With radar on Passive they depend on what others report.

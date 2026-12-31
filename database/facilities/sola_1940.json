@@ -1,0 +1,50 @@
+{
+  "facility_id": 999000554,
+  "name": "Sola [1940]",
+  "class_name": "Air Base",
+  "category": "air_base",
+  "map_symbol": "20121301",
+  "operator_country": "Norway",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.solahistorielag.no/k-ullestad-olsen-sola-flyplass-sin-far/"
+  },
+  "description": "Period Norwegian airfield; control assigned by scenario.",
+  "notes": "Original 1937 concrete runway lengths, before German extension. Selectable base, not deployed in northern scenario. Public aerodrome location and elevation are reference-site proxies. Capacity and DP provisional; helicopter_spots=1 required by schema, no helicopters deployed. No modern equipment.",
+  "location": {
+    "latitude": 58.87667,
+    "longitude": 5.63778,
+    "elevation_m": 9
+  },
+  "runways_m": [
+    850,
+    920
+  ],
+  "game_attributes": {
+    "damage_points": 180,
+    "aircraft_capacity": 40,
+    "helicopter_spots": 1,
+    "game_horizon_category": "high"
+  },
+  "sensors": [],
+  "weapons": [],
+  "references": [
+    {
+      "title": "www.solahistorielag.no",
+      "url": "https://www.solahistorielag.no/k-ullestad-olsen-sola-flyplass-sin-far/"
+    },
+    {
+      "title": "en.wikipedia.org",
+      "url": "https://en.wikipedia.org/wiki/Stavanger_Airport"
+    },
+    {
+      "title": "www.raf.mod.uk",
+      "url": "https://www.raf.mod.uk/what-we-do/our-history/air-historical-branch/second-world-war-campaign-narratives/campaign-in-norway-april-june-1940/"
+    },
+    {
+      "title": "www.generalstaff.org",
+      "url": "https://www.generalstaff.org/NAF/Pt_I_1939-1940/940geal.pdf"
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+{
+  "aircraft_id": 999000537,
+  "name": "Swordfish I [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "category": "fixed_wing",
+  "role": "attack",
+  "map_symbol": "01110102",
+  "operator_country": "United Kingdom",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.warbirdsresourcegroup.org/AARG/swordfish.html"
+  },
+  "description": "Swordfish I [1940], period Fleet Air Arm profile.",
+  "notes": "Loaded range and speed use early Mk I data; cruise estimated at 75% top speed, top-speed altitude not given (sea level assumed). Wing area from British Aircraft. Fuel and load weights provisional. Torpedo standard fit; optional GP bombs; no later radar. GR-049: DP, radar size, maneuver and runway length are estimates; minimum speed and fuel consumption provisional. GR-100: flight physics data. No radar. Supercharger full-power height is a provisional 1500 m.",
+  "characteristics": {
+    "crew": 3,
+    "length_m": 10.87,
+    "wingspan_m": 13.72,
+    "height_m": 3.76,
+    "empty_weight_kg": 2134,
+    "max_takeoff_weight_kg": 3410,
+    "engine_model": "Bristol Pegasus IIIM3",
+    "engine_count": 1,
+    "fuel_kg": 500
+  },
+  "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "max_speed_kts": 120,
+    "max_range_nm": 474,
+    "climb_rate_mps": 6.2,
+    "max_altitude_ft": 19250,
+    "damage_points": 3,
+    "agility": 2,
+    "radar_signature": "small",
+    "role": "attack",
+    "flight": {
+      "engine": "propeller",
+      "size": "small",
+      "maneuver_rating": 1.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 90,
+          "full_military": 120
+        }
+      },
+      "cruise_range_nm": 474,
+      "minimum_speed_kts": 48,
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 56.4,
+        "max_load_factor_g": 4,
+        "load_kg": 700,
+        "power_each_kw": 515,
+        "fuel_g_per_kwh": 315,
+        "full_power_to_m": 1500,
+        "estimated": [
+          "fuel_kg",
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kwh",
+          "full_power_to_m",
+          "top_speed_at_m"
+        ]
+      },
+      "runway_m": 350,
+      "carrier_gear": true
+    },
+    "gun": {
+      "name": "1 × .303 Browning",
+      "rounds": 500,
+      "rounds_per_minute": 1150,
+      "muzzle_velocity_mps": 740,
+      "shell_g": 11.3,
+      "estimated": [
+        "rounds_per_minute",
+        "muzzle_velocity_mps",
+        "shell_g",
+        "rounds"
+      ]
+    },
+    "gun_mounts": [
+      {
+        "name": "Rear cockpit, 1 Vickers K .303",
+        "rounds": 500,
+        "rounds_per_minute": 950,
+        "muzzle_velocity_mps": 740,
+        "shell_g": 11.3,
+        "estimated": [
+          "rounds_per_minute",
+          "muzzle_velocity_mps",
+          "shell_g",
+          "rounds",
+          "arc_deg"
+        ],
+        "aimed": "hand",
+        "faces_deg": 180,
+        "arc_deg": 80
+      }
+    ],
+    "bombsight": "ballistic"
+  },
+  "references": [
+    {
+      "title": "www.warbirdsresourcegroup.org",
+      "url": "https://www.warbirdsresourcegroup.org/AARG/swordfish.html"
+    },
+    {
+      "title": "www.britishaircraft.co.uk",
+      "url": "https://www.britishaircraft.co.uk/aircraft/fairey/swordfish/68/"
+    },
+    {
+      "title": "ibccdigitalarchive.lincoln.ac.uk",
+      "url": "https://ibccdigitalarchive.lincoln.ac.uk/aircraft"
+    }
+  ],
+  "sensors": [],
+  "weapons": [
+    {
+      "weapon_id": 999000536,
+      "label": "18-inch Mark XII (aircraft)",
+      "quantity": 1,
+      "mounts": 1,
+      "tubes": 1,
+      "firing_arc": "F",
+      "firing_arc_status": "estimated",
+      "notes": "Single airborne store; forward release represented by generic firing arc."
+    }
+  ],
+  "loadouts": [
+    {
+      "id": "torpedo",
+      "name": "Mark XII torpedo",
+      "notes": "Representative period load; generic game behavior.",
+      "weapons": [
+        {
+          "weapon_id": 999000536,
+          "label": "18-inch Mark XII (aircraft)",
+          "quantity": 1,
+          "mounts": 1,
+          "tubes": 1,
+          "firing_arc": "F",
+          "firing_arc_status": "estimated",
+          "notes": "Single airborne store; forward release represented by generic firing arc."
+        }
+      ]
+    },
+    {
+      "id": "gp250",
+      "name": "GP 250 lb bombs",
+      "notes": "Representative period load; generic game behavior.",
+      "weapons": [
+        {
+          "weapon_id": 999000452,
+          "label": "GP 250 lb",
+          "quantity": 4
+        }
+      ]
+    },
+    {
+      "id": "scout",
+      "name": "Unarmed reconnaissance",
+      "notes": "Representative period load; generic game behavior.",
+      "weapons": []
+    }
+  ]
+}

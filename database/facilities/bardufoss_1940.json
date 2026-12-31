@@ -1,0 +1,45 @@
+{
+  "facility_id": 999000552,
+  "name": "Bardufoss [1940]",
+  "class_name": "Air Base",
+  "category": "air_base",
+  "map_symbol": "20121301",
+  "operator_country": "Norway",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Bardufoss_Air_Station"
+  },
+  "description": "Period Norwegian airfield; control assigned by scenario.",
+  "notes": "RAF 263 and 46 Squadrons operated here in May–June. Effective 650 m runway is provisional, not a sourced 1940 length; later German expansion omitted. Capacity represents the 18 Gladiators and 20 Hurricanes shipped, not surveyed parking. Public aerodrome location and elevation are reference-site proxies. Capacity and DP provisional; helicopter_spots=1 required by schema, no helicopters deployed. No modern equipment.",
+  "location": {
+    "latitude": 69.05611,
+    "longitude": 18.54028,
+    "elevation_m": 77
+  },
+  "runways_m": [
+    650
+  ],
+  "game_attributes": {
+    "damage_points": 150,
+    "aircraft_capacity": 38,
+    "helicopter_spots": 1,
+    "game_horizon_category": "high"
+  },
+  "sensors": [],
+  "weapons": [],
+  "references": [
+    {
+      "title": "en.wikipedia.org",
+      "url": "https://en.wikipedia.org/wiki/Bardufoss_Air_Station"
+    },
+    {
+      "title": "www.raf.mod.uk",
+      "url": "https://www.raf.mod.uk/what-we-do/our-history/air-historical-branch/second-world-war-campaign-narratives/campaign-in-norway-april-june-1940/"
+    },
+    {
+      "title": "ww2.dk",
+      "url": "https://ww2.dk/Airfields%20-%20Norway.pdf"
+    }
+  ]
+}

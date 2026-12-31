@@ -80,18 +80,23 @@ int main() {
             else CHECK(record->data.at("operator_country") == "Civilian / Generic");
             CHECK(platforms.at(record->id()).era == game_era::of(record->data));
             if (game_era::of(record->data) != "WWII") continue;
-            if (kind == AIRCRAFT) { ++scouts; CHECK(load(root, record->id()).empty()); continue; } // They only look.
-            ++wartime; // Each has guns and a way to aim them; all but destroyers have armor.
+            if (kind == AIRCRAFT) { ++scouts; CHECK(load(root, record->id()).empty()); continue; } // Wartime aircraft: load the complete platform.
+            ++wartime; // Surface ships have guns and a way to aim them.
             const auto& ship = record->data;
+            if (ship.value("contact_type", std::string{}) == "subsurface") {
+                CHECK(ship.at("game_attributes").at("max_depth_m").get<double>() > 0 && ship.at("game_attributes").at("battery").at("charge_units").get<int>() > 0);
+                CHECK(ship.at("torpedo_tubes").at("groups").size() >= 1 && !ship.at("weapons").empty() && load(root, record->id()).empty());
+                continue;
+            }
             CHECK(ship.at("weapons").size() >= 1 && ship.at("game_attributes").at("gunnery_standard") == 4 && ship.at("game_attributes").contains("armor") == (ship.at("ship_type") != "Destroyer"));
             bool aimed = false;
             for (const auto& s : ship.at("sensors")) aimed |= catalog.find(SENSORS, s.at("sensor_id").get<int>())->data.at("game_attributes").contains("optical_director");
             CHECK(aimed && load(root, record->id()).empty());
         }
         // The catalogue grows independently of this test. Check minimum coverage, and the new 1940 class records by ID.
-        CHECK(wartime >= 62 && scouts >= 4);
+        CHECK(wartime >= 65 && scouts >= 16);
         for (const int id : {999000500, 999000501, 999000502, 999000503, 999000504, 999000505,
-                             999000506, 999000507, 999000508, 999000509, 999000510, 999000518, 999000529, 999000530, 999000531, 999000532, 999000533, 999000534, 999000535})
+                             999000506, 999000507, 999000508, 999000509, 999000510, 999000518, 999000529, 999000530, 999000531, 999000532, 999000533, 999000534, 999000535, 999000537, 999000538, 999000539, 999000540, 999000541, 999000542, 999000543, 999000544, 999000545, 999000546, 999000547, 999000548, 999000549, 999000550, 999000551})
             CHECK(platforms.at(id).era == "WWII");
     }
 
