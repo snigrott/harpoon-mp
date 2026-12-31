@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 100;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 101;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 // Name: calls the unit's group by name; without one, the server suggests another.
@@ -367,11 +367,14 @@ inline constexpr size_t MAX_WEAPON_POINTS = 15;
 static_assert(MAX_WEAPON_POINTS < MAX_ROUTE_POINTS, "A path and its target are shown as one route.");
 inline constexpr uint8_t SEEKER_AUTOMATIC = 0, SEEKER_AT_DISTANCE = 255; // In between: at that waypoint, from 1.
 enum class SearchLayer : uint8_t { Automatic = 0, Above = 1, Below = 2 }; // GR-087.
+// GR-117. What a weapon for land is aimed at.
+enum class BasePart : uint8_t { Automatic = 0, Runway = 1, Shelters = 2, Buildings = 3, Defences = 4, Radar = 5, Count };
 struct WeaponPath {
     uint8_t count = 0;
     uint8_t seeker_at = SEEKER_AUTOMATIC; // When it starts to search.
     uint8_t popup = 0;                    // GR-051: climbs and dives at the end. Goes with or without points.
     SearchLayer search_layer = SearchLayer::Automatic; // Torpedoes. Goes with or without points, and by itself to one on its wire.
+    BasePart aim_part = BasePart::Automatic; // GR-117. Goes with or without points.
     float seeker_nm = 0.0f;               // Way left to the target then, for SEEKER_AT_DISTANCE.
     float lon[MAX_WEAPON_POINTS]{};
     float lat[MAX_WEAPON_POINTS]{};
@@ -638,7 +641,9 @@ struct TrackState {
     uint8_t climbs_over_ground = 0; // Higher than ordered, for the ground here or ahead.
     // GR-050. Own ships and bases that take aircraft.
     uint8_t air_capacity = 0, air_aboard = 0, helicopter_spots = 0, is_base = 0;
-    float runway_m = 0.0f;
+    float runway_m = 0.0f;         // The longest piece without a cut (GR-117).
+    uint8_t runway_cuts = 0;
+    float runway_repair_sec = 0.0f; // Until the next cut is filled.
     // GR-057.
     uint8_t catapults = 0, arresting_gear = 0;
     uint8_t steers_for_flying = 0; // Off its ordered course for aircraft that leave or land.

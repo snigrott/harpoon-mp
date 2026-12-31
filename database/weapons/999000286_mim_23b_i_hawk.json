@@ -1,0 +1,52 @@
+{
+  "weapon_id": 999000286,
+  "name": "MIM-23B I-HAWK",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/MIM-23_Hawk"
+  },
+  "description": "Medium-range surface-to-air missile of a land battery.",
+  "notes": "Range about 40 km against high targets and up to 18 km high, Mach 2.4 to 2.7, warhead 74 kg (Wikipedia). ESTIMATED: smallest range, the 70% chance of a hit of every such missile (GR-017), and damage by the formula of GR-026.",
+  "game_attributes": {
+    "target_domains": [
+      "air"
+    ],
+    "min_range_nm": 0.8,
+    "max_range_nm": 21.6,
+    "speed_kts": 1500,
+    "damage_dp": 27,
+    "guidance": "Semi-active radar homing",
+    "role": "surface_to_air",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "semi_active_radar"
+      ],
+      "confidence": "medium",
+      "notes": "The battery brings its own fire-control radar, which has no model of its own (GR-117): it can neither be heard nor destroyed by itself."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "semi_active_radar"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "high",
+      "notes": "The missile does not transmit."
+    },
+    "hit_probability": 0.7,
+    "reload_sec": 10,
+    "sea_skimmer_capable": false,
+    "target_altitude_max_m": 18000,
+    "radar_signature": "very_small"
+  }
+}

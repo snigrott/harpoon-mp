@@ -34,6 +34,7 @@
 #include "sensors/detectors.hpp"
 #include "game_sonobuoys.hpp"
 #include "naming.hpp"
+#include "strike_settings.hpp"
 #include "game_torpedo_tubes.hpp"
 #include "order_log.hpp"
 #include "player_log.hpp"
@@ -315,6 +316,9 @@ struct Entity {
     bool aviation_ship() const { return host.deck != game_air_operations::Deck::None && !land_base; }
     double flying_course_deg = -1.0, flying_speed_kts = 0.0, next_deck_sec = 0.0; // GR-057: steers this for its aircraft.
     bool land_base = false;           // GR-052.
+    strikes::Field field;             // GR-117.
+    BasePart aim_part = BasePart::Automatic; // Missiles: which part of a base.
+    double cep_m = 0.0;
     bool popup = false, popped = false; // GR-051. Missiles.
     bool air_operations_out() const { return !host.fitted() || !alive || damage.power_out || damage.abandoned() || damage.air_plot_out_until_sec >= 0.0 || massive_damage() || runways_out(); }
     bool runways_out() const { return land_base && dp * 2 <= max_dp; } // PROVISIONAL.

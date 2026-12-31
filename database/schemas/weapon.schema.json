@@ -206,6 +206,11 @@
           "maximum": 4,
           "description": "GR-064. Decoys against torpedoes only: their Harpoon V generation."
         },
+        "cep_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "GR-117. Against land: half of them fall within this distance. Default in config/strikes.json."
+        },
         "home_on_jam": {
           "type": "boolean",
           "description": "GR-115. A jammer does not deceive it but leads it to the ship."

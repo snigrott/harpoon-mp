@@ -1,0 +1,15 @@
+{
+  "_comment": "Attacks on bases (GR-117). Read when a game is loaded. To change something, put only that in player/strikes.json.",
+  "best_hit_percent": 85,
+  "size_m": {
+    "_comment": "How far from its middle a part of a base can be hit. With the accuracy of the weapon (cep_m in its record) it gives the chance of a hit.",
+    "runway": 60, "shelters": 35, "buildings": 35, "defences": 14, "radar": 14
+  },
+  "default_cep_m": 15,
+  "cut_repair_hours": 3,
+  "shells": {
+    "_comment": "Where the shells of a ship come down on a base, in per cent. What is left is empty ground.",
+    "runway": 20, "shelters": 20, "buildings": 15, "defences": 5
+  },
+  "smallest_shell_for_runway_mm": 120
+}
