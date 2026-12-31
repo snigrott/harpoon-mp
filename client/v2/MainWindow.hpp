@@ -365,6 +365,8 @@ private:
     QCheckBox* wire_{nullptr};
     QCheckBox* snorkel_{nullptr};
     QCheckBox* linkJammer_{nullptr};
+    QCheckBox* radarJammer_{nullptr}; // GR-123.
+    QCheckBox* chaffLane_{nullptr};
     std::vector<QWidget*> elevationRows_{};
     bool elevationIsDepth_{false};
     double elevationUnitsPerMetre_{1.0}; // Aircraft altitude is shown in feet (GR-009).

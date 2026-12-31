@@ -212,6 +212,7 @@ void Simulation::steer_seeker_missile(Entity& missile, double dt_sec) {
         missile.alive = false;
         return;
     }
+    if (takes_the_lure(missile, *chosen)) return; // GR-123.
     missile.missile_guidance = MissileGuidance::Terminal;
     missile.target_id = chosen->id;
     missile.missile_missed_scans = 0;

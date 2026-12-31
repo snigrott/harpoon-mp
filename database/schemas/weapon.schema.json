@@ -206,6 +206,10 @@
           "maximum": 4,
           "description": "GR-064. Decoys against torpedoes only: their Harpoon V generation."
         },
+        "distraction": {
+          "type": "boolean",
+          "description": "GR-123. Chaff that can burst away from the ship to distract missiles."
+        },
         "bomb": {
           "enum": ["free", "laser", "satellite", "retarded", "cluster", "rocket"],
           "description": "GR-118, GR-122. Dropped by an aircraft that flies to the target."

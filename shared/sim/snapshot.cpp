@@ -373,6 +373,9 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 t.can_call_up = !e.unmanned.fitted || !can_call_up(e) ? 0 : e.unmanned.coming_up ? 2 : 1;
                 t.navigation_lost = e.unmanned.lost ? 1 : 0;
                 t.link_jammer = !e.link_jammer.fitted ? 0 : e.link_jammer.on ? 2 : 1;
+                t.radar_jammer = !e.radar_jammer.fitted() ? 0 : e.radar_jammer.on ? 2 : 1; // GR-123.
+                t.chaff_lane = e.chaff_dispenser.full_nm <= 0.0 ? 0 : e.chaff_dispenser.on ? 2 : 1;
+                t.chaff_left_nm = static_cast<float>(e.chaff_dispenser.left_nm);
                 t.take_over_min = static_cast<float>(e.unmanned.direct_at_sec >= 0.0 ? std::max(1.0, (e.unmanned.direct_at_sec - sim_time) / 60.0) : 0.0);
                 if (e.unmanned.waiting) { // Show the order that is waiting, not the one it replaces.
                     t.ordered_heading_deg = e.unmanned.waiting->target_heading_deg;
@@ -507,11 +510,13 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                     state.nominal_range_nm = debug_truth ? positive(ring.nominal_nm) : 0.0f;
                     state.range_requires_emission = range_requires_emission ? 1 : 0;
                 };
+                const double noise = jammers_on.empty() ? 0.0 : radar_noise(e, std::nullopt); // GR-123.
                 for (const auto& radar : e.radars) {
                     add_sensor_state(radar.sensor_id, SensorFamily::Radar,
                         radar.mode_overridden ? radar.operating_mode : e.emcon_mode,
                         radar.mode_overridden ? radar.active_emitting : e.radar_active,
                         !e.radar_damaged, radar.name, radar_ring(e, radar), true);
+                    if (noise > 0.0 && t.sensor_count > 0) t.sensors[t.sensor_count - 1].range_left = static_cast<uint8_t>(std::clamp<long>(std::lround(100.0 * game_jamming::range_left(jamming_rules, noise, radar.generation)), 1, 100));
                 }
                 for (const auto& sonar : e.sonars) {
                     const bool use_active_range = sonar.active_capable && sonar.active_emitting;
@@ -669,6 +674,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
 GameDetectionEnvironment Simulation::ring_environment(const Entity& observer, const Entity& target) const {
     auto result = evaluate_detection_environment(observer, target);
     result.radar_terrain = result.esm_terrain = 1.0;
+    result.jamming_noise = 0.0; result.chaff_between = false; // The sensor list says how much is left.
     result.land_clutter = result.radar_size_step = 0;
     result.relative_bearing_deg = 0.0;
     return result;

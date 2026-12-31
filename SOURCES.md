@@ -183,9 +183,9 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
 
 ## Every page used, and by what
 
-Written by `tools/sources.py --write`; do not edit by hand. 457 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
+Written by `tools/sources.py --write`; do not edit by hand. 460 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
 
-<details><summary>en.wikipedia.org (168)</summary>
+<details><summary>en.wikipedia.org (171)</summary>
 
 | Page | Used by |
 |---|---|
@@ -212,6 +212,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 457 pages. To update
 | <https://en.wikipedia.org/wiki/Bergen_Airport,_Flesland> | facilities/bergen_flesland |
 | <https://en.wikipedia.org/wiki/Bismarck-class_battleship> | ships/bismarck_1941, ships/tirpitz_1942 |
 | <https://en.wikipedia.org/wiki/Bodø_Main_Air_Station> | facilities/bodo |
+| <https://en.wikipedia.org/wiki/Boeing_EA-18G_Growler> | aircraft/999000454_ea_18g_growler |
 | <https://en.wikipedia.org/wiki/Boeing_F/A-18E/F_Super_Hornet> | aircraft/999000272_fa_18e_super_hornet, sensors/an_alr_67_v3 |
 | <https://en.wikipedia.org/wiki/Boeing_KC-135_Stratotanker> | GR-056, aircraft/999000117_kc135r_stratotanker |
 | <https://en.wikipedia.org/wiki/Bristol_Pegasus> | aircraft/999000230_walrus, aircraft/999000232_sunderland_1941 |
@@ -287,6 +288,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 457 pages. To update
 | <https://en.wikipedia.org/wiki/New_Orleans-class_cruiser> | ships/new_orleans_1942 |
 | <https://en.wikipedia.org/wiki/Nimitz-class_aircraft_carrier> | ships/nimitz_class_nimitz_1987 |
 | <https://en.wikipedia.org/wiki/North_Carolina-class_battleship> | ships/north_carolina_1942 |
+| <https://en.wikipedia.org/wiki/Northrop_Grumman_EA-6B_Prowler> | aircraft/999000453_ea_6b_prowler |
 | <https://en.wikipedia.org/wiki/Northrop_Grumman_MQ-4C_Triton> | aircraft/999000098_mq4c_triton, sensors/an_zpy_3 |
 | <https://en.wikipedia.org/wiki/Northrop_Grumman_MQ-8_Fire_Scout> | aircraft/999000096_mq8b_fire_scout, sensors/brite_star_ii |
 | <https://en.wikipedia.org/wiki/Northrop_Grumman_RQ-4_Global_Hawk> | aircraft/999000098_mq4c_triton |
@@ -334,6 +336,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 457 pages. To update
 | <https://en.wikipedia.org/wiki/Tomahawk_missile> | weapons/999000234_rgm_109b_tasm, weapons/999000235_rgm_109c_tlam_c |
 | <https://en.wikipedia.org/wiki/Tor_missile_system> | sensors/cross_sword_3r95, weapons/999000074_9m330_kinzhal |
 | <https://en.wikipedia.org/wiki/Tribal-class_destroyer_(1936)> | ships/tribal_1941 |
+| <https://en.wikipedia.org/wiki/Tupolev_Tu-16> | aircraft/999000455_badger_j |
 | <https://en.wikipedia.org/wiki/Tupolev_Tu-22M> | aircraft/999000248_backfire_c, sensors/down_beat_pna |
 | <https://en.wikipedia.org/wiki/Type_052D_destroyer> | GR-036, sensors/nrj_6a, sensors/sjd_9, sensors/sjg_311, ships/type_052d_luyang_iii |
 | <https://en.wikipedia.org/wiki/Type_054A_frigate> | GR-036, sensors/h_sjg_206, sensors/hz_100, sensors/rm_1290, ships/type_054a_jiangkai_ii, weapons/999000084_yu_8, weapons/999000088_type_726_chaff |

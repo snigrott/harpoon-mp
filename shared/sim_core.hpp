@@ -266,6 +266,18 @@ public:
     void burst_over_radar(Entity& missile, Entity& target);
     bool hears_radar(const Entity& missile, const Entity& target) const;
     void lead_salvos(); // GR-116.
+    // GR-123.
+    game_jamming::Settings jamming_rules;
+    std::vector<uint32_t> jammers_on;
+    std::vector<game_jamming::Lane> chaff_lanes;
+    std::vector<game_jamming::Lure> lures;
+    bool jams_radars(const Entity& e) const;
+    double radar_noise(const Entity& radar, std::optional<double> course_deg) const;
+    bool chaff_between(const Entity& radar, const Entity& target) const;
+    void order_jamming(Entity& unit, const CommandPacket& cmd);
+    void mind_jamming(double dt_sec);
+    void distract_missiles();
+    bool takes_the_lure(Entity& missile, const Entity& ship);
     // GR-117.
     strikes::Settings strike_rules;
     air_war::Settings air_war_rules; // GR-125.
