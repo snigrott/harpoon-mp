@@ -84,9 +84,6 @@ The three distances above are right to 1%, the tests that GR-007 lists pass, an 
 ### Air combat
 
 - **A20. A damaged aircraft feels it.** Done: [GR-107](../rules/GR-107-gunners-and-damaged-aircraft.md). A missile that hits still destroys any aircraft; whether a big one may survive a small missile is open.
-- **A21. Up and down in a dogfight.** Fights are level: nobody dives for speed or climbs to get rid of it, and the aim of a gun ignores a difference in height. `turn_hard` in `shared/sim/flight.cpp` would need the climb in its energy; `game_flight_performance.hpp` has thrust and drag already.
-- **A22. Wingmen.** Each pilot decides for himself; two do not split up or cover each other. Decision in `shared/doctrine/dogfight.cpp`, which today sees only the number of friends.
-- **A23. Shells left on the unit's page.** Today only in the messages. Needs a field in `TrackState`, so a new protocol number: do it together with another change that needs one.
 - **A24. Gun pods.** The Yak-38 carried them; its record leaves them out. Look up type and rounds first. As a loadout: `gun` is one fixed block of the record today.
 - **A25. What the turning model leaves out.** Fired weapons do not make an aircraft lighter, drop tanks have no drag, swing wings count as spread, movable nozzles (Su-35S) do nothing, the gearbox of a helicopter does not limit it, and all jets share one drag. **To check first:** no published turn rates were found for anything but the F-14. A source for another fighter would show whether the shared drag holds.
 

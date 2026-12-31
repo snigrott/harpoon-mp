@@ -487,6 +487,7 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
     if (weapon.category != WeaponInventoryCategory::Missile || weapon.quantity <= 0 ||
         weapon.max_range_nm <= 0.0 || weapon.speed_kts <= 0.0) return false;
     if (auto_triggered && ship.unmanned.fitted) return false; // Harpoon V 2.5: no reaction fire.
+    if (weapon.bomb != strikes::BombKind::None) return order_bombs(ship, enemy, weapon, auto_triggered ? weapon.quantity : 1, path.aim_part, auto_triggered);
     if (ship.vertical.depth_m > game_vertical_motion::MAX_MISSILE_LAUNCH_DEPTH_M) {
         if (!auto_triggered) log_event("LAUNCH REJECTED: [%s] %s is too deep to fire missiles (%.0f m, limit %.0f m)",
                   side_str(ship.side), ship.name, ship.vertical.depth_m,

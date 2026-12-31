@@ -22,31 +22,26 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **Weapons** (Dale's chat "Version 2.7 fixes") | Bombs of A4 with the rest of X1, then A21 to A23. Asked for by the owner | `bombs`, `air-combat` | #250 is open; A21 to A23 under way |
+| **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | Weapons, strikes and air combat as asked for are done |
 | **Mines** | X4, stage 1. The owner says go (December 31, 2026) | `mines-1`, not there yet | Free to start: nothing blocks it |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
-| **Rulebook** (Dale's chat on the rulebook) | **S4**, then **S9**. After #250 and #253 are merged: A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | `land-blocks-radar` | S4 under way |
+| **Rulebook** (Dale's chat on the rulebook) | **S4**, then **S9**. Next (#250 and #253 are merged): A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | `land-blocks-radar` | S4 under way |
 
-**Numbers in use:** rule pages up to GR-117, of which GR-113 is kept for mines. Take GR-122 next, and add a line here before you use a number:
+**Numbers in use:** rule pages up to GR-119, of which GR-113 is kept for mines. Take GR-122 next, and add a line here before you use a number:
 
 | Rule page | Kept for |
 |---|---|
 | GR-113 | Mines |
-| GR-118 | Bombs |
-| GR-119 | Height and wingmen in a dogfight |
 | GR-120 | Land that blocks radar |
 | GR-121 | Infrared scanners of ships |
 
-**Taken by open work of the weapons session** (`bombs`, `air-combat`), not in `version-2.7` yet:
-
-- Catalogue ids up to 999000294. Take new ones from **999000300** on, and set `next_id` to match when you merge.
-- Network protocol 102 and 103. As ever, use one more than `version-2.7` has when you merge.
+**Catalogue ids:** the mines session takes 999000300 and up; everybody else goes on from `next_id` in `database/id_registry.json`.
 
 **Files that belong to somebody for now:** the split between mines and weapons is in [PLAN_MINES.md](docs/PLAN_MINES.md#working-beside-the-other-session).
 
 ## What comes next
 
-The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, sonobuoys, infrared, chapter 7. Left from the [plan for 2.7](docs/PLAN_2.7.md): **A2, A4, A9, A11, A12, A13, A15, A21 to A25** and **E4**. A13 changes every air defense battle, so it goes on its own, with W24. The owner says what is first.
+The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, sonobuoys, infrared, chapter 7. Left from the [plan for 2.7](docs/PLAN_2.7.md): **A2, A4, A9, A11, A12, A13, A15, A24, A25** and **E4**. A13 changes every air defense battle, so it goes on its own, with W24. The owner says what is first.
 
 ## What remains to be done
 
@@ -56,9 +51,6 @@ Size is a guess: S, M or L. Rule is the section of Harpoon V. An empty **Who** m
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| A21 | Dives and climbs in a dogfight, and height in the aim of guns (GR-094) |  |  | Weapons |  |
-| A22 | Wingmen who work together (GR-094) |  |  | Weapons |  |
-| A23 | Shells left on the unit's page, not only in the messages (GR-096) |  |  | Weapons |  |
 | A24 | Gun pods, as on the Yak-38 |  |  |  |  |
 | A25 | What the turning model leaves out: weight of fired weapons, drag of tanks, swing wings, movable nozzles, gearboxes (GR-093, GR-100) |  |  |  |  |
 | A2 | Aircraft maneuver and damage ratings | 9.1, 9.2 | M |  | Turning comes from physics (GR-093) |
@@ -67,7 +59,7 @@ Size is a guess: S, M or L. Rule is the section of Harpoon V. An empty **Who** m
 | A13 | Missiles of ships against aircraft and missiles by the same table. Changes every air defense battle, so on its own. | 8.1.1 | L | Rulebook, later |  |
 | A11 | Guided bombs and missiles from aircraft hit by seeker generation, target size and countermeasures | 9.6.8 | M |  |  |
 | A12 | Aircraft drop torpedoes at no more than half their full speed. Today only the height counts. | 9.7.1 | S | Rulebook, later |  |
-| A4 | Bombs, rockets, cluster bombs and strafing. The catalogue has no bombs. | 9.6 | L | Weapons | Needed for the rest of X1 and for landings |
+| A4 | Rockets, cluster bombs, retarded bombs and strafing. Bombs are built (GR-118). | 9.6 | M |  | For landings |
 | A5 | Depth charges from aircraft | 9.7.2 | M |  | Same rules as W4 |
 | A6 | Weight of weapons and its effect on range (needs weapon weights); choosing the load before a flight | 4.7.5, 9.1 | L |  | Needs weapon weights in the records |
 | A7 | Moving parked aircraft on deck, lifts; seaplanes landing on the water (floatplanes use any ship with room, GR-076) | 4.6.1, 4.6.3–4.6.6 | M |  |  |
@@ -127,7 +119,6 @@ Detection, classification and identification change only where they break the ga
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| X1 | Missiles and aircraft against land targets. Missiles: done (GR-117) | 11.1–11.3 | L | Weapons | Left: attacks by aircraft, which need A4 |
 | X4 | Mines: laying, fields, sweeping, damage | 13 | L | Mines | Three stages, see [Mines](#mines-x4) |
 | X5 | Naval gunfire support: spotting, barrages and single targets on land. Bases can be shelled already (GR-069). | 11.4 | M | Rulebook, later |  |
 | X6 | Ports as targets | 11.7 | M |  |  |
@@ -239,7 +230,7 @@ Small. Take one along with other work on the same file.
 - **Magnetic detectors** (S1, GR-108): titanium hulls count as steel.
 - **Infrared** (S3, GR-109): the sets of the J-11B, J-15 and Su-35S need a source.
 - **Damaged aircraft** (A20, GR-107): whether a big one may survive a small missile.
-- **Bases** (X2, X3, GR-117): the computer does not attack them, and destroyed radars and batteries are not replaced.
+- **Bases** (X1 to X3, GR-117, GR-118): the computer does not attack them, and destroyed radars and batteries are not replaced.
 
 ## Notes on work that is open
 
@@ -273,7 +264,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 8 Surface warfare | First look | Point defense, gunnery, missiles, torpedoes | W3–W6, W24–W27, A13 |
 | 9 Air warfare | Yes | Evading missiles, missile reach by speed of the launch, own radar of missiles, torpedoes from aircraft, dogfights, gunners (GR-107) | A2, A4, A5, A9, A11, A12, A27 |
 | 10 Submarine warfare | 10.1–10.5 | Torpedo attacks, guided and unguided | W7, W28 |
-| 11 Strikes on land targets | First look | Bases with parts, repair and air defenses, missiles and shells against them (GR-117) | X1, X5, X6 |
+| 11 Strikes on land targets | First look | Bases with parts, repair and air defenses; missiles, shells and bombs against them (GR-117, GR-118) | X5, X6 |
 | 12 Electronic warfare | First look | Jammers and decoys of ships and submarines | E1–E3 |
 | 13 Mines | First look | Nothing | X4 |
 | 14 Damage | First look | Damage, critical hits, fire, flooding, armor, sinking | D1–D5 |
@@ -315,6 +306,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 - A16. Aircraft turn, slow down and burn fuel by their own wing, thrust, weight and g limit (GR-093). First step to A1.
 - A17. Turn and fuel data for every aircraft, propellers and helicopters included (GR-100); what is still estimated is in the [list](docs/AIRCRAFT_DATA_GAPS.md)
+- A21 to A23. Climbs and dives in a dogfight, wingmen, and shells left on the unit's page (GR-119)
 - A19. Turrets and tail guns: Sunderland, Hudson, Walrus, Ar 196, Tu-22M3 (GR-107)
 - A20. A damaged aircraft slows down, turns worse and goes home (GR-107)
 - A18. Pilots attack, break and leave at close range (GR-094). Second step to A1.
@@ -356,6 +348,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 ### Strikes, mines
 
+- X1. Missiles and aircraft against land targets (11.1 to 11.3): GR-117, and bombs GR-118 (#250)
 - X2. Runways, radars and other parts of a base as separate targets; repair (11.5)
 - X3. Air defenses at bases (GR-117)
 
@@ -428,3 +421,5 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Lunhoa | Battle sounds and contact pictures (GR-077), with separate CIWS, Standard, Harpoon and Tomahawk sounds, went into 2.6 and are in 2.7. Added this page. |
 | 2026-12-31 | Claude, for Lunhoa | Recorded the owner's decisions on mines. |
 | 2026-12-31 | Claude, for Dale (rulebook session) | Went through all 14 chapters of the rulebook. Moved the punch list and the table of rule gaps here and deleted `docs/PUNCHLIST_4.5.md`. Added 17 rules that no list had. |
+| 2026-12-31 | Claude, for Dale (weapons session) | Bombs and strikes on bases (GR-117, GR-118). |
+| 2026-12-31 | Claude, for Dale (weapons session) | Height and wingmen in dogfights, shells on the unit's page (GR-119). |

@@ -183,9 +183,9 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
 
 ## Every page used, and by what
 
-Written by `tools/sources.py --write`; do not edit by hand. 443 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
+Written by `tools/sources.py --write`; do not edit by hand. 450 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
 
-<details><summary>en.wikipedia.org (155)</summary>
+<details><summary>en.wikipedia.org (162)</summary>
 
 | Page | Used by |
 |---|---|
@@ -219,8 +219,11 @@ Written by `tools/sources.py --write`; do not edit by hand. 443 pages. To update
 | <https://en.wikipedia.org/wiki/Buyan-class_corvette> | sensors/pozitiv_m, ships/buyan_m_project_21631 |
 | <https://en.wikipedia.org/wiki/Conte_di_Cavour-class_battleship> | ships/conte_di_cavour_1940 |
 | <https://en.wikipedia.org/wiki/Dunkerque-class_battleship> | ships/dunkerque_1939 |
+| <https://en.wikipedia.org/wiki/FAB-250> | weapons/999000290_fab_250_m62 |
+| <https://en.wikipedia.org/wiki/FAB-500> | weapons/999000291_fab_500_m62 |
 | <https://en.wikipedia.org/wiki/Fletcher-class_destroyer> | ships/fletcher_1942 |
 | <https://en.wikipedia.org/wiki/Fubuki-class_destroyer> | ships/fubuki_1942 |
+| <https://en.wikipedia.org/wiki/GBU-12_Paveway_II> | weapons/999000292_gbu_12 |
 | <https://en.wikipedia.org/wiki/General_Electric_T58> | aircraft/7_sh_3h_sea_king, aircraft/999000022_sh2f_seasprite_usn |
 | <https://en.wikipedia.org/wiki/General_Electric_T700> | aircraft/7542_sh60b_seahawk |
 | <https://en.wikipedia.org/wiki/German_cruiser_Prinz_Eugen> | ships/prinz_eugen_1941 |
@@ -242,6 +245,8 @@ Written by `tools/sources.py --write`; do not edit by hand. 443 pages. To update
 | <https://en.wikipedia.org/wiki/Irbis-E> | sensors/irbis_e_n035, tools/data/public_facts.json |
 | <https://en.wikipedia.org/wiki/J-,_K-_and_N-class_destroyer> | ships/n_class_1941 |
 | <https://en.wikipedia.org/wiki/Japanese_destroyer_Akatsuki_(1932)> | ships/akatsuki_1942 |
+| <https://en.wikipedia.org/wiki/Joint_Direct_Attack_Munition> | weapons/999000293_gbu_31_jdam |
+| <https://en.wikipedia.org/wiki/KAB-500L> | weapons/999000294_kab_500l |
 | <https://en.wikipedia.org/wiki/Kager%C5%8D-class_destroyer> | ships/kagero_1942 |
 | <https://en.wikipedia.org/wiki/Kalibr_(missile_family)> | weapons/999000250_kalibr_3m54, weapons/999000252_club_3m54e, weapons/999000253_club_3m54e1 |
 | <https://en.wikipedia.org/wiki/Kh-23_Grom> | weapons/999000127_kh_23m_grom |
@@ -266,6 +271,8 @@ Written by `tools/sources.py --write`; do not edit by hand. 443 pages. To update
 | <https://en.wikipedia.org/wiki/MG_81_machine_gun> | aircraft/999000231_ar_196 |
 | <https://en.wikipedia.org/wiki/MIM-23_Hawk> | weapons/999000286_mim_23b_i_hawk |
 | <https://en.wikipedia.org/wiki/Mahan-class_destroyer> | ships/mahan_1942 |
+| <https://en.wikipedia.org/wiki/Mark_82_bomb> | weapons/999000288_mk_82 |
+| <https://en.wikipedia.org/wiki/Mark_84_bomb> | weapons/999000289_mk_84 |
 | <https://en.wikipedia.org/wiki/McDonnell_Douglas_F-15_Eagle> | aircraft/4674_f_15c_eagle |
 | <https://en.wikipedia.org/wiki/Mech_radar> | sensors/slot_back_n001, tools/data/public_facts.json |
 | <https://en.wikipedia.org/wiki/Mikoyan_MiG-29> | aircraft/842_fulcrum_a |

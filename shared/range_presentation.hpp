@@ -63,7 +63,7 @@ inline const char* weapon_limit_text(WeaponLimit limit) {
 
 // GR-036: the turn that brings a weapon to bear on a contact; zero when it bears.
 inline double turn_to_fire(const TrackState& own, const WeaponState& weapon, const TrackState& target) {
-    if (weapon.weapon_type == 5 || target.id == own.id) return 0.0;
+    if (weapon.weapon_type == 5 || weapon.weapon_type == 6 || target.id == own.id) return 0.0;
     const double bearing = target.solution == ContactSolution::BearingOnly ? target.bearing_deg
         : geo::bearing(own, target);
     return game_firing_arcs::turn_to_bear(weapon.arc, bearing - own.heading_deg);
@@ -85,7 +85,7 @@ inline RangeRing weapon_ring(const WeaponState& w, const RangeDisplayOptions& op
     const bool gun = w.weapon_type == 2;
     RangeRing ring{gun ? RangeRingKind::Gun : RangeRingKind::WeaponLimit, w.name, w.reach_nm, RangeRingState::Available, w.range_nm};
     if (w.arc) ring.arc = w.arc;
-    if (w.weapon_type == 5 || w.ammo == 0 || (w.reach_nm <= 0.0f && w.limit == WeaponLimit::None) ||
+    if (w.weapon_type == 5 || w.weapon_type == 6 || w.ammo == 0 || (w.reach_nm <= 0.0f && w.limit == WeaponLimit::None) ||
         !valid_ring_radius(w.range_nm)) ring.state = RangeRingState::Unavailable;
     else if (!(gun ? options.gun : options.weapon_limit)) ring.state = RangeRingState::Hidden;
     else if (w.reach_nm <= 0.0f) { ring.radius_nm = w.range_nm; ring.state = RangeRingState::Inactive; }

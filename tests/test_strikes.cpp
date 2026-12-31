@@ -3,6 +3,7 @@
 #include "sim_core.hpp"
 #include <cstdio>
 #include <cstdlib>
+#include <memory>
 
 #define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "CHECK failed line %d: %s\n", __LINE__, #x); std::exit(1); } } while (0)
 
@@ -59,6 +60,41 @@ void parts() {
     CHECK(sim.aboard.empty());
 }
 
+// GR-118: bombs.
+void bombs() {
+    using strikes::BombKind;
+    CHECK(std::abs(strikes::fall_sec(4905) - 31.6) < 0.1);
+    CHECK(strikes::on_deck(150, 20, 2) > 0.99 && strikes::on_deck(150, 20, 60) < 0.2 && strikes::on_deck(270, 33, 60) > strikes::on_deck(150, 20, 60));
+    const auto raid = [](const char* loadout, double height, Json target, Json environment = {{"sea_state", 1}}, BasePart part = BasePart::Automatic) {
+        Json plane = unit(2, INTRUDER, "BLUE", 0, -25);
+        plane["altitude_m"] = height; plane["loadout"] = loadout; plane["rules_of_engagement"] = {{"radar", "active"}}; plane["navigation"] = {{"heading_deg", 40.0}, {"speed_kts", 420.0}};
+        auto sim = std::make_unique<Simulation>();
+        miles::map = {};
+        const Json file{{"schema_version", "1.1"}, {"map", {{"center_lat", 0.0}, {"center_lon", 0.0}}}, {"environment", std::move(environment)}, {"units", {std::move(target), plane}}};
+        if (!miles::load_json(*sim, file, root)) { std::fprintf(stderr, "%s\n", sim->load_error.c_str()); std::exit(1); }
+        for (int i = 0; i < 60; ++i) sim->tick(1.0);
+        Entity& a6 = sim->entities[1];
+        auto& weapon = a6.weapon_inventory.front();
+        const int all = weapon.quantity;
+        WeaponPath path; path.aim_part = part;
+        for (int i = 0; i < all; ++i) if (!sim->launch_single_missile(a6, sim->entities[0], weapon, false, TorpedoSpeed::Automatic, path)) { std::puts(sim->last_event_line.c_str()); break; }
+        CHECK(weapon.quantity == all && a6.bomb_run.count == all);
+        for (int i = 0; i < 600 && (sim->entities[1].bomb_run.active() || !sim->falling_bombs.empty()); ++i) sim->tick(1.0);
+        CHECK(!sim->entities[1].bomb_run.active() && sim->falling_bombs.empty());
+        return sim;
+    };
+    const Json base = unit(1, KINLOSS, "RED", 0, 0);
+    { const auto sim = raid("gbu12", 5000, base);
+      CHECK(sim->entities[1].weapon_inventory.front().quantity == 0 && sim->entities[0].field.cuts() >= 2 && sim->entities[0].dp < sim->entities[0].max_dp); }
+    { const auto sim = raid("mk82", 1500, base, {{"sea_state", 1}}, BasePart::Buildings);
+      CHECK(sim->entities[0].field.cuts() == 0 && sim->entities[0].dp < sim->entities[0].max_dp && sim->entities[1].weapon_inventory.front().quantity == 0); }
+    { const auto sim = raid("gbu12", 5000, base, {{"sea_state", 1}, {"clouds", {{{"cover", "solid"}, {"base_m", 1000}, {"top_m", 2000}}}}});
+      CHECK(sim->entities[1].weapon_inventory.front().quantity == 4); }    // The laser does not get through.
+    { const auto sim = raid("mk82", 60, base); CHECK(sim->entities[1].weapon_inventory.front().quantity == 12); }
+    { const auto sim = raid("gbu12", 5000, unit(1, 1169, "RED", 0, 0)); // Iowa.
+      CHECK(sim->entities[0].length_m == 271 && sim->entities[0].dp < sim->entities[0].max_dp); }
+}
+
 // X3: a battery at a base fires at what comes near by itself.
 void defences() {
     Json raid = unit(2, INTRUDER, "BLUE", 0, -30);
@@ -75,4 +111,4 @@ void defences() {
 }
 }
 
-int main() { numbers(); parts(); defences(); std::puts("GR-117 strikes: ok"); }
+int main() { numbers(); parts(); bombs(); defences(); std::puts("GR-117 strikes: ok"); }

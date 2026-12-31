@@ -20,6 +20,10 @@ A missile for land can be aimed at a part of a base: a runway, the aircraft shel
 
 A runway that is cut gets shorter, and heavy aircraft are the first that can no longer use it. Crews fill one cut every three hours. Click a base and open Air Operations to see how much of your own runway is left.
 
+## Bombs
+
+Some aircraft can be loaded with bombs. Engage the target from any distance: the aircraft flies there and drops them when it is near enough ([GR-118](../../rules/GR-118-bombs.md)). Set its height first. Low is accurate but dangerous; high is safer. Laser bombs need a view without clouds, and the aircraft has to survive until they land. Satellite bombs hit bases, not moving ships.
+
 ## Torpedoes
 
 Some torpedoes have two or three speeds; slower ones run farther and are harder to hear ([GR-040](../../rules/GR-040-two-speed-torpedoes.md)). Choose one in the Engage window. **Search depth** there sends a torpedo above or below the thermal layer ([GR-087](../../rules/GR-087-torpedo-wires-and-searches.md)). While it is still on its wire, right-click the torpedo to change it.

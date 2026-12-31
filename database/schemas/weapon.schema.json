@@ -206,6 +206,10 @@
           "maximum": 4,
           "description": "GR-064. Decoys against torpedoes only: their Harpoon V generation."
         },
+        "bomb": {
+          "enum": ["free", "laser", "satellite"],
+          "description": "GR-118. Dropped by an aircraft that flies to the target."
+        },
         "cep_m": {
           "type": "number",
           "exclusiveMinimum": 0,

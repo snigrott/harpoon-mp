@@ -402,6 +402,10 @@
             }
           }
         },
+        "bombsight": {
+          "enum": ["ballistic", "computing", "advanced"],
+          "description": "GR-118. How well it drops free-falling bombs. Default: computing."
+        },
         "gun_mounts": {
           "type": "array",
           "minItems": 1,
