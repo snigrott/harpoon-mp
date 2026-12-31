@@ -105,6 +105,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-110](GR-110-sonobuoys.md) | Sonobuoys | Implemented; live acceptance pending |
 | [GR-111](GR-111-names-and-callsigns.md) | Names and callsigns | Implemented; live acceptance pending |
 | [GR-112](GR-112-victory.md) | Victory, points and the time limit | Implemented; live acceptance pending |
+| [GR-113](GR-113-mines.md) | Mines | Stage 1 implemented; live acceptance pending |
 | [GR-114](GR-114-torpedo-tubes.md) | Torpedo tubes of submarines | Implemented; live acceptance pending |
 | [GR-115](GR-115-anti-radiation-missiles.md) | Anti-radiation missiles, and home on jam | Implemented; live acceptance pending |
 | [GR-116](GR-116-salvo-leader.md) | One of a salvo flies ahead | Implemented; live acceptance pending |
@@ -113,6 +114,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-119](GR-119-height-and-wingmen.md) | Height and wingmen in a dogfight | Implemented; live acceptance pending |
 | [GR-122](GR-122-low-attacks.md) | Rockets, cluster bombs, retarded bombs and strafing | Implemented; live acceptance pending |
 | [GR-123](GR-123-jamming-and-chaff-lanes.md) | Jamming of radars, chaff lanes and distraction | Implemented; live acceptance pending |
+| [GR-124](GR-124-radio-war.md) | Bearings on radios, jammed radios, orders that wait | Implemented; live acceptance pending |
 | [GR-125](GR-125-computer-attacks-bases.md) | The computer attacks bases | Implemented; live acceptance pending |
 | [GR-126](GR-126-escorts-patrols-tankers.md) | Escorts, patrols and tankers of the computer | Implemented; live acceptance pending |
 

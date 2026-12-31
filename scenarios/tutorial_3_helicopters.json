@@ -3,7 +3,7 @@
   "scenario": {
     "id": "tutorial_3_helicopters",
     "title": "Tutorial 3: Helicopters",
-    "description": "The ships and submarines of Tutorial 2 in the same places, with a helicopter ready on each destroyer's deck: launching, attacking and landing. About 40 minutes of game time. Play it as BLUE. The engagement is invented."
+    "description": "The ships, merchants and submarines of Tutorial 2 in the same places, with a helicopter ready on each destroyer's deck: launching, attacking and landing. About 40 minutes of game time. Play it as BLUE. The engagement is invented."
   },
   "time": {
     "start_time_utc": "2026-05-12T02:00:00Z"
@@ -20,15 +20,15 @@
   },
   "map": {
     "coordinate_system": "WGS84",
-    "center_lat": 16.5,
-    "center_lon": 117.0,
+    "center_lat": 22.35,
+    "center_lon": 119.872,
     "distance_unit": "nm"
   },
   "sides": [
     {
       "id": "BLUE",
       "name": "US Navy",
-      "briefing": "You command USS Milius, USS Annapolis and Seahawk 1, which stands ready on Milius's deck. Your WRA (Weapons Release Authorization) is Hold against ships and submarines: nothing leaves until you order it. Your ship shoots down missiles by herself.\n1. Fight Kunming as in Tutorial 1. Keep Seahawk 1 on deck until she has sunk: her missiles reach it in the air.\n2. Then select Milius, press Air Operations and launch Seahawk 1. It must go within the hour, or it stands down.\n3. Annapolis should have heard the enemy submarine by now, about 15 nm to the north. That is only a bearing, so set her sonar to active to fix the position. Send Seahawk 1 to the contact, take it down to 150 m or lower, and drop a torpedo. The helicopter has no sonar of its own, so it needs a contact from a ship or submarine.\n4. Order it to return, and it lands on Milius.",
+      "briefing": "You command USS Milius, USS Annapolis and Seahawk 1, which stands ready on Milius's deck. Your WRA (Weapons Release Authorization) is Hold against ships and submarines: nothing leaves until you order it. Your ship shoots down missiles by herself.\n1. Fight Kunming as in Tutorial 1. Keep Seahawk 1 on deck until she has sunk: her missiles reach it in the air.\n2. Then select Milius, press Air Operations and launch Seahawk 1. It must go within the hour, or it stands down.\n3. Annapolis should have heard the enemy submarine by now, about 14 nm north of where Milius began. That is only a bearing, so set her sonar to active to fix the position. Send Seahawk 1 to the contact, take it down to 150 m or lower, and drop a torpedo. The helicopter has no sonar of its own, so it needs a contact from a ship or submarine.\n4. Order it to return, and it lands on Milius.",
       "relations": {
         "RED": "hostile",
         "NEUTRAL": "neutral"
@@ -45,7 +45,7 @@
     {
       "id": "RED",
       "name": "PLA Navy",
-      "briefing": "You command the destroyer Kunming, the submarine Yuan Zheng 68 and Helix 1, which stands ready on Kunming's deck. USS Milius is about 26 nm to the east, and an American submarine is somewhere to the north. Helix 1 has a dipping sonar and one torpedo. Keep it clear of Milius's missiles.",
+      "briefing": "You command the destroyer Kunming, the submarine Yuan Zheng 68 and Helix 1, which stands ready on Kunming's deck. USS Milius is about 24 nm to the east, an American submarine is somewhere near yours, and the three merchants on their way to Kaohsiung are targets for your submarine, if you order it. Helix 1 has a dipping sonar and one torpedo. Keep it clear of Milius's missiles.",
       "relations": {
         "BLUE": "hostile",
         "NEUTRAL": "neutral"
@@ -57,6 +57,10 @@
         "radar": "active",
         "sonar": "passive"
       }
+    },
+    {
+      "id": "NEUTRAL",
+      "name": "Merchants"
     }
   ],
   "units": [
@@ -66,7 +70,7 @@
       "name": "USS Milius",
       "side": "BLUE",
       "position": {
-        "x_nm": 0,
+        "x_nm": 12,
         "y_nm": 0
       },
       "navigation": {
@@ -81,7 +85,7 @@
       "name": "CNS Kunming",
       "side": "RED",
       "position": {
-        "x_nm": -26,
+        "x_nm": -12,
         "y_nm": 0
       },
       "navigation": {
@@ -96,8 +100,8 @@
       "name": "USS Annapolis",
       "side": "BLUE",
       "position": {
-        "x_nm": -6,
-        "y_nm": 11
+        "x_nm": 9,
+        "y_nm": 9
       },
       "navigation": {
         "course_deg": 0,
@@ -113,13 +117,13 @@
       "name": "Yuan Zheng 68",
       "side": "RED",
       "position": {
-        "x_nm": -6,
-        "y_nm": 15.5
+        "x_nm": 9,
+        "y_nm": 13.5
       },
       "navigation": {
-        "course_deg": 120,
-        "heading_deg": 120,
-        "speed_kts": 8
+        "course_deg": 150,
+        "heading_deg": 150,
+        "speed_kts": 6
       },
       "operating_domain": "SUBMERGED",
       "depth_m": 80,
@@ -140,6 +144,84 @@
       "side": "RED",
       "based_on": 2,
       "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 12,
+      "ship_id": 999000001,
+      "name": "Ever Harmony",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 0.4,
+        "y_nm": -3
+      },
+      "navigation": {
+        "course_deg": 2,
+        "heading_deg": 2,
+        "speed_kts": 13
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Manila",
+        "to": "Kaohsiung"
+      },
+      "route": [
+        {"latitude": 22.42, "longitude": 119.9},
+        {"latitude": 22.573, "longitude": 120.287, "speed_kts": 0}
+      ]
+    },
+    {
+      "unit_id": 11,
+      "ship_id": 999000275,
+      "name": "Formosa Pearl",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 0.4,
+        "y_nm": -4.5
+      },
+      "navigation": {
+        "course_deg": 2,
+        "heading_deg": 2,
+        "speed_kts": 12
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Singapore",
+        "to": "Kaohsiung"
+      },
+      "route": [
+        {"latitude": 22.42, "longitude": 119.9},
+        {"latitude": 22.567, "longitude": 120.285, "speed_kts": 0}
+      ]
+    },
+    {
+      "unit_id": 13,
+      "ship_id": 999000276,
+      "name": "Penghu Trader",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 0.4,
+        "y_nm": -6
+      },
+      "navigation": {
+        "course_deg": 2,
+        "heading_deg": 2,
+        "speed_kts": 11
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Manila",
+        "to": "Kaohsiung"
+      },
+      "route": [
+        {"latitude": 22.42, "longitude": 119.9},
+        {"latitude": 22.561, "longitude": 120.285, "speed_kts": 0}
+      ]
     }
   ]
 }

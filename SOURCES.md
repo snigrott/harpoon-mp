@@ -183,7 +183,7 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
 
 ## Every page used, and by what
 
-Written by `tools/sources.py --write`; do not edit by hand. 500 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
+Written by `tools/sources.py --write`; do not edit by hand. 507 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
 
 <details><summary>en.wikipedia.org (179)</summary>
 
@@ -452,7 +452,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 500 pages. To update
 
 </details>
 
-<details><summary>navweaps.com (67)</summary>
+<details><summary>navweaps.com (70)</summary>
 
 | Page | Used by |
 |---|---|
@@ -505,8 +505,11 @@ Written by `tools/sources.py --write`; do not edit by hand. 500 pages. To update
 | <http://www.navweaps.com/Weapons/WTJAP_PreWWII.php> | weapons/999000220_type_90_torpedo, weapons/999000221_8th_year_type_torpedo |
 | <http://www.navweaps.com/Weapons/WTJAP_WWII.php> | weapons/999000219_type_93_torpedo |
 | <http://www.navweaps.com/Weapons/WTUS_WWII.php> | weapons/999000218_mk15_torpedo |
+| <https://navweaps.com/Weapons/WAMRussian_Mines.php> | weapons/999000302_amd_2_500, weapons/999000303_m_08_mine |
 | <https://navweaps.com/Weapons/WNGER_Radar.php> | docs/NORWAY_1940_CATALOG.md, sensors/fumo_22_seetakt |
 | <https://navweaps.com/Weapons/WNNOR_83-44_EOC.php> | docs/NORWAY_1940_CATALOG.md |
+| <https://www.navweaps.com/Weapons/WAMGER_Mines.php> | weapons/999000305_emc_mine |
+| <https://www.navweaps.com/Weapons/WAMUS_Mines.php> | weapons/999000300_mk_52_mod_5, weapons/999000301_mk_6_mine |
 | <https://www.navweaps.com/Weapons/WNBR_16-45_mk1.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000523_16in_45_mk1_triple |
 | <https://www.navweaps.com/Weapons/WNBR_4-45_mk5.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000522_4in_45_mk5_single |
 | <https://www.navweaps.com/Weapons/WNBR_4-45_mk9.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000521_4in_45_mk9_triple |
@@ -620,7 +623,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 500 pages. To update
 
 </details>
 
-<details><summary>Other sites (114)</summary>
+<details><summary>Other sites (118)</summary>
 
 | Page | Used by |
 |---|---|
@@ -630,6 +633,8 @@ Written by `tools/sources.py --write`; do not edit by hand. 500 pages. To update
 | <https://www.aerospaceweb.org/aircraft/bomber/tu22m/> | aircraft/999000248_backfire_c |
 | <https://www.af.mil/News/Article-Display/Article/104516/rq-4-global-hawk/> | aircraft/999000098_mq4c_triton |
 | <https://airwing.midway.org/acft/SH2.html> | aircraft/999000022_sh2f_seasprite_usn |
+| <http://www.andrewerickson.com/wp-content/uploads/2017/09/China-Maritime-Study-3_Chinese-Mine-Warfare_Erickson-Goldstein-Murray_200906.pdf> | weapons/999000304_c_1_1000 |
+| <https://armsnet.duckdns.org/equipment/77a2ddca-0d32-4778-f194-08de6e3c1543> | ships/sovremenny_project_956 |
 | <https://www.armyrecognition.com/military-products/navy/weapons-systems/missiles/3m14-biryuza-ss-n-30a> | weapons/999000082_yj_18a, weapons/999000250_kalibr_3m54, weapons/999000251_kalibr_3m14, weapons/999000252_club_3m54e, weapons/999000253_club_3m54e1, weapons/999000254_club_3m14e |
 | <https://www.atr-aircraft.com/wp-content/uploads/2020/07/Factsheets_-_ATR_72-600.pdf> | aircraft/999000283_generic_regional_airliner |
 | <https://ausairpower.net/APA-Backfire.html> | aircraft/999000248_backfire_c |
@@ -644,6 +649,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 500 pages. To update
 | <https://www.defensemedianetwork.com/stories/chinas-eagle-strike-eight-anti-ship-cruise-missiles-the-yj-83-c803-and-the-family-tree/> | GR-036, weapons/999000081_yj_83 |
 | <https://designation-systems.net/dusrm/m-109.html> | weapons/999000234_rgm_109b_tasm, weapons/999000235_rgm_109c_tlam_c |
 | <https://dic.academic.ru/dic.nsf/ruwiki/58271> | aircraft/5_may |
+| <https://digital-commons.usnwc.edu/cgi/viewcontent.cgi?article=1429&context=nwc-review> | weapons/999000304_c_1_1000 |
 | <https://discmaster.textfiles.com/file/22568/GAMBLERCD29B.BIN/DATA.Z/WSCENEDT.HLP/WSCENEDT.pdf> | docs/SCENARIO_TOOLS_REVIEW.md |
 | <https://discmaster.textfiles.com/view/22568/GAMBLERCD29B.BIN/README.TXT> | GR-034 |
 | <https://doi.org/10.25921/fd45-gt74> | GR-046 |
@@ -733,6 +739,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 500 pages. To update
 | <https://tpub.com/fcv2/18.htm> | tools/data/public_facts.json |
 | <https://www.uboat.net/allies/warships/class.html?ID=55&navy=HMS> | ships/resolution_1940 |
 | <https://www.usna.edu/NAOE/_files/documents/Courses/EN400/EN400_Course_Notes%2C_Summer_2020.pdf> | aircraft/999000022_sh2f_seasprite_usn |
+| <https://www.usni.org/magazines/proceedings/1991/june/combat-fleets> | ships/udaloy_project_1155 |
 | <https://www.wargamevault.com/product/320161/Harpoon-V-Jumpstart> | aircraft/7542_sh60b_seahawk, ships/belknap_class_biddle_1989, ships/nanuchka_iii_project_1234_1_osa_m, ships/nanuchka_iii_project_1234_1_osa_ma, ships/oliver_hazard_perry_long_hull_1989, weapons/1410_76mm_62_he_pd_burst_4_rnds, weapons/1760_9m33m_osa_m_sa_n_4b_gecko, weapons/1912_rgm_84d_harpoon_ic, weapons/2210_mk46_neartip_mod_5, weapons/999000020_phalanx_blk0_internal, weapons/999000026_ak_630m_burst, weapons/999000027_ak_176_he_burst, weapons/999000031_rim_66e6_sm_1mr_blk_vib, weapons/999000050_rim_67_sm_2er_blk_ii, weapons/999000051_rur_5a_asroc_mk46, weapons/999000052_127mm_54_mk42_burst, weapons/999000053_p_120_malakhit, weapons/999000054_9m33m2_osa_ma |
 | <https://weaponsandwarfare.com/?p=20731> | aircraft/999000232_sunderland_1941 |
 | <https://weaponsandwarfare.com/?p=24987> | weapons/999000452_gp_250_lb |

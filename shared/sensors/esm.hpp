@@ -115,6 +115,7 @@ std::optional<game_esm::Bearing> detect(
     if (!receiver.warning_only || receiver.generation >= game_esm::Generation::Standard) {
         std::snprintf(bearing.emitter.data(), bearing.emitter.size(), "%s", heard->name.c_str());
         bearing.missile_seeker = heard->missile_seeker;
+        bearing.radio = heard->radio;
         bearing.navigation_radar = heard->profile == game_esm::Emission::Navigation;
     }
     bearing.detection_probability = detection_probability;

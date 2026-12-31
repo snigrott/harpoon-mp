@@ -1784,5 +1784,43 @@
       "max_yd": 19470,
       "source": "https://www.navweaps.com/Weapons/WNGER_88mm-78_skc31.php"
     }
+  ],
+  "mines": [
+    {
+      "record": "weapons/999000300_mk_52_mod_5.json",
+      "charge_kg": 284,
+      "explosive": "hbx3",
+      "fuze": "influence"
+    },
+    {
+      "record": "weapons/999000301_mk_6_mine.json",
+      "charge_kg": 136,
+      "explosive": "tnt",
+      "fuze": "contact"
+    },
+    {
+      "record": "weapons/999000302_amd_2_500.json",
+      "charge_kg": 300,
+      "explosive": "tnt",
+      "fuze": "influence"
+    },
+    {
+      "record": "weapons/999000303_m_08_mine.json",
+      "charge_kg": 115,
+      "explosive": "tnt",
+      "fuze": "contact"
+    },
+    {
+      "record": "weapons/999000304_c_1_1000.json",
+      "charge_kg": 700,
+      "explosive": "soviet",
+      "fuze": "influence"
+    },
+    {
+      "record": "weapons/999000305_emc_mine.json",
+      "charge_kg": 300,
+      "explosive": "tnt",
+      "fuze": "contact"
+    }
   ]
 }

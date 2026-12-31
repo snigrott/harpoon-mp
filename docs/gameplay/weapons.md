@@ -30,6 +30,18 @@ Some aircraft can be loaded with bombs. Engage the target from any distance: the
 
 Some torpedoes have two or three speeds; slower ones run farther and are harder to hear ([GR-040](../../rules/GR-040-two-speed-torpedoes.md)). Choose one in the Engage window. **Search depth** there sends a torpedo above or below the thermal layer ([GR-087](../../rules/GR-087-torpedo-wires-and-searches.md)). While it is still on its wire, right-click the torpedo to change it.
 
+## Mines
+
+Some units carry mines, if the scenario says so. Right-click the unit, choose **Lay Mines**, the type and how far apart, then click both ends of the line on the map. The unit goes there, lays them as it sails and stops when it has none left or you give it a new course; **Stop Laying Mines** ends it too. Close together they hit more often, far apart they reach further: the menu says how long the line can be.
+
+- **Depth counts.** Bottom mines do their worst in water of 25 m or less. From there to 50 m they do little, and only to larger ships. Moored contact mines work in deep water too.
+- Submarines lay slowly and close to where you want them: count on half an hour or more for a mile. Aircraft are quick, but scatter theirs.
+- **One mine can be enough.** If it is worth 60% of a ship, it usually breaks her keel. Large ships are crippled rather than sunk.
+- They start to work after six minutes, or nine if they lie deep, and then on everybody. Your fields are the shaded boxes on the map, dashed until they work. The computer's ships go round their own side's fields; yours go where you send them, with a warning.
+- You never see an enemy field. A ship that hits a mine says so, but not where the others are. Mines cannot be swept yet.
+
+Exact numbers: [GR-113](../../rules/GR-113-mines.md).
+
 ## Weapon paths
 
 **Weapon paths** ([GR-047](../../rules/GR-047-weapon-paths.md)) are optional; choose a target and fire as always to send a weapon straight there. For a Harpoon IC, a YJ-83 or a wire-guided torpedo, the Engage window also has:

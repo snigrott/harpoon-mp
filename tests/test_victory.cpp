@@ -68,7 +68,7 @@ int main() {
     auto file = nlohmann::json::parse(std::ifstream(root / "scenarios/tutorial_1_ships.json"));
     {
         Simulation sim; miles::map = {};
-        CHECK(miles::load_json(sim, file, root) && sim.victory.any() && sim.roster.size() == 2);
+        CHECK(miles::load_json(sim, file, root) && sim.victory.any() && sim.roster.size() == 5);
         for (int i = 0; i < 20; ++i) sim.tick(0.5);
         CHECK(!sim.outcome);
         for (Entity& e : sim.entities) if (e.side == Side::Red && !e.is_missile) sim.sink(e, "test");
@@ -88,6 +88,13 @@ int main() {
         wrong["sides"][0]["objectives"][0]["units"] = {1}; // Its own ship.
         Simulation refused;
         CHECK(!miles::load_json(refused, wrong, root));
+        // To protect or bring in: neutral ships too, but never the enemy's.
+        for (const auto& [unit, good] : {std::pair{1, true}, std::pair{11, true}, std::pair{2, false}}) {
+            auto guarded = file;
+            guarded["sides"][0]["objectives"][0] = {{"type", "protect"}, {"units", {unit}}};
+            Simulation game;
+            CHECK(miles::load_json(game, guarded, root) == good);
+        }
     }
     std::puts("victory: ok");
 }

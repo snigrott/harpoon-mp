@@ -38,7 +38,7 @@ If the objectives have not decided, the points do: those of what the other side 
     "place": { "latitude": 64.0, "longitude": -32.0, "radius_nm": 5 } } ] } ]
 ```
 
-`destroy` names units of the other side, `protect` and `reach` own ones. `units` are their `unit_id`; `count` is how many it takes. A place that was reached stays reached. `"points"` on a unit replaces the number in the table. A player sees the objectives of his own side in the briefing.
+`destroy` names units of the other side or neutral ones, `protect` and `reach` own or neutral ones. `units` are their `unit_id`; `count` is how many it takes. A place that was reached stays reached. `"points"` on a unit replaces the number in the table. A player sees the objectives of his own side in the briefing.
 
 Ours: tutorials 1 and 2 end when the enemy is sunk. In the Denmark Strait it is about Bismarck, within three hours; off Guadalcanal about Kirishima, Washington and South Dakota.
 

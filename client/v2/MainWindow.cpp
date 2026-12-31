@@ -390,8 +390,8 @@ void MainWindow::buildInterface() {
     snorkel_ = new QCheckBox("Snorkel", statusGroup);
     snorkel_->setToolTip("Runs the diesels at periscope depth to charge the battery, 15 kt or less. It is loud, and radar and lookouts can find the mast.");
     statusForm->addRow(snorkel_);
-    linkJammer_ = new QCheckBox("Jam control links", statusGroup);
-    linkJammer_->setToolTip("Cuts the line-of-sight links of other sides' unmanned vehicles when this unit is near enough to the vehicle or to its ship. Others can take a bearing on it, as on a radar.");
+    linkJammer_ = new QCheckBox("Jam radio and control links", statusGroup);
+    linkJammer_->setToolTip("Drowns the reports that ships and aircraft of other sides wait for, when this unit is much nearer to them than their friends are. Also cuts the line-of-sight links of their unmanned vehicles when this unit is near enough to the vehicle or to its ship. Others can take a bearing on it, as on a radar.");
     statusForm->addRow(linkJammer_);
     radarJammer_ = new QCheckBox("Jam radars", statusGroup); // GR-123.
     radarJammer_->setToolTip("Noise that shortens the range of all hostile radars within its horizon, most of those that look towards it. It hides others behind it. Everybody can take a bearing on it.");
@@ -737,6 +737,8 @@ void MainWindow::buildInterface() {
         plot_->setFocus();
     });
     connect(plot_, &TacticalPlotWidget::toolChanged, this, [this](MapTool tool) {
+        if (tool == MapTool::Select && mineLine_.unit) // No point has come and none is asked for: called off.
+            QTimer::singleShot(0, this, [this] { if (plot_->tool() == MapTool::Select) mineLine_ = {}; });
         if (tool != MapTool::Select || picking_ < 0) return;
         QTimer::singleShot(0, this, [this] { // After the point itself has arrived, or none was picked.
             picking_ = -1;
@@ -745,6 +747,7 @@ void MainWindow::buildInterface() {
         });
     });
     connect(plot_, &TacticalPlotWidget::pointPicked, this, [this](double x, double y) {
+        if (mineLine_.unit) return minePointPicked(x, y);
         if (picking_ < 0) return;
         orders_->setPoint(picking_, x, y);
     });
@@ -2423,7 +2426,7 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     }
     if (own->control_link == static_cast<uint8_t>(game_unmanned::Link::Satellite)) warnings << (own->link_jammed ? "Satellite link, line of sight jammed" : "Satellite link");
     if (own->control_link == static_cast<uint8_t>(game_unmanned::Link::Acoustic)) warnings << "Acoustic link: reports one contact at a time";
-    if (own->link_jammer == 2) warnings << "Jamming control links";
+    if (own->link_jammer == 2) warnings << "Jamming radio and control links";
     if (own->radar_jammer == 2) warnings << "JAMMING RADARS";
     if (own->chaff_lane == 2) warnings << "Laying chaff";
     for (uint8_t i = 0; i < own->sensor_count; ++i)
@@ -2683,7 +2686,7 @@ void MainWindow::refreshElevation(const TrackState* own) {
         const QSignalBlocker block(linkJammer_);
         linkJammer_->setChecked(own && own->link_jammer == 2);
     }
-    linkJammer_->setVisible(own && own->link_jammer && (!simple_ || own->link_jammer == 2));
+    linkJammer_->setVisible(own && own->link_jammer && (!simple_ || own->link_jammer == 2 || own->radar_jammer));
     linkJammer_->setEnabled(own && connected_ && !debugView_);
     for (auto [box, state] : {std::pair{radarJammer_, own ? own->radar_jammer : uint8_t{0}}, {chaffLane_, own ? own->chaff_lane : uint8_t{0}}}) {
         const QSignalBlocker block(box);
@@ -2738,6 +2741,54 @@ void MainWindow::dropBuoy(uint32_t aircraft, BuoyKind kind) {
     command.target_heading_deg = std::fmod(own->ordered_heading_deg + 360.0f, 360.0f);
     command.target_speed_kts = own->ordered_speed_kts;
     command.drop_buoy = kind;
+    sendPacket(&command, sizeof(command), "The order was not sent");
+}
+
+// GR-113: two clicks, one for each end of the line.
+void MainWindow::addMineItems(QMenu& menu, const TrackState& unit) {
+    const auto id = static_cast<uint32_t>(unit.id);
+    if (unit.laying_mines)
+        connect(menu.addAction("Stop Laying Mines"), &QAction::triggered, this, [this, id] { mineLine_ = {id}; sendMineOrder(2); mineLine_ = {}; });
+    QMenu* lay = nullptr;
+    for (size_t i = 0; i < unit.mine_kinds; ++i) {
+        const auto& mine = unit.mines[i];
+        if (!mine.count) continue;
+        if (!lay) { lay = menu.addMenu("Lay Mines"); lay->setEnabled(canCommand()); }
+        QMenu* type = lay->addMenu(QString("%1 (%2 left)").arg(QString::fromUtf8(mine.name)).arg(mine.count));
+        for (const int yards : {50, 75, 100, 150, 200, 300, 500, 1000}) {
+            if (yards < mine.least_yd) continue;
+            connect(type->addAction(QString("Every %1 Yards: up to %2 nm…").arg(yards).arg(yards * (mine.count - 1) / 2025.37, 0, 'f', 1)), &QAction::triggered, this,
+                [this, id, kind = mine.type, yards] { mineLine_ = {id, kind, static_cast<uint16_t>(yards)}; pickMineLine("where the line of mines begins"); });
+        }
+    }
+}
+
+void MainWindow::pickMineLine(const char* what) {
+    plot_->setTool(MapTool::PickPoint);
+    toolLabel_->setText(QString("CLICK THE MAP: %1. Esc to cancel").arg(what));
+    plot_->setFocus();
+}
+
+void MainWindow::minePointPicked(double lon, double lat) {
+    if (!mineLine_.begun) {
+        mineLine_.begun = true; mineLine_.lon = lon; mineLine_.lat = lat;
+        return pickMineLine("where it ends");
+    }
+    CommandPacket command{};
+    command.mine_from_lon = static_cast<float>(mineLine_.lon); command.mine_from_lat = static_cast<float>(mineLine_.lat);
+    command.mine_to_lon = static_cast<float>(lon); command.mine_to_lat = static_cast<float>(lat);
+    command.mine_type = mineLine_.type; command.mine_spacing_yd = mineLine_.spacing_yd;
+    sendMineOrder(1, command);
+    mineLine_ = {};
+}
+
+void MainWindow::sendMineOrder(uint8_t order, CommandPacket command) {
+    const TrackState* own = canCommand() ? findTrack(mineLine_.unit) : nullptr;
+    if (!own || !connected_ || !peer_) return;
+    command.controlled_id = mineLine_.unit;
+    command.target_heading_deg = std::fmod(own->ordered_heading_deg + 360.0f, 360.0f);
+    command.target_speed_kts = own->ordered_speed_kts;
+    command.lay_mines = order;
     sendPacket(&command, sizeof(command), "The order was not sent");
 }
 
@@ -3765,6 +3816,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         QAction* chaff = menu.addAction("Deploy Chaff");
         chaff->setEnabled(canCommand());
         connect(chaff, &QAction::triggered, this, &MainWindow::deployChaff);
+        addMineItems(menu, *track);
         if (track->has_flight) {
             if (track->has_buoys)
                 for (const auto& [text, kind, left] : {std::tuple{"Drop Passive Sonobuoy (%1 left)", BuoyKind::Passive, track->buoys_passive}, {"Drop Active Sonobuoy (%1 left)", BuoyKind::Active, track->buoys_active}}) {

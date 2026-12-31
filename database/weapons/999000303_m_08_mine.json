@@ -1,0 +1,30 @@
+{
+  "weapon_id": 999000303,
+  "name": "M-08 mine",
+  "category": "mine",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://navweaps.com/Weapons/WAMRussian_Mines.php"
+  },
+  "description": "Russian moored contact mine of 1908, still in use in many navies.",
+  "notes": "ESTIMATED (GR-032, GR-113): damage by the formula for torpedoes, from the charge. Charge 115 kg TNT and 110 m of water from NavWeaps. That surface ships lay it is ESTIMATED: the page does not say.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "subsurface"
+    ],
+    "damage_dp": 59,
+    "mine": {
+      "fuzes": [
+        "contact"
+      ],
+      "moored": true,
+      "generation": 1,
+      "max_water_m": 110,
+      "laid_by": [
+        "ship"
+      ]
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "about": "GR-113: mines. What each type is made of is in its record in database/weapons. Copy to player/mines.json and keep only what you change. Sizes run from A (largest) to G.",
+  "hit_yards": {
+    "contact": [30, 24, 14, 8, 5, 5, 5],
+    "influence": [56, 45, 26, 15, 9, 9, 9]
+  },
+  "acoustic_from_kts": 15, "pressure_below_kts": 5,
+  "supertanker_t": 185000, "supertanker_factor": 1.15,
+  "scattered_factor": 0.5,
+  "damage_shares": [
+    {"to": 0.4, "share": 1.0}, {"to": 0.7, "share": 0.6}, {"to": 0.9, "share": 0.3}, {"to": 1.0, "share": 0.15}
+  ],
+  "shallow_share": 0.3,
+  "least_spacing_yd": {"contact": 50, "influence": 75}, "most_spacing_yd": 2000,
+  "aircraft_spacing_yd": [100, 600],
+  "line_gap_yd": 300, "least_line_gap_yd": 200,
+  "case_depth_m": 5,
+  "arms_after_sec": 360, "arms_after_deep_sec": 540,
+  "laying": {
+    "mines_in_three_minutes": {"minelayer": 20, "rails": 16, "converted": 12, "other": 8},
+    "ship_most_kts": 20, "submarine_most_kts": 5, "submarine_reload_turns": 2,
+    "ship_most_sea": 4, "submarine_most_sea": 5,
+    "aircraft_highest_m": 300, "longest_line_nm": 30
+  },
+  "own_field_margin_nm": 0.15
+}
