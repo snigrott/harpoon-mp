@@ -1883,9 +1883,11 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         const auto weaponStatus = [&](const WeaponState& weapon) -> QString {
             if (weapon.weapon_type == 5) return "Defensive";
             if (weapon.weapon_type == 3) return "No data";
+            if (weapon.in_tubes && weapon.ammo && !weapon.tubes_loaded) // GR-114.
+                return weapon.tube_ready_sec > 0.0f ? QString("Loading, %1:%2").arg(static_cast<int>(weapon.tube_ready_sec) / 60).arg(static_cast<int>(weapon.tube_ready_sec) % 60, 2, 10, QChar('0')) : QString("In no tube");
             if (!weapon.ready || !weapon.ammo) return "Not ready";
             const int turn = aimed ? qRound(turn_to_fire(own, weapon, *aimed)) : 0;
-            return turn == 0 ? QString("Ready") : QString("Turn %1\u00b0 %2").arg(std::abs(turn)).arg(turn < 0 ? "port" : "stbd");
+            return turn == 0 ? (weapon.in_tubes ? QString("%1 in tubes").arg(weapon.tubes_loaded) : QString("Ready")) : QString("Turn %1\u00b0 %2").arg(std::abs(turn)).arg(turn < 0 ? "port" : "stbd");
         };
         int desiredRows = static_cast<int>(ordered.size());
         for (int i = 0; i < static_cast<int>(ordered.size()); ++i)
@@ -3067,6 +3069,37 @@ void MainWindow::loadCallsigns() {
     statusBar()->showMessage(changed ? QString("New callsigns for %1 units").arg(changed) : QString("No rule in this file fits one of your units"), 6000);
 }
 
+// GR-114: what is in each tube. Another weapon can be ordered into it.
+void MainWindow::addTubeItems(QMenu* menu, const TrackState& boat) {
+    const auto name = [&](uint8_t id) {
+        for (uint8_t i = 0; i < boat.weapon_count; ++i) if (boat.weapons[i].weapon_id == id) return QString::fromUtf8(boat.weapons[i].name).replace("&", "&&");
+        return QString("empty");
+    };
+    const auto time = [](float sec) { return QString("%1:%2").arg(static_cast<int>(sec) / 60).arg(static_cast<int>(sec) % 60, 2, 10, QChar('0')); };
+    for (uint8_t n = 0; n < boat.tube_count; ++n) {
+        const TubeState& tube = boat.tubes[n];
+        QString text = QString("Tube %1: ").arg(n + 1) + name(tube.loaded);
+        if (tube.next != 255) text += QString(" ← %1, %2").arg(name(tube.next), tube.ready_sec > 0.0f ? "in " + time(tube.ready_sec) : QString("waiting for the crew"));
+        auto* choices = menu->addMenu(text);
+        for (uint8_t i = 0; i < boat.weapon_count; ++i) {
+            const auto& weapon = boat.weapons[i];
+            if (weapon.weapon_id >= 64 || !(tube.fits >> weapon.weapon_id & 1)) continue;
+            auto* action = choices->addAction(QString("%1 (%2 aboard)").arg(name(weapon.weapon_id)).arg(weapon.ammo));
+            action->setCheckable(true);
+            action->setChecked((tube.next != 255 ? tube.next : tube.loaded) == weapon.weapon_id);
+            action->setEnabled(canCommand() && weapon.ammo && !action->isChecked());
+            connect(action, &QAction::triggered, this, [this, unit = boat.id, n, id = weapon.weapon_id] {
+                CommandPacket command{};
+                command.controlled_id = static_cast<uint32_t>(unit);
+                command.change_tube = static_cast<uint8_t>(n + 1);
+                command.weapon_slot = id;
+                sendPacket(&command, sizeof(command), "Order not sent");
+            });
+        }
+    }
+    menu->setToolTip("Reloading a tube takes 3 minutes, changing what is in it 9.");
+}
+
 void MainWindow::addGroupItems(QMenu* menu) {
     const uint8_t number = savedGroup();
     QAction* join = menu->addAction("Join Group");
@@ -3734,6 +3767,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         if (track->is_base) { movement->setEnabled(false); followed->setEnabled(false); computer->setEnabled(false); }
         const auto units = groupUnits();
         const QString title = savedGroup() ? QString("Group %1").arg(savedGroup()) : QString("Group");
+        if (const TrackState* boat = findTrack(controlledId_); boat && boat->tube_count) addTubeItems(menu.addMenu("Torpedo Tubes"), *boat);
         connect(menu.addAction("Tactical Callsign…"), &QAction::triggered, this, [this] { nameCallsign(); });
         addGroupItems(menu.addMenu(units.empty() ? title : title + QString(" (%1 units)").arg(units.size())));
         menu.addSeparator();

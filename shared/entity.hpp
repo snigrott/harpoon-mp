@@ -34,6 +34,7 @@
 #include "sensors/detectors.hpp"
 #include "game_sonobuoys.hpp"
 #include "naming.hpp"
+#include "game_torpedo_tubes.hpp"
 #include "order_log.hpp"
 #include "player_log.hpp"
 #include "protocol.hpp"
@@ -328,6 +329,12 @@ struct Entity {
         return {game_visual::size_class(displacement_t), merchant_hull, controllable_pitch, base_max_speed_kts, waterjet};
     }
     std::string country; // Of its record: who flies or sails the type.
+    game_torpedo_tubes::Room torpedo_room; // GR-114. Submarines.
+    game_torpedo_tubes::Stock tube_stock() const {
+        game_torpedo_tubes::Stock stock;
+        for (const auto& item : weapon_inventory) if (torpedo_room.holds(item.catalogue_id)) stock[item.catalogue_id] += item.quantity;
+        return stock;
+    }
     std::string tactical; // GR-111: its callsign on the nets of its side.
     naming::UnitType unit_type = naming::UnitType::Unknown;
     game_sonobuoys::Rack buoys; // GR-110.

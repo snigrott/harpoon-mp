@@ -1050,6 +1050,29 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                     ent.inventory_only_weapons.push_back(info);
                 }
             }
+            if (ship.contains("torpedo_tubes")) { // GR-114.
+                const auto& tubes = ship.at("torpedo_tubes");
+                auto& room = ent.torpedo_room;
+                room.at_once = std::max(1, tubes.value("reloaded_at_once", 2));
+                for (const auto& group : tubes.at("groups"))
+                    for (int n = group.at("count").get<int>(); n > 0; --n) room.tubes.push_back({group.at("weapons").get<std::vector<int>>()});
+                if (room.tubes.size() > game_torpedo_tubes::MOST) throw std::runtime_error(name + " has more than " + std::to_string(game_torpedo_tubes::MOST) + " torpedo tubes");
+                for (const auto& tube : room.tubes) for (const int weapon : tube.fits)
+                    if (std::none_of(ent.weapon_inventory.begin(), ent.weapon_inventory.end(), [&](const auto& item) { return item.catalogue_id == weapon; }))
+                        log_event("[WARN] %s: weapon %d of its torpedo tubes is not aboard or has no data", name.c_str(), weapon);
+                room.fill(ent.tube_stock());
+                if (unit.contains("tubes")) { // As the scenario wants it.
+                    const auto wanted = unit.at("tubes").get<std::vector<int>>();
+                    if (wanted.size() > room.tubes.size()) throw std::runtime_error("tubes: more than " + name + " has");
+                    for (auto& tube : room.tubes) tube.loaded = 0;
+                    const auto stock = ent.tube_stock();
+                    for (size_t i = 0; i < wanted.size(); ++i) {
+                        if (wanted[i] == 0) continue;
+                        if (!game_torpedo_tubes::Room::fits(room.tubes[i], wanted[i]) || room.racked(wanted[i], stock) <= 0) throw std::runtime_error("tubes: weapon " + std::to_string(wanted[i]) + " does not fit or is not aboard " + name);
+                        room.tubes[i].loaded = wanted[i];
+                    }
+                }
+            }
             // Audit explicit external-director requirements against the
             // actual sensor fit. Warn rather than aborting scenario load:
             // incomplete catalogue fits remain inspectable, while launch

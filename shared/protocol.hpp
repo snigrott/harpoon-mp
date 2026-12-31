@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 99;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 100;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 // Name: calls the unit's group by name; without one, the server suggests another.
@@ -402,9 +402,16 @@ struct WeaponState {
     float air_run_nm = 0.0f;         // GR-054: how far it flies at an aircraft if fired now; 0 when it cannot be.
     uint8_t spread = 0;              // GR-072: torpedoes in one launch of an unguided torpedo; 0 for every other weapon.
     uint8_t spreads_ready = 0;       // Mounts that are loaded now.
+    uint8_t in_tubes = 0;            // GR-114: it leaves through a torpedo tube.
+    uint8_t tubes_loaded = 0;        // Tubes that hold it.
+    float tube_ready_sec = 0.0f;     // Until the next one is in; zero when none is being loaded.
 };
 
 constexpr uint8_t MAX_TRACK_WEAPONS = 64;
+
+// GR-114. By WeaponState.weapon_id, 255 for none.
+struct TubeState { uint8_t loaded = 255, next = 255, changing = 0; float ready_sec = 0.0f; /* Zero: next waits for the crew. */ uint64_t fits = 0; /* One bit for each weapon_id. */ };
+constexpr uint8_t MAX_TUBES = 10;
 
 enum class MastOrder : uint8_t { Preserve = 0, Lower = 1, Raise = 2 };
 enum class SwitchOrder : uint8_t { Preserve = 0, Off = 1, On = 2 };
@@ -483,6 +490,7 @@ struct CommandPacket {
     GroupOrder group_order = GroupOrder::None; // GR-098.
     uint32_t group_with = 0;
     char name[24]{};             // For GroupOrder::Name and set_callsign.
+    uint8_t change_tube = 0;     // GR-114. The number of a torpedo tube, from 1, which gets weapon_slot. Such an order does nothing else.
     uint8_t set_callsign = 0;    // GR-111. To name, which may hold [num]; empty: as the rules say.
     uint8_t patrol_count = 0;            // Patrol: aircraft kept up at a time.
     uint8_t accept_risk = 0;             // Launch: in a sea that is too high for it.
@@ -720,6 +728,8 @@ struct TrackState {
     uint8_t claim_military = 0; // It says that it is one.
     char callsign[24]{};      // Own units: on the radio, for everybody (GR-102).
     char tactical[24]{};      // Own units: on their own nets (GR-111).
+    uint8_t tube_count = 0;
+    TubeState tubes[MAX_TUBES]; // Own submarines (GR-114).
     uint8_t unit_type = 0;    // naming::UnitType. Own units.
     // GR-103. Contacts: what the transponder said, and nothing if none has been received. Own units: what they send now.
     char signal[96]{};

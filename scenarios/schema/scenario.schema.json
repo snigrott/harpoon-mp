@@ -263,7 +263,8 @@
                 "tradition": { "enum": ["nato", "soviet", "chinese", "other"] },
                 "type": { "enum": ["fighter", "attack", "bomber", "maritime_patrol", "tanker", "transport", "helicopter", "drone", "carrier", "battleship", "cruiser", "destroyer", "frigate", "corvette", "submarine", "ship", "merchant", "base", "aircraft", "warship"] },
                 "class": { "type": "string" },
-                "tactical_callsign": { "type": "string", "minLength": 1, "maxLength": 23, "description": "What its own side calls it (GR-111). Without one, by the side's rules." },
+                "tubes": { "type": "array", "maxItems": 10, "items": { "type": "integer" }, "description": "What is in each torpedo tube of a submarine at the start (GR-114): weapon_id, 0 for empty. Without it the game chooses." },
+          "tactical_callsign": { "type": "string", "minLength": 1, "maxLength": 23, "description": "What its own side calls it (GR-111). Without one, by the side's rules." },
           "callsign": { "type": "string", "minLength": 1, "maxLength": 23, "description": "For example EAGLE-[num]. Also [nn], [flight] and [word]." }
               }
             }

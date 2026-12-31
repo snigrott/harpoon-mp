@@ -160,6 +160,7 @@
       "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
     }
   ],
+  "torpedo_tubes": {"groups": [{"count": 2, "weapons": [1680]}, {"count": 4, "weapons": [999000024, 1115]}], "reloaded_at_once": 4, "notes": "Two 650 mm and four 533 mm bow tubes."},
   "weapons": [
     {
       "weapon_id": 114,

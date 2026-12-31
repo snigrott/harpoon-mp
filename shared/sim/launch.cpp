@@ -168,6 +168,14 @@ bool Simulation::land_draws(const MissileSeekerRuntime& seeker, geo::Place from,
     return false;
 }
 
+// GR-114: a weapon that leaves through a torpedo tube has to be in one.
+std::string Simulation::tube_refusal(const Entity& ship, const WeaponInventoryItem& weapon) const {
+    const auto& room = ship.torpedo_room;
+    if (!room.holds(weapon.catalogue_id) || room.loaded(weapon.catalogue_id) > 0) return {};
+    const double next = room.next_ready_sec(weapon.catalogue_id);
+    return next < 0.0 ? "is in no torpedo tube" : "is in no torpedo tube yet: the next is loaded in " + std::to_string(std::max(1L, std::lround(next - sim_time))) + " s";
+}
+
 std::string Simulation::gr017_refusal(const Entity& ship, const Entity& target,
                           const WeaponInventoryItem& weapon, Munition kind, bool bearing_only, bool plotted) const {
     namespace rules = game_weapon_employment;
@@ -176,6 +184,7 @@ std::string Simulation::gr017_refusal(const Entity& ship, const Entity& target,
     if (sea_stops(ship, weapon)) return "cannot be fired in this sea";
     if (ship.throws_off_missile(sim_time)) return "cannot be aimed while evading a missile";
     if (weapon.quantity <= 0) return "is out of ammunition";
+    if (std::string tube = tube_refusal(ship, weapon); !tube.empty()) return tube;
     if (!weapon.supported_by_current_employment_model) return "has no usable performance data";
     if (kind != Munition::Torpedo && (ship.vertical.domain == OperatingDomain::Periscope ||
                                       ship.vertical.domain == OperatingDomain::Submerged))
@@ -326,7 +335,10 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
         weapon.quantity = std::max(0, weapon.quantity - fired);
         tubes->rounds -= fired;
         tubes->ready_sec = sim_time + std::min(tubes->tubes, tubes->rounds) * (weapon.reload_sec > 0.0 ? weapon.reload_sec : game_straight_torpedo::TUBE_RELOAD_SEC);
-    } else weapon.spend(1, plotted ? solution.bearing_deg - ship.heading_deg : relative_bearing(ship, target.id).value_or(0.0));
+    } else {
+        ship.torpedo_room.fire(weapon.catalogue_id, ship.tube_stock());
+        weapon.spend(1, plotted ? solution.bearing_deg - ship.heading_deg : relative_bearing(ship, target.id).value_or(0.0));
+    }
     ship.record_magazine_expenditure(weapon.magazine_id, fired);
     if (weapon.catalogue_id == ship.weapon_catalogue_id) ship.ammo = weapon.quantity;
     if (weapon.catalogue_id == ship.alt_weapon_catalogue_id) ship.alt_ammo = weapon.quantity;
@@ -554,6 +566,7 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
         return false;
     };
     if (const char* low = low_launch_refusal(ship, weapon)) return reject(low);
+    if (const std::string tube = tube_refusal(ship, weapon); !tube.empty()) return reject(tube);
     if (sea_stops(ship, weapon)) return reject("cannot be fired in this sea");
     if (!bearing_only && !plotted) { // GR-088, by what the side knows. A player may try all the same.
         const double course = heading_to(ship, contact->estimated_lon, contact->estimated_lat), left = std::min(d, seeker.terminal_activation_range_nm);
@@ -571,6 +584,7 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
     ship.show_flash(3, sim_time);
     if (ship.is_submarine) ship.make_launch_noise(6, sim_time); // A missile motor is Loud.
 
+    ship.torpedo_room.fire(weapon.catalogue_id, ship.tube_stock());
     weapon.spend(1, plotted ? solution.bearing_deg - ship.heading_deg : relative_bearing(ship, enemy.id).value_or(0.0));
     ship.record_magazine_expenditure(weapon.magazine_id, 1);
     // Keep the legacy primary/alternate quantities synchronized only as
