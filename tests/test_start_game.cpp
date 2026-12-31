@@ -64,6 +64,9 @@ int main() {
 
     // What the server says.
     CHECK(is_ready("Coastline ready\nScenario ready: a.json\n") && is_ready("Scenario ready: a") && !is_ready("loading scenario...\nNot Scenario ready: x"));
+    CHECK(!is_ready("Scenario ready: a\n", RESUMED) && is_ready("Scenario ready: a\nResuming x ...\nGame resumed at T+60 s\n", RESUMED));
+    CHECK(resumed_to("Resuming a.hgame ...\nResuming: game time 30 min\r\nResuming: game time 60 min\n") == "60 min" && resumed_to("Resuming a.hgame ...").empty());
+    CHECK(has(failure("x\nCannot resume C:\\g\\a.hgame: the game comes out differently at T+60 s; changed.\n"), "cannot go on: the game comes out differently"));
     CHECK(has(failure("x\nFailed to create ENet server on UDP port 28150. The port may already be in use or unavailable.\n"), "UDP port 28150 is in use"));
     const auto bad = failure("log\r\nFailed to load scenario JSON: unknown ship 5\r\nmore");
     CHECK(has(bad, "cannot be played: unknown ship 5\n") && !has(bad, "more"));

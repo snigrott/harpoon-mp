@@ -1,3 +1,4 @@
+#include "saved_games.hpp" // Before Qt.
 #include "scenario_document.hpp"
 #include "scenario_hunt.hpp"
 #include "StyleChoice.hpp"
@@ -21,7 +22,11 @@
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDir>
+#include <QFileInfo>
 #include <QFormLayout>
+#include <QHeaderView>
+#include <QLocale>
+#include <QTreeWidget>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -105,8 +110,8 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
     navColumn->setContentsMargins(0, 10, 0, 10);
     navColumn->setSpacing(2);
     auto* group = new QButtonGroup(this);
-    for (const int page : {NewGame, Join}) {
-        auto* button = pageButtons_[page] = new QPushButton(page == NewGame ? "New Game" : "Join a Game", nav);
+    for (const int page : {NewGame, Saved, Join}) {
+        auto* button = pageButtons_[page] = new QPushButton(page == NewGame ? "New Game" : page == Saved ? "Saved Games" : "Join a Game", nav);
         button->setCheckable(true);
         group->addButton(button);
         navColumn->addWidget(button);
@@ -158,7 +163,9 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
     body->addLayout(right, 1);
     pages_ = new QStackedWidget(this);
     pages_->addWidget(buildNewGame());
+    pages_->addWidget(buildSaved());
     pages_->addWidget(buildJoin());
+    pageButtons_[Saved]->setEnabled(!root_.empty());
     right->addWidget(pages_, 1);
     auto* last = new QHBoxLayout;
     status_ = new QLabel(this);
@@ -169,9 +176,11 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
     cancel_ = new QPushButton("Cancel", this);
     cancel_->hide();
     start_ = new QPushButton("Start Game", this);
+    resume_ = new QPushButton("Resume Game", this);
+    connect(resume_, &QPushButton::clicked, this, &StartWindow::resumeGame);
     join_ = new QPushButton("Join Game", this);
-    for (auto* button : {start_, join_}) button->setObjectName("StartGo");
-    for (auto* button : {cancel_, start_, join_}) last->addWidget(button);
+    for (auto* button : {start_, resume_, join_}) button->setObjectName("StartGo");
+    for (auto* button : {cancel_, start_, resume_, join_}) last->addWidget(button);
     right->addLayout(last);
     connect(start_, &QPushButton::clicked, this, &StartWindow::startGame);
     connect(join_, &QPushButton::clicked, this, &StartWindow::joinGame);
@@ -195,6 +204,7 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
         connectGame(side_, others_->isChecked() && on != "0.0.0.0" ? QString::fromStdString(on) : QStringLiteral("127.0.0.1"));
     });
     connect(&server_, &LocalServer::failed, this, &StartWindow::giveUp);
+    connect(&server_, &LocalServer::progress, this, [this](const QString& to) { if (busy_) status_->setText("Playing the saved game again: " + to + " so far…"); });
     connect(&server_, &LocalServer::ended, this, [this] {
         if (busy_) return giveUp("The server stopped before the game could begin.");
         QMessageBox::warning(game_.get(), "Harpoon MP", "The server of this game has stopped, so the game is over.\n\n"
@@ -219,7 +229,7 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
     joinSide_->setCurrentText(settings.value("start/joinSide", "RED").toString());
     restoreGeometry(settings.value("start/geometry").toByteArray());
     readScenarios(settings.value("start/scenario", "tutorial_1_ships.json").toString());
-    showPage(settings.value("start/page", 0).toInt() == Join ? Join : NewGame);
+    showPage(settings.value("start/onPage", "new").toString() == "join" ? Join : NewGame);
     setSimple(play_view::simple(settings));
     if (!problem.empty()) status_->setText(QString::fromStdString(problem));
     if (root_.empty())
@@ -380,6 +390,103 @@ QWidget* StartWindow::buildNewGame() {
     return page;
 }
 
+QWidget* StartWindow::buildSaved() {
+    auto* page = new QWidget(this);
+    auto* column = new QVBoxLayout(page);
+    column->setContentsMargins(4, 0, 4, 8);
+    auto* heading = new QLabel("Go on with a saved game", page);
+    heading->setObjectName("StartHeading");
+    column->addWidget(heading);
+    auto* note = new QLabel("Every game that ran on this computer is saved by itself. It goes on where it stopped. A long game takes a while, since all of it is played again.", page);
+    note->setObjectName("StartNote");
+    note->setWordWrap(true);
+    column->addWidget(note);
+    savedList_ = new QTreeWidget(page);
+    savedList_->setHeaderLabels({"Game", "Game time", "Last played", "Can go on"});
+    savedList_->setRootIsDecorated(false);
+    savedList_->setAllColumnsShowFocus(true);
+    savedList_->header()->setStretchLastSection(false);
+    savedList_->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+    for (int i = 1; i < 4; ++i) savedList_->header()->setSectionResizeMode(i, QHeaderView::ResizeToContents);
+    column->addWidget(savedList_, 3);
+    savedAbout_ = new QTextBrowser(page);
+    column->addWidget(savedAbout_, 1);
+    auto* row = new QHBoxLayout;
+    row->addWidget(new QLabel("Your side", page));
+    savedSide_ = new QComboBox(page);
+    for (const Side side : SIDES) savedSide_->addItem(player_side_name(side));
+    row->addWidget(savedSide_);
+    row->addSpacing(12);
+    savedOthers_ = new QCheckBox("Players on other computers can join", page);
+    row->addWidget(savedOthers_);
+    row->addStretch(1);
+    deleteSaved_ = new QPushButton("Delete…", page);
+    row->addWidget(deleteSaved_);
+    column->addLayout(row);
+    connect(savedOthers_, &QCheckBox::toggled, others_, &QCheckBox::setChecked); // One setting for both pages.
+    connect(savedList_, &QTreeWidget::currentItemChanged, this, [this] { showSaved(); });
+    connect(savedList_, &QTreeWidget::itemDoubleClicked, this, [this] { if (resume_->isEnabled()) resumeGame(); });
+    connect(deleteSaved_, &QPushButton::clicked, this, &StartWindow::deleteSaved);
+    return page;
+}
+
+const saved_games::Game* StartWindow::saved() const {
+    const auto* item = savedList_ ? savedList_->currentItem() : nullptr;
+    const int row = item ? item->data(0, Qt::UserRole).toInt() : -1;
+    return row >= 0 && row < static_cast<int>(games_.size()) ? &games_[static_cast<size_t>(row)] : nullptr;
+}
+
+void StartWindow::readSaved() {
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    savedList_->clear();
+    games_ = saved_games::list(root_);
+    for (size_t i = 0; i < games_.size(); ++i) {
+        const auto& game = games_[i];
+        const auto when = QFileInfo(QString::fromStdU16String(game.path.u16string())).lastModified();
+        auto* item = new QTreeWidgetItem(savedList_, {QString::fromStdString(game.title), QString::fromStdString(saved_games::duration(game.game_sec)),
+            QLocale().toString(when, QLocale::ShortFormat), game.problem.empty() ? "Yes" : "No"});
+        item->setData(0, Qt::UserRole, static_cast<int>(i));
+        if (!game.problem.empty()) for (int c = 0; c < 4; ++c) item->setForeground(c, palette().color(QPalette::Disabled, QPalette::Text));
+    }
+    for (size_t i = 0; i < games_.size() && !savedList_->currentItem(); ++i) if (games_[i].problem.empty()) savedList_->setCurrentItem(savedList_->topLevelItem(static_cast<int>(i)));
+    QApplication::restoreOverrideCursor();
+    showSaved();
+}
+
+void StartWindow::showSaved() {
+    const auto* game = saved();
+    resume_->setEnabled(!busy_ && game && game->problem.empty());
+    deleteSaved_->setEnabled(game != nullptr);
+    if (!busy_) status_->clear();
+    if (!game) return savedAbout_->setHtml(games_.empty() ? "<p>There are no saved games yet.</p>" : "");
+    if (game->side) savedSide_->setCurrentText(player_side_name(*game->side));
+    savedAbout_->setHtml("<h3>" + html(game->title) + "</h3>" + (game->problem.empty() ? QString{} : "<p><b>It cannot go on:</b> " + html(game->problem) + ".</p>") +
+        (game->turns ? "<p>A game in turns.</p>" : "") + "<p>" + html(game->description) + "</p>");
+}
+
+void StartWindow::resumeGame() {
+    const auto* game = saved();
+    if (busy_ || !game || !game->problem.empty()) return;
+    if (editor_ && editor_->isVisible() && !editor_->close()) return;
+    if (database_ && database_->isVisible() && !database_->close()) return;
+    side_ = readSide(savedSide_->currentText());
+    QStringList arguments;
+    for (const auto& argument : start_game::resume_arguments(game->path, savedOthers_->isChecked(), debug_->isChecked() && !debug_->isHidden(), root_)) arguments << QString::fromStdString(argument);
+    save();
+    tried_.clear();
+    setBusy("Starting the saved game…");
+    server_.start(serverProgram(), arguments, start_game::RESUMED);
+}
+
+void StartWindow::deleteSaved() {
+    const auto* game = saved();
+    if (!game || QMessageBox::question(this, "Delete Saved Game", QString("Delete \"%1\", %2 of game time? This cannot be undone.").arg(QString::fromStdString(game->title), QString::fromStdString(saved_games::duration(game->game_sec))),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
+    std::error_code error;
+    if (!std::filesystem::remove(game->path, error)) QMessageBox::warning(this, "Delete Saved Game", "The file could not be deleted. A game may still be using it.");
+    readSaved();
+}
+
 QWidget* StartWindow::buildJoin() {
     auto* page = new QWidget(this);
     auto* column = new QVBoxLayout(page);
@@ -487,6 +594,8 @@ void StartWindow::showPage(int page) {
     status_->clear();
     start_->setVisible(page == NewGame);
     join_->setVisible(page == Join);
+    resume_->setVisible(page == Saved);
+    if (page == Saved) { savedOthers_->setChecked(others_->isChecked()); readSaved(); savedList_->setFocus(); return; }
     join_->setEnabled(!host_->text().trimmed().isEmpty());
     if (page == Join) host_->setFocus();
     else list_->setFocus();
@@ -665,6 +774,7 @@ void StartWindow::setBusy(const QString& text) {
     const auto* chosen = scenario();
     start_->setEnabled(!busy_ && chosen && start_game::can_play(*chosen, side_));
     join_->setEnabled(!busy_ && !host_->text().trimmed().isEmpty());
+    resume_->setEnabled(!busy_ && saved() && saved()->problem.empty());
 }
 
 void StartWindow::giveUp(const QString& why) {
@@ -703,7 +813,7 @@ void StartWindow::save() const {
         if (!changes.empty()) NetworkSettings::save(client_root(), changes);
     }
     settings.setValue("start/joinSide", joinSide_->currentText());
-    settings.setValue("start/page", pages_->currentIndex());
+    settings.setValue("start/onPage", pages_->currentIndex() == Join ? "join" : "new");
     settings.setValue("start/geometry", saveGeometry());
 }
 

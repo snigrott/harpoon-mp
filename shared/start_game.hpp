@@ -32,6 +32,9 @@ struct Choice {
 };
 
 inline constexpr const char* READY = "Scenario ready: "; // The server's line once it can be joined.
+inline constexpr const char* RESUMED = "Game resumed at ";  // The same for a saved game, which is played again first.
+inline constexpr const char* RESUMING = "Resuming: game time ";
+inline constexpr const char* NOT_RESUMED = "Cannot resume ";
 inline constexpr const char* PORT_IN_USE = "Failed to create ENet server on UDP port "; // And its number.
 inline constexpr const char* BAD_SCENARIO = "Failed to load scenario JSON: ";
 
@@ -171,8 +174,23 @@ inline std::vector<std::string> server_arguments(const Choice& choice, const fs:
     return arguments;
 }
 
-inline bool is_ready(const std::string& output) {
-    return output.rfind(READY, 0) == 0 || output.find(std::string("\n") + READY) != std::string::npos;
+// GR-063. Scenario, seed, turns and the computer's part are in the file.
+inline std::vector<std::string> resume_arguments(const fs::path& game, bool others, bool debug_view, const fs::path& root) {
+    std::vector<std::string> arguments{"--color=never", "--stop-with-input", "--data-root=" + scenario_files::utf8(root), "--resume=" + scenario_files::utf8(game)};
+    if (!others) arguments.push_back("--bind=127.0.0.1");
+    if (debug_view) arguments.push_back("--debug-view");
+    return arguments;
+}
+
+inline bool is_ready(const std::string& output, const char* line = READY) {
+    return output.rfind(line, 0) == 0 || output.find(std::string("\n") + line) != std::string::npos;
+}
+// How far a saved game has been played again: "90 min". Empty at first.
+inline std::string resumed_to(const std::string& output) {
+    const auto at = output.rfind(RESUMING);
+    if (at == std::string::npos) return {};
+    const auto from = at + std::string(RESUMING).size();
+    return output.substr(from, output.find_first_of("\r\n", from) - from);
 }
 
 // Why the server stopped before the game began, from what it printed.
@@ -184,6 +202,12 @@ inline std::string failure(const std::string& output) {
         const auto from = at + std::string(BAD_SCENARIO).size();
         return "This scenario cannot be played: " + output.substr(from, output.find_first_of("\r\n", from) - from) +
                "\nOpen it in the scenario editor to correct it, or choose another.";
+    }
+    if (const auto at = output.rfind(NOT_RESUMED); at != std::string::npos) {
+        const auto end = output.find_first_of("\r\n", at);
+        const std::string line = output.substr(at, end == std::string::npos ? end : end - at);
+        const auto why = line.find(".hgame: ");
+        return "This game cannot go on: " + (why == std::string::npos ? line : line.substr(why + 8)) + "\nThe file was left as it is.";
     }
     std::string last;
     std::istringstream lines(output);

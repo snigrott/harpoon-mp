@@ -1,6 +1,6 @@
 // GR-063: a game read back from its file is the same game, and goes on as it would have.
 #include "miles.hpp"
-#include "game_journal.hpp"
+#include "saved_games.hpp"
 #include <cstdio>
 #include <cstdlib>
 
@@ -117,6 +117,16 @@ int main() {
         again.load(start);
         std::string problem;
         CHECK(again.journal.resume(file, again.sim, again.computer, problem) && again.sim.pending_order_count() == 1);
+    }
+    { // As the start window lists it.
+        const auto shown = saved_games::read(file);
+        CHECK(shown.problem.empty() && !shown.title.empty() && !shown.turns && shown.game_sec > 0.0 && shown.game_sec <= whole.sim.sim_time && shown.game_sec > whole.sim.sim_time - 60.0);
+        auto older = saved;
+        older.replace(older.find("\"protocol\":"), 12, "\"protocol\":1");
+        put(other, older);
+        const auto old = saved_games::read(other);
+        CHECK(old.problem.find("another version") != std::string::npos && old.title == shown.title);
+        CHECK(saved_games::duration(30) == "less than a minute" && saved_games::duration(3700) == "1 h 1 min");
     }
     std::string problem;
     { // Something changed: refused, and the file is left alone.
