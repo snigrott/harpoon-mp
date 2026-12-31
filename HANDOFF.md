@@ -22,7 +22,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **ChatGPT — Norway aviation** | Norway 1940 catalogue and scenario (PR #269); no shared engine files | `scenario/norway-aviation` | Catalogue pass complete; CI required before merge. Depth charges await ASW rules. |
+| **ChatGPT — Norway aviation** | Nothing currently claimed; Norway 1940 catalogue and scenario merged in PR #269 | None open | Complete: 76/76 tests passed; depth charges remain ASW engine work |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
 | **Mines** | X4 | None open | Stage 1 is merged (#256, GR-113). Stage 2 is next: known fields, sweeping, hunting |
