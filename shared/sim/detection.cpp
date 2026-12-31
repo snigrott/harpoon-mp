@@ -59,6 +59,7 @@ Simulation::DetectionEvidencePhase Simulation::collect_detection_evidence() {
     active_sonar_emissions = availability.sonar_emissions; // Intercept receivers still read it.
     find_masked_sonar_contacts(availability);
     listen_for_sinking(availability);
+    mind_buoys();
     DetectionEvidencePhase reports;
     for (Side viewer_side : {Side::Blue, Side::Red, Side::Neutral}) {
         auto& side_reports = reports[viewer_side];
@@ -109,6 +110,7 @@ Simulation::DetectionEvidencePhase Simulation::collect_detection_evidence() {
                     missed_esm.push_back({sensor.id, receiver_id});
             }
 
+            hear_through_buoys(viewer_side, target, availability.sonar_emissions, report.fresh);
             auto& platform_logs = platform_contacts[viewer_side];
             game_sensor_evidence::record_target(platform_logs, target.id, report.fresh);
             game_sensor_evidence::invalidate_missed_esm(

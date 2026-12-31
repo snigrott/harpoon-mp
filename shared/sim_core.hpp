@@ -344,6 +344,12 @@ public:
     std::map<std::pair<Side, Side>, double> shots; // The first one, by who fired and at whom.
     std::map<Side, std::string> side_names;
     std::map<Side, std::string> play_styles; // GR-104: only for people to read.
+    game_sonobuoys::Settings buoy_settings; // GR-110, with the rest down to ping_told.
+    game_sonobuoys::Habits buoy_habits;
+    std::vector<game_sonobuoys::Buoy> buoys;
+    uint32_t next_buoy = 1;
+    Entity buoy_ear{}; // Stands for one buoy after another while it listens.
+    std::map<uint32_t, double> ping_told;
     detectors::Settings detector_settings; // GR-108, GR-109.
     std::map<std::pair<uint32_t, uint32_t>, double> magnetic_told;
     game_hailing::Settings hailing;
@@ -363,6 +369,9 @@ public:
     game_hailing::Answer transponder_sends(const Entity& e) const;
     bool receives_signal(const Entity& from, const Entity& by) const;
     void receive_signals();
+    void drop_buoy(Entity& aircraft, BuoyKind kind); // GR-110, with the next two.
+    void mind_buoys();
+    void hear_through_buoys(Side side, const Entity& target, const std::vector<ActiveSonarEmitter>& emissions, game_sensor_evidence::FreshObservations& fresh);
     void feel_for_steel(const Entity& aircraft, const Entity& target, double range_nm, game_sensor_detection::PairDetections& detected); // GR-108.
     void look_for_heat(const Entity& aircraft, const Entity& target, double range_nm, const GameDetectionEnvironment& environment, game_sensor_detection::PairDetections& detected) const; // GR-109.
     void run_calls();

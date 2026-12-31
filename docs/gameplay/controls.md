@@ -64,6 +64,8 @@ Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. With Simple Controls,
 | C or 5, F, A or Home | Center on the selection, follow it, show all units |
 | Z / X, arrow keys | Zoom, move the map |
 | Ctrl+F, Ctrl+B, Ctrl+M | Measure range and bearing, order of battle, overview map |
+| Ctrl+Alt+B, Ctrl+Alt+Shift+B | Drop a passive or an active sonobuoy |
+| Ctrl+? | Player's Handbook |
 | F11 or Ctrl+0 | Map only: hide or restore all panels |
 | Esc | Cancel a drag or tool, clear a measurement, let go of a group, dismiss a staff message, return keys to the map |
 | Ctrl+Shift+G | God Mode, when the server allows it |

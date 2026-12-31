@@ -13,7 +13,7 @@
     "url": "https://cmano-db.com/aircraft/7/"
   },
   "description": "U.S. Navy anti-submarine helicopter.",
-  "notes": "Weights, engines and equipment from the CMO record for 1984. Wikipedia: cruise 118 kt, 542 nm, 14,700 ft. Climb rate as for the other helicopters (GR-018). The maneuver rating is an estimate. Sonobuoys and the magnetic detector are not modelled. 2026-12-30 flight performance (GR-100): Power and fuel use of the T58 from Wikipedia. Estimates, no source read: rotor, fuel weight, load limit, load, usual turn.",
+  "notes": "Weights, engines and equipment from the CMO record for 1984. Wikipedia: cruise 118 kt, 542 nm, 14,700 ft. Climb rate as for the other helicopters (GR-018). The maneuver rating is an estimate. 2026-12-30 flight performance (GR-100): Power and fuel use of the T58 from Wikipedia. Estimates, no source read: rotor, fuel weight, load limit, load, usual turn. 2026-12-31 sonobuoys (GR-110): number and ranges are estimates.",
   "characteristics": {
     "crew": 4,
     "length_m": 16.5,
@@ -44,6 +44,10 @@
       "basis": "estimated",
       "notes": "AN/ALE-37 of the 1970s."
     },
+    "sonobuoys": [
+      {"name": "SSQ-53 DIFAR", "kind": "passive", "count": 8, "range_nm": 1.5, "directional": true, "hours": 4, "generation": 4, "estimated": ["count", "range_nm"]},
+      {"name": "SSQ-62A DICASS", "kind": "active", "count": 4, "range_nm": 1.5, "directional": true, "hours": 0.5, "generation": 4, "estimated": ["count", "range_nm"]}
+    ],
     "flight": {
       "engine": "turboshaft",
       "size": "small",

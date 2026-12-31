@@ -692,6 +692,8 @@ void MainWindow::buildInterface() {
     command(ordersMenu, "Deploy Chaff", {}, [this] { deployChaff(); });
     ordersMenu->addSeparator();
     command(ordersMenu, "Air Operations…", {QKeySequence("F6")}, [this] { showAirOperations(); });
+    command(ordersMenu, "Drop Passive Sonobuoy (Aircraft)", {QKeySequence("Ctrl+Alt+B")}, [this] { dropBuoy(controlledId_, BuoyKind::Passive); });
+    command(ordersMenu, "Drop Active Sonobuoy (Aircraft)", {QKeySequence("Ctrl+Alt+Shift+B")}, [this] { dropBuoy(controlledId_, BuoyKind::Active); });
     command(ordersMenu, "Return and Land (Aircraft)", {}, [this] { orderAircraft(controlledId_, AirOrder::Return); });
     advanced(command(ordersMenu, "Refuel from Nearest Tanker or Ship (Aircraft)", {}, [this] { orderAircraft(controlledId_, AirOrder::Refuel); }));
 
@@ -2600,6 +2602,19 @@ void MainWindow::refreshElevation(const TrackState* own) {
     }
 }
 
+// GR-110: where the aircraft is now.
+void MainWindow::dropBuoy(uint32_t aircraft, BuoyKind kind) {
+    const TrackState* own = canCommand() ? findTrack(aircraft) : nullptr;
+    if (!own || !own->has_buoys) return void(statusBar()->showMessage("Select an aircraft that carries sonobuoys", 4000));
+    if (!connected_ || !peer_) return;
+    CommandPacket command{};
+    command.controlled_id = aircraft;
+    command.target_heading_deg = std::fmod(own->ordered_heading_deg + 360.0f, 360.0f);
+    command.target_speed_kts = own->ordered_speed_kts;
+    command.drop_buoy = kind;
+    sendPacket(&command, sizeof(command), "The order was not sent");
+}
+
 // The answer comes as a message, and stays in the contact's report.
 void MainWindow::askIdentity(uint64_t targetHandle) {
     if (debugView_ || !connected_ || !peer_ || !targetHandle || !controlledId_) return;
@@ -3450,6 +3465,12 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         chaff->setEnabled(canCommand());
         connect(chaff, &QAction::triggered, this, &MainWindow::deployChaff);
         if (track->has_flight) {
+            if (track->has_buoys)
+                for (const auto& [text, kind, left] : {std::tuple{"Drop Passive Sonobuoy (%1 left)", BuoyKind::Passive, track->buoys_passive}, {"Drop Active Sonobuoy (%1 left)", BuoyKind::Active, track->buoys_active}}) {
+                    QAction* drop = menu.addAction(QString(text).arg(left));
+                    drop->setEnabled(canCommand() && left > 0);
+                    connect(drop, &QAction::triggered, this, [this, aircraft = static_cast<uint32_t>(id), kind = kind] { dropBuoy(aircraft, kind); });
+                }
             QAction* back = menu.addAction("Return and Land");
             back->setEnabled(canCommand() && !track->returning_to);
             connect(back, &QAction::triggered, this, [this, aircraft = static_cast<uint32_t>(id)] { orderAircraft(aircraft, AirOrder::Return); });

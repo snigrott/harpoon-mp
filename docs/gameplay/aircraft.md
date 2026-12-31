@@ -25,6 +25,13 @@ Aircraft climb over high ground by themselves and then return to the height you 
 - **Infrared:** Orion, May and Seahawk see ships by their heat at night too, and name them close by. Flanker, Fulcrum and Foxhound find aircraft in front of them without radar, farthest from behind. Rain and cloud stop it ([GR-109](../../rules/GR-109-infrared-sensors.md)).
 - **Magnetic detector:** fly over a submarine at about 100 m to learn exactly where it is. It works for some 500 m to each side ([GR-108](../../rules/GR-108-magnetic-detectors.md)).
 
+**Sonobuoys** ([GR-110](../../rules/GR-110-sonobuoys.md)): right-click an Orion, May, Seahawk, Seasprite, Sea King, Helix or Hormone and choose **Drop Passive Sonobuoy** (Ctrl+Alt+B) or **Drop Active Sonobuoy**.
+
+1. Fly at 3,000 m or lower to where the submarine may be, and drop passive ones about 2 nm apart. The submarine does not notice them.
+2. Stay within 30 nm. A buoy that nobody receives is drawn faint.
+3. A filled buoy hears something. Two American ones give a position; most Soviet ones only tell that something is near.
+4. For an attack, drop an active one close by. It gives the position at once, and the submarine hears it.
+
 ## Refuelling
 
 **Refuelling from a ship:** right-click a Seahawk, Seasprite or Sea King and choose **Refuel From**. It flies beside the ship for 15 minutes and is full, even at a ship it cannot land on ([GR-055](../../rules/GR-055-refuelling-from-ships.md)).

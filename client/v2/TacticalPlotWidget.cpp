@@ -593,6 +593,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     for (const auto& [id, record] : history_.records) {
         if (show_historical_contact(record.current, contactDisplayOptions_)) drawTrack(p, record.track, true);
     }
+    drawBuoys(p);
     if (contactDisplayOptions_.sunk_ships) for (const auto& marker : snapshot_.sunk) drawSunk(p, marker);
     // GR-074: torpedo tracks as the lookouts report them, a bearing without a range.
     for (size_t i = 0; i < snapshot_.track_count; ++i) {
@@ -1085,6 +1086,28 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     if (fullLabel) lines << (level.isEmpty() ? detailLine : detailLine + "  " + level);
     else if (!level.isEmpty()) lines << level;
     addLabel(pos, radius, lines, color);
+    p.restore();
+}
+
+// GR-110: own sonobuoys, small, with an aerial. Filled: it hears something. Faint: no aircraft receives it. A second ring: it pings.
+void TacticalPlotWidget::drawBuoys(QPainter& p) {
+    if (snapshot_.buoys.empty()) return;
+    TrackState own{};
+    own.solution = ContactSolution::Exact; own.affiliation = ContactAffiliation::Friendly;
+    const QColor color = trackColor(own);
+    p.save();
+    for (const auto& buoy : snapshot_.buoys) {
+        const QPointF at = worldToScreen(buoy.lon, buoy.lat);
+        if (!rect().adjusted(-10, -10, 10, 10).contains(at.toPoint())) continue;
+        QColor ink = color;
+        if (!buoy.received) ink.setAlpha(110);
+        p.setPen(QPen(ink, 1.4));
+        p.setBrush(buoy.contact && buoy.received ? QBrush(ink) : Qt::NoBrush);
+        p.drawEllipse(at, 3.5, 3.5);
+        p.drawLine(at + QPointF(0, -3.5), at + QPointF(0, -9.0));
+        p.setBrush(Qt::NoBrush);
+        if (buoy.kind == BuoyKind::Active) p.drawEllipse(at, 6.0, 6.0);
+    }
     p.restore();
 }
 

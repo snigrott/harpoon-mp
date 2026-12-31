@@ -22,7 +22,7 @@ struct Header {
 
 // The largest picture there can be. Whatever claims to be more is not one.
 inline constexpr size_t MAX_WHOLE = sizeof(SnapshotWireHeader) + MAX_SNAPSHOT_TRACKS * sizeof(TrackState) + MAX_MISSIONS * sizeof(Mission) +
-    MAX_AIRCRAFT_ABOARD * sizeof(AircraftAboard) + MAX_SUNK_MARKERS * sizeof(SunkMarker);
+    MAX_AIRCRAFT_ABOARD * sizeof(AircraftAboard) + MAX_SUNK_MARKERS * sizeof(SunkMarker) + MAX_BUOY_MARKS * sizeof(BuoyMark);
 
 // A zero is followed by how many there are, from 1 to 255.
 inline std::vector<uint8_t> drop_zeros(const std::vector<uint8_t>& whole) {
