@@ -37,7 +37,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. The ot
 | 8 Surface warfare | No | Point defense, gunnery, missiles, torpedoes | W3–W6 |
 | 9 Air warfare | Yes | Evading missiles, missile reach by speed of the launch, own radar of missiles, torpedoes from aircraft | A1, A2, A4, A5, A9–A13 |
 | 10 Submarine warfare | 10.1–10.5 | Torpedo attacks, guided and unguided | W7, W20, W21 |
-| 11 Strikes on land targets | No | Bases, shelling by guns | X1–X3 |
+| 11 Strikes on land targets | Yes | Parts of a base, repair, air defences, bombs | The computer attacks no bases |
 | 12 Electronic warfare | No | Jammers and decoys of ships and submarines | E1–E3 |
 | 13 Mines | No | Nothing | X4 |
 | 14 Damage | No | Damage, critical hits, fire, flooding, armor, sinking | D1–D3 |
@@ -124,7 +124,7 @@ Detection, classification and identification change only where they break the ga
 
 ### Strikes, mines
 
-- [ ] X1. Missiles and aircraft against land targets (11.1–11.3). Missiles: done (GR-117)
+- [x] X1. Missiles and aircraft against land targets (11.1–11.3). GR-117, bombs GR-118
 - [x] X2. Runways, radars and other parts of a base as separate targets; repair (11.5)
 - [x] X3. Air defenses at bases (GR-117)
 - [ ] X4. Mines: laying, fields, sweeping, damage (chapter 13). Plan and list: [PLAN_MINES.md](PLAN_MINES.md)

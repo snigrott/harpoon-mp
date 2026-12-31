@@ -272,6 +272,14 @@ public:
     bool hits_part(const Entity& weapon, const Entity& base, BasePart part, double cep_m) const;
     void land_on_base(Entity& missile, Entity& base);
     void repair_bases();
+    // GR-118.
+    struct FallingBombs { Entity bomb; int count = 0; double lands_sec = 0.0, cep_m = 0.0; BasePart part = BasePart::Automatic; strikes::BombKind kind = strikes::BombKind::Free; double fall_sec = 0.0; };
+    std::vector<FallingBombs> falling_bombs;
+    bool order_bombs(Entity& plane, const Entity& target, WeaponInventoryItem& weapon, int count, BasePart part, bool automatic);
+    std::optional<double> mind_bombs(Entity& plane);
+    double drop_distance_nm(const Entity& plane, const WeaponInventoryItem& weapon) const;
+    void drop_bombs(Entity& plane, const Entity& target, WeaponInventoryItem& weapon);
+    void land_bombs();
     void steer_seeker_missile(Entity& missile, double dt_sec);
     void order_tube(Side side, const CommandPacket& cmd); // GR-114.
     std::string tube_refusal(const Entity& ship, const WeaponInventoryItem& weapon) const;

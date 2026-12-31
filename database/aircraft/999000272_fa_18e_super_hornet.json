@@ -28,6 +28,7 @@
     "best_climb_mps": 228
   },
   "game_attributes": {
+    "bombsight": "advanced",
     "data_link": {
       "type": "real_time",
       "name": "Link 16",
@@ -170,6 +171,26 @@
       "notes": "Representative load.",
       "weapons": [
         { "weapon_id": 999000284, "label": "AGM-88B HARM", "quantity": 2 },
+        { "weapon_id": 999000259, "label": "AIM-120C AMRAAM", "quantity": 2 },
+        { "weapon_id": 999000260, "label": "AIM-9X Sidewinder", "quantity": 2 }
+      ]
+    },
+    {
+      "id": "jdam",
+      "name": "Satellite bombs: 4 GBU-31",
+      "notes": "Representative load.",
+      "weapons": [
+        { "weapon_id": 999000293, "label": "GBU-31 JDAM", "quantity": 4 },
+        { "weapon_id": 999000259, "label": "AIM-120C AMRAAM", "quantity": 2 },
+        { "weapon_id": 999000260, "label": "AIM-9X Sidewinder", "quantity": 2 }
+      ]
+    },
+    {
+      "id": "gbu12",
+      "name": "Laser bombs: 4 GBU-12",
+      "notes": "Representative load.",
+      "weapons": [
+        { "weapon_id": 999000292, "label": "GBU-12 Paveway II", "quantity": 4 },
         { "weapon_id": 999000259, "label": "AIM-120C AMRAAM", "quantity": 2 },
         { "weapon_id": 999000260, "label": "AIM-9X Sidewinder", "quantity": 2 }
       ]

@@ -408,6 +408,7 @@ struct WeaponState {
     uint8_t in_tubes = 0;            // GR-114: it leaves through a torpedo tube.
     uint8_t tubes_loaded = 0;        // Tubes that hold it.
     float tube_ready_sec = 0.0f;     // Until the next one is in; zero when none is being loaded.
+    uint8_t bomb = 0;                // GR-118: the aircraft flies to the target to drop it, from any distance.
 };
 
 constexpr uint8_t MAX_TRACK_WEAPONS = 64;

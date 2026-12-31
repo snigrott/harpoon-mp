@@ -558,6 +558,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                     w.ready = supported ? 1 : 0;
                     w.bearing_only_launch = supported && item.bearing_only_launch ? 1 : 0;
                     w.path_points = supported ? item.path_points : 0;
+                    w.bomb = item.bomb == strikes::BombKind::None ? 0 : 1;
                     if (item.payload.straight) { // GR-072: one launch empties one mount.
                         for (const auto& mount : item.arcs) {
                             w.spread = static_cast<uint8_t>(std::max<int>(w.spread, mount.tubes));

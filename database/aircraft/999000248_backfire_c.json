@@ -27,6 +27,7 @@
     "fuel_kg": 54000
   },
   "game_attributes": {
+    "bombsight": "computing",
     "data_link": {
       "type": "voice",
       "name": "Voice and teletype",
@@ -140,5 +141,15 @@
       "notes": "Representative load; up to three."
     }
   ],
-  "national_designation": "Tu-22M3"
+  "national_designation": "Tu-22M3",
+  "loadouts": [
+    {
+      "id": "fab250",
+      "name": "Bombs: 24 FAB-250",
+      "notes": "Representative load.",
+      "weapons": [
+        { "weapon_id": 999000290, "label": "FAB-250M-62", "quantity": 24 }
+      ]
+    }
+  ]
 }

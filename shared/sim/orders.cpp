@@ -821,6 +821,10 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
     if (ship->computer_commanded && !cmd.by_computer && (cmd.set_follow || cmd.new_course || cmd.set_elevation || cmd.ram || cmd.emergency_blow || cmd.crash_dive ||
             std::abs(cmd.target_speed_kts - ship->ordered_speed_kts.value_or(ship->speed_kts)) > 1.0)) set_computer_command(*ship, false);
     if (!cmd.by_computer && ship->flight.fitted() && (cmd.new_course || cmd.set_follow || cmd.set_elevation)) ship->dogfight.obeys_until_sec = sim_time + dogfights.obeys_sec; // GR-094.
+    if (ship->bomb_run.active() && (cmd.new_course || cmd.set_follow)) { // GR-118.
+        ship->bomb_run = {};
+        side_weapon_event(ship->side, std::string(ship->name) + " breaks off the bombing run");
+    }
     const bool homeward = ship->flight.returning_to != 0 || ship->flight.refuel_from != 0;
     if (homeward && cmd.by_computer && cmd.evading_missile && steers_clear(*ship)) { // GR-048 comes first; the return goes on after it.
         ship->ordered_heading_deg = cmd.target_heading_deg;
@@ -1072,7 +1076,7 @@ void Simulation::apply_planned_actions(Side side, const CommandPacket& cmd) {
             } else if (selected->quantity <= 0) {
                 log_event("LAUNCH REJECTED: [%s] %s out of ammunition",
                           side_str(side), selected->name.c_str());
-            } else if (!bearing_only && contact_range_nm(side, *ship, *target) >
+            } else if (!bearing_only && selected->bomb == strikes::BombKind::None && contact_range_nm(side, *ship, *target) >
                        (target->vertical.domain == OperatingDomain::Air ? selected->max_range_nm : selected->surface_reach_nm())) {
                 log_event("LAUNCH REJECTED: [%s] %s out of range",
                           side_str(side), selected->name.c_str());

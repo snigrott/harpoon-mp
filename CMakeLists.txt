@@ -71,6 +71,7 @@ add_library(sim_core STATIC
     shared/sim/victory.cpp
     shared/sim/seekers.cpp
     shared/sim/strikes.cpp
+    shared/sim/bombs.cpp
     shared/sim/movement.cpp
     shared/sim/flight.cpp
     shared/sim/civil_flights.cpp
