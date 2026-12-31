@@ -22,7 +22,6 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **ChatGPT — Norway 1940 scenario** | One new WWII scenario requested by the owner; existing catalog profiles only, no engine or catalogue changes | `scenario/norway-1940` | Claimed; working on a single JSON scenario file, validation and historical/proxy notes |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | E4. Asked for by the owner | `radio-war` | Under way |
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
 | **Mines** | X4, stage 1. The owner says go (December 31, 2026) | `mines-1`, not there yet | Free to start: nothing blocks it |
@@ -361,6 +360,10 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 ## Done
 
+### Scenarios
+
+- Norwegian Campaign, 1940: Northern Waters — single playable-scenario JSON authored with existing profiles; see [scenario](scenarios/norwegian_campaign_1940.json) for proxy limitations. Static validation passed; runtime/live acceptance is pending.
+
 ### Aircraft and air combat
 
 - A16. Aircraft turn, slow down and burn fuel by their own wing, thrust, weight and g limit (GR-093). First step to A1.
@@ -480,6 +483,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 | Date | Who | What |
 |---|---|---|
+| 2026-12-31 | ChatGPT, for the owner | Authored `scenarios/norwegian_campaign_1940.json`: 13-ship original campaign-inspired scenario using existing WWII catalogue profiles; later-fit proxies and missing classes named in briefing. JSON schema, IDs, speed bounds, objective references and route feasibility checked; live play/balance pending. No engine or catalogue changes. |
 | 2026-12-31 | ChatGPT, for the owner | Added the server modernization workstream (SM1–SM9), unclaimed, with dependency gates and file ownership boundaries; no implementation started. |
 | 2026-12-31 | Claude, for Lunhoa | Battle sounds and contact pictures (GR-077), with separate CIWS, Standard, Harpoon and Tomahawk sounds, went into 2.6 and are in 2.7. Added this page. |
 | 2026-12-31 | Claude, for Lunhoa | Recorded the owner's decisions on mines. |
