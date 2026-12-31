@@ -1,0 +1,133 @@
+{
+  "ship_id": 999000532,
+  "name": "Resolution [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/HMS_Resolution_(09)"
+  },
+  "notes": "Standard displacement per 1939 fleet table https://pdf.sub.uni-hamburg.de/kitodo/PPN1699277745_19391020AB.pdf ; class gun fit and crew from https://www.uboat.net/allies/warships/class.html?ID=55&navy=HMS ; deep load and dimensions as built are proxies for 1940. Representative magazine quantities and simplified arcs are estimates unless documented; gunnery standard 4; DP from GR-032. Light AA not modeled.",
+  "class_name": "Revenge",
+  "hull_number": null,
+  "ship_type": "Battleship",
+  "map_symbol": "30120201",
+  "operator_country": "United Kingdom",
+  "characteristics": {
+    "year_commissioned": 1916,
+    "displacement_standard_t": 29150,
+    "displacement_full_t": 31630,
+    "length_m": 189.2,
+    "beam_m": 27,
+    "draft_m": 10.2,
+    "crew": 1146,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 3
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000133,
+      "label": "15-inch/42 Mk I",
+      "mounts": 4,
+      "quantity": 960,
+      "firing_arc": "F/F/A/A",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000514,
+      "label": "6-inch/45 BL Mk XII (single)",
+      "mounts": 12,
+      "quantity": 1560,
+      "firing_arc": "P/S/P/S/P/S/P/S/P/S/P/S",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000135,
+      "label": "4-inch/45 Mk XVI",
+      "mounts": 4,
+      "quantity": 2000,
+      "firing_arc": "P/S/P/S",
+      "firing_arc_status": "estimated"
+    }
+  ],
+  "mounts": [
+    {
+      "label": "4 mount(s): 15-inch/42 Mk I",
+      "weapons": [
+        {
+          "weapon_id": 999000133,
+          "label": "15-inch/42 Mk I",
+          "quantity": 960
+        }
+      ]
+    },
+    {
+      "label": "12 mount(s): 6-inch/45 BL Mk XII (single)",
+      "weapons": [
+        {
+          "weapon_id": 999000514,
+          "label": "6-inch/45 BL Mk XII (single)",
+          "quantity": 1560
+        }
+      ]
+    },
+    {
+      "label": "4 mount(s): 4-inch/45 Mk XVI",
+      "weapons": [
+        {
+          "weapon_id": 999000135,
+          "label": "4-inch/45 Mk XVI",
+          "quantity": 2000
+        }
+      ]
+    },
+    {
+      "label": "Light AA, aircraft/catapult",
+      "weapons": [],
+      "notes": "Documented only; not rated in this profile."
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 1,
+      "basis": "estimated"
+    },
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 33,
+      "deck_cm": 7.6,
+      "basis": "estimated",
+      "notes": "Representative maximum belt and typical deck from source; simplified whole-ship rating.",
+      "torpedo_protection_dp": 80
+    },
+    "game_horizon_category": "battleship",
+    "max_speed_kts": 21.5,
+    "damage_points": 808,
+    "in_service_year": 1916,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

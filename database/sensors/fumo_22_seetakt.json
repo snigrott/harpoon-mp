@@ -1,0 +1,37 @@
+{
+  "sensor_id": 999000520,
+  "name": "FuMO 22 [Seetakt, 1939]",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://navweaps.com/Weapons/WNGER_Radar.php"
+  },
+  "description": "Gunnery ranging radar",
+  "notes": "ESTIMATED (GR-032): November 1939 fit on Scharnhorst/Gneisenau; 1939 Dete 1 family typical 11 km / maximum 22 km vs ships (https://en.wikipedia.org/wiki/Seetakt); estimated size spread. Search/ranging only in current engine; optical directors retained.",
+  "game_attributes": {
+    "max_range_nm": 7.6,
+    "active": true,
+    "passive": false,
+    "radar_generation": 2
+  },
+  "source_parameters": {
+    "scan_interval_sec": 10,
+    "capabilities": [
+      "surface_search"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Public detection range spread over target sizes (GR-032)",
+    "model_version": "harpoon-mp-estimates-v1",
+    "surface_detection_range_nm": {
+      "large": 7.6,
+      "medium": 5.9,
+      "small": 3.4,
+      "very_small": 1.9,
+      "stealthy": 1.1
+    },
+    "notes": "Estimates, not published figures."
+  }
+}
