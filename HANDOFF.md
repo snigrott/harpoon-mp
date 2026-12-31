@@ -149,7 +149,6 @@ Detection, classification and identification change only where they break the ga
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| C1 | Use tankers, refuel helicopters from ships, launch patrols, and give strikes an escort. Strikes and interceptions are built (GR-086). |  |  | Computer's air war |  |
 | C3 | Battle lines, shared targets and screens |  |  |  |  |
 | C4 | Keep clear of friendly ships, above all a slowed leader in a column |  |  |  |  |
 | C5 | Escorts under the computer that choose their own stations. Stations, the Formation Editor and its proposed screens for players are built (GR-089). |  |  |  |  |
@@ -422,6 +421,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 ### Computer players and doctrine
 
+- C1. Escorts, air patrols, tankers, jamming aircraft with a strike, and helicopters that take fuel from ships (GR-126)
 - C2, and the strikes of C9. The computer attacks bases with bombs, missiles and guns, by a rule of engagement of its own (GR-125)
 - C12. Play styles tied to doctrine: normal (default), sneaky, bold, conservative, with default rules for each side. Set by the scenario, changeable by the host, shown to everybody (GR-104)
 - K1. A ship whose missiles do not reach stays with her group (GR-075)
@@ -500,6 +500,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Dale (rulebook session) | Reviewed the server plan and wrote in the owner's decisions: shared network settings, saved games win, order of priority, the build without Qt second, SM9 folded into the others. |
 | 2026-12-31 | Claude, for Dale (weapons session) | Radio: bearings, jamming, orders that wait (GR-124). |
 | 2026-12-31 | Claude, for Dale (computer's air war) | The computer attacks and shells bases (GR-125). The mask of the rules of engagement is full now: the next new rule needs wider masks. |
+| 2026-12-31 | Claude, for Dale (computer's air war) | Escorts, patrols and tankers of the computer (GR-126). Fighters now also meet unknown aircraft and have a look at them. |
 | 2026-12-31 | Claude, for Lunhoa (mines session) | Mines, stage 1 (X4, GR-113): six mines, fields in scenarios, laying by ships, submarines and aircraft. The training scenarios moved off Kaohsiung, with three merchants on a shipping lane, and a fourth one for mines. Catalogue ids 999000300 to 999000305. |
 | 2026-12-31 | Claude, for Dale (Harpoon sources) | All ship modifiers of the publisher's Damage Point Summary in the formulas, tested against ten published classes (GR-026). No record changed; G7 is new. |
 | 2026-12-31 | Claude, for Lunhoa (mines session) | Recorded the owner's decision: merge when all tests pass on your own machine, without waiting for GitHub's check. |

@@ -1,4 +1,4 @@
-// GR-125: the computer attacks bases, and only by what its side has sent and seen.
+// GR-125, GR-126: the computer attacks bases, and only by what its side has sent and seen; escorts, patrols and tankers.
 #include "miles.hpp"
 #include "computer_players.hpp"
 #include <cstdio>
@@ -151,6 +151,13 @@ void raids() {
     { ComputerCommander c; c.think(picture(0, {home, base(BASE, 300, 0)}, {cluster(plane(21, 6))}));
       const auto why = c.take_reasons(); CHECK(why.size() == 1 && why[0].find("shelters") != std::string::npos); }
 
+    // Fired at by the nearer base, the next raid goes to the other one.
+    { auto scout = own(40, 270, 0); scout.is_aircraft = 1; scout.missile_warning = 1; scout.missile_warning_deg = 90;
+      auto near = base(BASE, 300, 0), other = base(OTHER_BASE, 0, 400); std::snprintf(near.label, sizeof(near.label), "Near"); std::snprintf(other.label, sizeof(other.label), "Other");
+      const auto attacks = [&](Bases rule) { ComputerCommander one; one.think(picture(0, {home, scout, near, other}, {plane(23, 4, 4)}, rule)); for (const auto& why : one.take_reasons()) if (why.find("launched to attack") != std::string::npos) return why.find("Other") != std::string::npos;
+          CHECK(false); return false; };
+      CHECK(attacks(Bases::WithCare) && !attacks(Bases::PressHome)); }
+
     // Aircraft seen over the base: its runway.
     ComputerCommander c;
     TrackState fighter{};
@@ -179,6 +186,67 @@ void shelling() {
     CHECK(std::abs(course(70, Bases::WithCare) - 90.0) < 1.0 && std::abs(course(50, Bases::WithCare) - 90.0) > 1.0 && std::abs(course(50, Bases::PressHome) - 90.0) < 1.0);
     to_east(enemy.lon) = 70; to_north(enemy.lat) = 25;
     CHECK(std::abs(course(70, Bases::WithCare, {enemy}) - 90.0) > 1.0);
+}
+
+AircraftAboard fighter(uint32_t id, uint8_t gear = 0) { AircraftAboard a{}; a.id = id; a.host_id = 10; a.status = 4; a.armed = a.host_ready = 1; a.radius_nm = 450; a.intercept_nm = 40; a.radar = 1; a.takes_fuel = gear; return a; }
+TrackState jet(uint32_t id, double x, double y) {
+    auto t = own(id, x, y); t.is_aircraft = 1; t.speed_kts = t.cruise_kts = 400; t.military_kts = 520; t.max_elevation_m = 15000; t.fuel_pct = 80; t.heading_deg = t.ordered_heading_deg = 180;
+    t.weapons[0] = weapon(0, 1, 40, 4, 0); t.weapons[0].air_run_nm = 40; t.weapon_count = 1; return t; }
+TrackState stranger(uint64_t id, double x, double y, ContactAffiliation label) {
+    TrackState t{};
+    t.id = id; t.solution = ContactSolution::RadarTrack; t.affiliation = label; t.platform_domain = PlatformDomain::Air; t.aging = static_cast<uint8_t>(contact_aging::Kind::Aircraft);
+    to_east(t.lon) = x; to_north(t.lat) = y; t.motion_known = 1; t.speed_kts = 400; t.heading_deg = 180; return t; }
+
+void support() {
+    miles::map = {};
+    auto home = own(10, 0, 0); home.is_base = 1; home.air_aboard = 8;
+    const auto raid = [&](int fighters, std::vector<AircraftAboard> others = {}, double away = 300) {
+        ComputerCommander c;
+        std::vector<AircraftAboard> all{plane(21, 12), plane(22, 12)};
+        for (int i = 0; i < fighters; ++i) all.push_back(fighter(31 + static_cast<uint32_t>(i)));
+        all.insert(all.end(), others.begin(), others.end());
+        return launched(c.think(picture(0, {home, base(BASE, away, 0)}, all))); };
+    CHECK((raid(2) == Ids{21, 22}) && (raid(3) == Ids{21, 22, 31})); // Two stay at home.
+    auto prowler = plane(45, 0); prowler.jammer = 1; prowler.strike_nm = 80; // Its HARM do not make it a striker.
+    CHECK((raid(3, {prowler}) == Ids{21, 22, 31, 45}));
+    // Out of reach: with a tanker that has the right gear, and not too far for that either.
+    auto tanker = plane(41, 0); tanker.gives_fuel = 4; tanker.radius_nm = 3000;
+    const auto far = [&](double away, uint8_t gear, bool with) {
+        ComputerCommander c; auto bomber = plane(21, 12); bomber.takes_fuel = gear;
+        std::vector<AircraftAboard> all{bomber}; if (with) all.push_back(tanker);
+        return launched(c.think(picture(0, {home, base(BASE, away, 0)}, all))); };
+    CHECK(far(600, 4, false).empty() && far(600, 2, true).empty() && far(800, 4, true).empty() && (far(600, 4, true) == Ids{21, 41}) && (far(400, 4, true) == Ids{21}));
+
+    // The escort goes with them, turns to who comes near, and has a look at a stranger. An airliner is left alone.
+    const auto course = [&](std::vector<TrackState> others) {
+        ComputerCommander c;
+        c.think(picture(0, {home, base(BASE, 300, 0)}, {plane(21, 12), plane(22, 12), fighter(31), fighter(32), fighter(33)}));
+        auto bomber = jet(21, 100, 0); bomber.weapons[0] = weapon(0, 1, 5, 12, LAND_CAN); bomber.weapons[0].bomb = 1; bomber.heading_deg = 90;
+        others.insert(others.end(), {home, base(BASE, 300, 0), bomber, jet(31, 90, 0)});
+        double last = -1.0;
+        for (const auto& o : c.think(picture(60, others))) if (o.controlled_id == 31 && o.new_course) last = o.target_heading_deg;
+        return last; };
+    const auto points = [](double course_deg, double wanted) { return std::abs(std::remainder(course_deg - wanted, 360.0)) < 25.0; };
+    CHECK(points(course({}), 90) && points(course({stranger(0x100000020ULL, 90, 45, ContactAffiliation::Hostile)}), 0) && points(course({stranger(0x100000020ULL, 90, 45, ContactAffiliation::Unknown)}), 0));
+    auto liner = stranger(0x100000020ULL, 90, 45, ContactAffiliation::Unknown); std::snprintf(liner.signal, sizeof(liner.signal), "Airliner"); liner.signal_military = 0;
+    CHECK(points(course({liner}), 90) && points(course({stranger(0x100000020ULL, 90, 70, ContactAffiliation::Hostile)}), 90)); // Too far away.
+
+    // A carrier keeps a patrol up while there is an enemy to expect, a base only after somebody came near.
+    const auto patrols = [&](TrackState host, std::vector<TrackState> others) {
+        ComputerCommander c; others.push_back(host); int n = 0;
+        for (const auto& o : c.think(picture(0, others, {fighter(31), fighter(32), fighter(33), fighter(34)})))
+            if (o.air_order == AirOrder::Patrol) { CHECK(o.follow_count == 1 && o.follow[0] == 10 && o.patrol_count == 1 && std::abs(o.station_deg - 90.0) < 2.0); ++n; }
+        return n; };
+    auto carrier = home; carrier.is_base = 0; carrier.catapults = 4; carrier.arresting_gear = 1;
+    CHECK(patrols(carrier, {base(BASE, 500, 0)}) == 2 && patrols(carrier, {}) == 0 && patrols(home, {base(BASE, 500, 0)}) == 0);
+    CHECK(patrols(home, {stranger(0x100000020ULL, 240, 0, ContactAffiliation::Hostile)}) == 2);
+
+    // A helicopter low on fuel goes to a ship near by, not to one that is as far as home.
+    const auto refuels = [&](double ship_x, uint8_t state) {
+        ComputerCommander c; auto helo = jet(50, 100, 0); helo.weapon_count = 0; helo.fuel_state = state; helo.can_refuel = 1; helo.home_nm = 60; helo.speed_kts = helo.cruise_kts = 110;
+        for (const auto& o : c.think(picture(0, {helo, own(1, ship_x, 0)}))) if (o.air_order == AirOrder::Refuel) { CHECK(o.base_id == 1 && o.controlled_id == 50); return true; }
+        return false; };
+    CHECK(refuels(90, 1) && !refuels(90, 0) && !refuels(150, 1));
 }
 
 // ---- Whole games ----
@@ -219,7 +287,25 @@ void games() {
       CHECK(find(*sim, 1) && find(*sim, 1)->dp < find(*sim, 1)->max_dp && find(*sim, 1)->dp > 0); }
     { const auto sim = play({unit(1, IOWA, "BLUE", 0, 0), unit(2, KINLOSS, "RED", 15, 0), unit(3, KEFLAVIK, "BLUE", -300, 0)}, 30);
       CHECK(!find(*sim, 2) || find(*sim, 2)->dp < find(*sim, 2)->max_dp); }
+    // GR-126. 620 nm: they meet a tanker on the way, hit the base and are back with fuel left.
+    { Json tanker = aboard(41, 999000117, "BLUE", 1, ""); tanker["refuelling_gear"] = "drogue";
+      const auto sim = play({unit(1, KEFLAVIK, "BLUE", 0, 0), unit(2, KINLOSS, "RED", 620, 0), aboard(11, 999000272, "BLUE", 1, "jdam"), aboard(12, 999000272, "BLUE", 1, "jdam"), tanker}, 240);
+      CHECK((!find(*sim, 2) || find(*sim, 2)->dp < find(*sim, 2)->max_dp) && in_hangar(*sim, 11) && in_hangar(*sim, 12) && in_hangar(*sim, 41)); }
+    // Nimitz keeps a Tomcat up, by turns, 40 nm towards the enemy.
+    { int minutes = 0, all = 0;
+      Json deck = unit(1, 999000119, "BLUE", 0, 0); deck["navigation"] = {{"heading_deg", 0}, {"speed_kts", 25}};
+      std::ifstream input(root / "tests/scenarios/two_carriers.json"); const Json ships = Json::parse(input);
+      for (const auto& u : ships.at("units")) if (u.at("name") == "USS Nimitz") deck["ship_id"] = u.at("ship_id");
+      Json wing = Json::array({deck, unit(2, KINLOSS, "RED", 500, 0)});
+      for (int i = 0; i < 6; ++i) wing.push_back(aboard(11 + i, 10, "BLUE", 1, "", i < 2 ? "ready" : "armed"));
+      play(wing, 300, "normal", Json::object(), [&](Simulation& sim) {
+          if (std::fmod(sim.sim_time, 60.0) >= 1.0 || sim.sim_time < 1800.0) return;
+          ++all;
+          const Entity* ship = find(sim, 1);
+          minutes += std::any_of(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.alive && e.patrol && !e.flight.returning_to && std::abs(geo::distance(e, *ship) - 40.0) < 15.0; }); });
+      std::printf("a Tomcat on patrol for %d of %d minutes\n", minutes, all);
+      CHECK(minutes * 10 >= all * 8); }
 }
 }
 
-int main() { settings(); missiles_of_ships(); raids(); shelling(); games(); std::puts("GR-125 air war: ok"); }
+int main() { settings(); missiles_of_ships(); raids(); shelling(); support(); games(); std::puts("GR-125, GR-126 air war: ok"); }
