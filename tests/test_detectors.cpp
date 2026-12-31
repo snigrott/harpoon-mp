@@ -1,5 +1,6 @@
 // GR-108 and GR-109: magnetic detectors and infrared sensors.
 #include "miles.hpp"
+#include "computer_players.hpp"
 #include "sensors/detectors.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -24,7 +25,7 @@ Json ship(int id, int record, const char* side, double x, double y, double headi
 void load(Simulation& sim, Json units, const char* rain = "none") {
     miles::map = {};
     const Json rules{{"weapons_air", "hold"}, {"weapons_surface", "hold"}, {"weapons_subsurface", "hold"}, {"radar", "passive"}};
-    const Json file{{"schema_version", "1.1"}, {"time", {{"start_time_utc", "2026-12-20T23:00:00Z"}}}, // Night at the map's middle.
+    const Json file{{"schema_version", "1.1"}, {"time", {{"start_time_utc", "2026-12-09T23:00:00Z"}}}, // Night, and a new moon.
         {"environment", {{"sea_state", 1}, {"game_sensor_environment", {{"rain", rain}}}}}, {"units", std::move(units)}, {"sides", Json::array({
         {{"id", "BLUE"}, {"relations", {{"RED", "hostile"}}}, {"rules_of_engagement", rules}}, {{"id", "RED"}, {"relations", {{"BLUE", "hostile"}}}, {"rules_of_engagement", rules}}})}};
     if (!miles::load_json(sim, file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
