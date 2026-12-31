@@ -117,6 +117,7 @@ void Simulation::restock(Entity& e) {
     e.dogfight.rounds = full.dogfight.rounds;
     e.dogfight.mounts = full.dogfight.mounts;
     e.buoys = full.buoys;
+    e.mines = full.mines;
     e.countermeasure_inventory = full.countermeasure_inventory;
     e.chaff_count = full.chaff_count;
     e.magazine_expenditures.clear();
@@ -468,6 +469,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         if (std::filesystem::is_directory(data_root / "facilities")) load_catalog(data_root / "facilities", "facility_id", facilities);
         load_catalog(sensors_dir, "sensor_id", sensors);
         load_catalog(weapons_dir, "weapon_id", weapons);
+        read_mine_records(project_root, weapons); // GR-113.
         std::set<uint32_t> reserved_ids;
         for (const auto& unit : root["units"])
             if (unit.contains("unit_id")) reserved_ids.insert(unit.at("unit_id").get<uint32_t>());
@@ -695,6 +697,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                     tonnes("displacement_full_t"), tonnes("displacement_empty_t"), ent.is_submarine);
             }
             read_air_operations(ent, ship, attrs, unit, starts_aboard);
+            read_mines_aboard(ent, attrs, unit);
             ent.armor = game_armor::read(attrs);
             ent.gunnery_standard = attrs.value("gunnery_standard", ent.gunnery_standard);
             if (ent.gunnery_standard < 4 || ent.gunnery_standard > 6) throw std::runtime_error("invalid gunnery_standard");
@@ -1230,6 +1233,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         for (const Side side : {Side::Blue, Side::Red, Side::Neutral}) name_groups(side); // GR-098.
         give_callsigns();
         read_victory(root);
+        read_minefields(root);
         chart_bases();
         log_event("ENVIRONMENT: scenario-wide game rain=%s | sea state=%d %s visibility=%.0f%% radar duct=%s | terrain screens=%zu",
                   game_sensor_environment.rain.c_str(),

@@ -3,7 +3,7 @@
   "scenario": {
     "id": "tutorial_1_ships",
     "title": "Tutorial 1: Two Ships",
-    "description": "Start here, as BLUE. One destroyer on each side, 26 nm apart in the South China Sea: finding a ship, naming it, firing missiles and defending against them. About 10 minutes of game time. The engagement is invented."
+    "description": "Start here, as BLUE. One destroyer on each side of a shipping lane off Kaohsiung, at the south end of the Taiwan Strait, 24 nm apart, and three merchants between them: finding a ship, telling her from the others, firing missiles and defending against them. About 10 minutes of game time. The engagement is invented."
   },
   "time": {
     "start_time_utc": "2026-05-12T02:00:00Z"
@@ -20,8 +20,8 @@
   },
   "map": {
     "coordinate_system": "WGS84",
-    "center_lat": 16.5,
-    "center_lon": 117.0,
+    "center_lat": 22.35,
+    "center_lon": 119.872,
     "distance_unit": "nm"
   },
   "sides": [
@@ -31,7 +31,7 @@
         {"type": "destroy", "units": [2], "decides": true}
       ],
       "name": "US Navy",
-      "briefing": "You command the destroyer USS Milius. Kunming, a Chinese destroyer, is about 26 nm to the west, with her radar on. Your WRA (Weapons Release Authorization) is Hold against ships and submarines: nothing leaves until you order it. Your ship shoots down missiles by herself.\n1. Click the contact in the west. Wait until it is named as Kunming, about 3 minutes.\n2. Fire all 8 Harpoons at her.\n3. Follow at once with SM-2s, one after another, until she sinks. They are much faster than Harpoon and reach a ship from 25 nm, though 90 nm against aircraft.\n4. Watch your own defences deal with her missiles.\nWaiting is dangerous: she fires too.",
+      "briefing": "You command the destroyer USS Milius. Kunming, a Chinese destroyer, is about 24 nm to the west, with her radar on. Between you runs a shipping lane, and three merchants come up it from the south on their way to Kaohsiung. Your WRA (Weapons Release Authorization) is Hold against ships and submarines: nothing leaves until you order it. Your ship shoots down missiles by herself.\n1. Click the contacts. Those in the south-west are the merchants; Kunming is due west. Wait until she is named, after about 3 minutes. Never fire at a ship that has no name.\n2. Fire all 8 Harpoons at Kunming.\n3. Follow at once with SM-2s, one after another, until she sinks. They are much faster than Harpoon and reach a ship from 25 nm, though 90 nm against aircraft.\n4. Watch your own defences deal with her missiles. \nDo not wait too long. After a quarter of an hour the merchants pass between you, in the way of your missiles, and within half an hour she will know who you are and attack.",
       "relations": {
         "RED": "hostile",
         "NEUTRAL": "neutral"
@@ -51,7 +51,7 @@
         {"type": "destroy", "units": [1], "decides": true}
       ],
       "name": "PLA Navy",
-      "briefing": "You command the destroyer Kunming. USS Milius is about 26 nm to the east with her radar on. So is yours. You carry 16 YJ-18A anti-ship missiles.",
+      "briefing": "You command the destroyer Kunming. USS Milius is about 24 nm to the east with her radar on. So is yours. Three merchants come up the shipping lane between you, bound for Kaohsiung: name a contact before you fire. You carry 16 YJ-18A anti-ship missiles.",
       "relations": {
         "BLUE": "hostile",
         "NEUTRAL": "neutral"
@@ -63,6 +63,10 @@
         "radar": "active",
         "sonar": "passive"
       }
+    },
+    {
+      "id": "NEUTRAL",
+      "name": "Merchants"
     }
   ],
   "units": [
@@ -72,7 +76,7 @@
       "name": "USS Milius",
       "side": "BLUE",
       "position": {
-        "x_nm": 0,
+        "x_nm": 12,
         "y_nm": 0
       },
       "navigation": {
@@ -87,7 +91,7 @@
       "name": "CNS Kunming",
       "side": "RED",
       "position": {
-        "x_nm": -26,
+        "x_nm": -12,
         "y_nm": 0
       },
       "navigation": {
@@ -95,6 +99,84 @@
         "heading_deg": 90,
         "speed_kts": 15
       }
+    },
+    {
+      "unit_id": 12,
+      "ship_id": 999000001,
+      "name": "Ever Harmony",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 0.4,
+        "y_nm": -3
+      },
+      "navigation": {
+        "course_deg": 2,
+        "heading_deg": 2,
+        "speed_kts": 13
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Manila",
+        "to": "Kaohsiung"
+      },
+      "route": [
+        {"latitude": 22.42, "longitude": 119.9},
+        {"latitude": 22.573, "longitude": 120.287, "speed_kts": 0}
+      ]
+    },
+    {
+      "unit_id": 11,
+      "ship_id": 999000275,
+      "name": "Formosa Pearl",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 0.4,
+        "y_nm": -4.5
+      },
+      "navigation": {
+        "course_deg": 2,
+        "heading_deg": 2,
+        "speed_kts": 12
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Singapore",
+        "to": "Kaohsiung"
+      },
+      "route": [
+        {"latitude": 22.42, "longitude": 119.9},
+        {"latitude": 22.567, "longitude": 120.285, "speed_kts": 0}
+      ]
+    },
+    {
+      "unit_id": 13,
+      "ship_id": 999000276,
+      "name": "Penghu Trader",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 0.4,
+        "y_nm": -6
+      },
+      "navigation": {
+        "course_deg": 2,
+        "heading_deg": 2,
+        "speed_kts": 11
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Manila",
+        "to": "Kaohsiung"
+      },
+      "route": [
+        {"latitude": 22.42, "longitude": 119.9},
+        {"latitude": 22.561, "longitude": 120.285, "speed_kts": 0}
+      ]
     }
   ]
 }

@@ -737,6 +737,8 @@ void MainWindow::buildInterface() {
         plot_->setFocus();
     });
     connect(plot_, &TacticalPlotWidget::toolChanged, this, [this](MapTool tool) {
+        if (tool == MapTool::Select && mineLine_.unit) // No point has come and none is asked for: called off.
+            QTimer::singleShot(0, this, [this] { if (plot_->tool() == MapTool::Select) mineLine_ = {}; });
         if (tool != MapTool::Select || picking_ < 0) return;
         QTimer::singleShot(0, this, [this] { // After the point itself has arrived, or none was picked.
             picking_ = -1;
@@ -745,6 +747,7 @@ void MainWindow::buildInterface() {
         });
     });
     connect(plot_, &TacticalPlotWidget::pointPicked, this, [this](double x, double y) {
+        if (mineLine_.unit) return minePointPicked(x, y);
         if (picking_ < 0) return;
         orders_->setPoint(picking_, x, y);
     });
@@ -2741,6 +2744,54 @@ void MainWindow::dropBuoy(uint32_t aircraft, BuoyKind kind) {
     sendPacket(&command, sizeof(command), "The order was not sent");
 }
 
+// GR-113: two clicks, one for each end of the line.
+void MainWindow::addMineItems(QMenu& menu, const TrackState& unit) {
+    const auto id = static_cast<uint32_t>(unit.id);
+    if (unit.laying_mines)
+        connect(menu.addAction("Stop Laying Mines"), &QAction::triggered, this, [this, id] { mineLine_ = {id}; sendMineOrder(2); mineLine_ = {}; });
+    QMenu* lay = nullptr;
+    for (size_t i = 0; i < unit.mine_kinds; ++i) {
+        const auto& mine = unit.mines[i];
+        if (!mine.count) continue;
+        if (!lay) { lay = menu.addMenu("Lay Mines"); lay->setEnabled(canCommand()); }
+        QMenu* type = lay->addMenu(QString("%1 (%2 left)").arg(QString::fromUtf8(mine.name)).arg(mine.count));
+        for (const int yards : {50, 75, 100, 150, 200, 300, 500, 1000}) {
+            if (yards < mine.least_yd) continue;
+            connect(type->addAction(QString("Every %1 Yards: up to %2 nm…").arg(yards).arg(yards * (mine.count - 1) / 2025.37, 0, 'f', 1)), &QAction::triggered, this,
+                [this, id, kind = mine.type, yards] { mineLine_ = {id, kind, static_cast<uint16_t>(yards)}; pickMineLine("where the line of mines begins"); });
+        }
+    }
+}
+
+void MainWindow::pickMineLine(const char* what) {
+    plot_->setTool(MapTool::PickPoint);
+    toolLabel_->setText(QString("CLICK THE MAP: %1. Esc to cancel").arg(what));
+    plot_->setFocus();
+}
+
+void MainWindow::minePointPicked(double lon, double lat) {
+    if (!mineLine_.begun) {
+        mineLine_.begun = true; mineLine_.lon = lon; mineLine_.lat = lat;
+        return pickMineLine("where it ends");
+    }
+    CommandPacket command{};
+    command.mine_from_lon = static_cast<float>(mineLine_.lon); command.mine_from_lat = static_cast<float>(mineLine_.lat);
+    command.mine_to_lon = static_cast<float>(lon); command.mine_to_lat = static_cast<float>(lat);
+    command.mine_type = mineLine_.type; command.mine_spacing_yd = mineLine_.spacing_yd;
+    sendMineOrder(1, command);
+    mineLine_ = {};
+}
+
+void MainWindow::sendMineOrder(uint8_t order, CommandPacket command) {
+    const TrackState* own = canCommand() ? findTrack(mineLine_.unit) : nullptr;
+    if (!own || !connected_ || !peer_) return;
+    command.controlled_id = mineLine_.unit;
+    command.target_heading_deg = std::fmod(own->ordered_heading_deg + 360.0f, 360.0f);
+    command.target_speed_kts = own->ordered_speed_kts;
+    command.lay_mines = order;
+    sendPacket(&command, sizeof(command), "The order was not sent");
+}
+
 // The answer comes as a message, and stays in the contact's report.
 void MainWindow::askIdentity(uint64_t targetHandle) {
     if (debugView_ || !connected_ || !peer_ || !targetHandle || !controlledId_) return;
@@ -3765,6 +3816,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         QAction* chaff = menu.addAction("Deploy Chaff");
         chaff->setEnabled(canCommand());
         connect(chaff, &QAction::triggered, this, &MainWindow::deployChaff);
+        addMineItems(menu, *track);
         if (track->has_flight) {
             if (track->has_buoys)
                 for (const auto& [text, kind, left] : {std::tuple{"Drop Passive Sonobuoy (%1 left)", BuoyKind::Passive, track->buoys_passive}, {"Drop Active Sonobuoy (%1 left)", BuoyKind::Active, track->buoys_active}}) {

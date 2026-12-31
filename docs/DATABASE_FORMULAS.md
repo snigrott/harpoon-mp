@@ -220,6 +220,8 @@ for want of anything better. No published Chinese radar was available, so Chines
 | Under the keel, against a ship | 7.6 × √(TNT kg) |
 | Under the keel, against a submarine | 7.6 × √(TNT kg ÷ 2) |
 
+**Mines** ([GR-113](../rules/GR-113-mines.md)): the same damage, contact or under the keel, from the charge of the mine.
+
 **Homing torpedoes** by the year this version entered service. A copy keeps the generation of its original.
 
 | Generation | From | Hit chance | Homing range, if none is published |

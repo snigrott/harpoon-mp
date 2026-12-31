@@ -748,6 +748,7 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
     Entity* ship = cmd.controlled_id ? find_by_id(cmd.controlled_id) : find_ship(side);
     if (!ship || !ship->alive || ship->is_missile || ship->side != side) return nullptr;
     if (cmd.drop_buoy != BuoyKind::None) { drop_buoy(*ship, cmd.drop_buoy); return nullptr; }
+    if (cmd.lay_mines) { if (cmd.lay_mines <= 2) order_mines(*ship, cmd); return nullptr; }
     if (cmd.call_up) { if (ship->unmanned.fitted) call_up(*ship); return nullptr; }
     if (ship->unmanned.fitted && !ship->unmanned.link && !cmd.set_contact_affiliation) {
         if (!unattended.contains(side)) tell_damage(*ship, "HELM", "no control link, order not received");

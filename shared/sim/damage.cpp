@@ -215,10 +215,10 @@ void Simulation::roll_critical_hits(Entity& tgt, double damage, const game_criti
     double secondary_dp = 0.0; // Explosions and flooding that count at once.
     const int size = std::min(3, std::max(0, tgt.size_letter() - 'A' - (tgt.size_letter() >= 'D' ? 1 : 0)));
     if (tgt.is_submarine && underwater && source.cause != Cause::Collision) {
-        const int chance = source.cause == Cause::Torpedo
+        const int chance = source.hull_penetration_pct >= 0 ? source.hull_penetration_pct : source.cause == Cause::Torpedo
             ? crit::torpedo_penetration_pct(source.caliber_mm, tgt.double_hull, size)
             : crit::rocket_penetration_pct(tgt.double_hull, size);
-        if (damage_die(tgt, 100) <= chance) { rupture_pressure_hull(tgt); return; }
+        if (damage_die(tgt, 100) <= chance) { rupture_pressure_hull(tgt, source.rise_pct); return; }
     }
     // 14.1.2: for small craft the original points count, not those left.
     const bool small_craft = !tgt.is_submarine && tgt.displacement_t > 0.0 && game_visual::size_class(tgt.displacement_t) >= 5;
@@ -310,8 +310,8 @@ void Simulation::lose_radars(Entity& e, bool navigation) {
     sensors_changed(e);
 }
 
-void Simulation::rupture_pressure_hull(Entity& e) {
-    const bool can_rise = e.vertical.depth_m <= game_critical_hits::INTERMEDIATE_1_M && damage_die(e, 2) == 1;
+void Simulation::rupture_pressure_hull(Entity& e, int rise_pct) {
+    const bool can_rise = e.vertical.depth_m <= game_critical_hits::INTERMEDIATE_1_M && (rise_pct == 50 ? damage_die(e, 2) == 1 : damage_die(e, 100) <= rise_pct);
     if (!can_rise) { sink(e, "pressure hull ruptured"); return; }
     e.damage.sinking_at_sec = sim_time + damage_die(e, 10) * 2 * game_damage::GUN_TURN_SEC;
     e.vertical.ordered_elevation_m = 0.0;
