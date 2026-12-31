@@ -575,8 +575,12 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
             side_weapon_event(ship.side, "CAUTION: land near the target can draw the seeker of " + weapon.name);
         }
     }
+    if (seeker.passive_radar) { // GR-115.
+        if (plotted) return reject("flies straight at its radar");
+        if (!contact->observed_radar_active && !hears_radar(ship, enemy)) return reject("hears no radar of this target"); // On the rail its own seeker listens ahead.
+    }
     if (enemy.land_base && game_missile_guidance::has_modelled_seeker(seeker)) return reject("has a seeker that only finds ships");
-    if (!bearing_only && !game_missile_guidance::has_modelled_seeker(seeker) && !within_radio_horizon(ship, enemy))
+    if (!bearing_only && !seeker.passive_radar && !game_missile_guidance::has_modelled_seeker(seeker) && !within_radio_horizon(ship, enemy))
         return reject("must be steered, and the target is beyond the horizon");
     const auto pop_up = game_missile_flight::pop_up(weapon.catalogue_attributes); // GR-051.
     if (path.popup && pop_up == game_missile_flight::PopUp::None) return reject("cannot make a pop-up attack");
@@ -622,7 +626,16 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
     missile.maneuver = maneuver == "weaving" ? game_point_defense::Maneuver::Weaving
         : maneuver == "none" ? game_point_defense::Maneuver::None : game_point_defense::Maneuver::Unknown;
     missile.popup = path.popup || pop_up == game_missile_flight::PopUp::Always;
-    if (game_missile_guidance::has_modelled_seeker(missile.missile_seeker)) {
+    missile.warhead_kg = weapon.catalogue_attributes.value("warhead", nlohmann::json::object()).value("weight_kg", 0.0);
+    missile.salvo_scout = weapon.catalogue_attributes.value("salvo_scout", false);
+    if (missile.missile_seeker.passive_radar) {
+        solution.launched_sec = sim_time;
+        if (!bearing_only) solution.bearing_deg = heading_to(ship, contact->estimated_lon, contact->estimated_lat);
+        solution.aim_lon = contact->estimated_lon; solution.aim_lat = contact->estimated_lat;
+        missile.missile_launch = solution;
+        missile.heading_deg = solution.bearing_deg;
+        missile.update_missile_seeker_emission(d);
+    } else if (game_missile_guidance::has_modelled_seeker(missile.missile_seeker)) {
         // The missile takes the launch solution, never the target entity.
         missile.missile_guidance = MissileGuidance::Midcourse;
         missile.missile_enable_distance_nm = std::max(2.0, weapon.min_range_nm);

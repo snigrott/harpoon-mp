@@ -1,0 +1,57 @@
+{
+  "weapon_id": 999000284,
+  "name": "AGM-88B HARM",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/AGM-88_HARM"
+  },
+  "description": "High-speed anti-radiation missile.",
+  "notes": "Range 80 nm from high up, Mach 2.9 at most and a warhead of 66 to 68 kg (Wikipedia); 66 kg and 2,280 km/h, used here as the average speed: cmano-db.com/weapon/619. ESTIMATED: smallest range, height of flight, and damage by the formula of GR-026, which counts only for what is not a radar.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 3,
+    "max_range_nm": 80,
+    "speed_kts": 1230,
+    "flight_altitude_m": 12000,
+    "damage_dp": 26,
+    "guidance": "Passive radar homing",
+    "role": "anti_ship",
+    "warhead": {
+      "weight_kg": 66
+    },
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "bearing_only",
+      "bearing_only_launch": true,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "passive_radar"
+      ],
+      "confidence": "medium",
+      "notes": "Homes on the radar that it was fired at. The target has to transmit when it is launched (GR-115)."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "passive_anti_radiation",
+        "inertial"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "seeker_generation": 3,
+      "confidence": "medium",
+      "notes": "Listens only. The generation is estimated."
+    },
+    "sea_skimmer_capable": false,
+    "rail_launched": true,
+    "radar_signature": "very_small"
+  }
+}

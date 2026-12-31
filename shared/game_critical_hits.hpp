@@ -46,6 +46,11 @@ inline int count(double damage, double remaining, int d6) {
     return std::max(0, tenths + d6 - 5) + above;
 }
 
+// 7.4.2: what a warhead does that bursts above a radar, by its weight.
+inline int airburst_hits(double warhead_kg, int d6) {
+    return warhead_kg <= 10.0 ? 1 : warhead_kg <= 20.0 ? (d6 + 1) / 2 : warhead_kg <= 50.0 ? d6 : warhead_kg <= 100.0 ? d6 + 2 : d6 + 3;
+}
+
 // Extra critical hits from a missile's airframe, by its damage.
 inline int missile_extra(double weapon_dp, int d6) {
     return weapon_dp < 10.0 ? 0 : weapon_dp < 25.0 ? (d6 + 2) / 3 : weapon_dp < 45.0 ? (d6 + 1) / 2 : d6;

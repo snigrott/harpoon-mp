@@ -109,8 +109,8 @@ Detection, classification and identification change only where they break the ga
 - [x] W14. A gun salvo that misses can hit a ship near the target (7.3): was in the game already (GR-069)
 - [x] W15. No SAM at a low target within 5° of a friendly ship (7.3) (GR-088)
 - [x] W16. Active seekers of generation 1 to 3 lock on to land within 5 nm of the target (7.4.4) (GR-088)
-- [ ] W17. Scout missile of the P-700, which finds targets for the rest of its salvo (7.4.8). The sprint of the YJ-18 is in the game: it really flies faster.
-- [ ] W18. Anti-radiation missiles and home on jam (7.4.2). No such weapon is in the catalogue yet.
+- [x] W17. (GR-116) Scout missile of the P-700, which finds targets for the rest of its salvo (7.4.8). The sprint of the YJ-18 is in the game: it really flies faster.
+- [x] W18. (GR-115) Anti-radiation missiles and home on jam (7.4.2).
 - [x] W19. Sea state 7 stops trainable launchers and ahead-thrown weapons, 9 the fixed and vertical ones (7.6). (GR-088)
 - [x] W20. A torpedo that missed can be steered back by its wire, with 40% that the wire breaks (10.2.7)
 - [x] W21. Torpedo tubes: what each is loaded with, three minutes to reload one, two at a time in Western and four in Russian boats (GR-114)

@@ -73,6 +73,9 @@ inline MissileSeekerRuntime seeker_from_catalogue(const nlohmann::json& attribut
                                                   double weapon_range_nm) {
     MissileSeekerRuntime profile{};
     const auto seeker = attributes.value("seeker_emission", nlohmann::json::object());
+    if (const auto types = seeker.value("seeker_types", nlohmann::json::array()); types.is_array())
+        profile.passive_radar = std::find(types.begin(), types.end(), "passive_anti_radiation") != types.end();
+    profile.home_on_jam = attributes.value("home_on_jam", false);
     const auto activation = seeker.value("rf_emission_activation_phase", std::string("unknown"));
     profile.active_radar = seeker.value("rf_emission_mode", std::string("unknown")) == "active_radar";
     profile.activation_phase =
@@ -131,7 +134,7 @@ inline bool supports_bearing_only_launch(const nlohmann::json& attributes, doubl
             fire_control.at(key).get<bool>();
     };
     return flag("bearing_only_launch") && !flag("director_required") &&
-        has_modelled_seeker(seeker_from_catalogue(attributes, weapon_range_nm));
+        (has_modelled_seeker(seeker_from_catalogue(attributes, weapon_range_nm)) || seeker_from_catalogue(attributes, weapon_range_nm).passive_radar);
 }
 
 struct OwnBearing {

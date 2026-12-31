@@ -140,7 +140,10 @@ void Simulation::steer_seeker_missile(Entity& missile, double dt_sec) {
         missile.target_id = 0;
         missile.missile_missed_scans = 0;
     };
-    if (missile.missile_guidance == MissileGuidance::Midcourse && missile.missile_seeker_emitting) {
+    if (missile.scouting) // GR-116: high up with its radar on, until it is as close as the others switch on.
+        missile.scouting = missile.missile_guidance == MissileGuidance::Midcourse && guidance::activation_distance(launch, missile.lon, missile.lat,
+            missile.missile_distance_travelled_nm, std::numeric_limits<double>::infinity()) > missile.missile_seeker.terminal_activation_range_nm;
+    if (missile.missile_guidance == MissileGuidance::Midcourse && missile.missile_seeker_emitting && !missile.scouting) {
         missile.missile_guidance = MissileGuidance::Search;
         if (missile.missile_terminal_speed_kts > 0.0) {
             missile.speed_kts = missile.missile_terminal_speed_kts;
@@ -171,7 +174,7 @@ void Simulation::steer_seeker_missile(Entity& missile, double dt_sec) {
     }
 
     sensor_common::schedule_scan(seeker, missile.missile_seeker_emitting, sim_time);
-    if (!seeker.scan_due) return;
+    if (!seeker.scan_due || missile.scouting) return;
     const auto look = [&](const Entity& ship) {
         return guidance::seeker_look(missile, ship,
             evaluate_detection_environment(missile, ship), sim_time);

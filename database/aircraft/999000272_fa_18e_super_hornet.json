@@ -162,5 +162,17 @@
       "quantity": 2,
       "notes": "Representative load."
     }
+  ],
+  "loadouts": [
+    {
+      "id": "harm",
+      "name": "Radar hunting: 2 HARM",
+      "notes": "Representative load.",
+      "weapons": [
+        { "weapon_id": 999000284, "label": "AGM-88B HARM", "quantity": 2 },
+        { "weapon_id": 999000259, "label": "AIM-120C AMRAAM", "quantity": 2 },
+        { "weapon_id": 999000260, "label": "AIM-9X Sidewinder", "quantity": 2 }
+      ]
+    }
   ]
 }

@@ -206,6 +206,14 @@
           "maximum": 4,
           "description": "GR-064. Decoys against torpedoes only: their Harpoon V generation."
         },
+        "home_on_jam": {
+          "type": "boolean",
+          "description": "GR-115. A jammer does not deceive it but leads it to the ship."
+        },
+        "salvo_scout": {
+          "type": "boolean",
+          "description": "GR-116. One of a salvo flies high with its radar on and tells the others what it finds."
+        },
         "countermeasure_type": {
           "enum": [
             "chaff",
@@ -463,7 +471,7 @@
               ],
               "minimum": 1,
               "maximum": 4,
-              "description": "Harpoon V generation of an active-radar seeker. Sets its clutter resistance and, without seeker_range_nm, its reach by target size (GR-015, GR-025)."
+              "description": "Harpoon V generation of the seeker. passive_anti_radiation: from the second on it remembers where the radar was (GR-115). An active-radar seeker: Sets its clutter resistance and, without seeker_range_nm, its reach by target size (GR-015, GR-025)."
             },
             "eccm_generation": {
               "type": "integer",

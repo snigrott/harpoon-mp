@@ -11,6 +11,12 @@
     "low_m": 30,
     "friendly_deg": 5
   },
+  "anti_radiation": {
+    "_comment": "Missiles that home on a radar (GR-115). How often one hits, the share of that when the radar has been switched off, and how far away it still hears the radar.",
+    "hit_percent": 80,
+    "silent_share_percent": 25,
+    "hears_nm": 100
+  },
   "seeker_near_land": {
     "_comment": "Active radar seekers up to this generation take land within within_nm of the ship for the ship.",
     "generation": 3,

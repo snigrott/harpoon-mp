@@ -183,13 +183,14 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
 
 ## Every page used, and by what
 
-Written by `tools/sources.py --write`; do not edit by hand. 439 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
+Written by `tools/sources.py --write`; do not edit by hand. 441 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
 
-<details><summary>en.wikipedia.org (151)</summary>
+<details><summary>en.wikipedia.org (153)</summary>
 
 | Page | Used by |
 |---|---|
 | <https://en.wikipedia.org/wiki/9K33_Osa> | tools/data/public_facts.json |
+| <https://en.wikipedia.org/wiki/AGM-88_HARM> | GR-115, weapons/999000284_agm_88_harm |
 | <https://en.wikipedia.org/wiki/AIM-120_AMRAAM> | weapons/999000259_aim_120c_amraam |
 | <https://en.wikipedia.org/wiki/AIM-9_Sidewinder> | weapons/999000260_aim_9x_sidewinder |
 | <https://en.wikipedia.org/wiki/AK-176> | weapons/999000085_h_pj_26 |
@@ -244,6 +245,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 439 pages. To update
 | <https://en.wikipedia.org/wiki/Kager%C5%8D-class_destroyer> | ships/kagero_1942 |
 | <https://en.wikipedia.org/wiki/Kalibr_(missile_family)> | weapons/999000250_kalibr_3m54, weapons/999000252_club_3m54e, weapons/999000253_club_3m54e1 |
 | <https://en.wikipedia.org/wiki/Kh-23_Grom> | weapons/999000127_kh_23m_grom |
+| <https://en.wikipedia.org/wiki/Kh-31> | GR-115, weapons/999000285_kh_31p |
 | <https://en.wikipedia.org/wiki/Kiev-class_aircraft_carrier> | sensors/top_sail_mr_600, ships/kiev_project_1143, tools/data/public_facts.json |
 | <https://en.wikipedia.org/wiki/Kildinstroy> | facilities/kildinstroy |
 | <https://en.wikipedia.org/wiki/Kilo-class_submarine> | GR-037, sensors/mgk_400_rubikon, ships/kilo_project_636_3, ships/kilo_project_877, ships/kilo_project_877ekm_club |
