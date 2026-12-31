@@ -64,7 +64,7 @@ copyright; free to download does not mean public domain.
 |---|---|---|---|
 | *Harpoon V Jumpstart*, 1 March 2026 | [Wargame Vault, free](https://www.wargamevault.com/product/320161/Harpoon-V-Jumpstart) | Repeated material must cite it | Data for four ships, the SH-60B and their equipment |
 | *Harpoon V Jumpstart*, 1 June 2021 | Superseded edition of the above | Same | One radar the new edition omits: SPS-49(V)5 |
-| *Admiralty Trilogy 2012 Standard Damage Point Summary*, 17 February 2015, by Larry Bond and Andy Doty | [Publisher, free PDF (June 2014 edition)](https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf) | None stated | Damage formula, modifiers and eleven ship entries, below |
+| *Admiralty Trilogy 2012 Standard Damage Point Summary*, 17 February 2015, by Larry Bond and Andy Doty | [Publisher, free PDF (June 2014 edition)](https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf) | None stated | Damage formula, modifiers and the ship entries below; ten more, in `tools/data/public_facts.json`, test the formula |
 | *Harpoon V Expanded Critical Hit Tables*, 1 March 2026 | [Publisher, free PDF](https://www.admiraltytrilogy.com/cic/Harpoon/H5_Expanded_Critical_Hit_Tables_20260301.pdf) | Reproduction must credit the Admiralty Trilogy Group | Critical hit tables and effects in [GR-027](rules/GR-027-critical-hits.md) |
 | *Harpoon V* errata: [June 2021 printing](https://www.admiraltytrilogy.com/cic/Harpoon/H5_June2021printingErrata_frozen20231001.pdf), [December 2025 printing](https://www.admiraltytrilogy.com/cic/Harpoon/Hpn%20V%201%20Dec%202025%20Printing%20Errata%2028%20Jul%2026.pdf), 28 July 2026 | Publisher, free PDFs | None stated | Corrections in [GR-025](rules/GR-025-publisher-corrections.md) |
 | [Russia's Navy errata](https://www.admiraltytrilogy.com/cic/Harpoon/H5_Russias_Navy_Errata_20260810.pdf), 10 August 2026 | Publisher, free PDF | None stated | AK-130 anti-air strength; Osa ratings |
@@ -104,6 +104,7 @@ Modifiers add up to no less than −75%:
 | Submarines | −50% |
 | Aluminum superstructure | −15% |
 | Soviet surface ships, 1956–1989 | −10% |
+| Others: type, material, age | See [Database formulas](docs/DATABASE_FORMULAS.md#ships) |
 
 Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
 
@@ -628,7 +629,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 507 pages. To update
 | Page | Used by |
 |---|---|
 | <https://admiraltytrilogy.com/simplot.php> | GR-005 |
-| <https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf> | ships/improved_los_angeles_class, ships/iowa_class_1984, ships/kiev_project_1143, ships/kilo_project_877, ships/kirov_project_1144_orlan, ships/krivak_i_project_1135, ships/nimitz_class_nimitz_1987, ships/oliver_hazard_perry_ffg7, ships/slava_project_1164_atlant, ships/sovremenny_project_956, ships/type_052d_luyang_iii, ships/type_054a_jiangkai_ii, ships/udaloy_project_1155, ships/victor_iii_project_671rtmk, ships/victor_iii_project_671rtmk_granat |
+| <https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf> | ships/improved_los_angeles_class, ships/iowa_class_1984, ships/kiev_project_1143, ships/kilo_project_877, ships/kirov_project_1144_orlan, ships/krivak_i_project_1135, ships/nimitz_class_nimitz_1987, ships/oliver_hazard_perry_ffg7, ships/slava_project_1164_atlant, ships/sovremenny_project_956, ships/type_052d_luyang_iii, ships/type_054a_jiangkai_ii, ships/udaloy_project_1155, ships/victor_iii_project_671rtmk, ships/victor_iii_project_671rtmk_granat, tools/data/public_facts.json |
 | <https://aerospaceweb.org/aircraft/fighter/f18ef> | aircraft/999000272_fa_18e_super_hornet |
 | <https://www.aerospaceweb.org/aircraft/bomber/tu22m/> | aircraft/999000248_backfire_c |
 | <https://www.af.mil/News/Article-Display/Article/104516/rq-4-global-hawk/> | aircraft/999000098_mq4c_triton |
