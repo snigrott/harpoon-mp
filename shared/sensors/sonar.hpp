@@ -163,6 +163,7 @@ struct SonarObservation {
     int classification_level = 0; // 1 nature, 2 propulsion, 3 class.
     game_sonar::Nature nature = game_sonar::Nature::Unknown;
     AcousticPropulsionType propulsion = AcousticPropulsionType::Unknown;
+    bool magnetic = false; // GR-108: no echo, but a position like one.
     std::array<char, 48> emitter{}; // Intercepts: the sonar or its band.
 };
 

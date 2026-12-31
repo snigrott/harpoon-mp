@@ -1,8 +1,7 @@
 #pragma once
 // Eyes: lookouts and optics. When they look, how far they see and what they make out.
 // All visual logic is here and in visual.cpp; the tables are in visual_rules.hpp (GR-016, GR-021).
-// Infrared sensors are in the database but have no rules yet, so they detect nothing (GR-021).
-// When they get rules, give them a module of their own beside this one.
+// Infrared sensors have a module of their own: infrared.cpp (GR-109).
 
 #include "common.hpp"
 #include "radar.hpp"

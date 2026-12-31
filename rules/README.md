@@ -100,6 +100,8 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-105](GR-105-civilians-avoid-fights.md) | Civil flights keep out of a fight | Implemented for airliners; live acceptance pending |
 | [GR-106](GR-106-finding-out-who-it-is.md) | A contact that does not answer is looked into; suspicious ships | Implemented; live acceptance pending |
 | [GR-107](GR-107-gunners-and-damaged-aircraft.md) | Turrets and tail guns; damaged aircraft | Implemented; live acceptance pending |
+| [GR-108](GR-108-magnetic-detectors.md) | Magnetic detectors (MAD) | Implemented; live acceptance pending |
+| [GR-109](GR-109-infrared-sensors.md) | Infrared cameras, and search and track | Implemented; live acceptance pending |
 
 The [punch list](../docs/PUNCHLIST_4.5.md) tracks open work. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the punch list.
 

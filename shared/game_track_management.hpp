@@ -752,7 +752,7 @@ void process(Side viewer_side, const char* side_label,
         for (const auto& observation : successful_active_sonar_observations) {
             const std::string designation = contact_designators.format(contact.contact_type, contact.track_number);
             char client_msg[256]{}, server_msg[384]{};
-            std::snprintf(client_msg, sizeof(client_msg), "ACTIVE SONAR ECHO [%s]: %s — sensor %d",
+            std::snprintf(client_msg, sizeof(client_msg), observation.magnetic ? "MAGNETIC CONTACT [%s]: %s" : "ACTIVE SONAR ECHO [%s]: %s — sensor %d",
                 side_label, designation.c_str(), observation.sensor_id);
             std::snprintf(server_msg, sizeof(server_msg),
                 "ACTIVE SONAR ECHO [%s]: %s — observer #%u sensor %d [ENTITY #%u TRUE: %s]",

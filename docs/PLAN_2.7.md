@@ -112,9 +112,9 @@ The owner agreed to this order: dogfights, MAD, sonobuoys, infrared, then what i
 
 | Next | What to know |
 |---|---|
-| S1. MAD | The records of the helicopters and patrol aircraft name it in their notes; nothing uses it. A new module in `shared/sensors/`, like the other four. GR-084 waits for it |
+| S1. MAD | Done ([GR-108](../rules/GR-108-magnetic-detectors.md)) |
 | S2. Sonobuoys | The P-3C, Il-38, SH-60B and others carried them. They are sensors that stay where they are and run out. `sonar` already has what a buoy hears; new are the buoys, their number and the radio link to the aircraft ([GR-082](../rules/GR-082-communications.md)) |
-| S3. Infrared | In the catalogue without rules ([GR-021](../rules/GR-021-visual-detection.md)). Clouds and height are there already from the heat seekers |
+| S3. Infrared | Done for aircraft ([GR-109](../rules/GR-109-infrared-sensors.md)). *Left open:* the sets of the J-11B, J-15 and Su-35S, which need a source |
 | W17, W18, W20, W21 | Rest of chapter 7. For W18 the catalogue needs an anti-radiation missile first |
 | A2, A4, A9, A11, A12, A13, A15 | Rest of chapter 9. A13 changes every air defense battle: on its own, with a comparison before and after. A9 needs an older heat seeker in the catalogue |
 | E4 | Second step of the data links |

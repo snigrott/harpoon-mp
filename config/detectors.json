@@ -1,0 +1,17 @@
+{
+  "about": "GR-108 and GR-109: magnetic detectors and infrared sensors of aircraft. Copy to player/detectors.json and keep only what you change.",
+  "magnetic": {
+    "reach_m": 600, "of_a_hull_of_t": 7000,
+    "sure_within": 0.7, "position_error_nm": 0.1
+  },
+  "infrared": {
+    "ship_from_the_side_nm": [17.5, 16.0, 14.5, 12.0, 9.0, 6.0, 3.0],
+    "ship_end_on": 0.59,
+    "aircraft_from_behind_nm": 27.0, "aircraft_from_ahead": 0.3,
+    "afterburner": 1.8, "propeller_or_rotor": 0.4,
+    "for_a_search_range_of_nm": 54.0,
+    "search_and_track_deg": 60.0,
+    "rain": {"none": 1.0, "light": 0.7, "moderate": 0.45, "heavy": 0.25, "torrential": 0.1},
+    "range_error": 0.2, "ship_named_within": 0.4
+  }
+}

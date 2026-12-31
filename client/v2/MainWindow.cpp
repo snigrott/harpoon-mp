@@ -3165,7 +3165,7 @@ void MainWindow::refreshInspector() {
     const QString solutionName = friendly ? "OWN UNIT" :
                                  bearingOnly ? "ESM BEARING" :
                                  passiveFix ? "PASSIVE FIX" :
-                                  track->solution == ContactSolution::ActiveSonarEcho ? "ACTIVE SONAR ECHO" :
+                                  track->solution == ContactSolution::ActiveSonarEcho ? "SONAR ECHO OR MAGNETIC CONTACT" :
                                  track->solution == ContactSolution::RadarTrack ?
                                      "RADAR TRACK" :
                                  "CONTACT";

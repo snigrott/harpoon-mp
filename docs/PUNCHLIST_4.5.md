@@ -10,9 +10,9 @@ This is the project's list of open work. It replaces the gate-by-gate list of De
 1. [x] **Chapter 6** (combat systems and fire control): compared and built (GR-082 to GR-084)
 2. [ ] **Chapter 7** (weapons): compared and mostly built (GR-087, GR-088). Left: W17 and W18, after sonobuoys and MAD
 3. [ ] **Dogfights and the rest of chapter 9** (A1–A5). Compared; missiles built (GR-090), modern and Chinese fighters added (A14); turning (GR-093) and pilots' decisions (GR-094) built, guns and dogfight missiles (GR-096) too, propellers and helicopters (GR-100); left: A2, A4, A9, A11 to A13, A21 to A25.
-4. [ ] **Magnetic detection (MAD)** (S1)
+4. [x] **Magnetic detection (MAD)** (S1)
 5. [ ] **Sonobuoys** (S2)
-6. [ ] **Infrared sensors** (S3)
+6. [x] **Infrared sensors** (S3)
 
 ## 2. Open issues
 
@@ -76,9 +76,9 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. The ot
 
 Detection, classification and identification change only where they break the game's rules or physics, or for a plain bug.
 
-- [ ] S1. MAD
+- [x] S1. MAD (GR-108)
 - [ ] S2. Sonobuoys
-- [ ] S3. Infrared and electro-optical sensors: in the catalogue, but they detect nothing yet
+- [x] S3. Infrared cameras and search-and-track sets of aircraft (GR-109)
 - [ ] S4. Real land that blocks radar. Today only screens drawn in a scenario do.
 - [ ] S5. Recognizing ship classes by radar image
 - [ ] S6. Time to stream a towed array
