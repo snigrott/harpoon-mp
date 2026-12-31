@@ -54,6 +54,6 @@ This holds for ESM and for sonar. Radar, sightings and echoes measure a position
 - How many optical directors a ship has is not in the records, so each kind of gun is taken to have its own.
 - A director that aims at aircraft or missiles is counted separately ([GR-058](GR-058-point-defense.md)).
 - Data links do not help radar operators.
-- Sonobuoys and magnetic detection, with which a helicopter would find that position, are still to come (`docs/PUNCHLIST_4.5.md`).
+- A helicopter finds that position with its magnetic detector ([GR-108](GR-108-magnetic-detectors.md)). Sonobuoys are still to come (`docs/PUNCHLIST_4.5.md`).
 
 Test: `tests/test_fire_control.cpp`.

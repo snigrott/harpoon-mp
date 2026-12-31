@@ -20,6 +20,11 @@ Aircraft climb over high ground by themselves and then return to the height you 
 - An aircraft hit by gunfire flies on, slower and with wider turns. From 30% damage it goes home by itself; a new course overrides that. After landing it needs repairs, up to 12 hours. A missile that hits destroys it ([GR-107](../../rules/GR-107-gunners-and-damaged-aircraft.md)).
 - Turrets and tail guns, as on the Sunderland, Hudson and Backfire C, fire by themselves at hostile aircraft in their arc. On **Hold** they still shoot back at one that attacks.
 
+## Finding ships, aircraft and submarines
+
+- **Infrared:** Orion, May and Seahawk see ships by their heat at night too, and name them close by. Flanker, Fulcrum and Foxhound find aircraft in front of them without radar, farthest from behind. Rain and cloud stop it ([GR-109](../../rules/GR-109-infrared-sensors.md)).
+- **Magnetic detector:** fly over a submarine at about 100 m to learn exactly where it is. It works for some 500 m to each side ([GR-108](../../rules/GR-108-magnetic-detectors.md)).
+
 ## Refuelling
 
 **Refuelling from a ship:** right-click a Seahawk, Seasprite or Sea King and choose **Refuel From**. It flies beside the ship for 15 minutes and is full, even at a ship it cannot land on ([GR-055](../../rules/GR-055-refuelling-from-ships.md)).

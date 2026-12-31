@@ -31,6 +31,7 @@
 #include "game_air_operations.hpp"
 #include "game_air_combat.hpp"
 #include "game_dogfight.hpp"
+#include "sensors/detectors.hpp"
 #include "order_log.hpp"
 #include "player_log.hpp"
 #include "protocol.hpp"
@@ -324,6 +325,7 @@ struct Entity {
     game_ship_handling::Hull hull() const {
         return {game_visual::size_class(displacement_t), merchant_hull, controllable_pitch, base_max_speed_kts, waterjet};
     }
+    detectors::Fit detectors; // GR-108, GR-109.
     game_dogfight::State dogfight; // GR-094, GR-096.
     double evading_missile_until_sec = -1.0; // GR-048, aircraft only.
     double guided_on_until_sec = -1.0, guided_on_deg = 0.0;

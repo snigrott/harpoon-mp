@@ -147,6 +147,8 @@ inline void record_target(PlatformEvidenceLogs& logs, uint32_t target_id,
             sample.time_sec > previous->time_sec + 1e-9) {
             auto& count = local.active_sonar_observation_counts[sample.sensor_id];
             if (count < 2) ++count;
+            if (sample.classification_level > local.best_sonar_classification.classification_level)
+                local.best_sonar_classification = sample; // GR-108.
         }
         record_sample(logs, sample.observer_id, target_id, sample,
             &PlatformContactRecord::active_sonar_observations, sensor_key);

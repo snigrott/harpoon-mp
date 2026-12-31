@@ -85,6 +85,8 @@ Simulation::DetectionEvidencePhase Simulation::collect_detection_evidence() {
                 auto detected = game_sensor_detection::evaluate_pair(
                     sensor, target, d, sim_time, environment, pair_availability, availability);
                 limit_sonar_contacts(sensor, target, d, detected);
+                feel_for_steel(sensor, target, d, detected);
+                look_for_heat(sensor, target, d, environment, detected);
                 if (target.land_base && only_recorded) continue;
                 if (only_recorded) {
                     remember_sonar_contact(sensor.id, target.id, detected);

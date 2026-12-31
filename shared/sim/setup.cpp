@@ -47,6 +47,7 @@ void Simulation::read_air_operations(Entity& e, const nlohmann::json& record, co
     }
     if (e.contact_type == "air" && attrs.contains("flight")) {
         e.flight.spec = game_flight::read(attrs.at("flight"));
+        e.detectors = detectors::read_fit(record);
         e.missile_countermeasures = game_air_combat::read_countermeasures(attrs); // GR-090.
         const auto& body = record.value("characteristics", nlohmann::json::object());
         if (const double fuel = body.value("fuel_kg", 0.0); fuel > 0.0) e.flight.spec.kg_per_nm = fuel / e.flight.spec.range_nm;
@@ -249,6 +250,10 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/dogfight.json: ") + error.what()); }
         if (!dogfight_problem.empty()) log_event("[WARN] player/dogfight.json not used: %s", dogfight_problem.c_str());
         std::string hailing_problem;
+        try { detector_settings = detectors::load(project_root, hailing_problem); }
+        catch (const std::exception& error) { throw std::runtime_error(std::string("config/detectors.json: ") + error.what()); }
+        if (!hailing_problem.empty()) log_event("[WARN] player/detectors.json not used: %s", hailing_problem.c_str());
+        magnetic_told.clear();
         try { hailing = game_hailing::load(project_root, hailing_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/hailing.json: ") + error.what()); }
         if (!hailing_problem.empty()) log_event("[WARN] player/hailing.json not used: %s", hailing_problem.c_str());
