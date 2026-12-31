@@ -88,7 +88,11 @@ int main() {
             for (const auto& s : ship.at("sensors")) aimed |= catalog.find(SENSORS, s.at("sensor_id").get<int>())->data.at("game_attributes").contains("optical_director");
             CHECK(aimed && load(root, record->id()).empty());
         }
-        CHECK(wartime == 43 && scouts == 4);
+        // The catalogue grows independently of this test. Check minimum coverage, and the new 1940 class records by ID.
+        CHECK(wartime >= 62 && scouts >= 4);
+        for (const int id : {999000500, 999000501, 999000502, 999000503, 999000504, 999000505,
+                             999000506, 999000507, 999000508, 999000509, 999000510, 999000518, 999000529, 999000530, 999000531, 999000532, 999000533, 999000534, 999000535})
+            CHECK(platforms.at(id).era == "WWII");
     }
 
     // The rules of a field.

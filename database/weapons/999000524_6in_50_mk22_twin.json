@@ -1,0 +1,82 @@
+{
+  "weapon_id": 999000524,
+  "name": "6-inch/50 BL Mk XXII (twin)",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.navweaps.com/Weapons/WNBR_6-50_mk22.php"
+  },
+  "description": "Naval gun of the Second World War.",
+  "notes": "ESTIMATED (GR-069): published technical inputs and formula-derived game parameters; surface/land only. Rate is representative; no air-target rating.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 12.7,
+    "damage_by_range": [
+      {
+        "to_nm": 2.5,
+        "damage_dp": 18
+      },
+      {
+        "to_nm": 6.4,
+        "damage_dp": 15
+      },
+      {
+        "to_nm": 10.2,
+        "damage_dp": 13
+      },
+      {
+        "to_nm": 12.7,
+        "damage_dp": 12
+      }
+    ],
+    "caliber_mm": 152,
+    "role": "gun",
+    "barrels": 2,
+    "rounds_per_salvo": 2,
+    "reload_sec": 12,
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "local_control": true,
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Aimed by a gun radar that can point the guns, by optical directors, or with the sights of the mount."
+    },
+    "armor_piercing": {
+      "type": "Common",
+      "damage_dp": [
+        17,
+        13,
+        11,
+        10
+      ],
+      "belt_cm": [
+        7,
+        5,
+        3,
+        2
+      ],
+      "deck_cm": [
+        0,
+        0,
+        1,
+        2
+      ]
+    }
+  }
+}

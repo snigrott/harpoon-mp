@@ -1,0 +1,145 @@
+{
+  "ship_id": 999000505,
+  "name": "Admiral Hipper [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://navypedia.org/ships/germany/ger_cr_hipper.htm"
+  },
+  "notes": "1939–40 hull and fit: 14,050 t standard, 18,210 t full; FuMO 22; 22 torpedoes per Navypedia. Main and AA outfit follows existing NavWeaps-based record. Reconnaissance aircraft allocation is representative. Firing arcs and gunnery standard 4 are provisional game estimates; physical specifications and fit from the cited sources. Damage points computed by GR-032.",
+  "class_name": "Admiral Hipper",
+  "hull_number": null,
+  "ship_type": "Heavy Cruiser",
+  "map_symbol": "30120202",
+  "operator_country": "Germany",
+  "characteristics": {
+    "year_commissioned": 1939,
+    "displacement_standard_t": 14050,
+    "displacement_full_t": 18210,
+    "length_m": 205.9,
+    "beam_m": 21.3,
+    "draft_m": 7.9,
+    "crew": 1600,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 3
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 3
+    },
+    {
+      "sensor_id": 999000520,
+      "label": "FuMO 22 [Seetakt]",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000145,
+      "label": "20.3 cm/60 SK C/34",
+      "mounts": 4,
+      "quantity": 960,
+      "firing_arc": "F/F/A/A",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000146,
+      "label": "10.5 cm/65 SK C/33",
+      "mounts": 6,
+      "quantity": 4800,
+      "firing_arc": "P/S/P/S/P/S",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000225,
+      "label": "G7a",
+      "mounts": 4,
+      "quantity": 22,
+      "firing_arc": "P/S/P/S",
+      "firing_arc_status": "estimated",
+      "tubes": 3
+    }
+  ],
+  "mounts": [
+    {
+      "label": "4 mount(s): 20.3 cm/60 SK C/34",
+      "weapons": [
+        {
+          "weapon_id": 999000145,
+          "label": "20.3 cm/60 SK C/34",
+          "quantity": 960
+        }
+      ]
+    },
+    {
+      "label": "6 mount(s): 10.5 cm/65 SK C/33",
+      "weapons": [
+        {
+          "weapon_id": 999000146,
+          "label": "10.5 cm/65 SK C/33",
+          "quantity": 4800
+        }
+      ]
+    },
+    {
+      "label": "4 mount(s): G7a",
+      "weapons": [
+        {
+          "weapon_id": 999000225,
+          "label": "G7a",
+          "quantity": 22
+        }
+      ]
+    },
+    {
+      "label": "3.7 cm and 2 cm light AA",
+      "weapons": [],
+      "notes": "Not rated in current game; equipment documented only."
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 1,
+      "basis": "estimated"
+    },
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 8,
+      "deck_cm": 7,
+      "basis": "estimated",
+      "notes": "80 mm maximum belt, 30 mm upper deck and midpoint of 30–50 mm main deck."
+    },
+    "game_horizon_category": "cruiser",
+    "max_speed_kts": 32,
+    "damage_points": 496,
+    "in_service_year": 1939,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": [
+    {
+      "aircraft_id": 999000231,
+      "quantity": 3,
+      "role": "reconnaissance",
+      "notes": "Launched by catapult, lifted back aboard by crane (GR-076)."
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "ship_id": 999000503,
+  "name": "Tribal [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Tribal-class_destroyer_(1936)"
+  },
+  "notes": "Original main armament, four twin 4.7-inch mounts before the wartime 4-inch substitution. 1939 250 rounds/gun per NavWeaps. ASDIC not represented without a rated period sensor. Firing arcs and gunnery standard 4 are provisional game estimates; physical specifications and fit from the cited sources. Damage points computed by GR-032.",
+  "class_name": "Tribal",
+  "hull_number": null,
+  "ship_type": "Destroyer",
+  "map_symbol": "30120203",
+  "operator_country": "United Kingdom",
+  "characteristics": {
+    "year_commissioned": 1938,
+    "displacement_standard_t": 1884,
+    "displacement_full_t": 2560,
+    "length_m": 114.9,
+    "beam_m": 11.1,
+    "draft_m": 3.4,
+    "crew": 190,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 2
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000190,
+      "label": "4.7-inch/45 Mk XII",
+      "mounts": 4,
+      "quantity": 2000,
+      "firing_arc": "F/F/A/A",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000222,
+      "label": "Mark IX",
+      "mounts": 1,
+      "quantity": 4,
+      "firing_arc": "P&S",
+      "firing_arc_status": "estimated",
+      "tubes": 4
+    }
+  ],
+  "mounts": [
+    {
+      "label": "4 mount(s): 4.7-inch/45 Mk XII",
+      "weapons": [
+        {
+          "weapon_id": 999000190,
+          "label": "4.7-inch/45 Mk XII",
+          "quantity": 2000
+        }
+      ]
+    },
+    {
+      "label": "1 mount(s): Mark IX",
+      "weapons": [
+        {
+          "weapon_id": 999000222,
+          "label": "Mark IX",
+          "quantity": 4
+        }
+      ]
+    },
+    {
+      "label": "Light AA guns",
+      "weapons": [],
+      "notes": "Not rated in current game; equipment documented only."
+    },
+    {
+      "label": "Depth charges / mines where fitted; not yet rated",
+      "weapons": [],
+      "notes": "Not rated in current game; equipment documented only."
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 1,
+      "basis": "estimated"
+    },
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "gunnery_standard": 4,
+    "game_horizon_category": "destroyer",
+    "max_speed_kts": 36,
+    "damage_points": 130,
+    "in_service_year": 1938,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

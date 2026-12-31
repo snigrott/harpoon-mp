@@ -1,0 +1,156 @@
+{
+  "ship_id": 999000535,
+  "name": "Lützow (ex-Deutschland) [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.navypedia.org/ships/germany/ger_cr_deutschland.htm"
+  },
+  "notes": "Early 1940 fit with original 8.8 cm guns; NavWeaps dates their replacement before WWII, while ship refit chronology differs. This pre-refit representation is provisional. Radar fit representative. Representative magazine quantities and simplified arcs are estimates unless documented; gunnery standard 4; DP from GR-032. Light AA not modeled.",
+  "class_name": "Deutschland",
+  "hull_number": null,
+  "ship_type": "Heavy Cruiser",
+  "map_symbol": "30120202",
+  "operator_country": "Germany",
+  "characteristics": {
+    "year_commissioned": 1933,
+    "displacement_standard_t": 10600,
+    "displacement_full_t": 14290,
+    "length_m": 186,
+    "beam_m": 20.7,
+    "draft_m": 7.4,
+    "crew": 1000,
+    "propulsion": {
+      "name": "MAN diesels",
+      "shaft_count": 2
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 3
+    },
+    {
+      "sensor_id": 999000520,
+      "label": "FuMO 22 [Seetakt]",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000527,
+      "label": "28 cm/52 SK C/28 (triple)",
+      "mounts": 2,
+      "quantity": 720,
+      "firing_arc": "F/A",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000517,
+      "label": "15 cm/55 SK C/28 (single)",
+      "mounts": 8,
+      "quantity": 1200,
+      "firing_arc": "P/S/P/S/P/S/P/S",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000528,
+      "label": "8.8 cm/78 SK C/31 (twin)",
+      "mounts": 3,
+      "quantity": 3000,
+      "firing_arc": "P/S/A",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000225,
+      "label": "G7a",
+      "mounts": 2,
+      "quantity": 8,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "tubes": 4
+    }
+  ],
+  "mounts": [
+    {
+      "label": "2 mount(s): 28 cm/52 SK C/28 (triple)",
+      "weapons": [
+        {
+          "weapon_id": 999000527,
+          "label": "28 cm/52 SK C/28 (triple)",
+          "quantity": 720
+        }
+      ]
+    },
+    {
+      "label": "8 mount(s): 15 cm/55 SK C/28 (single)",
+      "weapons": [
+        {
+          "weapon_id": 999000517,
+          "label": "15 cm/55 SK C/28 (single)",
+          "quantity": 1200
+        }
+      ]
+    },
+    {
+      "label": "3 mount(s): 8.8 cm/78 SK C/31 (twin)",
+      "weapons": [
+        {
+          "weapon_id": 999000528,
+          "label": "8.8 cm/78 SK C/31 (twin)",
+          "quantity": 3000
+        }
+      ]
+    },
+    {
+      "label": "2 mount(s): G7a",
+      "weapons": [
+        {
+          "weapon_id": 999000225,
+          "label": "G7a",
+          "quantity": 8
+        }
+      ]
+    },
+    {
+      "label": "Light AA; scout aircraft",
+      "weapons": [],
+      "notes": "Documented only; not rated in this profile."
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 1,
+      "basis": "estimated"
+    },
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 8,
+      "deck_cm": 4.8,
+      "basis": "estimated",
+      "notes": "Representative maximum belt and typical deck from source; simplified whole-ship rating."
+    },
+    "game_horizon_category": "cruiser",
+    "max_speed_kts": 28,
+    "damage_points": 411,
+    "in_service_year": 1933,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "diesel",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: diesel machinery; no measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

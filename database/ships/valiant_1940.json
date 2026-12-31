@@ -1,0 +1,115 @@
+{
+  "ship_id": 999000530,
+  "name": "Valiant [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.historyofwar.org/articles/weapons_HMS_Valiant.html"
+  },
+  "notes": "1939 rebuild. Standard displacement estimated at 85% of published loaded displacement; dimensions based on https://en.wikipedia.org/wiki/HMS_Valiant_(1914). No later light AA or radar. Representative magazine quantities and simplified arcs are estimates unless documented; gunnery standard 4; DP from GR-032. Light AA not modeled.",
+  "class_name": "Queen Elizabeth",
+  "hull_number": null,
+  "ship_type": "Battleship",
+  "map_symbol": "30120201",
+  "operator_country": "United Kingdom",
+  "characteristics": {
+    "year_commissioned": 1916,
+    "displacement_standard_t": 31036,
+    "displacement_full_t": 36513,
+    "length_m": 196.8,
+    "beam_m": 31.7,
+    "draft_m": 10.1,
+    "crew": 1124,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 3
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000133,
+      "label": "15-inch/42 Mk I",
+      "mounts": 4,
+      "quantity": 960,
+      "firing_arc": "F/F/A/A",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000511,
+      "label": "4.5-inch/45 Mk I and III (twin)",
+      "mounts": 10,
+      "quantity": 8000,
+      "firing_arc": "P/S/P/S/P/S/P/S/P/S",
+      "firing_arc_status": "estimated"
+    }
+  ],
+  "mounts": [
+    {
+      "label": "4 mount(s): 15-inch/42 Mk I",
+      "weapons": [
+        {
+          "weapon_id": 999000133,
+          "label": "15-inch/42 Mk I",
+          "quantity": 960
+        }
+      ]
+    },
+    {
+      "label": "10 mount(s): 4.5-inch/45 Mk I and III (twin)",
+      "weapons": [
+        {
+          "weapon_id": 999000511,
+          "label": "4.5-inch/45 Mk I and III (twin)",
+          "quantity": 8000
+        }
+      ]
+    },
+    {
+      "label": "2-pounder AA, catapult/scouts",
+      "weapons": [],
+      "notes": "Documented only; not rated in this profile."
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 1,
+      "basis": "estimated"
+    },
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 33,
+      "deck_cm": 10.8,
+      "basis": "estimated",
+      "notes": "Representative maximum belt and typical deck from source; simplified whole-ship rating.",
+      "torpedo_protection_dp": 85
+    },
+    "game_horizon_category": "battleship",
+    "max_speed_kts": 23.5,
+    "damage_points": 842,
+    "in_service_year": 1916,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}
