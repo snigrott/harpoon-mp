@@ -62,8 +62,7 @@ In `config/dogfight.json`; `player/dogfight.json` changes them. All PROVISIONAL.
 
 ## Limitations
 
-- Fights are level: nobody climbs or dives to win speed.
-- Each pilot decides for himself. Wingmen do not split up or cover each other.
+- Height and wingmen: see [GR-119](GR-119-height-and-wingmen.md).
 - Aircraft do not run into each other.
 - Helicopters and drones do not take part.
 

@@ -333,7 +333,11 @@ void Simulation::tick(double dt_sec) {
         geo::put(e, geo::ahead(e, e.course_made_good_deg(), made_good * dt_sec / 3600.0));
         meet_shore(e, from_x, from_y);
         mind_sea_floor(e);
-        if (e.flight.fitted() && e.vertical_limits.controllable && e.vertical.domain == OperatingDomain::Air) fly_over_ground(e, dt_sec);
+        if (e.flight.fitted() && e.vertical_limits.controllable && e.vertical.domain == OperatingDomain::Air) {
+            const auto usual = std::exchange(e.vertical_limits, climb_limits(e)); // GR-119.
+            fly_over_ground(e, dt_sec);
+            e.vertical_limits = usual;
+        }
         else game_vertical_motion::advance(e.vertical, e.vertical_limits,
             units::knots_to_mps(e.blowing ? game_vertical_motion::blow_speed_kts(e.speed_kts) : e.speed_kts), dt_sec,
             e.blowing || e.crash_diving);

@@ -22,23 +22,22 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **Weapons** (Dale's chat "Version 2.7 fixes") | A21 to A23. Asked for by the owner | `air-combat` | Under way |
+| **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | Weapons, strikes and air combat as asked for are done |
 | **Mines** | X4, stage 1. **To confirm:** which session builds it | `mines-1`, not there yet | Plan and decisions are ready, nothing is built |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
 | **Rulebook** (Dale's chat on the rulebook) | This page. Builds nothing | None open | Free for work |
 
-**Numbers in use:** rule pages up to GR-118, of which GR-113 is kept for mines. Take GR-120 next, and add a line here before you use a number:
+**Numbers in use:** rule pages up to GR-119, of which GR-113 is kept for mines. Take GR-120 next, and add a line here before you use a number:
 
 | Rule page | Kept for |
 |---|---|
 | GR-113 | Mines |
-| GR-119 | Height and wingmen in a dogfight |
 
 **Files that belong to somebody for now:** the split between mines and weapons is in [PLAN_MINES.md](docs/PLAN_MINES.md#working-beside-the-other-session).
 
 ## What comes next
 
-The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, sonobuoys, infrared, chapter 7. Left from the [plan for 2.7](docs/PLAN_2.7.md): **A2, A4, A9, A11, A12, A13, A15, A21 to A25** and **E4**. A13 changes every air defense battle, so it goes on its own, with W24. The owner says what is first.
+The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, sonobuoys, infrared, chapter 7. Left from the [plan for 2.7](docs/PLAN_2.7.md): **A2, A4, A9, A11, A12, A13, A15, A24, A25** and **E4**. A13 changes every air defense battle, so it goes on its own, with W24. The owner says what is first.
 
 ## What remains to be done
 
@@ -48,9 +47,6 @@ Size is a guess: S, M or L. Rule is the section of Harpoon V. An empty **Who** m
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| A21 | Dives and climbs in a dogfight, and height in the aim of guns (GR-094) |  |  | Weapons |  |
-| A22 | Wingmen who work together (GR-094) |  |  | Weapons |  |
-| A23 | Shells left on the unit's page, not only in the messages (GR-096) |  |  | Weapons |  |
 | A24 | Gun pods, as on the Yak-38 |  |  |  |  |
 | A25 | What the turning model leaves out: weight of fired weapons, drag of tanks, swing wings, movable nozzles, gearboxes (GR-093, GR-100) |  |  |  |  |
 | A2 | Aircraft maneuver and damage ratings | 9.1, 9.2 | M |  | Turning comes from physics (GR-093) |
@@ -306,6 +302,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 - A16. Aircraft turn, slow down and burn fuel by their own wing, thrust, weight and g limit (GR-093). First step to A1.
 - A17. Turn and fuel data for every aircraft, propellers and helicopters included (GR-100); what is still estimated is in the [list](docs/AIRCRAFT_DATA_GAPS.md)
+- A21 to A23. Climbs and dives in a dogfight, wingmen, and shells left on the unit's page (GR-119)
 - A19. Turrets and tail guns: Sunderland, Hudson, Walrus, Ar 196, Tu-22M3 (GR-107)
 - A20. A damaged aircraft slows down, turns worse and goes home (GR-107)
 - A18. Pilots attack, break and leave at close range (GR-094). Second step to A1.
@@ -421,3 +418,4 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Lunhoa | Recorded the owner's decisions on mines. |
 | 2026-12-31 | Claude, for Dale (rulebook session) | Went through all 14 chapters of the rulebook. Moved the punch list and the table of rule gaps here and deleted `docs/PUNCHLIST_4.5.md`. Added 17 rules that no list had. |
 | 2026-12-31 | Claude, for Dale (weapons session) | Bombs and strikes on bases (GR-117, GR-118). |
+| 2026-12-31 | Claude, for Dale (weapons session) | Height and wingmen in dogfights, shells on the unit's page (GR-119). |

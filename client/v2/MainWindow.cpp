@@ -1869,7 +1869,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
 
         // Group by physical inventory category, independent of catalogue order.
         auto categoryOrder = [](uint8_t type) {
-            return type == 2 ? 0 : type == 4 ? 2 : type == 5 ? 3 : 1;
+            return type == 2 || type == 6 ? 0 : type == 4 ? 2 : type == 5 ? 3 : 1;
         };
         std::vector<const WeaponState*> ordered;
         ordered.reserve(own.weapon_count);
@@ -1883,6 +1883,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         const auto weaponStatus = [&](const WeaponState& weapon) -> QString {
             if (weapon.weapon_type == 5) return "Defensive";
             if (weapon.weapon_type == 3) return "No data";
+            if (weapon.weapon_type == 6) return weapon.ammo ? "By the crew" : "Empty";
             if (weapon.in_tubes && weapon.ammo && !weapon.tubes_loaded) // GR-114.
                 return weapon.tube_ready_sec > 0.0f ? QString("Loading, %1:%2").arg(static_cast<int>(weapon.tube_ready_sec) / 60).arg(static_cast<int>(weapon.tube_ready_sec) % 60, 2, 10, QChar('0')) : QString("In no tube");
             if (!weapon.ready || !weapon.ammo) return "Not ready";
@@ -1943,11 +1944,12 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 }
                 auto* nameItem = new QTableWidgetItem(QString::fromUtf8(weapon.name));
                 nameItem->setData(Qt::UserRole, weapon.weapon_id);
-                const bool unavailable = weapon.weapon_type == 3 || weapon.weapon_type == 5;
+                const bool unavailable = weapon.weapon_type == 3 || weapon.weapon_type == 5 || weapon.weapon_type == 6;
                 nameItem->setToolTip(nameItem->text()); // Long names are cut short in a narrow panel.
                 if (unavailable)
                     nameItem->setToolTip(weapon.weapon_type == 5
                         ? "Defensive store retained separately from weapon employment."
+                        : weapon.weapon_type == 6 ? "The crew fires it by itself in a dogfight."
                         : "Carried aboard; its catalogue record has no usable range, speed or damage.");
                 else if (weapon.limit == WeaponLimit::Damaged)
                     nameItem->setToolTip("Out of action");

@@ -14,6 +14,9 @@ struct Opponent {
     std::optional<double> height_m;
 };
 
+// GR-119: another fighter of his side near by. They tell each other what they do.
+struct Wingman { uint32_t id = 0; double lon = 0.0, lat = 0.0, heading_deg = 0.0; std::optional<double> height_m; uint32_t attacks = 0; };
+
 struct Pilot {
     double lon = 0.0, lat = 0.0, heading_deg = 0.0, speed_kts = 0.0;
     double best_kts = 0.0, military_kts = 0.0, top_kts = 0.0; // At this height. best: for a long turn.
@@ -25,7 +28,8 @@ struct Pilot {
     bool may_break = false;        // Told to evade.
     bool may_leave = false;        // The same, and a fighter that is not on its way home already.
     bool short_of_fuel = false;
-    int friends = 0;               // Fighters near by, himself not included.
+    std::vector<Wingman> friends;  // Fighters near by, himself not included.
+    std::optional<double> height_m;
     game_dogfight::Plan before;
 };
 

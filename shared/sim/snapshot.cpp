@@ -613,6 +613,19 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                     std::snprintf(w.name, sizeof(w.name), "%s", store.name.c_str());
                     t.weapons[t.weapon_count++] = w;
                 }
+                // GR-096, GR-107. After everything that can be ordered to fire, so that no number of those changes.
+                const auto add_gun = [&](const game_air_gun::Gun& gun, int rounds) {
+                    if (gun.rounds <= 0 || t.weapon_count >= MAX_TRACK_WEAPONS || next_inventory_id == 255) return;
+                    WeaponState w{};
+                    w.weapon_id = next_inventory_id++;
+                    w.weapon_type = 6;
+                    w.ammo = static_cast<uint32_t>(std::max(rounds, 0));
+                    w.max_ammo = static_cast<uint32_t>(gun.rounds);
+                    std::snprintf(w.name, sizeof(w.name), "%s", gun.name.c_str());
+                    t.weapons[t.weapon_count++] = w;
+                };
+                add_gun(e.dogfight.gun, e.dogfight.rounds);
+                for (const auto& mount : e.dogfight.mounts) add_gun(mount.gun, mount.rounds);
             }
             t.doctrine = friendly ? e.doctrine : Doctrine{};
             t.doctrine_own = friendly ? e.doctrine_own : 0;

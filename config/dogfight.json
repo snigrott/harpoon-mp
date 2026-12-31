@@ -14,6 +14,10 @@
   "keeps_eyes_on_within_nm": 3.0,
   "blind_astern_deg": 30.0,
   "stays_behind_with_missiles_nm": 0.9,
+  "up_and_down": {
+    "climb_deg": 30, "dive_deg": 40, "pull_mps2": 20,
+    "dive_m": 1500, "climb_m": 700, "too_fast_kts": 80, "lowest_m": 300, "nose_off_path_deg": 7
+  },
   "gun": {
     "burst_sec": 1.0, "pause_sec": 2.0,
     "nearest_m": 150, "farthest_m": 900,

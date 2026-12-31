@@ -50,6 +50,7 @@ void Simulation::handle_aircraft(Entity& e, double dt_sec) {
     mind_damage(e);
     const double heading_before = e.heading_deg;
     const bool fights = mind_dogfight(e); // GR-094: then he leaves his orders for a while.
+    trade_height(e, fights, dt_sec);
     const auto bombing = fights || steers_clear(e) ? std::nullopt : mind_bombs(e);
     if (f.returning_to && !fights && !steers_clear(e)) fly_home(e);
     if (f.refuel_from && fights) f.refuel_since_sec = -1.0;

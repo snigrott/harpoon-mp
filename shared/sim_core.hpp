@@ -348,6 +348,8 @@ public:
     static double turn_g(const Entity& e);
     bool behind_his_back(const Entity& pilot, const Entity& other) const;
     bool keeps_eyes_on(const Entity& pilot, const Entity& other) const;
+    game_vertical_motion::Limits climb_limits(const Entity& e) const;
+    void trade_height(Entity& e, bool fights, double dt_sec);
     void mind_gun(Entity& e);
     void mind_gunners(Entity& e);
     void hit_by_shells(Entity& target, int hits, const game_air_gun::Gun& gun);

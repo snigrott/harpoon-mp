@@ -49,13 +49,38 @@ void decisions() {
     auto thirsty = pilot(); thirsty.short_of_fuel = true; thirsty.heading_deg = 180.0;
     CHECK(decide(thirsty, {at(0, 5, 180)}).move == Move::Leave && decide(thirsty, {at(0, 5, 180)}).speed_kts == 600.0); // No afterburner.
     const std::vector<doctrine::Opponent> two{at(0, 8, 180), at(1, 8, 180, 8)};
-    auto helped = pilot(); helped.friends = 1;
+    auto helped = pilot(); helped.friends = {{9, 0, 0, 0, {}, 0}};
     CHECK(decide(pilot(), two).move == Move::Leave && decide(helped, two).move == Move::Attack);
     // He goes on until he is well clear, and off afterburner before that.
     empty.before = away; empty.heading_deg = 180.0;
     CHECK(decide(empty, {at(0, 20, 180)}).move == Move::Leave && decide(empty, {at(0, 20, 180)}).speed_kts == 600.0 && !decide(empty, {at(0, 30, 180)}).active());
     auto bomber = pilot(); bomber.may_attack = bomber.may_leave = false;
     CHECK(!decide(bomber, {at(0, 5, 180)}).active() && decide(bomber, {at(0, -1, 0)}).move == Move::Break);
+}
+
+// GR-119: up and down, and wingmen.
+void height_and_wingmen() {
+    const auto s = settings();
+    auto p = pilot(); p.height_m = 6000.0;
+    // Racing up behind him he goes high instead of past; too slow to turn well he goes down for speed, but not into the sea.
+    auto fast = p; fast.speed_kts = 600.0;
+    CHECK(*doctrine::dogfight(fast, {at(0, 1.5, 0)}, s).height_m == 6000.0 + s.climb_m);
+    auto slow = p; slow.speed_kts = 300.0;
+    CHECK(*doctrine::dogfight(slow, {at(1, 1, 270)}, s).height_m == 6000.0 - s.dive_m && *doctrine::dogfight(slow, {at(0.3, -1, 350)}, s).height_m == 6000.0 - s.dive_m);
+    auto low = at(0.3, -1, 350); low.height_m = slow.height_m = 500.0;
+    CHECK(*doctrine::dogfight(slow, {low}, s).height_m == s.lowest_m);
+    CHECK(*doctrine::dogfight(p, {at(1, 1, 270)}, s).height_m == 6000.0);
+    // One 1,800 m above him, a mile behind, is not on his tail.
+    auto above = at(0.3, -0.7, 340); above.height_m = 9500.0;
+    CHECK(doctrine::dogfight(p, {at(0.3, -0.7, 340)}, s).move == Move::Break && doctrine::dogfight(p, {above}, s).move != Move::Break);
+    // Two against two: each takes one. The friend is nearer to the first.
+    const auto w = miles::at(-1, 1);
+    p.friends = {{9, w.lon, w.lat, 0.0, 6000.0, 7}};
+    CHECK(doctrine::dogfight(p, {at(0, 5, 180), at(3, 6, 180, 8)}, s).opponent == 8);
+    CHECK(doctrine::dogfight(p, {at(0, 5, 180)}, s).opponent == 7); // The only one: both.
+    // Somebody on the friend's tail comes before the nearest.
+    const auto help = doctrine::dogfight(p, {at(2, 2, 180), at(-1, -0.2, 0, 8)}, s);
+    CHECK(help.move == Move::Attack && help.opponent == 8 && help.helps == 9);
 }
 
 Json unit(int id, int record, const char* side, double x, double y, double heading) {
@@ -76,9 +101,11 @@ void run(Simulation& sim, double seconds, bool may_fire = false) {
 }
 Entity& at(Simulation& sim, uint32_t id) { for (auto& e : sim.entities) if (e.id == id) return e; CHECK(false); std::abort(); }
 
+void no_shells(Simulation& sim) { for (auto& e : sim.entities) e.dogfight.rounds = 0; }
+
 void in_flight() {
     // He leaves his orders for the fight, and goes back to them afterwards.
-    Simulation sim; miles::map = {}; load(sim, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), unit(2, FLANKER, "RED", 1, 8, 180)}));
+    Simulation sim; miles::map = {}; load(sim, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), unit(2, FLANKER, "RED", 1, 8, 180)})); no_shells(sim);
     at(sim, 1).ordered_heading_deg = 270.0; at(sim, 1).ordered_speed_kts = 450.0; at(sim, 1).vertical.ordered_elevation_m = 3000.0;
     run(sim, 40.0);
     Entity& eagle = at(sim, 1);
@@ -148,7 +175,7 @@ void of_1941() {
         std::printf("1941: %d after %d: %s, %d of %d rounds left\n", hunter, prey, at(sim, 2).alive ? "got away" : "shot down", at(sim, 1).dogfight.rounds, full);
         return std::pair{!at(sim, 2).alive, full - at(sim, 1).dogfight.rounds};
     };
-    fight(ARADO, SUNDERLAND); CHECK(fight(HUDSON, ARADO).second > 0);
+    fight(ARADO, SUNDERLAND); CHECK(fight(HUDSON, ARADO).first); // With its fixed guns or its turret.
     CHECK(fight(SUNDERLAND, WALRUS).second == 0); // It has no fixed gun, and does not try.
 }
 
@@ -214,6 +241,57 @@ void gunners() {
     CHECK(big.first < 19 && big.second > 0);
 }
 
+// GR-119 in the game: heights of a fight, and energy.
+void heights() {
+    Simulation sim; miles::map = {}; load(sim, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), unit(2, FLANKER, "RED", 1, 8, 180)})); no_shells(sim);
+    double low = 1e9, high = 0.0, steepest = 0.0;
+    for (int i = 0; i < 300; ++i) {
+        run(sim, 1.0);
+        for (auto& e : sim.entities) if (e.alive) { low = std::min(low, *e.vertical.altitude_m); high = std::max(high, *e.vertical.altitude_m); steepest = std::max(steepest, std::abs(e.dogfight.climb_mps)); }
+    }
+    std::printf("a fight between %.0f and %.0f m, at most %.0f m/s up or down\n", low, high, steepest);
+    CHECK(low >= settings().lowest_m - 60.0 && high - low > 1000.0 && steepest > 60.0 && steepest < 260.0);
+    // 1,000 m down are worth speed, as much as physics says.
+    Entity& e = at(sim, 1);
+    e.speed_kts = 300.0; e.vertical.altitude_m = 5000.0; e.dogfight.height_before_m = 5100.0;
+    sim.trade_height(e, true, 1.0);
+    CHECK(std::abs(e.speed_kts - 300.0 - 9.80665 * 100.0 / units::knots_to_mps(300.0) / units::knots_to_mps(1.0)) < 0.1);
+    // The page of the unit has its shells.
+    Simulation page; miles::map = {}; load(page, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), unit(3, 999000248, "BLUE", 5, 0, 0)}));
+    at(page, 1).dogfight.rounds = 840;
+    const auto view = page.build_snapshot(Side::Blue);
+    int guns = 0;
+    for (size_t i = 0; i < view.track_count; ++i) for (size_t w = 0; w < view.tracks[i].weapon_count; ++w)
+        if (const auto& g = view.tracks[i].weapons[w]; g.weapon_type == 6) { ++guns; CHECK(view.tracks[i].id == 3 ? g.ammo == 250 : g.ammo == 840 && g.max_ammo == 940 && std::string(g.name) == "M61A1"); }
+    CHECK(guns == 2);
+}
+
+// For the rule page: who sits behind whom.
+void compare(bool two) {
+    const auto fight = [&](int first, int second) {
+        double behind[2]{}, lost[2]{};
+        for (int n = 0; n < 20; ++n) {
+            Simulation sim; miles::map = {};
+            const int a = 11 + 4 * n;
+            Json units = Json::array({unit(a, first, "BLUE", 0, 0, 0), unit(a + 1, second, "RED", 0.1 * n, two ? 30 : 9, 180)});
+            if (two) { units.push_back(unit(a + 2, first, "BLUE", 2, 0, 0)); units.push_back(unit(a + 3, second, "RED", 2 + 0.1 * n, 30, 180)); }
+            load(sim, units);
+            if (!two) no_shells(sim);
+            for (int i = 0; i < (two ? 900 : 400); ++i) {
+                run(sim, 1.0, two);
+                if (!two) for (int k = 0; k < 2; ++k) {
+                    const Entity &me = sim.entities[k], &him = sim.entities[1 - k];
+                    const double there = geo::bearing(me, him);
+                    if (me.alive && him.alive && geo::distance(me, him) < 3.0 && std::abs(std::remainder(there - me.heading_deg, 360.0)) < 30.0 && std::abs(std::remainder(there - him.heading_deg, 360.0)) < 60.0) behind[k] += 0.05;
+                }
+            }
+            if (two) for (int id = a; id < a + 4; ++id) if (!std::any_of(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return int(e.id) == id && e.alive; })) lost[(id - a) % 2] += 0.05;
+        }
+        std::printf("%d / %d: %s %.2f / %.2f\n", first, second, two ? "2 against 2, lost" : "seconds behind", two ? lost[0] : behind[0], two ? lost[1] : behind[1]);
+    };
+    fight(EAGLE, FLANKER); fight(999000272, 999000270); fight(EAGLE, 999000273);
+}
+
 void nose_and_back() {
     // A Sidewinder needs the target near the nose; the newest can be fired far to the side.
     Simulation sim; miles::map = {}; load(sim, Json::array({unit(1, EAGLE, "BLUE", 0, 0, 0), unit(2, FLANKER, "RED", 0, 6, 180), unit(3, 999000272, "BLUE", 0, 0, 0)}));
@@ -237,7 +315,8 @@ void nose_and_back() {
 }
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc > 1) { compare(false); compare(true); return 0; }
     decisions();
     in_flight();
     who_does_not();
@@ -245,6 +324,8 @@ int main() {
     guns();
     of_1941();
     gunners();
+    height_and_wingmen();
+    heights();
     nose_and_back();
     std::puts("GR-094, GR-096 dogfights: ok");
 }
