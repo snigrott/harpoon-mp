@@ -183,9 +183,9 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
 
 ## Every page used, and by what
 
-Written by `tools/sources.py --write`; do not edit by hand. 430 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
+Written by `tools/sources.py --write`; do not edit by hand. 436 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
 
-<details><summary>en.wikipedia.org (149)</summary>
+<details><summary>en.wikipedia.org (151)</summary>
 
 | Page | Used by |
 |---|---|
@@ -267,10 +267,12 @@ Written by `tools/sources.py --write`; do not edit by hand. 430 pages. To update
 | <https://en.wikipedia.org/wiki/Mech_radar> | sensors/slot_back_n001, tools/data/public_facts.json |
 | <https://en.wikipedia.org/wiki/Mikoyan_MiG-29> | aircraft/842_fulcrum_a |
 | <https://en.wikipedia.org/wiki/Mikoyan_MiG-31> | aircraft/15_foxhound |
+| <https://en.wikipedia.org/wiki/Military_call_sign> | GR-098 |
 | <https://en.wikipedia.org/wiki/Nagara-class_cruiser> | ships/nagara_1942 |
 | <https://en.wikipedia.org/wiki/Nagato-class_battleship> | ships/nagato_1941 |
 | <https://en.wikipedia.org/wiki/Nanuchka-class_corvette> | tools/data/public_facts.json |
 | <https://en.wikipedia.org/wiki/Naval_Air_Station_Keflavik> | facilities/keflavik |
+| <https://en.wikipedia.org/wiki/Naval_task_force> | GR-098 |
 | <https://en.wikipedia.org/wiki/New_Orleans-class_cruiser> | ships/new_orleans_1942 |
 | <https://en.wikipedia.org/wiki/Nimitz-class_aircraft_carrier> | ships/nimitz_class_nimitz_1987 |
 | <https://en.wikipedia.org/wiki/North_Carolina-class_battleship> | ships/north_carolina_1942 |
@@ -557,7 +559,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 430 pages. To update
 
 </details>
 
-<details><summary>Other sites (100)</summary>
+<details><summary>Other sites (104)</summary>
 
 | Page | Used by |
 |---|---|
@@ -571,6 +573,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 430 pages. To update
 | <https://www.atr-aircraft.com/wp-content/uploads/2020/07/Factsheets_-_ATR_72-600.pdf> | aircraft/999000283_generic_regional_airliner |
 | <https://ausairpower.net/APA-Backfire.html> | aircraft/999000248_backfire_c |
 | <https://www.boeing.com/resources/boeingdotcom/features/innovation-quarterly/2023/10/IQ_2023_XLUUV_space_to_sea.pdf> | sensors/orca_forward_looking_sonar |
+| <https://www.cia.gov/readingroom/node/2062242> | GR-098 |
 | <https://coast.noaa.gov/arcgis/rest/services/Hosted/DangerZonesRestrictedAreas/FeatureServer/0> | tools/map_import/generate_sea_use.py |
 | <https://command-index.com> | docs/DATABASE_FORMULAS.md, sensors/generic_sonar_flank_array, sensors/orca_forward_looking_sonar, ships/orca_xluuv |
 | <https://command.matrixgames.com/?page_id=2697> | GR-034 |
@@ -589,11 +592,13 @@ Written by `tools/sources.py --write`; do not edit by hand. 430 pages. To update
 | <https://esp.fsvts.gov.ru/catalog/1113.en.html> | weapons/999000250_kalibr_3m54, weapons/999000251_kalibr_3m14, weapons/999000252_club_3m54e, weapons/999000253_club_3m54e1, weapons/999000254_club_3m14e |
 | <https://everyspec.com/MIL-SPECS/MIL-SPECS-MIL-O/MIL-O-89102_13076/> | GR-006 |
 | <https://everyspec.com/MIL-SPECS/MIL-SPECS-MIL-T/MIL-T-89101_26055/> | GR-006 |
+| <https://forum.dcs.world/topic/38611-russian-radio-callsigns> | GR-098 |
 | <https://ftp.matrixgames.com/pub/CommandModernOperations/CMO%20manual%20EBOOK.pdf> | GR-005, GR-028, GR-029, docs/SCENARIO_TOOLS_REVIEW.md |
 | <https://gitlab.com/flightgear/fgdata/-/raw/next/Navaids/awy.dat.gz> | tools/map_import/generate_airways.py |
 | <https://www.globalmilitary.net/aircraft/fa-18ef-super-hornet> | aircraft/999000272_fa_18e_super_hornet |
 | <https://www.globalsecurity.org/military/systems/ship/systems/an-sps-49-variants.htm> | ships/oliver_hazard_perry_ffg7 |
 | <https://www.globalsecurity.org/military/systems/ship/xluuv-specs-2.htm> | sensors/orca_forward_looking_sonar, ships/orca_xluuv |
+| <https://www.globalsecurity.org/wmd/library/news/china/2025/06/china-250610-globaltimes03.htm> | GR-098 |
 | <https://www.govinfo.gov/content/pkg/GOVPUB-D201-PURL-LPS106117/pdf/GOVPUB-D201-PURL-LPS106117.pdf> | aircraft/999000021_ka27pl_helix_a |
 | <https://harpgamer.com/harpforum/topic/2912-just-getting-started-some-questions/> | GR-034 |
 | <https://hdl.handle.net/10945/36571> | GR-028 |
@@ -603,6 +608,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 430 pages. To update
 | <https://www.jcs.mil/Portals/36/Documents/Doctrine/Other_Pubs/ms_2525c.pdf> | GR-005 |
 | <https://www.jcs.mil/Portals/36/Documents/Doctrine/Other_Pubs/ms_2525d.pdf> | GR-005 |
 | <https://www.jcs.mil/portals/36/documents/doctrine/other_pubs/ms_2525d.pdf> | GR-005 |
+| <https://kartaslov.ru/карта-знаний/Корабельная+ударная+группа> | GR-098 |
 | <https://kartkatalog.geonorge.no/metadata/b7f89a26-75af-4ab8-9c78-8b232cfb4e5c> | tools/map_import/generate_sea_use.py |
 | <https://kystdatahuset.kystverket.no/ws/api/ais/> | tools/ais/shipping_traffic.py |
 | <https://kystdatahuset.kystverket.no/ws/swagger/index.html> | GR-091 |
