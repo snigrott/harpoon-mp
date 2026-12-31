@@ -1,0 +1,414 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "norwegian_campaign_1940",
+    "title": "Norwegian Campaign, 1940: Northern Waters",
+    "description": "A fictional, campaign-scale surface encounter inspired by the April–June 1940 Norwegian campaign: a Royal Navy covering force escorts two fictional naval supply auxiliaries westward while German heavy ships contest the northern sea approaches. The date, deployment, weather and objectives are original game-design choices, not a reconstruction of a particular battle. Existing catalogue profiles only: HMS Renown uses Hood [1941] (different class and armament); Suffolk, Sheffield and Southampton use 1941 British cruiser records; the Tribal destroyers use their 1941 refit; Scharnhorst and Gneisenau use Scharnhorst [1943]; Admiral Hipper uses Prinz Eugen [1941]. The two auxiliaries use a generic cargo profile with radar kept passive. Later-fit differences remain; no carriers, dedicated early-war German destroyers, submarines, air groups, Norwegian coastal forces or land campaign are included. Historical context: British Admiralty Norway Campaign despatch (London Gazette, July 1947) and the RAF Air Historical Branch maritime-war fleet reconnaissance appendix. Not a full historical order of battle."
+  },
+  "time": {
+    "start_time_utc": "1940-05-30T12:00:00Z",
+    "elapsed_sec": 0,
+    "duration_min": 360,
+    "tick_sec": null
+  },
+  "environment": {
+    "sea_state": 4,
+    "visibility_percent": 75,
+    "light": "day",
+    "thermal_layer": "none",
+    "game_sensor_environment": {
+      "rain": "light",
+      "terrain_screens": []
+    },
+    "game_surface_horizon_scale_nm": 8.8
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 67.5,
+    "center_lon": 7.2,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "name": "Royal Navy",
+      "briefing": "An original what-if action during the Norwegian campaign. Escort the two fictional naval supply auxiliaries toward the western rendezvous. At the six-hour limit, score for both reaching the rendezvous, both surviving and neutralising at least one enemy capital ship. The covering force includes Renown, cruisers and Tribal destroyers. British radar starts passive to limit anachronistic use of later catalogue fits. Renown is a Hood-profile substitute.",
+      "relations": {
+        "RED": "hostile"
+      },
+      "doctrine": {
+        "strategy": "surface_patrol",
+        "point": {
+          "latitude": 67.56,
+          "longitude": 7.35
+        },
+        "radius_nm": 28
+      },
+      "rules_of_engagement": {
+        "weapons_air": "free",
+        "weapons_surface": "free",
+        "weapons_subsurface": "free",
+        "auto_guns": true,
+        "radar": "passive",
+        "sonar": "passive",
+        "withdraw_below": 25,
+        "aggressiveness": "normal"
+      },
+      "objectives": [
+        {
+          "type": "reach",
+          "units": [
+            9,
+            10
+          ],
+          "place": {
+            "latitude": 67.68,
+            "longitude": 5.6,
+            "radius_nm": 6
+          },
+          "points": 100,
+          "text": "Both naval supply auxiliaries reach the western rendezvous"
+        },
+        {
+          "type": "protect",
+          "units": [
+            9,
+            10
+          ],
+          "points": 40,
+          "text": "Both supply auxiliaries remain afloat"
+        },
+        {
+          "type": "destroy",
+          "units": [
+            21,
+            22
+          ],
+          "count": 1,
+          "points": 60,
+          "text": "Put at least one German capital ship out of action"
+        }
+      ]
+    },
+    {
+      "id": "RED",
+      "name": "Kriegsmarine",
+      "briefing": "This is a fictional encounter using historical campaign participants and later catalogue fits. Contest the Allied sea passage with Scharnhorst, Gneisenau and Admiral Hipper. Score for disrupting the naval supply formation, putting an enemy heavy warship out of action and keeping both capital ships afloat. The scenario ends after six hours. German destroyers and aircraft are not included in this version.",
+      "relations": {
+        "BLUE": "hostile"
+      },
+      "doctrine": {
+        "strategy": "surface_patrol",
+        "point": {
+          "latitude": 67.55,
+          "longitude": 7.35
+        },
+        "radius_nm": 30
+      },
+      "rules_of_engagement": {
+        "weapons_air": "free",
+        "weapons_surface": "free",
+        "weapons_subsurface": "free",
+        "auto_guns": true,
+        "radar": "active",
+        "sonar": "passive",
+        "withdraw_below": 25,
+        "aggressiveness": "normal"
+      },
+      "objectives": [
+        {
+          "type": "destroy",
+          "units": [
+            9,
+            10
+          ],
+          "count": 1,
+          "points": 80,
+          "text": "Disrupt the military supply formation"
+        },
+        {
+          "type": "destroy",
+          "units": [
+            1,
+            2
+          ],
+          "count": 1,
+          "points": 60,
+          "text": "Put Renown or Suffolk out of action"
+        },
+        {
+          "type": "protect",
+          "units": [
+            21,
+            22
+          ],
+          "points": 40,
+          "text": "Keep both German capital ships afloat"
+        }
+      ]
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 999000172,
+      "name": "HMS Renown",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.59,
+        "longitude": 7.86
+      },
+      "navigation": {
+        "heading_deg": 245,
+        "course_deg": 245,
+        "speed_kts": 21
+      },
+      "group": 1,
+      "group_name": "Covering force"
+    },
+    {
+      "unit_id": 2,
+      "ship_id": 999000229,
+      "name": "HMS Suffolk",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.6,
+        "longitude": 7.92
+      },
+      "navigation": {
+        "heading_deg": 245,
+        "course_deg": 245,
+        "speed_kts": 21
+      },
+      "group": 1
+    },
+    {
+      "unit_id": 3,
+      "ship_id": 999000215,
+      "name": "HMS Sheffield",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.63,
+        "longitude": 7.79
+      },
+      "navigation": {
+        "heading_deg": 260,
+        "course_deg": 260,
+        "speed_kts": 21
+      },
+      "group": 2,
+      "group_name": "Cruiser screen"
+    },
+    {
+      "unit_id": 4,
+      "ship_id": 999000215,
+      "name": "HMS Southampton",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.65,
+        "longitude": 7.83
+      },
+      "navigation": {
+        "heading_deg": 260,
+        "course_deg": 260,
+        "speed_kts": 21
+      },
+      "group": 2
+    },
+    {
+      "unit_id": 5,
+      "ship_id": 999000216,
+      "name": "HMS Cossack",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.65,
+        "longitude": 8.04
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "course_deg": 270,
+        "speed_kts": 20
+      },
+      "group": 3,
+      "group_name": "Tribal screen"
+    },
+    {
+      "unit_id": 6,
+      "ship_id": 999000216,
+      "name": "HMS Bedouin",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.62,
+        "longitude": 8.07
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "course_deg": 270,
+        "speed_kts": 20
+      },
+      "group": 3
+    },
+    {
+      "unit_id": 7,
+      "ship_id": 999000216,
+      "name": "HMS Punjabi",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.69,
+        "longitude": 8.13
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "course_deg": 270,
+        "speed_kts": 20
+      },
+      "group": 3
+    },
+    {
+      "unit_id": 8,
+      "ship_id": 999000216,
+      "name": "HMS Zulu",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.73,
+        "longitude": 8.15
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "course_deg": 270,
+        "speed_kts": 20
+      },
+      "group": 3
+    },
+    {
+      "unit_id": 9,
+      "ship_id": 999000276,
+      "name": "Naval Supply Auxiliary A",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.67,
+        "longitude": 8.28
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "course_deg": 270,
+        "speed_kts": 12
+      },
+      "nationality": "United Kingdom",
+      "points": 30,
+      "group": 4,
+      "group_name": "Supply group",
+      "emcon": {
+        "radar": "passive"
+      },
+      "rules_of_engagement": {
+        "radar": "passive",
+        "weapons_surface": "hold",
+        "weapons_air": "hold",
+        "weapons_subsurface": "hold"
+      },
+      "route": [
+        {
+          "latitude": 67.67,
+          "longitude": 7,
+          "speed_kts": 12
+        },
+        {
+          "latitude": 67.67,
+          "longitude": 5.59,
+          "speed_kts": 12,
+          "hold_min": 360
+        }
+      ]
+    },
+    {
+      "unit_id": 10,
+      "ship_id": 999000276,
+      "name": "Naval Supply Auxiliary B",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.7,
+        "longitude": 8.36
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "course_deg": 270,
+        "speed_kts": 12
+      },
+      "nationality": "United Kingdom",
+      "points": 30,
+      "group": 4,
+      "emcon": {
+        "radar": "passive"
+      },
+      "rules_of_engagement": {
+        "radar": "passive",
+        "weapons_surface": "hold",
+        "weapons_air": "hold",
+        "weapons_subsurface": "hold"
+      },
+      "route": [
+        {
+          "latitude": 67.7,
+          "longitude": 7,
+          "speed_kts": 12
+        },
+        {
+          "latitude": 67.7,
+          "longitude": 5.62,
+          "speed_kts": 12,
+          "hold_min": 360
+        }
+      ]
+    },
+    {
+      "unit_id": 21,
+      "ship_id": 999000175,
+      "name": "Scharnhorst",
+      "side": "RED",
+      "position": {
+        "latitude": 67.23,
+        "longitude": 6.65
+      },
+      "navigation": {
+        "heading_deg": 35,
+        "course_deg": 35,
+        "speed_kts": 25
+      },
+      "group": 1,
+      "group_name": "Heavy squadron"
+    },
+    {
+      "unit_id": 22,
+      "ship_id": 999000175,
+      "name": "Gneisenau",
+      "side": "RED",
+      "position": {
+        "latitude": 67.22,
+        "longitude": 6.61
+      },
+      "navigation": {
+        "heading_deg": 35,
+        "course_deg": 35,
+        "speed_kts": 25
+      },
+      "group": 1
+    },
+    {
+      "unit_id": 23,
+      "ship_id": 999000176,
+      "name": "Admiral Hipper",
+      "side": "RED",
+      "position": {
+        "latitude": 67.25,
+        "longitude": 6.77
+      },
+      "navigation": {
+        "heading_deg": 35,
+        "course_deg": 35,
+        "speed_kts": 25
+      },
+      "group": 1
+    }
+  ]
+}
