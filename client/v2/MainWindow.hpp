@@ -23,6 +23,7 @@
 #include <QElapsedTimer>
 #include <QMainWindow>
 #include "enet_library.hpp"
+#include "public_address.hpp"
 #include <QTimer>
 #include <cstdint>
 
@@ -86,6 +87,7 @@ private slots:
 private:
     void buildInterface();
     void connectToServer();
+    void finishLookup();
     void switchSide(Side side);
     void clearSnapshot();
     void resetGame(); // Forget the picture of a game that is over.
@@ -266,6 +268,7 @@ private:
     ENetHost* client_{nullptr};
     ENetPeer* peer_{nullptr};
     static constexpr qint64 RetryMs = 5000;
+    public_address::Lookup lookup_; // The address behind the name of the server.
     QElapsedTimer sinceLost_{}; // Runs while waiting to connect again.
     bool refused_{false};       // The server does not want this client; do not try again.
     uint16_t lostGame_{0};

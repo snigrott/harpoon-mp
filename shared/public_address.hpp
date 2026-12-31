@@ -103,6 +103,7 @@ public:
     // setting: "auto", an address or name to show as it is, or nothing to leave it out.
     void start(const std::string& setting, const std::string& server) {
         found_ = std::make_shared<Found>();
+        told_ = false;
         std::thread([found = found_, setting, server] {
             found->local = public_address::local();
             found->internet = setting == AUTO ? ask(server) : setting;
@@ -121,6 +122,31 @@ private:
     struct Found { std::string local, internet; std::atomic<bool> done{false}; };
     std::shared_ptr<Found> found_;
     bool told_ = false;
+};
+
+// Finds the computer behind "192.168.1.20" or "game.example.org". Names are looked up on the side: that can take many seconds.
+class Lookup {
+public:
+    void start(const std::string& name) {
+        answer_ = std::make_shared<Answer>();
+        if (enet_address_set_host_ip(&answer_->address, name.c_str()) == 0) { answer_->found = answer_->done = true; return; }
+        std::thread([answer = answer_, name] {
+            answer->found = !name.empty() && enet_address_set_host(&answer->address, name.c_str()) == 0;
+            answer->done = true;
+        }).detach();
+    }
+    void stop() { answer_.reset(); }
+    bool running() const { return answer_ != nullptr; }
+    bool done() const { return answer_ && answer_->done; }
+    // Only when done. Nothing: there is no such name, or no network. The port is still to be set.
+    std::optional<ENetAddress> take() {
+        const auto answer = std::move(answer_);
+        return answer && answer->found ? std::optional(answer->address) : std::nullopt;
+    }
+
+private:
+    struct Answer { ENetAddress address{}; bool found = false; std::atomic<bool> done{false}; };
+    std::shared_ptr<Answer> answer_;
 };
 
 } // namespace public_address
