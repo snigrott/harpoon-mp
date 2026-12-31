@@ -78,7 +78,32 @@ Historical roster context: [Naval-History.net, Norwegian Campaign](https://www.n
 
 ## Remaining catalogue and scenario work
 
-- Repulse (different secondary guns), Valiant (different rebuilt fit), Rodney/Resolution, Arethusa and other cruisers; Lützow and other German cruisers. Research their exact period fit including documented weapon/mount variations before creating records.
+- Other German and Allied cruiser/destroyer variants; further research for period fit, including Lützow AA chronology and Repulse secondary fit.
 - Carriers Glorious, Furious and Ark Royal, period air groups/loads, and Norwegian air and coastal assets. Eidsvold/Norge armor and hull figures are available but the [NavWeaps 21 cm Pattern C page](https://navweaps.com/Weapons/WNNOR_83-44_EOC.php) explicitly lacks ballistic facts; do not fabricate required gun formula inputs. Find another credible source. No Norwegian combat units asserted in this tranche.
 - German and British submarines, period ASDIC and sonar, mines and depth charges (unrated in these records pending support/source data), aircraft-directed gunfire, and full campaign logistics. Some individual scout aircraft are represented by existing catalogue records; there are no carrier air groups. British air-warning radar and small-caliber AA are omitted. Supply auxiliaries remain generic profiles with radar off; turn-on would be anachronistic. Some exact weapons magazine, armor and fit values remain illustrative estimates; the records explicitly flag this.
 - The new surface data is useful for a playable campaign-inspired encounter but does not constitute every combatant/ship class or actual April–June 1940 order of battle. Rebalance through playtesting.
+
+## Second surface expansion
+
+Seven new ship profiles and eight mount variants from public ship specifications and NavWeaps. Values use the same formula checker, not published game ratings. Valiant standard tonnage is estimated from full load; Resolution dimensions and deep load are as-built proxies; Lützow early AA fit is provisional. Four new units join the scenario (Repulse, Galatea, Aurora and Lützow), bringing it to 28 units. Valiant, Rodney and Resolution remain selectable from the database rather than automatically reinforcing BLUE. No claim of balance testing.
+
+| ID | Profile | Standard t | DP | Source |
+|---|---|---:|---:|---|
+| 999000529 | Repulse [1940] | 32200 | 863 | [specification](https://en.wikipedia.org/wiki/HMS_Repulse_(1916)) |
+| 999000530 | Valiant [1940] | 31036 | 842 | [specification](https://www.historyofwar.org/articles/weapons_HMS_Valiant.html) |
+| 999000531 | Rodney [1940] | 33730 | 890 | [specification](https://navypedia.org/ships/uk/brit_bb1_nelson.htm) |
+| 999000532 | Resolution [1940] | 29150 | 808 | [specification](https://en.wikipedia.org/wiki/HMS_Resolution_(09)) |
+| 999000533 | Arethusa / Galatea [1940] | 5220 | 257 | [specification](https://www.navypedia.org/ships/uk/brit_cr_arethusa.htm) |
+| 999000534 | Aurora / Penelope [1940] | 5270 | 258 | [specification](https://www.navypedia.org/ships/uk/brit_cr_arethusa.htm) |
+| 999000535 | Lützow (ex-Deutschland) [1940] | 10600 | 411 | [specification](https://www.navypedia.org/ships/germany/ger_cr_deutschland.htm) |
+
+| ID | Mount | Source |
+|---|---|---|
+| 999000521 | 4-inch/45 BL Mk IX (triple) | [technical data](https://www.navweaps.com/Weapons/WNBR_4-45_mk9.php) |
+| 999000522 | 4-inch/45 QF Mk V (single) | [technical data](https://www.navweaps.com/Weapons/WNBR_4-45_mk5.php) |
+| 999000523 | 16-inch/45 BL Mk I (triple) | [technical data](https://www.navweaps.com/Weapons/WNBR_16-45_mk1.php) |
+| 999000524 | 6-inch/50 BL Mk XXII (twin) | [technical data](https://www.navweaps.com/Weapons/WNBR_6-50_mk22.php) |
+| 999000525 | 4.7-inch/40 QF Mk VIII (single) | [technical data](https://www.navweaps.com/Weapons/WNBR_47-40_mk8.php) |
+| 999000526 | 6-inch/50 BL Mk XXIII (twin) | [technical data](https://www.navweaps.com/Weapons/WNBR_6-50_mk23.php) |
+| 999000527 | 28 cm/52 SK C/28 (triple) | [technical data](https://www.navweaps.com/Weapons/WNGER_11-52_skc28.php) |
+| 999000528 | 8.8 cm/78 SK C/31 (twin) | [technical data](https://www.navweaps.com/Weapons/WNGER_88mm-78_skc31.php) |

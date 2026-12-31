@@ -363,7 +363,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 ### Scenarios and catalogue
 
-- Norway 1940 surface scenario expansion (PR #264): 12 source-backed period ship profiles, 7 gun variants and early Seetakt; 24 units, schema and new formula-field checks passed. Additional carriers, aircraft, submarines and Norwegian vessels remain research work, not claimed. See [catalogue notes](docs/NORWAY_1940_CATALOG.md).
+- Norway 1940 surface scenario expansion (PR #264): 19 source-backed period ship profiles, 15 gun variants and early Seetakt; 28 units, schema and new formula-field checks passed. Additional carriers, aircraft, submarines and Norwegian vessels remain research work, not claimed. See [catalogue notes](docs/NORWAY_1940_CATALOG.md).
 
 ### Aircraft and air combat
 
@@ -484,7 +484,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 | Date | Who | What |
 |---|---|---|
-| 2026-12-31 | ChatGPT — Norway 1940 | Expanded PR #264 with sourced period surface catalogue and scenario; IDs 999000500–518 and 999000520 used; remaining reservation released on merge. No engine changes. |
+| 2026-12-31 | ChatGPT — Norway 1940 | Expanded PR #264 with sourced period surface catalogue and scenario; IDs 999000500–518 and 999000520–535 used; remaining reservation released on merge. No engine changes. |
 | 2026-12-31 | ChatGPT, for the owner | Added the server modernization workstream (SM1–SM9), unclaimed, with dependency gates and file ownership boundaries; no implementation started. |
 | 2026-12-31 | Claude, for Lunhoa | Battle sounds and contact pictures (GR-077), with separate CIWS, Standard, Harpoon and Tomahawk sounds, went into 2.6 and are in 2.7. Added this page. |
 | 2026-12-31 | Claude, for Lunhoa | Recorded the owner's decisions on mines. |

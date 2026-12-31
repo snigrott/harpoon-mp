@@ -32,7 +32,7 @@
     {
       "id": "BLUE",
       "name": "Royal Navy",
-      "briefing": "Original campaign-composite scenario. Escort both fictional naval supply auxiliaries to the western rendezvous. Renown, Warspite, two light cruisers, Suffolk, Tribal and H-class destroyers provide cover; score at the six-hour limit. The fictional deployment combines participants from the campaign, not a historical simultaneous roster.",
+      "briefing": "Original campaign-composite scenario. Escort both fictional naval supply auxiliaries to the western rendezvous. Renown, Warspite, two light cruisers, Suffolk, Tribal and H-class destroyers provide cover; score at the six-hour limit. The fictional deployment combines participants from the campaign, not a historical simultaneous roster. Repulse, Galatea and Aurora are additional covering forces.",
       "relations": {
         "RED": "hostile"
       },
@@ -93,7 +93,7 @@
     {
       "id": "RED",
       "name": "Kriegsmarine",
-      "briefing": "Original campaign-composite scenario. Scharnhorst, Gneisenau, Admiral Hipper, two K-class cruisers and five German destroyers contest the naval supply formation. Score for disrupting the supply group, neutralising a major Allied ship and preserving both capital ships. Fictional deployment and date; not a reconstruction.",
+      "briefing": "Original campaign-composite scenario. Scharnhorst, Gneisenau, Admiral Hipper, two K-class cruisers and five German destroyers contest the naval supply formation. Score for disrupting the supply group, neutralising a major Allied ship and preserving both capital ships. Fictional deployment and date; not a reconstruction. Lützow reinforces the cruiser screen.",
       "relations": {
         "BLUE": "hostile"
       },
@@ -582,6 +582,70 @@
       "position": {
         "latitude": 67.12,
         "longitude": 6.76
+      },
+      "navigation": {
+        "heading_deg": 35,
+        "course_deg": 35,
+        "speed_kts": 23
+      },
+      "group": 3
+    },
+    {
+      "unit_id": 31,
+      "ship_id": 999000529,
+      "name": "HMS Repulse",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.72,
+        "longitude": 7.93
+      },
+      "navigation": {
+        "heading_deg": 245,
+        "course_deg": 245,
+        "speed_kts": 21
+      },
+      "group": 1
+    },
+    {
+      "unit_id": 32,
+      "ship_id": 999000533,
+      "name": "HMS Galatea",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.68,
+        "longitude": 7.74
+      },
+      "navigation": {
+        "heading_deg": 260,
+        "course_deg": 260,
+        "speed_kts": 21
+      },
+      "group": 2
+    },
+    {
+      "unit_id": 33,
+      "ship_id": 999000534,
+      "name": "HMS Aurora",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.7,
+        "longitude": 7.67
+      },
+      "navigation": {
+        "heading_deg": 260,
+        "course_deg": 260,
+        "speed_kts": 21
+      },
+      "group": 2
+    },
+    {
+      "unit_id": 34,
+      "ship_id": 999000535,
+      "name": "Lützow",
+      "side": "RED",
+      "position": {
+        "latitude": 67.19,
+        "longitude": 6.72
       },
       "navigation": {
         "heading_deg": 35,

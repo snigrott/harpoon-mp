@@ -5,7 +5,7 @@
     "last": 999999999
   },
   "allocation_policy": "Sequential, globally unique across ships, sensors, weapons, and other catalogue entities. Never recycle an allocated ID.",
-  "next_id": 999000521,
+  "next_id": 999000536,
   "allocated": [
     {
       "id": 999000000,
@@ -2288,6 +2288,111 @@
       "path": "database/sensors/fumo_22_seetakt.json",
       "name": "FuMO 22 [Seetakt, 1939]",
       "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
+    },
+    {
+      "id": 999000521,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000521_4in_45_mk9_triple.json",
+      "name": "4-inch/45 BL Mk IX (triple)",
+      "purpose": "Norway 1940 public historical facts and GR-032/069 game estimates."
+    },
+    {
+      "id": 999000522,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000522_4in_45_mk5_single.json",
+      "name": "4-inch/45 QF Mk V (single)",
+      "purpose": "Norway 1940 public historical facts and GR-032/069 game estimates."
+    },
+    {
+      "id": 999000523,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000523_16in_45_mk1_triple.json",
+      "name": "16-inch/45 BL Mk I (triple)",
+      "purpose": "Norway 1940 public historical facts and GR-032/069 game estimates."
+    },
+    {
+      "id": 999000524,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000524_6in_50_mk22_twin.json",
+      "name": "6-inch/50 BL Mk XXII (twin)",
+      "purpose": "Norway 1940 public historical facts and GR-032/069 game estimates."
+    },
+    {
+      "id": 999000525,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000525_4_7in_40_mk8_single.json",
+      "name": "4.7-inch/40 QF Mk VIII (single)",
+      "purpose": "Norway 1940 public historical facts and GR-032/069 game estimates."
+    },
+    {
+      "id": 999000526,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000526_6in_50_mk23_twin.json",
+      "name": "6-inch/50 BL Mk XXIII (twin)",
+      "purpose": "Norway 1940 public historical facts and GR-032/069 game estimates."
+    },
+    {
+      "id": 999000527,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000527_28cm_52_skc28_triple.json",
+      "name": "28 cm/52 SK C/28 (triple)",
+      "purpose": "Norway 1940 public historical facts and GR-032/069 game estimates."
+    },
+    {
+      "id": 999000528,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000528_8_8cm_78_skc31_twin.json",
+      "name": "8.8 cm/78 SK C/31 (twin)",
+      "purpose": "Norway 1940 public historical facts and GR-032/069 game estimates."
+    },
+    {
+      "id": 999000529,
+      "entity_type": "ship",
+      "path": "database/ships/repulse_1940.json",
+      "name": "Repulse [1940]",
+      "purpose": "Norway 1940 public historical facts and GR-032/069 game estimates."
+    },
+    {
+      "id": 999000530,
+      "entity_type": "ship",
+      "path": "database/ships/valiant_1940.json",
+      "name": "Valiant [1940]",
+      "purpose": "Norway 1940 public historical facts and GR-032/069 game estimates."
+    },
+    {
+      "id": 999000531,
+      "entity_type": "ship",
+      "path": "database/ships/rodney_1940.json",
+      "name": "Rodney [1940]",
+      "purpose": "Norway 1940 public historical facts and GR-032/069 game estimates."
+    },
+    {
+      "id": 999000532,
+      "entity_type": "ship",
+      "path": "database/ships/resolution_1940.json",
+      "name": "Resolution [1940]",
+      "purpose": "Norway 1940 public historical facts and GR-032/069 game estimates."
+    },
+    {
+      "id": 999000533,
+      "entity_type": "ship",
+      "path": "database/ships/arethusa_1940.json",
+      "name": "Arethusa / Galatea [1940]",
+      "purpose": "Norway 1940 public historical facts and GR-032/069 game estimates."
+    },
+    {
+      "id": 999000534,
+      "entity_type": "ship",
+      "path": "database/ships/aurora_1940.json",
+      "name": "Aurora / Penelope [1940]",
+      "purpose": "Norway 1940 public historical facts and GR-032/069 game estimates."
+    },
+    {
+      "id": 999000535,
+      "entity_type": "ship",
+      "path": "database/ships/lutzow_1940.json",
+      "name": "Lützow (ex-Deutschland) [1940]",
+      "purpose": "Norway 1940 public historical facts and GR-032/069 game estimates."
     }
   ]
 }

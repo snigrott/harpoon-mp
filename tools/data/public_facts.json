@@ -303,6 +303,47 @@
       "record": "ships/konigsberg_1940.json",
       "standard_t": 6000,
       "source": "https://www.navypedia.org/ships/germany/ger_cr_konigsberg.htm"
+    },
+    {
+      "record": "ships/repulse_1940.json",
+      "source": "https://en.wikipedia.org/wiki/HMS_Repulse_(1916)",
+      "full_t": 36800,
+      "standard_t": 32200
+    },
+    {
+      "record": "ships/valiant_1940.json",
+      "source": "https://www.historyofwar.org/articles/weapons_HMS_Valiant.html",
+      "full_t": 36513
+    },
+    {
+      "record": "ships/rodney_1940.json",
+      "source": "https://navypedia.org/ships/uk/brit_bb1_nelson.htm",
+      "full_t": 41250,
+      "standard_t": 33730
+    },
+    {
+      "record": "ships/resolution_1940.json",
+      "source": "https://en.wikipedia.org/wiki/HMS_Resolution_(09)",
+      "full_t": 31630,
+      "standard_t": 29150
+    },
+    {
+      "record": "ships/arethusa_1940.json",
+      "source": "https://www.navypedia.org/ships/uk/brit_cr_arethusa.htm",
+      "full_t": 6665,
+      "standard_t": 5220
+    },
+    {
+      "record": "ships/aurora_1940.json",
+      "source": "https://www.navypedia.org/ships/uk/brit_cr_arethusa.htm",
+      "full_t": 6715,
+      "standard_t": 5270
+    },
+    {
+      "record": "ships/lutzow_1940.json",
+      "source": "https://www.navypedia.org/ships/germany/ger_cr_deutschland.htm",
+      "full_t": 14290,
+      "standard_t": 10600
     }
   ],
   "radars": [
@@ -1666,6 +1707,82 @@
       "ap_kg": 45.3,
       "ap_mps": 875,
       "ap_type": "AP"
+    },
+    {
+      "record": "weapons/999000521_4in_45_mk9_triple.json",
+      "caliber_mm": 102,
+      "he_kg": 14.1,
+      "rounds_per_minute": 11,
+      "max_yd": 13840,
+      "source": "https://www.navweaps.com/Weapons/WNBR_4-45_mk9.php"
+    },
+    {
+      "record": "weapons/999000522_4in_45_mk5_single.json",
+      "caliber_mm": 102,
+      "he_kg": 14.06,
+      "rounds_per_minute": 12.5,
+      "max_yd": 16300,
+      "source": "https://www.navweaps.com/Weapons/WNBR_4-45_mk5.php"
+    },
+    {
+      "record": "weapons/999000523_16in_45_mk1_triple.json",
+      "caliber_mm": 406,
+      "he_kg": 929,
+      "rounds_per_minute": 2,
+      "max_yd": 38000,
+      "source": "https://www.navweaps.com/Weapons/WNBR_16-45_mk1.php",
+      "ap_kg": 929,
+      "ap_mps": 770,
+      "ap_type": "AP"
+    },
+    {
+      "record": "weapons/999000524_6in_50_mk22_twin.json",
+      "caliber_mm": 152,
+      "he_kg": 45.36,
+      "rounds_per_minute": 5,
+      "max_yd": 25800,
+      "source": "https://www.navweaps.com/Weapons/WNBR_6-50_mk22.php",
+      "ap_kg": 45.36,
+      "ap_mps": 898,
+      "ap_type": "Common"
+    },
+    {
+      "record": "weapons/999000525_4_7in_40_mk8_single.json",
+      "caliber_mm": 120,
+      "he_kg": 22.68,
+      "rounds_per_minute": 10,
+      "max_yd": 16160,
+      "source": "https://www.navweaps.com/Weapons/WNBR_47-40_mk8.php"
+    },
+    {
+      "record": "weapons/999000526_6in_50_mk23_twin.json",
+      "caliber_mm": 152,
+      "he_kg": 50.8,
+      "rounds_per_minute": 7,
+      "max_yd": 25480,
+      "source": "https://www.navweaps.com/Weapons/WNBR_6-50_mk23.php",
+      "ap_kg": 50.8,
+      "ap_mps": 841,
+      "ap_type": "SAP"
+    },
+    {
+      "record": "weapons/999000527_28cm_52_skc28_triple.json",
+      "caliber_mm": 283,
+      "he_kg": 300,
+      "rounds_per_minute": 2.5,
+      "max_yd": 39890,
+      "source": "https://www.navweaps.com/Weapons/WNGER_11-52_skc28.php",
+      "ap_kg": 300,
+      "ap_mps": 910,
+      "ap_type": "AP"
+    },
+    {
+      "record": "weapons/999000528_8_8cm_78_skc31_twin.json",
+      "caliber_mm": 88,
+      "he_kg": 9,
+      "rounds_per_minute": 17.5,
+      "max_yd": 19470,
+      "source": "https://www.navweaps.com/Weapons/WNGER_88mm-78_skc31.php"
     }
   ]
 }

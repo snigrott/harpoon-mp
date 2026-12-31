@@ -1,0 +1,152 @@
+{
+  "ship_id": 999000529,
+  "name": "Repulse [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/HMS_Repulse_(1916)"
+  },
+  "notes": "Rebuilt displacement/dimensions from https://www.ibiblio.org/hyperwar/NHC/NewPDFs/USSR/USSR%20Battle%20Damage%20to%20Surface%20Ships%20WWII.pdf ; 1939 fit differs from Renown; 4-inch mounting and complement representative. Torpedo type represented by existing British period record. Representative magazine quantities and simplified arcs are estimates unless documented; gunnery standard 4; DP from GR-032. Light AA not modeled.",
+  "class_name": "Renown",
+  "hull_number": null,
+  "ship_type": "Battlecruiser",
+  "map_symbol": "30120201",
+  "operator_country": "United Kingdom",
+  "characteristics": {
+    "year_commissioned": 1916,
+    "displacement_standard_t": 32200,
+    "displacement_full_t": 36800,
+    "length_m": 242.1,
+    "beam_m": 31.3,
+    "draft_m": 9.8,
+    "crew": 1200,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 3
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000133,
+      "label": "15-inch/42 Mk I",
+      "mounts": 3,
+      "quantity": 720,
+      "firing_arc": "F/F/A",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000521,
+      "label": "4-inch/45 BL Mk IX (triple)",
+      "mounts": 4,
+      "quantity": 2100,
+      "firing_arc": "P/S/P/S",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000522,
+      "label": "4-inch/45 QF Mk V (single)",
+      "mounts": 6,
+      "quantity": 900,
+      "firing_arc": "P/S/P/S/P/S",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000222,
+      "label": "Mark IX",
+      "mounts": 4,
+      "quantity": 8,
+      "firing_arc": "P/S/P/S",
+      "firing_arc_status": "estimated",
+      "tubes": 2
+    }
+  ],
+  "mounts": [
+    {
+      "label": "3 mount(s): 15-inch/42 Mk I",
+      "weapons": [
+        {
+          "weapon_id": 999000133,
+          "label": "15-inch/42 Mk I",
+          "quantity": 720
+        }
+      ]
+    },
+    {
+      "label": "4 mount(s): 4-inch/45 BL Mk IX (triple)",
+      "weapons": [
+        {
+          "weapon_id": 999000521,
+          "label": "4-inch/45 BL Mk IX (triple)",
+          "quantity": 2100
+        }
+      ]
+    },
+    {
+      "label": "6 mount(s): 4-inch/45 QF Mk V (single)",
+      "weapons": [
+        {
+          "weapon_id": 999000522,
+          "label": "4-inch/45 QF Mk V (single)",
+          "quantity": 900
+        }
+      ]
+    },
+    {
+      "label": "4 mount(s): Mark IX",
+      "weapons": [
+        {
+          "weapon_id": 999000222,
+          "label": "Mark IX",
+          "quantity": 8
+        }
+      ]
+    },
+    {
+      "label": "Light AA, catapult/scouts",
+      "weapons": [],
+      "notes": "Documented only; not rated in this profile."
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 1,
+      "basis": "estimated"
+    },
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 22.9,
+      "deck_cm": 7.6,
+      "basis": "estimated",
+      "notes": "Representative maximum belt and typical deck from source; simplified whole-ship rating.",
+      "torpedo_protection_dp": 85
+    },
+    "game_horizon_category": "battleship",
+    "max_speed_kts": 30,
+    "damage_points": 863,
+    "in_service_year": 1916,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}
