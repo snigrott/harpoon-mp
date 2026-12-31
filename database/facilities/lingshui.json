@@ -34,5 +34,13 @@
       "title": "Janes, PLANAF J-15 fighters seen operating from Lingshui",
       "url": "https://www.janes.com/osint-insights/defence-news/planaf-j-15-fighters-seen-operating-from-lingshui-airbase-in-south-china-sea"
     }
+  ],
+  "loadouts": [
+    {
+      "id": "goa",
+      "name": "With an S-125 battery (SA-3)",
+      "notes": "Representative: six launchers. Not a statement about this base.",
+      "weapons": [{ "weapon_id": 999000287, "label": "SA-3B Goa [V-601P]", "quantity": 16 }]
+    }
   ]
 }

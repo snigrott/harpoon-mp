@@ -183,9 +183,9 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
 
 ## Every page used, and by what
 
-Written by `tools/sources.py --write`; do not edit by hand. 441 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
+Written by `tools/sources.py --write`; do not edit by hand. 443 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
 
-<details><summary>en.wikipedia.org (153)</summary>
+<details><summary>en.wikipedia.org (155)</summary>
 
 | Page | Used by |
 |---|---|
@@ -264,6 +264,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 441 pages. To update
 | <https://en.wikipedia.org/wiki/Los_Angeles-class_submarine> | GR-035 |
 | <https://en.wikipedia.org/wiki/M-11_Shtorm> | sensors/head_lights_4r60, tools/data/public_facts.json, weapons/999000121_v611m_shtorm_m |
 | <https://en.wikipedia.org/wiki/MG_81_machine_gun> | aircraft/999000231_ar_196 |
+| <https://en.wikipedia.org/wiki/MIM-23_Hawk> | weapons/999000286_mim_23b_i_hawk |
 | <https://en.wikipedia.org/wiki/Mahan-class_destroyer> | ships/mahan_1942 |
 | <https://en.wikipedia.org/wiki/McDonnell_Douglas_F-15_Eagle> | aircraft/4674_f_15c_eagle |
 | <https://en.wikipedia.org/wiki/Mech_radar> | sensors/slot_back_n001, tools/data/public_facts.json |
@@ -294,6 +295,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 441 pages. To update
 | <https://en.wikipedia.org/wiki/RK-55> | weapons/1115_ss_n_21a_sampson_s_10_granat_nuclear |
 | <https://en.wikipedia.org/wiki/RUM-139_VL-ASROC> | weapons/999000243_rum_139_vla |
 | <https://en.wikipedia.org/wiki/Richelieu-class_battleship> | ships/richelieu_1940 |
+| <https://en.wikipedia.org/wiki/S-125_Neva/Pechora> | weapons/999000287_sa_3b_goa |
 | <https://en.wikipedia.org/wiki/SK_radar> | sensors/sk_radar_wwii |
 | <https://en.wikipedia.org/wiki/Scharnhorst-class_battleship> | ships/scharnhorst_1943 |
 | <https://en.wikipedia.org/wiki/Seetakt> | sensors/fumo_23_seetakt |

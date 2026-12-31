@@ -37,5 +37,19 @@
       "title": "Wikipedia, Ørland Main Air Station",
       "url": "https://en.wikipedia.org/wiki/Ørland_Main_Air_Station"
     }
+  ],
+  "loadouts": [
+    {
+      "id": "hawk",
+      "name": "With an I-HAWK battery",
+      "notes": "Representative: six launchers. Not a statement about this base.",
+      "weapons": [{ "weapon_id": 999000286, "label": "MIM-23B I-HAWK", "quantity": 18 }]
+    },
+    {
+      "id": "goa",
+      "name": "With an S-125 battery (SA-3)",
+      "notes": "Representative: six launchers. Not a statement about this base.",
+      "weapons": [{ "weapon_id": 999000287, "label": "SA-3B Goa [V-601P]", "quantity": 16 }]
+    }
   ]
 }

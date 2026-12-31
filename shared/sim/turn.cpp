@@ -427,6 +427,7 @@ void Simulation::tick(double dt_sec) {
                               sim_time, side_str(e.side), designation.c_str());
                 queue_side_event(e.side, impact_report);
                 e.alive = false;
+                if (tgt->land_base) { land_on_base(e, *tgt); continue; } // GR-117.
                 apply_hull_damage(*tgt, e.missile_damage_dp, e.name, impact_source(e, *tgt));
                 continue;
             }
@@ -464,6 +465,7 @@ void Simulation::tick(double dt_sec) {
 
     for (auto& torpedo : released) entities.push_back(std::move(torpedo));
     settle_losses();
+    repair_bases();
     judge_victory(); // GR-112.
 
     // Publication remains in the server loop after tick returns. Timers

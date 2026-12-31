@@ -177,7 +177,13 @@ void Simulation::fire_surface_salvo(Entity& ship, Entity& target, WeaponInventor
               hit ? "scored direct hits on" : "bracketed", target.name, range_nm, barrels, g::BAND_NAMES[g::index(band)],
               g::AIM_NAMES[static_cast<int>(aim.aim)], piercing ? gun.penetrating.type.c_str() : "HE", chance * 100.0, gun.quantity);
     report_gunfire(ship, target, gun_number(gun, "caliber_mm"), range_nm, hit);
-    if (hit) land_shells(target, gun, band, range_nm, barrels, piercing, point_blank);
+    if (hit && target.land_base) { // 11.6: much of a base is empty ground.
+        const BasePart part = strike_rules.shelled(defence_roll(ship));
+        const double caliber = gun_number(gun, "caliber_mm");
+        if (part == BasePart::Automatic) { log_event("GUNFIRE: the shells of %s come down on empty ground", ship.name); return; }
+        if (part != BasePart::Runway || caliber >= strike_rules.runway_shell_mm) strike_part(target, part_to_hit(target, part), 0.0, gun.name.c_str(), {});
+        land_shells(target, gun, band, range_nm, barrels, piercing, point_blank);
+    } else if (hit) land_shells(target, gun, band, range_nm, barrels, piercing, point_blank);
     else if (!target.land_base) endanger_neighbours(ship, target, gun, aim, band, range_nm, barrels, piercing);
 }
 

@@ -37,5 +37,13 @@
       "title": "Wikipedia, Severomorsk-1",
       "url": "https://en.wikipedia.org/wiki/Severomorsk-1"
     }
+  ],
+  "loadouts": [
+    {
+      "id": "goa",
+      "name": "With an S-125 battery (SA-3)",
+      "notes": "Representative: six launchers. Not a statement about this base.",
+      "weapons": [{ "weapon_id": 999000287, "label": "SA-3B Goa [V-601P]", "quantity": 16 }]
+    }
   ]
 }

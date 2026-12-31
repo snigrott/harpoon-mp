@@ -206,6 +206,7 @@ private:
             const TrackState& t = *host->second;
             about = QString("%1 of %2 places taken, %3 helicopter spot%4").arg(t.air_aboard).arg(t.air_capacity).arg(t.helicopter_spots).arg(t.helicopter_spots == 1 ? "" : "s");
             if (t.runway_m > 0.0f) about += QString(", runway %1 m").arg(t.runway_m, 0, 'f', 0);
+            if (t.runway_cuts) about += QString(" in one piece\nRunways cut in %1 place%2, the next filled in %3 h %4 min").arg(t.runway_cuts).arg(t.runway_cuts == 1 ? "" : "s").arg(static_cast<int>(t.runway_repair_sec) / 3600).arg(static_cast<int>(t.runway_repair_sec) / 60 % 60); // GR-117.
             if (t.catapults) about += QString(", %1 catapult%2").arg(t.catapults).arg(t.catapults == 1 ? "" : "s");
             if (t.catapults || t.arresting_gear) { // GR-057.
                 about += QString("\nWind over the deck %1 kt, %2 needed").arg(t.deck_wind_kts, 0, 'f', 0).arg(air::DECK_WIND_KTS, 0, 'f', 0);

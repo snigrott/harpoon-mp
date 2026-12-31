@@ -70,6 +70,7 @@ add_library(sim_core STATIC
     shared/sim/orders.cpp
     shared/sim/victory.cpp
     shared/sim/seekers.cpp
+    shared/sim/strikes.cpp
     shared/sim/movement.cpp
     shared/sim/flight.cpp
     shared/sim/civil_flights.cpp
@@ -417,6 +418,10 @@ if(BUILD_TESTING)
     target_link_libraries(test_seekers PRIVATE sim_core)
     target_compile_definitions(test_seekers PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME seekers COMMAND test_seekers)
+    add_executable(test_strikes tests/test_strikes.cpp)
+    target_link_libraries(test_strikes PRIVATE sim_core)
+    target_compile_definitions(test_strikes PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME strikes COMMAND test_strikes)
     add_executable(test_victory tests/test_victory.cpp)
     target_link_libraries(test_victory PRIVATE sim_core)
     target_compile_definitions(test_victory PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
