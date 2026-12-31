@@ -363,7 +363,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 ### Scenarios and catalogue
 
-- Norway 1940 surface scenario expansion (PR #264): 19 source-backed period ship profiles, 15 gun variants and early Seetakt; 28 units, schema and new formula-field checks passed. Carrier aviation added in follow-up: 3 carrier hulls, 5 aircraft profiles, 1 aerial torpedo; 40 scenario units. Submarines, Norwegian units and land-based aircraft remain research work. See [catalogue notes](docs/NORWAY_1940_CATALOG.md).
+- Norway 1940 surface scenario expansion (PR #264): 19 source-backed period ship profiles, 15 gun variants and early Seetakt; 28 units, schema and new formula-field checks passed. Carrier aviation added in follow-up: 3 carrier hulls, 5 aircraft profiles, 1 aerial torpedo; 56 scenario units, including two historic airfields and 14 land-based aircraft; 7 additional aircraft profiles and 3 historic facility profiles. Submarines, Norwegian national units and additional aviation remain research work. See [catalogue notes](docs/NORWAY_1940_CATALOG.md).
 
 ### Aircraft and air combat
 
@@ -484,7 +484,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 | Date | Who | What |
 |---|---|---|
-| 2026-12-31 | ChatGPT — Norway aviation | 3 carriers, 5 aircraft, aerial torpedo; IDs 999000536–544 used, remaining reserved IDs released on merge. No engine changes. Furious deck-run launch remains unsupported. |
+| 2026-12-31 | ChatGPT — Norway aviation | 3 carriers, 12 aircraft profiles, 3 facility records, aerial torpedo; IDs 999000536–554 used, remaining reserved ID released on merge. Scenario 56 units, with Bardufoss and Værnes. Swordfish torpedo mount schema and wake test corrected after CI failure. No engine changes. Furious deck-run launch remains unsupported. |
 | 2026-12-31 | ChatGPT — Norway 1940 | Expanded PR #264 with sourced period surface catalogue and scenario; IDs 999000500–518 and 999000520–535 used; remaining reservation released on merge. No engine changes. |
 | 2026-12-31 | ChatGPT, for the owner | Added the server modernization workstream (SM1–SM9), unclaimed, with dependency gates and file ownership boundaries; no implementation started. |
 | 2026-12-31 | Claude, for Lunhoa | Battle sounds and contact pictures (GR-077), with separate CIWS, Standard, Harpoon and Tomahawk sounds, went into 2.6 and are in 2.7. Added this page. |

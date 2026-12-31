@@ -3,7 +3,7 @@
   "scenario": {
     "id": "norwegian_campaign_1940",
     "title": "Norwegian Campaign, 1940: Northern Waters",
-    "description": "Original counterfactual, campaign-scale encounter inspired by April–June 1940. Participants from different points of the campaign are deliberately combined, including ships not concurrently available; the nominal date, deployment and objectives are fictional, not a specific battle reconstruction. Period-specific surface profiles use sourced facts and Harpoon-MP formula ratings; two generic supply ship profiles remain with radar passive. No full campaign air/land order of battle. See docs/NORWAY_1940_CATALOG.md for sources and remaining gaps. Two Royal Navy carriers with a reduced representative aircraft detachment, not the full historical air groups."
+    "description": "Original counterfactual, campaign-scale encounter inspired by April–June 1940. Participants from different points of the campaign are deliberately combined, including ships not concurrently available; the nominal date, deployment and objectives are fictional, not a specific battle reconstruction. Period-specific surface profiles use sourced facts and Harpoon-MP formula ratings; two generic supply ship profiles remain with radar passive. No full campaign air/land order of battle. See docs/NORWAY_1940_CATALOG.md for sources and remaining gaps. Two Royal Navy carriers with a reduced representative aircraft detachment, not the full historical air groups. Fictional surface encounter shifted east within the Norwegian Sea; two historic land airfields and representative RAF/Luftwaffe detachments are added, not an exact simultaneous roster."
   },
   "time": {
     "start_time_utc": "1940-05-30T12:00:00Z",
@@ -27,14 +27,14 @@
   "map": {
     "coordinate_system": "WGS84",
     "center_lat": 67.5,
-    "center_lon": 7.2,
+    "center_lon": 11.5,
     "distance_unit": "nm"
   },
   "sides": [
     {
       "id": "BLUE",
-      "name": "Royal Navy",
-      "briefing": "Original campaign-composite scenario. Escort both fictional naval supply auxiliaries to the western rendezvous. Renown, Warspite, two light cruisers, Suffolk, Tribal and H-class destroyers provide cover; score at the six-hour limit. The fictional deployment combines participants from the campaign, not a historical simultaneous roster. Repulse, Galatea and Aurora are additional covering forces. Ark Royal and Glorious carry a reduced aviation detachment; use F6 Air Operations to prepare and launch aircraft.",
+      "name": "Allied naval and air forces",
+      "briefing": "Original campaign-composite scenario. Escort both fictional naval supply auxiliaries to the western rendezvous. Renown, Warspite, two light cruisers, Suffolk, Tribal and H-class destroyers provide cover; score at the six-hour limit. The fictional deployment combines participants from the campaign, not a historical simultaneous roster. Repulse, Galatea and Aurora are additional covering forces. Ark Royal and Glorious carry a reduced aviation detachment; use F6 Air Operations to prepare and launch aircraft. RAF fighter detachments at Bardufoss represent Nos. 263 and 46 Squadrons. Respect range and fuel; fighters may be best used for local air defense.",
       "relations": {
         "RED": "hostile"
       },
@@ -42,7 +42,7 @@
         "strategy": "surface_patrol",
         "point": {
           "latitude": 67.56,
-          "longitude": 7.35
+          "longitude": 9.75
         },
         "radius_nm": 28
       },
@@ -65,7 +65,7 @@
           ],
           "place": {
             "latitude": 67.68,
-            "longitude": 5.6,
+            "longitude": 8,
             "radius_nm": 6
           },
           "points": 100,
@@ -94,8 +94,8 @@
     },
     {
       "id": "RED",
-      "name": "Kriegsmarine",
-      "briefing": "Original campaign-composite scenario. Scharnhorst, Gneisenau, Admiral Hipper, two K-class cruisers and five German destroyers contest the naval supply formation. Score for disrupting the supply group, neutralising a major Allied ship and preserving both capital ships. Fictional deployment and date; not a reconstruction. Lützow reinforces the cruiser screen.",
+      "name": "German naval and air forces",
+      "briefing": "Original campaign-composite scenario. Scharnhorst, Gneisenau, Admiral Hipper, two K-class cruisers and five German destroyers contest the naval supply formation. Score for disrupting the supply group, neutralising a major Allied ship and preserving both capital ships. Fictional deployment and date; not a reconstruction. Lützow reinforces the cruiser screen. Værnes provides a representative Luftwaffe detachment of fighters, bombers and Stukas. Use F6 Air Operations; aircraft selection and basing are a campaign composite.",
       "relations": {
         "BLUE": "hostile"
       },
@@ -103,7 +103,7 @@
         "strategy": "surface_patrol",
         "point": {
           "latitude": 67.55,
-          "longitude": 7.35
+          "longitude": 9.75
         },
         "radius_nm": 30
       },
@@ -159,7 +159,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 67.59,
-        "longitude": 7.86
+        "longitude": 10.26
       },
       "navigation": {
         "heading_deg": 245,
@@ -176,7 +176,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 67.6,
-        "longitude": 7.92
+        "longitude": 10.32
       },
       "navigation": {
         "heading_deg": 245,
@@ -192,7 +192,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 67.63,
-        "longitude": 7.79
+        "longitude": 10.19
       },
       "navigation": {
         "heading_deg": 260,
@@ -209,7 +209,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 67.65,
-        "longitude": 7.83
+        "longitude": 10.23
       },
       "navigation": {
         "heading_deg": 260,
@@ -225,7 +225,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 67.65,
-        "longitude": 8.04
+        "longitude": 10.44
       },
       "navigation": {
         "heading_deg": 270,
@@ -242,7 +242,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 67.62,
-        "longitude": 8.07
+        "longitude": 10.47
       },
       "navigation": {
         "heading_deg": 270,
@@ -258,7 +258,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 67.69,
-        "longitude": 8.13
+        "longitude": 10.53
       },
       "navigation": {
         "heading_deg": 270,
@@ -274,7 +274,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 67.73,
-        "longitude": 8.15
+        "longitude": 10.55
       },
       "navigation": {
         "heading_deg": 270,
@@ -290,7 +290,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 67.67,
-        "longitude": 8.28
+        "longitude": 10.68
       },
       "navigation": {
         "heading_deg": 270,
@@ -313,12 +313,12 @@
       "route": [
         {
           "latitude": 67.67,
-          "longitude": 7,
+          "longitude": 9.4,
           "speed_kts": 12
         },
         {
           "latitude": 67.67,
-          "longitude": 5.59,
+          "longitude": 7.99,
           "speed_kts": 12,
           "hold_min": 360
         }
@@ -331,7 +331,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 67.7,
-        "longitude": 8.36
+        "longitude": 10.76
       },
       "navigation": {
         "heading_deg": 270,
@@ -353,12 +353,12 @@
       "route": [
         {
           "latitude": 67.7,
-          "longitude": 7,
+          "longitude": 9.4,
           "speed_kts": 12
         },
         {
           "latitude": 67.7,
-          "longitude": 5.62,
+          "longitude": 8.02,
           "speed_kts": 12,
           "hold_min": 360
         }
@@ -371,7 +371,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 67.89,
-        "longitude": 7.91
+        "longitude": 10.31
       },
       "navigation": {
         "heading_deg": 245,
@@ -388,7 +388,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 67.84,
-        "longitude": 8.02
+        "longitude": 10.42
       },
       "navigation": {
         "heading_deg": 245,
@@ -404,7 +404,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 67.8,
-        "longitude": 8.08
+        "longitude": 10.48
       },
       "navigation": {
         "heading_deg": 245,
@@ -420,7 +420,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 67.76,
-        "longitude": 8.03
+        "longitude": 10.43
       },
       "navigation": {
         "heading_deg": 245,
@@ -436,7 +436,7 @@
       "side": "RED",
       "position": {
         "latitude": 67.23,
-        "longitude": 6.65
+        "longitude": 9.05
       },
       "navigation": {
         "heading_deg": 35,
@@ -453,7 +453,7 @@
       "side": "RED",
       "position": {
         "latitude": 67.22,
-        "longitude": 6.61
+        "longitude": 9.01
       },
       "navigation": {
         "heading_deg": 35,
@@ -469,7 +469,7 @@
       "side": "RED",
       "position": {
         "latitude": 67.25,
-        "longitude": 6.77
+        "longitude": 9.17
       },
       "navigation": {
         "heading_deg": 35,
@@ -485,7 +485,7 @@
       "side": "RED",
       "position": {
         "latitude": 67.13,
-        "longitude": 7.02
+        "longitude": 9.42
       },
       "navigation": {
         "heading_deg": 35,
@@ -502,7 +502,7 @@
       "side": "RED",
       "position": {
         "latitude": 67.1,
-        "longitude": 7.06
+        "longitude": 9.46
       },
       "navigation": {
         "heading_deg": 35,
@@ -518,7 +518,7 @@
       "side": "RED",
       "position": {
         "latitude": 67.08,
-        "longitude": 7.1
+        "longitude": 9.5
       },
       "navigation": {
         "heading_deg": 35,
@@ -534,7 +534,7 @@
       "side": "RED",
       "position": {
         "latitude": 67.06,
-        "longitude": 7.15
+        "longitude": 9.55
       },
       "navigation": {
         "heading_deg": 35,
@@ -550,7 +550,7 @@
       "side": "RED",
       "position": {
         "latitude": 67.03,
-        "longitude": 7.19
+        "longitude": 9.59
       },
       "navigation": {
         "heading_deg": 35,
@@ -566,7 +566,7 @@
       "side": "RED",
       "position": {
         "latitude": 67.15,
-        "longitude": 6.8
+        "longitude": 9.2
       },
       "navigation": {
         "heading_deg": 35,
@@ -583,7 +583,7 @@
       "side": "RED",
       "position": {
         "latitude": 67.12,
-        "longitude": 6.76
+        "longitude": 9.16
       },
       "navigation": {
         "heading_deg": 35,
@@ -599,7 +599,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 67.72,
-        "longitude": 7.93
+        "longitude": 10.33
       },
       "navigation": {
         "heading_deg": 245,
@@ -615,7 +615,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 67.68,
-        "longitude": 7.74
+        "longitude": 10.14
       },
       "navigation": {
         "heading_deg": 260,
@@ -631,7 +631,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 67.7,
-        "longitude": 7.67
+        "longitude": 10.07
       },
       "navigation": {
         "heading_deg": 260,
@@ -647,7 +647,7 @@
       "side": "RED",
       "position": {
         "latitude": 67.19,
-        "longitude": 6.72
+        "longitude": 9.12
       },
       "navigation": {
         "heading_deg": 35,
@@ -663,7 +663,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 67.83,
-        "longitude": 6.3
+        "longitude": 8.7
       },
       "navigation": {
         "heading_deg": 245,
@@ -671,7 +671,7 @@
         "speed_kts": 20
       },
       "ready_aircraft": 2,
-      "group": 5,
+      "group": 6,
       "group_name": "Carrier group"
     },
     {
@@ -681,7 +681,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 67.9,
-        "longitude": 6.22
+        "longitude": 8.62
       },
       "navigation": {
         "heading_deg": 245,
@@ -689,7 +689,7 @@
         "speed_kts": 20
       },
       "ready_aircraft": 2,
-      "group": 5,
+      "group": 6,
       "group_name": "Carrier group"
     },
     {
@@ -743,7 +743,7 @@
     {
       "unit_id": 43,
       "ship_id": 999000540,
-      "name": "Sea 43",
+      "name": "Sea Gladiator 43",
       "side": "BLUE",
       "based_on": 36,
       "aircraft_status": "ready"
@@ -751,7 +751,7 @@
     {
       "unit_id": 44,
       "ship_id": 999000540,
-      "name": "Sea 44",
+      "name": "Sea Gladiator 44",
       "side": "BLUE",
       "based_on": 36,
       "aircraft_status": "ready"
@@ -771,6 +771,138 @@
       "side": "BLUE",
       "based_on": 36,
       "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 47,
+      "ship_id": 999000552,
+      "name": "Bardufoss (RAF)",
+      "side": "BLUE",
+      "nationality": "Norway"
+    },
+    {
+      "unit_id": 48,
+      "ship_id": 999000553,
+      "name": "Værnes (Luftwaffe)",
+      "side": "RED",
+      "nationality": "Norway"
+    },
+    {
+      "unit_id": 49,
+      "ship_id": 999000545,
+      "name": "263 Sqn Gladiator 1",
+      "side": "BLUE",
+      "based_on": 47,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 50,
+      "ship_id": 999000545,
+      "name": "263 Sqn Gladiator 2",
+      "side": "BLUE",
+      "based_on": 47,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 51,
+      "ship_id": 999000546,
+      "name": "46 Sqn Hurricane 1",
+      "side": "BLUE",
+      "based_on": 47,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 52,
+      "ship_id": 999000546,
+      "name": "46 Sqn Hurricane 2",
+      "side": "BLUE",
+      "based_on": 47,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 53,
+      "ship_id": 999000547,
+      "name": "Bf 109 E-3 1",
+      "side": "RED",
+      "based_on": 48,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 54,
+      "ship_id": 999000547,
+      "name": "Bf 109 E-3 2",
+      "side": "RED",
+      "based_on": 48,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 55,
+      "ship_id": 999000548,
+      "name": "Bf 110 C 1",
+      "side": "RED",
+      "based_on": 48,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 56,
+      "ship_id": 999000548,
+      "name": "Bf 110 C 2",
+      "side": "RED",
+      "based_on": 48,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 57,
+      "ship_id": 999000549,
+      "name": "Ju 88 A-1 1",
+      "side": "RED",
+      "based_on": 48,
+      "aircraft_status": "ready",
+      "loadout": "sc50"
+    },
+    {
+      "unit_id": 58,
+      "ship_id": 999000549,
+      "name": "Ju 88 A-1 2",
+      "side": "RED",
+      "based_on": 48,
+      "aircraft_status": "armed",
+      "loadout": "sc50"
+    },
+    {
+      "unit_id": 59,
+      "ship_id": 999000550,
+      "name": "He 111 H-3 1",
+      "side": "RED",
+      "based_on": 48,
+      "aircraft_status": "ready",
+      "loadout": "sc50"
+    },
+    {
+      "unit_id": 60,
+      "ship_id": 999000550,
+      "name": "He 111 H-3 2",
+      "side": "RED",
+      "based_on": 48,
+      "aircraft_status": "armed",
+      "loadout": "sc50"
+    },
+    {
+      "unit_id": 61,
+      "ship_id": 999000551,
+      "name": "Ju 87 R-2 1",
+      "side": "RED",
+      "based_on": 48,
+      "aircraft_status": "ready",
+      "loadout": "sc50"
+    },
+    {
+      "unit_id": 62,
+      "ship_id": 999000551,
+      "name": "Ju 87 R-2 2",
+      "side": "RED",
+      "based_on": 48,
+      "aircraft_status": "armed",
+      "loadout": "sc50"
     }
   ]
 }

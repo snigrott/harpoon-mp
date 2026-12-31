@@ -28,7 +28,13 @@
     },
     "era": {
       "type": "string",
-      "enum": ["WWI", "Interwar", "WWII", "Cold War", "Modern"],
+      "enum": [
+        "WWI",
+        "Interwar",
+        "WWII",
+        "Cold War",
+        "Modern"
+      ],
       "description": "To find it by: to 1918, 1938, 1945, 1991, and later. Omitted: as the year says; without either it is shown with every era."
     },
     "name": {
@@ -48,7 +54,16 @@
       ]
     },
     "role": {
-      "enum": ["fighter", "attack", "bomber", "maritime_patrol", "tanker", "transport", "helicopter", "drone"],
+      "enum": [
+        "fighter",
+        "attack",
+        "bomber",
+        "maritime_patrol",
+        "tanker",
+        "transport",
+        "helicopter",
+        "drone"
+      ],
       "description": "What it is mainly for: chooses its callsign (GR-111). Not needed for helicopters and drones."
     },
     "operator_country": {
@@ -270,13 +285,36 @@
         "data_link": {
           "type": "object",
           "description": "GR-082. The best link the unit reports by. Everybody has voice and teletype besides. Omit for drones, which have their control link (GR-043).",
-          "required": ["type", "name", "basis"],
+          "required": [
+            "type",
+            "name",
+            "basis"
+          ],
           "additionalProperties": false,
           "properties": {
-            "type": {"enum": ["voice", "slow", "near_real_time", "real_time"]},
-            "name": {"type": "string"},
-            "family": {"type": "string", "minLength": 1, "description": "Whose net it is on. Only units of the same family can use it with each other. Required except for voice."},
-            "basis": {"enum": ["published", "estimated"], "description": "published: the rulebook or the unit's reference record names the link. estimated: this project's own (PROVISIONAL)."}
+            "type": {
+              "enum": [
+                "voice",
+                "slow",
+                "near_real_time",
+                "real_time"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "family": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Whose net it is on. Only units of the same family can use it with each other. Required except for voice."
+            },
+            "basis": {
+              "enum": [
+                "published",
+                "estimated"
+              ],
+              "description": "published: the rulebook or the unit's reference record names the link. estimated: this project's own (PROVISIONAL)."
+            }
           }
         },
         "max_speed_kts": {
@@ -331,14 +369,43 @@
           "type": "object",
           "additionalProperties": false,
           "description": "GR-096: the fixed gun of a fighter.",
-          "required": ["name", "rounds", "rounds_per_minute", "muzzle_velocity_mps", "shell_g", "estimated"],
+          "required": [
+            "name",
+            "rounds",
+            "rounds_per_minute",
+            "muzzle_velocity_mps",
+            "shell_g",
+            "estimated"
+          ],
           "properties": {
-            "name": {"type": "string", "minLength": 1},
-            "rounds": {"type": "integer", "minimum": 1},
-            "rounds_per_minute": {"type": "number", "exclusiveMinimum": 0},
-            "muzzle_velocity_mps": {"type": "number", "exclusiveMinimum": 0},
-            "shell_g": {"type": "number", "exclusiveMinimum": 0},
-            "estimated": {"type": "array", "uniqueItems": true, "items": {"type": "string"}, "description": "The fields above for which no source was found."}
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rounds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "rounds_per_minute": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "muzzle_velocity_mps": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "shell_g": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "estimated": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              },
+              "description": "The fields above for which no source was found."
+            }
           }
         },
         "sonobuoys": {
@@ -405,13 +472,31 @@
         "radar_jammer": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["name", "halves_at_nm", "basis"],
+          "required": [
+            "name",
+            "halves_at_nm",
+            "basis"
+          ],
           "description": "GR-123. Noise against search radars.",
           "properties": {
-            "name": { "type": "string", "minLength": 1 },
-            "halves_at_nm": { "type": "number", "exclusiveMinimum": 0, "description": "From here it halves the range of a third-generation radar that looks elsewhere." },
-            "basis": { "enum": ["published", "estimated"] },
-            "notes": { "type": "string" }
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "halves_at_nm": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "From here it halves the range of a third-generation radar that looks elsewhere."
+            },
+            "basis": {
+              "enum": [
+                "published",
+                "estimated"
+              ]
+            },
+            "notes": {
+              "type": "string"
+            }
           }
         },
         "chaff_lane_nm": {
@@ -420,7 +505,11 @@
           "description": "GR-123. How long a lane of chaff it can lay."
         },
         "bombsight": {
-          "enum": ["ballistic", "computing", "advanced"],
+          "enum": [
+            "ballistic",
+            "computing",
+            "advanced"
+          ],
           "description": "GR-118. How well it drops free-falling bombs. Default: computing."
         },
         "gun_mounts": {
@@ -499,13 +588,34 @@
           "type": "object",
           "description": "GR-090. What it has against missiles, by generation 1 to 4. Leave out what it does not have.",
           "additionalProperties": false,
-          "required": ["basis"],
+          "required": [
+            "basis"
+          ],
           "properties": {
-            "radar_jammer": {"type": "integer", "minimum": 1, "maximum": 4},
-            "infrared_jammer": {"type": "integer", "minimum": 1, "maximum": 4},
-            "decoys": {"type": "integer", "minimum": 1, "maximum": 4},
-            "basis": {"enum": ["published", "estimated"]},
-            "notes": {"type": "string"}
+            "radar_jammer": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "infrared_jammer": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "decoys": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "basis": {
+              "enum": [
+                "published",
+                "estimated"
+              ]
+            },
+            "notes": {
+              "type": "string"
+            }
           }
         },
         "flight": {
@@ -541,22 +651,120 @@
               "type": "object",
               "additionalProperties": false,
               "description": "GR-093 and GR-100: what turning and fuel use at full power are worked out from. A jet needs wing_area_m2, thrust_each_kn and fuel_g_per_kn_s; a propeller aircraft wing_area_m2, power_each_kw and fuel_g_per_kwh; a helicopter the last two. Of characteristics it needs empty_weight_kg, fuel_kg, engine_count, and wingspan_m or rotor_diameter_m. Leave it out while a figure is missing: the aircraft then turns by its maneuver_rating and is flagged.",
-              "required": ["max_load_factor_g", "load_kg", "estimated"],
-              "anyOf": [{"required": ["thrust_each_kn", "fuel_g_per_kn_s"]}, {"required": ["power_each_kw", "fuel_g_per_kwh"]}],
+              "required": [
+                "max_load_factor_g",
+                "load_kg",
+                "estimated"
+              ],
+              "anyOf": [
+                {
+                  "required": [
+                    "thrust_each_kn",
+                    "fuel_g_per_kn_s"
+                  ]
+                },
+                {
+                  "required": [
+                    "power_each_kw",
+                    "fuel_g_per_kwh"
+                  ]
+                }
+              ],
               "properties": {
-                "wing_area_m2": {"type": "number", "exclusiveMinimum": 0, "description": "Reference area."},
-                "max_load_factor_g": {"type": "number", "exclusiveMinimum": 0, "description": "What the airframe may take in service."},
-                "load_kg": {"type": "number", "exclusiveMinimum": 0, "description": "Crew, weapons and pylons of the usual load."},
-                "stall_speed_kts": {"type": "number", "exclusiveMinimum": 0, "description": "Level, clean, at sea level with half the fuel. Omit for minimum_speed_kts."},
-                "thrust_each_kn": {"type": "object", "additionalProperties": false, "required": ["military"], "description": "Of one engine, standing at sea level.", "properties": {"military": {"type": "number", "exclusiveMinimum": 0}, "afterburner": {"type": "number", "exclusiveMinimum": 0}}},
-                "fuel_g_per_kn_s": {"type": "object", "additionalProperties": false, "required": ["military"], "description": "Specific fuel consumption, standing at sea level.", "properties": {"military": {"type": "number", "exclusiveMinimum": 0}, "afterburner": {"type": "number", "exclusiveMinimum": 0}}},
-                "power_each_kw": {"type": "number", "exclusiveMinimum": 0, "description": "Of one engine at sea level, on its shaft."},
-                "fuel_g_per_kwh": {"type": "number", "exclusiveMinimum": 0, "description": "Specific fuel consumption at that power."},
-                "full_power_to_m": {"type": "number", "exclusiveMinimum": 0, "description": "Piston engines: the height to which the supercharger keeps up the power."},
-                "top_speed_at_m": {"type": "number", "minimum": 0, "description": "Height of the full_military speed that drag is worked out from. Sea level if left out."},
-                "engines_for_flight": {"type": "integer", "minimum": 1, "description": "How many of engine_count push it along, if not all."},
-                "ordinary_turn_g": {"type": "number", "exclusiveMinimum": 1, "description": "How hard it is usually turned, if gently. Else as in config/flight.json."},
-                "estimated": {"type": "array", "uniqueItems": true, "items": {"type": "string"}, "description": "The fields above, or characteristics, for which no published figure was found."}
+                "wing_area_m2": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Reference area."
+                },
+                "max_load_factor_g": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "What the airframe may take in service."
+                },
+                "load_kg": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Crew, weapons and pylons of the usual load."
+                },
+                "stall_speed_kts": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Level, clean, at sea level with half the fuel. Omit for minimum_speed_kts."
+                },
+                "thrust_each_kn": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "military"
+                  ],
+                  "description": "Of one engine, standing at sea level.",
+                  "properties": {
+                    "military": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "afterburner": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "fuel_g_per_kn_s": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "military"
+                  ],
+                  "description": "Specific fuel consumption, standing at sea level.",
+                  "properties": {
+                    "military": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "afterburner": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "power_each_kw": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Of one engine at sea level, on its shaft."
+                },
+                "fuel_g_per_kwh": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Specific fuel consumption at that power."
+                },
+                "full_power_to_m": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Piston engines: the height to which the supercharger keeps up the power."
+                },
+                "top_speed_at_m": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Height of the full_military speed that drag is worked out from. Sea level if left out."
+                },
+                "engines_for_flight": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "How many of engine_count push it along, if not all."
+                },
+                "ordinary_turn_g": {
+                  "type": "number",
+                  "exclusiveMinimum": 1,
+                  "description": "How hard it is usually turned, if gently. Else as in config/flight.json."
+                },
+                "estimated": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The fields above, or characteristics, for which no published figure was found."
+                }
               }
             },
             "maneuver_rating": {
@@ -666,14 +874,22 @@
               "description": "GR-055: a helicopter that takes fuel through a hose while it hovers beside a ship."
             },
             "takes_fuel": {
-              "enum": ["boom", "drogue"],
+              "enum": [
+                "boom",
+                "drogue"
+              ],
               "description": "GR-056: what it can refuel from in the air. Needs characteristics.fuel_kg."
             },
             "gives_fuel": {
               "type": "array",
               "minItems": 1,
               "uniqueItems": true,
-              "items": { "enum": ["boom", "drogue"] },
+              "items": {
+                "enum": [
+                  "boom",
+                  "drogue"
+                ]
+              },
               "description": "GR-056: a tanker. One of these is fitted for a flight, the boom unless the scenario says otherwise."
             },
             "minimum_speed_kts": {
@@ -866,6 +1082,29 @@
           "magazine_id": {
             "type": "string",
             "minLength": 1
+          },
+          "mounts": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Separate launchers or guns sharing this quantity; a weapon hit wrecks one (GR-027). Omit for 1."
+          },
+          "tubes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6,
+            "description": "Unguided torpedoes (GR-072): tubes in each mount, fired as one spread. Quantity counts the reloads too."
+          },
+          "firing_arc": {
+            "type": "string",
+            "pattern": "^(S|P|SS|PS|SW|PW|SQ|PQ|SA|PA|SB|PB|F|A|ALL|BOW)([/&](S|P|SS|PS|SW|PW|SQ|PQ|SA|PA|SB|PB|F|A|ALL|BOW))*$",
+            "description": "Harpoon V arc (GR-036). A slash shares the mounts between arcs, an ampersand joins arcs. ALL is a vertical launcher, BOW a tube that points ahead. Omit for no limit."
+          },
+          "firing_arc_status": {
+            "enum": [
+              "same_class",
+              "estimated"
+            ],
+            "description": "Where the arc comes from. Omit when it is published for this ship."
           }
         },
         "additionalProperties": false

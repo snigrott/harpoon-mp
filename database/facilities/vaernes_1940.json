@@ -1,0 +1,49 @@
+{
+  "facility_id": 999000553,
+  "name": "Værnes [1940]",
+  "class_name": "Air Base",
+  "category": "air_base",
+  "map_symbol": "20121301",
+  "operator_country": "Norway",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Trondheim_Airport"
+  },
+  "description": "Period Norwegian airfield; control assigned by scenario.",
+  "notes": "Luftwaffe used Værnes in 1940. 1100 m runway and capacity are provisional game estimates, not final wartime or modern dimensions. Public aerodrome location and elevation are reference-site proxies. Capacity and DP provisional; helicopter_spots=1 required by schema, no helicopters deployed. No modern equipment.",
+  "location": {
+    "latitude": 63.4575,
+    "longitude": 10.92417,
+    "elevation_m": 17
+  },
+  "runways_m": [
+    1100
+  ],
+  "game_attributes": {
+    "damage_points": 200,
+    "aircraft_capacity": 60,
+    "helicopter_spots": 1,
+    "game_horizon_category": "high"
+  },
+  "sensors": [],
+  "weapons": [],
+  "references": [
+    {
+      "title": "en.wikipedia.org",
+      "url": "https://en.wikipedia.org/wiki/Trondheim_Airport"
+    },
+    {
+      "title": "www.raf.mod.uk",
+      "url": "https://www.raf.mod.uk/what-we-do/our-history/air-historical-branch/second-world-war-campaign-narratives/campaign-in-norway-april-june-1940/"
+    },
+    {
+      "title": "ww2.dk",
+      "url": "https://ww2.dk/Airfields%20-%20Norway.pdf"
+    },
+    {
+      "title": "www.generalstaff.org",
+      "url": "https://www.generalstaff.org/NAF/Pt_I_1939-1940/940geal.pdf"
+    }
+  ]
+}

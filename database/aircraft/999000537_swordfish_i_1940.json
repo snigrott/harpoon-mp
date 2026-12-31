@@ -124,7 +124,12 @@
     {
       "weapon_id": 999000536,
       "label": "18-inch Mark XII (aircraft)",
-      "quantity": 1
+      "quantity": 1,
+      "mounts": 1,
+      "tubes": 1,
+      "firing_arc": "F",
+      "firing_arc_status": "estimated",
+      "notes": "Single airborne store; forward release represented by generic firing arc."
     }
   ],
   "loadouts": [
@@ -136,7 +141,12 @@
         {
           "weapon_id": 999000536,
           "label": "18-inch Mark XII (aircraft)",
-          "quantity": 1
+          "quantity": 1,
+          "mounts": 1,
+          "tubes": 1,
+          "firing_arc": "F",
+          "firing_arc_status": "estimated",
+          "notes": "Single airborne store; forward release represented by generic firing arc."
         }
       ]
     },

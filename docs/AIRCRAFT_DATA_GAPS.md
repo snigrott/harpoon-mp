@@ -18,6 +18,8 @@ These turn by their maneuver rating and burn fuel by the rulebook's factors, as 
 | Ar 196 | fuel weight, g limit, weight of the load, fuel use of the engine, height of the top speed, height to which the engine keeps its power |
 | Backfire C | g limit, weight of the load |
 | Badger J | g limit, weight of the load, fuel use of the engine |
+| Bf 109 E-3 [1940] | fuel weight, g limit, weight of the load, fuel use of the engine, height to which the engine keeps its power |
+| Bf 110 C [1940] | fuel weight, g limit, weight of the load, fuel use of the engine, height to which the engine keeps its power |
 | EA-18G Growler | weight of the load, fuel use on afterburner |
 | EA-6B Prowler | g limit, weight of the load, fuel use of the engine, stall speed |
 | F-14A Tomcat | weight of the load, fuel use of the engine |
@@ -33,9 +35,14 @@ These turn by their maneuver rating and burn fuel by the rulebook's factors, as 
 | Generic Airliner | weight of the load, fuel use of the engine, usual turn |
 | Generic Regional Airliner | fuel weight, weight of the load, fuel use of the engine, height of the top speed, usual turn, stall speed |
 | Generic Wide-Body Airliner | wing area, weight of the load, fuel use of the engine, usual turn |
+| Gladiator II [1940] | fuel weight, g limit, weight of the load, fuel use of the engine, height to which the engine keeps its power |
+| He 111 H-3 [1940] | fuel weight, g limit, weight of the load, fuel use of the engine, height to which the engine keeps its power |
 | Helix A | g limit, weight of the load, usual turn |
 | Hormone A | g limit, weight of the load, fuel use of the engine, usual turn |
 | Hudson I | fuel weight, g limit, weight of the load, fuel use of the engine, height to which the engine keeps its power |
+| Hurricane I [1940] | fuel weight, g limit, weight of the load, fuel use of the engine, height to which the engine keeps its power, height of the top speed |
+| Ju 87 R-2 [1940] | fuel weight, g limit, weight of the load, fuel use of the engine, height to which the engine keeps its power |
+| Ju 88 A-1 [1940] | fuel weight, g limit, weight of the load, fuel use of the engine, height to which the engine keeps its power |
 | KC-135R Stratotanker | g limit, weight of the load, fuel use of the engine, usual turn |
 | MQ-4C Triton | wing area, g limit, usual turn |
 | MQ-8B Fire Scout | fuel weight, g limit, weight of the load, fuel use of the engine, usual turn |

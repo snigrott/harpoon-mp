@@ -1,0 +1,152 @@
+{
+  "aircraft_id": 999000550,
+  "name": "He 111 H-3 [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "category": "fixed_wing",
+  "role": "bomber",
+  "map_symbol": "01110103",
+  "operator_country": "Germany",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://erenow.org/ww/narrow-margin-battle-britain-rise-air-power-1930-1940/21.php"
+  },
+  "description": "He 111 H-3, representative 1940 land-based aviation profile.",
+  "notes": "Normal-range data; full bomb load shortens range. Fuel estimated from 762 imperial gallons at 0.72 kg/L. Nose/rear gun mounts only; other positions deferred. Representative SC 50 load. GR-049: DP, agility, signature, maneuver, runway and minimum speed are provisional ratings. GR-100: physical wing, mass, shaft power; fuel, load, g limit, consumption, full-power height estimated. Cruise/climb provisional where not sourced. No radar.",
+  "characteristics": {
+    "crew": 5,
+    "length_m": 16.61,
+    "wingspan_m": 22.63,
+    "height_m": 4.19,
+    "empty_weight_kg": 6511,
+    "max_takeoff_weight_kg": 12428,
+    "engine_model": "Junkers Jumo 211D-1",
+    "engine_count": 2,
+    "fuel_kg": 2494
+  },
+  "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice radio",
+      "basis": "published"
+    },
+    "max_speed_kts": 222,
+    "max_range_nm": 1338,
+    "climb_rate_mps": 5,
+    "max_altitude_ft": 25500,
+    "damage_points": 8,
+    "agility": 1,
+    "radar_signature": "large",
+    "role": "bomber",
+    "flight": {
+      "engine": "propeller",
+      "size": "large",
+      "maneuver_rating": 1,
+      "speeds_kts": {
+        "low": {
+          "cruise": 196,
+          "full_military": 222
+        }
+      },
+      "cruise_range_nm": 1338,
+      "minimum_speed_kts": 83,
+      "runway_m": 1000,
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 87.51,
+        "max_load_factor_g": 3.5,
+        "load_kg": 1600,
+        "power_each_kw": 895,
+        "fuel_g_per_kwh": 315,
+        "top_speed_at_m": 4877,
+        "full_power_to_m": 4877,
+        "estimated": [
+          "fuel_kg",
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kwh",
+          "full_power_to_m"
+        ]
+      }
+    },
+    "gun_mounts": [
+      {
+        "name": "Rear MG 15 7.92 mm",
+        "rounds": 750,
+        "rounds_per_minute": 1000,
+        "muzzle_velocity_mps": 755,
+        "shell_g": 11.5,
+        "estimated": [
+          "rounds",
+          "rounds_per_minute",
+          "muzzle_velocity_mps",
+          "shell_g",
+          "arc_deg"
+        ],
+        "aimed": "hand",
+        "faces_deg": 180,
+        "arc_deg": 80
+      },
+      {
+        "name": "Nose MG 15 7.92 mm",
+        "rounds": 750,
+        "rounds_per_minute": 1000,
+        "muzzle_velocity_mps": 755,
+        "shell_g": 11.5,
+        "estimated": [
+          "rounds",
+          "rounds_per_minute",
+          "muzzle_velocity_mps",
+          "shell_g",
+          "arc_deg"
+        ],
+        "aimed": "hand",
+        "faces_deg": 0,
+        "arc_deg": 80
+      }
+    ],
+    "bombsight": "ballistic"
+  },
+  "references": [
+    {
+      "title": "erenow.org",
+      "url": "https://erenow.org/ww/narrow-margin-battle-britain-rise-air-power-1930-1940/21.php"
+    },
+    {
+      "title": "www.generalstaff.org",
+      "url": "https://www.generalstaff.org/NAF/Pt_I_1939-1940/940geal.pdf"
+    },
+    {
+      "title": "www.raf.mod.uk",
+      "url": "https://www.raf.mod.uk/what-we-do/our-history/air-historical-branch/second-world-war-campaign-narratives/campaign-in-norway-april-june-1940/"
+    }
+  ],
+  "sensors": [],
+  "weapons": [
+    {
+      "weapon_id": 999000451,
+      "label": "SC 50",
+      "quantity": 16
+    }
+  ],
+  "loadouts": [
+    {
+      "id": "sc50",
+      "name": "SC 50 bombs",
+      "notes": "Representative game load.",
+      "weapons": [
+        {
+          "weapon_id": 999000451,
+          "label": "SC 50",
+          "quantity": 16
+        }
+      ]
+    },
+    {
+      "id": "scout",
+      "name": "Unarmed reconnaissance",
+      "weapons": []
+    }
+  ]
+}

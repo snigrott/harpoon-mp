@@ -5,7 +5,7 @@
     "last": 999999999
   },
   "allocation_policy": "Sequential, globally unique across ships, sensors, weapons, and other catalogue entities. Never recycle an allocated ID.",
-  "next_id": 999000545,
+  "next_id": 999000555,
   "allocated": [
     {
       "id": 999000000,
@@ -2456,6 +2456,76 @@
       "path": "database/ships/furious_1940.json",
       "name": "Furious [1940]",
       "purpose": "Norway 1940 aviation; sourced history and provisional game estimates."
+    },
+    {
+      "id": 999000545,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000545_gladiator_ii_1940.json",
+      "name": "Gladiator II [1940]",
+      "purpose": "Norway 1940 aviation; sourced historical facts and provisional game estimates."
+    },
+    {
+      "id": 999000546,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000546_hurricane_i_1940.json",
+      "name": "Hurricane I [1940]",
+      "purpose": "Norway 1940 aviation; sourced historical facts and provisional game estimates."
+    },
+    {
+      "id": 999000547,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000547_bf109e_1940.json",
+      "name": "Bf 109 E-3 [1940]",
+      "purpose": "Norway 1940 aviation; sourced historical facts and provisional game estimates."
+    },
+    {
+      "id": 999000548,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000548_bf110c_1940.json",
+      "name": "Bf 110 C [1940]",
+      "purpose": "Norway 1940 aviation; sourced historical facts and provisional game estimates."
+    },
+    {
+      "id": 999000549,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000549_ju88a1_1940.json",
+      "name": "Ju 88 A-1 [1940]",
+      "purpose": "Norway 1940 aviation; sourced historical facts and provisional game estimates."
+    },
+    {
+      "id": 999000550,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000550_he111h3_1940.json",
+      "name": "He 111 H-3 [1940]",
+      "purpose": "Norway 1940 aviation; sourced historical facts and provisional game estimates."
+    },
+    {
+      "id": 999000551,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000551_ju87r2_1940.json",
+      "name": "Ju 87 R-2 [1940]",
+      "purpose": "Norway 1940 aviation; sourced historical facts and provisional game estimates."
+    },
+    {
+      "id": 999000552,
+      "entity_type": "facility",
+      "path": "database/facilities/bardufoss_1940.json",
+      "name": "Bardufoss [1940]",
+      "purpose": "Norway 1940 historical airfield and representative game capacity."
+    },
+    {
+      "id": 999000553,
+      "entity_type": "facility",
+      "path": "database/facilities/vaernes_1940.json",
+      "name": "Værnes [1940]",
+      "purpose": "Norway 1940 historical airfield and representative game capacity."
+    },
+    {
+      "id": 999000554,
+      "entity_type": "facility",
+      "path": "database/facilities/sola_1940.json",
+      "name": "Sola [1940]",
+      "purpose": "Norway 1940 historical airfield and representative game capacity."
     }
   ]
 }
