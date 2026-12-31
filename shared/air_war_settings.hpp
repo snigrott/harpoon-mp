@@ -1,0 +1,99 @@
+#pragma once
+// GR-125: how the computer attacks bases. Values from config/air_war.json, with what player/air_war.json changes.
+#include "player_folder.hpp"
+#include "protocol.hpp"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <nlohmann/json.hpp>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace air_war {
+
+// The rule of engagement attack_bases, in the order of its choices.
+enum class Bases : uint8_t { Never = 0, FromAfar = 1, WithCare = 2, PressHome = 3 };
+
+inline constexpr std::array<std::pair<const char*, BasePart>, 5> PARTS{{{"runway", BasePart::Runway}, {"shelters", BasePart::Shelters},
+    {"buildings", BasePart::Buildings}, {"defences", BasePart::Defences}, {"radar", BasePart::Radar}}};
+
+// Without a file, as in a test of the commander alone, those of config/air_war.json.
+struct Settings {
+    std::array<int, static_cast<size_t>(BasePart::Count)> enough{0, 6, 8, 12, 6, 2}; // By BasePart.
+    std::vector<BasePart> first{BasePart::Radar, BasePart::Shelters, BasePart::Buildings, BasePart::Runway};
+    std::vector<BasePart> first_free{BasePart::Runway, BasePart::Shelters, BasePart::Buildings};
+    double afar_nm = 30.0, look_after_sec = 600.0, flying_seen_nm = 25.0, flying_seen_sec = 3600.0, shoots_nm = 40.0, shoots_sec = 14400.0, runway_again_sec = 10800.0;
+    int missiles_from_one_ship = 8;
+    int raid_aircraft = 4;
+    double leave_within_min = 15.0, wait_sec = 900.0, bombing_run_nm = 25.0, free_bombs_from_m = 3000.0, guided_bombs_from_m = 6000.0;
+    double shell_every_sec = 30.0, shells_kept = 0.5, detour_nm = 15.0, detour_pressing_nm = 40.0, gun_range = 0.8, off_shore_nm = 2.0, enemy_nm = 40.0;
+    bool operator==(const Settings&) const = default;
+};
+
+inline Settings read(const nlohmann::json& file) {
+    const auto number = [](const nlohmann::json& from, const char* name, double least, double most) {
+        const auto value = from.value(name, nlohmann::json());
+        if (!value.is_number() || !(value.get<double>() >= least && value.get<double>() <= most)) throw std::runtime_error(std::string("\"") + name + "\" is not a number in its range");
+        return value.get<double>();
+    };
+    const auto part = [](const std::string& name) {
+        for (const auto& [key, value] : PARTS) if (name == key) return value;
+        throw std::runtime_error("a base has no part \"" + name + "\"");
+    };
+    Settings s;
+    const auto& bases = file.at("bases");
+    for (const auto& [key, value] : PARTS) s.enough[static_cast<size_t>(value)] = static_cast<int>(number(bases.at("enough"), key, 0, 1000));
+    for (const auto& [name, list] : {std::pair{"first", &s.first}, std::pair{"first_with_free_bombs", &s.first_free}}) {
+        list->clear();
+        for (const auto& key : bases.at(name)) list->push_back(part(key.get<std::string>()));
+        if (list->empty()) throw std::runtime_error(std::string("\"") + name + "\" names no part");
+    }
+    s.afar_nm = number(bases, "afar_nm", 0, 10000);
+    s.missiles_from_one_ship = static_cast<int>(number(bases, "missiles_from_one_ship", 1, 100));
+    s.look_after_sec = number(bases, "look_after_min", 0, 100000) * 60.0;
+    s.flying_seen_nm = number(bases, "flying_seen_nm", 0, 1000);
+    s.flying_seen_sec = number(bases, "flying_seen_min", 0, 100000) * 60.0;
+    s.shoots_nm = number(bases, "shoots_nm", 0, 1000);
+    s.shoots_sec = number(bases, "shoots_min", 0, 100000) * 60.0;
+    s.runway_again_sec = number(bases, "runway_again_min", 0, 100000) * 60.0;
+    const auto& raids = file.at("raids");
+    s.raid_aircraft = static_cast<int>(number(raids, "aircraft", 1, 100));
+    s.leave_within_min = number(raids, "leave_within_min", 0, 1000);
+    s.wait_sec = number(raids, "wait_min", 0, 1000) * 60.0;
+    s.bombing_run_nm = number(raids, "bombing_run_nm", 5, 1000);
+    s.free_bombs_from_m = number(raids, "free_bombs_from_m", 100, 20000);
+    s.guided_bombs_from_m = number(raids, "guided_bombs_from_m", 100, 20000);
+    const auto& shelling = file.at("shelling");
+    s.shell_every_sec = number(shelling, "every_sec", 1, 100000);
+    s.shells_kept = number(shelling, "shells_kept_percent", 0, 100) / 100.0;
+    s.detour_nm = number(shelling, "detour_nm", 0, 1000);
+    s.detour_pressing_nm = number(shelling, "detour_pressing_nm", 0, 1000);
+    s.gun_range = number(shelling, "range_percent", 10, 100) / 100.0;
+    s.off_shore_nm = number(shelling, "off_shore_nm", 0, 100);
+    s.enemy_nm = number(shelling, "enemy_nm", 0, 1000);
+    return s;
+}
+
+// A player's file that cannot be used is left out, and problem says why.
+inline Settings load(const std::filesystem::path& root, std::string& problem) {
+    problem.clear();
+    const auto parse = [](const std::filesystem::path& file) {
+        std::ifstream input(file);
+        if (!input) throw std::runtime_error("cannot open " + file.string());
+        return nlohmann::json::parse(input);
+    };
+    const auto supplied = parse(root / "config" / "air_war.json");
+    const auto own = player_folder::of(root) / "air_war.json";
+    std::error_code error;
+    if (std::filesystem::exists(own, error)) {
+        try { auto both = supplied; both.merge_patch(parse(own)); return read(both); }
+        catch (const std::exception& e) { problem = e.what(); }
+    }
+    return read(supplied);
+}
+
+} // namespace air_war

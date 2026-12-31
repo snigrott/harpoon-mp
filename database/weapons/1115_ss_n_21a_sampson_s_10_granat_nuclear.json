@@ -47,6 +47,7 @@
     "radar_signature": "very_small",
     "role": "land_attack",
     "speed_kts": 389,
+    "nuclear": true,
     "cep_m": 150,
     "damage_dp": 3801,
     "waypoints": 15,

@@ -39,7 +39,7 @@ has reported her. The regiments of the Northern Fleet flew from Olenya and Lakht
 ## Limitations
 
 - PROVISIONAL: all numbers above, and most ratings of the Backfire, its missile and its radar. The records say which.
-- No escort, no patrols by fighters, no tankers, no strikes on bases, and no search by aircraft launched for it.
+- No escort, no patrols by fighters, and no tankers. Strikes on bases are in [GR-125](GR-125-computer-attacks-bases.md).
 - Aircraft of one raid fly each by itself and do not fire together.
 - The Forgers of Kiev stay aboard: their AS-7 reaches 5 nm.
 

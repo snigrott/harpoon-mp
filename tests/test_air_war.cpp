@@ -1,0 +1,220 @@
+// GR-125: the computer attacks bases, and only by what its side has sent and seen.
+#include "miles.hpp"
+#include "computer_players.hpp"
+#include <cstdio>
+#include <cstdlib>
+#include <memory>
+#include <set>
+
+#define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "CHECK failed line %d: %s\n", __LINE__, #x); std::exit(1); } } while (0)
+
+namespace {
+using Json = nlohmann::json;
+using air_war::Bases;
+const std::filesystem::path root = HARPOON_SOURCE_DIR;
+constexpr int KEFLAVIK = 999000105, KINLOSS = 999000107, INTRUDER = 999000125, IOWA = 1169, BUYAN = 999000255, VICTOR = 240;
+constexpr uint64_t BASE = 0x100000009ULL, OTHER_BASE = 0x10000000AULL;
+
+// ---- The commander alone, with pictures made by hand ----
+
+TrackState own(uint32_t id, double x, double y) {
+    TrackState t{};
+    t.id = id; t.solution = ContactSolution::Exact; t.affiliation = ContactAffiliation::Friendly;
+    to_east(t.lon) = x; to_north(t.lat) = y; t.speed_kts = t.ordered_speed_kts = 15; t.dp = t.max_dp = 100;
+    return t;
+}
+TrackState base(uint64_t handle, double x, double y, ContactAffiliation label = ContactAffiliation::Hostile) {
+    TrackState t{};
+    t.id = handle; t.solution = ContactSolution::PassiveFix; t.fcs_quality = FireControlQuality::Positional; t.affiliation = label;
+    t.platform_domain = PlatformDomain::Land; t.classified = t.platform_identified = 1;
+    to_east(t.lon) = x; to_north(t.lat) = y;
+    return t;
+}
+WeaponState weapon(uint8_t id, uint8_t type, float reach, uint32_t ammo, uint8_t land) {
+    WeaponState w{};
+    w.weapon_id = id; w.weapon_type = type; w.ammo = w.max_ammo = ammo; w.ready = 1; w.range_nm = w.reach_nm = reach; w.speed_kts = 475; w.land = land; w.arc = 0x0FFF;
+    return w;
+}
+TrackState cruiser(uint32_t id, double x, uint8_t land = LAND_CAN | LAND_ONLY) { auto t = own(id, x, 0); t.weapons[0] = weapon(0, 1, 675, 32, land); t.weapon_count = 1; return t; }
+AircraftAboard plane(uint32_t id, uint8_t bombs, uint8_t guided = 0, float land_nm = 0.0f) {
+    AircraftAboard a{}; a.id = id; a.host_id = 10; a.status = 4; a.armed = a.host_ready = 1; a.radius_nm = 500; a.bombs = bombs; a.guided_bombs = guided; a.land_nm = land_nm; return a;
+}
+SnapshotPacket picture(double now, std::vector<TrackState> tracks, std::vector<AircraftAboard> aircraft = {}, Bases rule = Bases::WithCare) {
+    SnapshotPacket p;
+    p.side_doctrine.set_weapon_control(WeaponControlStatus::Tight);
+    p.side_doctrine[DoctrineField::AttackBases] = static_cast<uint8_t>(rule);
+    p.sim_time_sec = now; p.tracks = std::move(tracks); p.aircraft = std::move(aircraft);
+    for (auto& t : p.tracks) if (t.solution == ContactSolution::Exact) game_doctrine::inherit(t.doctrine, t.doctrine_own, p.side_strategy, p.side_doctrine);
+    p.track_count = static_cast<uint16_t>(p.tracks.size()); p.total_visible_tracks = p.track_count;
+    return p;
+}
+struct Fired { int count = 0; uint64_t at = 0; BasePart part = BasePart::Automatic; };
+Fired fired(const std::vector<CommandPacket>& orders, uint32_t unit) {
+    Fired f;
+    for (const auto& o : orders) if (o.controlled_id == unit && o.fire_missile) { CHECK(o.by_computer); ++f.count; f.at = o.target_contact_handle; f.part = o.path.aim_part; }
+    return f;
+}
+std::set<uint32_t> launched(const std::vector<CommandPacket>& orders) {
+    std::set<uint32_t> ids;
+    for (const auto& o : orders) if (o.air_order == AirOrder::Launch) ids.insert(o.controlled_id);
+    return ids;
+}
+using Ids = std::set<uint32_t>;
+
+void settings() {
+    std::string problem;
+    CHECK(air_war::load(root, problem) == air_war::Settings{} && problem.empty()); // A commander without a file plays alike.
+    Json file = Json::parse(std::ifstream(root / "config/air_war.json"));
+    for (const auto& [key, value] : std::vector<std::pair<std::string, Json>>{{"/bases/first", Json::array({"hangar"})}, {"/bases/first", Json::array()}, {"/bases/enough/runway", -1}, {"/raids/aircraft", "four"}, {"/shelling/range_percent", 0}}) {
+        Json bad = file; bad[Json::json_pointer(key)] = value;
+        bool refused = false;
+        try { air_war::read(bad); } catch (const std::exception&) { refused = true; }
+        CHECK(refused);
+    }
+    // A rule of its own for each style. Without one nobody does it.
+    const auto c = game_strategy::Catalog::load(root);
+    const auto rule = [&](const char* style) { return static_cast<Bases>(c.side_rules(style, false)[DoctrineField::AttackBases]); };
+    CHECK(rule("normal") == Bases::WithCare && rule("sneaky") == Bases::FromAfar && rule("bold") == Bases::PressHome && rule("conservative") == Bases::FromAfar);
+    CHECK(static_cast<Bases>(c.side_rules("", true)[DoctrineField::AttackBases]) == Bases::Never && game_doctrine::ALL_FIELDS == 0xFFFFFFFFu);
+}
+
+void missiles_of_ships() {
+    miles::map = {};
+    const auto ship = cruiser(1, 0);
+    { ComputerCommander c; const auto f = fired(c.think(picture(0, {ship, base(BASE, 300, 0)})), 1);
+      CHECK(f.count == 2 && f.at == BASE && f.part == BasePart::Radar); }
+    // Not on Hold, not when the rule says never, not at a base that is not hostile, not beyond the range that the rules allow, nothing nuclear.
+    auto held = picture(0, {ship, base(BASE, 300, 0)}); held.tracks[0].doctrine.set_weapon_control(WeaponControlStatus::Hold);
+    { ComputerCommander c; CHECK(fired(c.think(held), 1).count == 0); }
+    { ComputerCommander c; CHECK(fired(c.think(picture(0, {ship, base(BASE, 300, 0)}, {}, Bases::Never)), 1).count == 0); }
+    { ComputerCommander c; CHECK(fired(c.think(picture(0, {ship, base(BASE, 300, 0, ContactAffiliation::Unknown)})), 1).count == 0); }
+    { ComputerCommander c; CHECK(fired(c.think(picture(0, {ship, base(BASE, 600, 0)})), 1).count == 0); }
+    { ComputerCommander c; CHECK(fired(c.think(picture(0, {cruiser(1, 0, LAND_CAN | LAND_ONLY | LAND_NUCLEAR), base(BASE, 300, 0)})), 1).count == 0); }
+    // From afar: only from there.
+    { ComputerCommander c; CHECK(fired(c.think(picture(0, {ship, base(BASE, 300, 0)}, {}, Bases::FromAfar)), 1).count == 2); }
+    { ComputerCommander c; CHECK(fired(c.think(picture(0, {ship, base(BASE, 20, 0)}, {}, Bases::FromAfar)), 1).count == 0); }
+    // Orders that are about ships, or about somewhere else.
+    { ComputerCommander c; auto p = picture(0, {ship, base(BASE, 300, 0)}); p.side_strategy.style.targets = TargetChoice::Ships; CHECK(fired(c.think(p), 1).count == 0); }
+    { ComputerCommander c; auto p = picture(0, {ship, base(BASE, 300, 0)}); p.side_strategy.style.shape = DoctrineShape::Circle; p.side_strategy.radius_nm = 50; CHECK(fired(c.think(p), 1).count == 0); }
+    // It waits for the salvo to come down, then takes the next part. What did not leave the ship does not count.
+    ComputerCommander c;
+    auto now = ship;
+    CHECK(fired(c.think(picture(0, {now, base(BASE, 95, 0)})), 1).part == BasePart::Radar);
+    now.weapons[0].ammo = 30;
+    for (double t = 5; t < 1200; t += 5) CHECK(fired(c.think(picture(t, {now, base(BASE, 95, 0)})), 1).count == 0);
+    Fired next;
+    for (double t = 1200; t < 1400 && !next.count; t += 5) next = fired(c.think(picture(t, {now, base(BASE, 95, 0)})), 1);
+    CHECK(next.count == 8 && next.part == BasePart::Shelters);
+    // Two bases: the second gets the next salvo at once.
+    ComputerCommander two;
+    CHECK(fired(two.think(picture(0, {ship, base(BASE, 95, 0), base(OTHER_BASE, 200, 0)})), 1).at == BASE);
+    CHECK(fired(two.think(picture(15, {now, base(BASE, 95, 0), base(OTHER_BASE, 200, 0)})), 1).at == OTHER_BASE);
+}
+
+void raids() {
+    miles::map = {};
+    auto home = own(10, 0, 0); home.is_base = 1; home.air_aboard = 8;
+    const std::vector<AircraftAboard> wing{plane(21, 12), plane(22, 12), plane(23, 4, 4)};
+    { ComputerCommander c; CHECK((launched(c.think(picture(0, {home, base(BASE, 300, 0)}, wing))) == Ids{21, 22, 23})); }
+    { ComputerCommander c; CHECK(launched(c.think(picture(0, {home, base(BASE, 600, 0)}, wing))).empty()); }           // Too far.
+    { ComputerCommander c; CHECK(launched(c.think(picture(0, {home, base(BASE, 300, 0)}, wing, Bases::FromAfar))).empty()); }
+    { ComputerCommander c; CHECK((launched(c.think(picture(0, {home, base(BASE, 300, 0)}, {plane(31, 0, 0, 60)}, Bases::FromAfar))) == Ids{31})); }
+    { ComputerCommander c; CHECK(launched(c.think(picture(0, {home, base(BASE, 300, 0)}, wing), true)).empty()); }     // A player launches their own.
+    { ComputerCommander c; auto p = picture(0, {home, base(BASE, 300, 0)}, wing); p.tracks[0].doctrine.set_weapon_control(WeaponControlStatus::Hold); CHECK(launched(c.think(p)).empty()); }
+
+    // The first waits in the air for the second. Then a course, and near the base one order to drop, aimed at the part.
+    const auto flight = [&](bool shot_at) {
+        ComputerCommander c;
+        auto jet = own(23, 280, 0); jet.is_aircraft = 1; jet.weapons[0] = weapon(0, 1, 8, 4, LAND_CAN); jet.weapons[0].bomb = 2; jet.weapon_count = 1; jet.cruise_kts = 400; jet.military_kts = 500;
+        if (shot_at) { // One of ours is on a radar that stands where the base is.
+            auto scout = own(40, 270, 0); scout.is_aircraft = 1; scout.missile_warning = 1; scout.missile_warning_deg = 90;
+            c.think(picture(0, {home, scout, base(BASE, 300, 0)}));
+        }
+        const auto orders = c.think(picture(30, {home, base(BASE, 300, 0)}, {plane(21, 12), plane(23, 4, 4)}));
+        CHECK((launched(orders) == (shot_at ? Ids{23} : Ids{21, 23}))); // With care, the guided bombs go first against the batteries.
+        auto aboard = plane(21, 12); aboard.launch_ordered = 1;
+        const auto waits = c.think(picture(60, {home, jet, base(BASE, 300, 0)}, {aboard}));
+        CHECK((fired(waits, 23).count == 0) == !shot_at);
+        const auto attack = shot_at ? waits : c.think(picture(65, {home, jet, base(BASE, 300, 0)}));
+        const auto drop = fired(attack, 23);
+        CHECK(drop.count == 4 && drop.at == BASE && drop.part == (shot_at ? BasePart::Defences : BasePart::Radar)); // The free bombs go for the runway.
+        for (double t = 70; t < 300; t += 5) for (const auto& o : c.think(picture(t, {home, jet, base(BASE, 300, 0)}))) CHECK(!o.new_course); // That would end the run.
+        jet.weapons[0].ammo = 0;
+        bool home_again = false;
+        for (const auto& o : c.think(picture(305, {home, jet, base(BASE, 300, 0)}))) home_again |= o.air_order == AirOrder::Return && o.controlled_id == 23;
+        CHECK(home_again);
+    };
+    flight(false); flight(true);
+
+    // Aircraft seen over the base: its runway.
+    ComputerCommander c;
+    TrackState fighter{};
+    fighter.id = 0x10000000FULL; fighter.solution = ContactSolution::RadarTrack; fighter.affiliation = ContactAffiliation::Hostile; fighter.platform_domain = PlatformDomain::Air;
+    fighter.aging = static_cast<uint8_t>(contact_aging::Kind::Aircraft); to_east(fighter.lon) = 310; to_north(fighter.lat) = 0; fighter.motion_known = 1; fighter.speed_kts = 400;
+    CHECK(fired(c.think(picture(0, {cruiser(1, 0), base(BASE, 300, 0), fighter})), 1).part == BasePart::Runway);
+}
+
+void shelling() {
+    miles::map = {};
+    const auto ship = [](double x) { auto t = own(1, x, 0); t.weapons[0] = weapon(2, 2, 20, 100, LAND_CAN); t.weapon_count = 1; t.gun_range_nm = 20; return t; };
+    const auto shells = [&](TrackState unit, Bases rule, std::vector<TrackState> others = {}) {
+        ComputerCommander c; others.push_back(unit); others.push_back(base(BASE, 100, 0));
+        return fired(c.think(picture(0, others, {}, rule)), 1).count; };
+    CHECK(shells(ship(90), Bases::WithCare) == 1 && shells(ship(90), Bases::FromAfar) == 0 && shells(ship(90), Bases::Never) == 0 && shells(ship(70), Bases::PressHome) == 0);
+    auto low = ship(90); low.weapons[0].ammo = 50; // The rest is for ships.
+    CHECK(shells(low, Bases::WithCare) == 0);
+    TrackState enemy{};
+    enemy.id = 0x10000000BULL; enemy.solution = ContactSolution::RadarTrack; enemy.affiliation = ContactAffiliation::Hostile; enemy.platform_domain = PlatformDomain::Surface; to_east(enemy.lon) = 75; to_north(enemy.lat) = 0;
+    CHECK(shells(ship(90), Bases::WithCare, {enemy}) == 0);
+    // Who has nothing else to do goes there, if it is not far.
+    const auto course = [&](double x, Bases rule, std::vector<TrackState> others = {}) {
+        ComputerCommander c; others.push_back(ship(x)); others.push_back(base(BASE, 100, 0));
+        for (const auto& o : c.think(picture(0, others, {}, rule))) if (o.controlled_id == 1 && o.new_course) return static_cast<double>(o.target_heading_deg);
+        return -1.0; };
+    CHECK(std::abs(course(70, Bases::WithCare) - 90.0) < 1.0 && std::abs(course(50, Bases::WithCare) - 90.0) > 1.0 && std::abs(course(50, Bases::PressHome) - 90.0) < 1.0);
+    to_east(enemy.lon) = 70; to_north(enemy.lat) = 25;
+    CHECK(std::abs(course(70, Bases::WithCare, {enemy}) - 90.0) > 1.0);
+}
+
+// ---- Whole games ----
+
+Json unit(int id, int ship, const char* side, double x, double y) {
+    return {{"unit_id", id}, {"ship_id", ship}, {"name", std::string(side) + " " + std::to_string(id)}, {"side", side}, {"position", {{"x_nm", x}, {"y_nm", y}}}};
+}
+Json aboard(int id, int type, const char* side, int host, const char* loadout, const char* status = "ready") {
+    Json u = unit(id, type, side, 0, 0); u.erase("position"); u["based_on"] = host; u["aircraft_status"] = status;
+    if (loadout[0]) u["loadout"] = loadout;
+    return u;
+}
+std::unique_ptr<Simulation> play(Json units, double minutes, const char* blue_style = "normal", Json blue_rules = Json::object(), const std::function<void(Simulation&)>& each = {}) {
+    auto sim = std::make_unique<Simulation>();
+    const Json file{{"schema_version", "1.1"}, {"map", {{"center_lat", 0.0}, {"center_lon", -30.0}}}, {"environment", {{"sea_state", 1}}},
+        {"sides", {{{"id", "BLUE"}, {"play_style", blue_style}, {"rules_of_engagement", std::move(blue_rules)}, {"relations", {{"RED", "hostile"}}}}, {{"id", "RED"}, {"relations", {{"BLUE", "hostile"}}}}}}, {"units", std::move(units)}};
+    if (!miles::load_json(*sim, file, root)) { std::fprintf(stderr, "%s\n", sim->load_error.c_str()); std::exit(1); }
+    ComputerPlayers computer(true);
+    for (double t = 0; t < minutes * 60.0; t += 1.0) { computer.update(*sim, {1, 0, 0}); sim->tick(1.0); if (each) each(*sim); }
+    return sim;
+}
+const Entity* find(const Simulation& sim, uint32_t id) { for (const auto& e : sim.entities) if (e.id == id) return &e; return nullptr; }
+bool in_hangar(const Simulation& sim, uint32_t id) { return std::any_of(sim.aboard.begin(), sim.aboard.end(), [&](const auto& s) { return s.unit.id == id; }); }
+
+void games() {
+    // Four Intruders with bombs, 200 nm from a base that has nothing to shoot with. They hit it and come home.
+    const auto raid = [](const char* style, Json rules) {
+        return play({unit(1, KEFLAVIK, "BLUE", 0, 0), unit(2, KINLOSS, "RED", 200, 0), aboard(11, INTRUDER, "BLUE", 1, "mk82"), aboard(12, INTRUDER, "BLUE", 1, "mk82"),
+            aboard(13, INTRUDER, "BLUE", 1, "gbu12"), aboard(14, INTRUDER, "BLUE", 1, "gbu12")}, 120, style, std::move(rules)); };
+    { const auto sim = raid("normal", Json::object());
+      CHECK(find(*sim, 2) && find(*sim, 2)->dp < find(*sim, 2)->max_dp && in_hangar(*sim, 11) && in_hangar(*sim, 12)); }
+    for (const auto& [style, rules] : {std::pair<const char*, Json>{"normal", {{"attack_bases", "never"}}}, {"bold", {{"weapons_surface", "hold"}}}, {"sneaky", Json::object()}}) {
+        const auto sim = raid(style, rules);
+        CHECK(find(*sim, 2)->dp == find(*sim, 2)->max_dp && in_hangar(*sim, 11));
+    }
+    // Missiles of a corvette of the other side, and the guns and missiles of a battleship. The nuclear missile of the submarine stays aboard.
+    { const auto sim = play({unit(1, KEFLAVIK, "BLUE", 0, 0), unit(2, BUYAN, "RED", 300, 0), unit(3, KINLOSS, "RED", 500, 0), unit(4, VICTOR, "RED", 300, 50)}, 90);
+      CHECK(find(*sim, 1) && find(*sim, 1)->dp < find(*sim, 1)->max_dp && find(*sim, 1)->dp > 0); }
+    { const auto sim = play({unit(1, IOWA, "BLUE", 0, 0), unit(2, KINLOSS, "RED", 15, 0), unit(3, KEFLAVIK, "BLUE", -300, 0)}, 30);
+      CHECK(!find(*sim, 2) || find(*sim, 2)->dp < find(*sim, 2)->max_dp); }
+}
+}
+
+int main() { settings(); missiles_of_ships(); raids(); shelling(); games(); std::puts("GR-125 air war: ok"); }

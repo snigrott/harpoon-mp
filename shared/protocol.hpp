@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 103;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 104;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 // Name: calls the unit's group by name; without one, the server suggests another.
@@ -146,14 +146,15 @@ inline EmconDisplayMode summarize_ship_emcon(const SensorState* sensors, size_t 
 enum class DoctrineField : uint8_t {
     WeaponsAir, WeaponsSurface, WeaponsSubsurface, SelfDefense, AutoChaff, AutoPointDefense, RadarWhenAttacked,
     ReturnFire, Evade, ChaffReserve, AutoGuns, UncertainTargets, MissileReserve, RoundsMissile, RoundsAir, RoundsSurface,
-    RoundsSubsurface, RangeAir, RangeSurface, RangeSubsurface, Radar, Sonar, Radio, RadioInterval, UrgentReports, WithdrawBelow, Aggressiveness, AnswerCalls, AskContacts, Transponder, HideAmongMerchants, Count
+    RoundsSubsurface, RangeAir, RangeSurface, RangeSubsurface, Radar, Sonar, Radio, RadioInterval, UrgentReports, WithdrawBelow, Aggressiveness, AnswerCalls, AskContacts, Transponder, HideAmongMerchants, AttackBases, Count
 };
 inline constexpr size_t DOCTRINE_FIELDS = static_cast<size_t>(DoctrineField::Count);
+static_assert(DOCTRINE_FIELDS <= 32, "One bit for each: a further rule needs wider masks wherever doctrine_bit is used.");
 constexpr uint32_t doctrine_bit(DoctrineField field) { return 1u << static_cast<unsigned>(field); }
 
 struct Doctrine {
     // Weapons start on Hold so that opening fire stays deliberate.
-    uint8_t value[DOCTRINE_FIELDS]{0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 85, 85, 85, 1, 1, 2, 3, 1, 40, 0, 0, 1, 1, 0};
+    uint8_t value[DOCTRINE_FIELDS]{0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 85, 85, 85, 1, 1, 2, 3, 1, 40, 0, 0, 1, 1, 0, 0};
     bool operator==(const Doctrine&) const = default;
     uint8_t& operator[](DoctrineField field) { return value[static_cast<size_t>(field)]; }
     uint8_t operator[](DoctrineField field) const { return value[static_cast<size_t>(field)]; }
@@ -408,9 +409,11 @@ struct WeaponState {
     uint8_t in_tubes = 0;            // GR-114: it leaves through a torpedo tube.
     uint8_t tubes_loaded = 0;        // Tubes that hold it.
     float tube_ready_sec = 0.0f;     // Until the next one is in; zero when none is being loaded.
-    uint8_t bomb = 0;                // GR-118: the aircraft flies to the target to drop it, from any distance.
+    uint8_t bomb = 0;                // GR-118: the aircraft flies to the target to drop it, from any distance. strikes::BombKind.
+    uint8_t land = 0;                // GR-125: whether it can be fired at a base, by order. Bits below.
 };
 
+inline constexpr uint8_t LAND_CAN = 1, LAND_ONLY = 2, LAND_NUCLEAR = 4; // WeaponState::land.
 constexpr uint8_t MAX_TRACK_WEAPONS = 64;
 
 // GR-114. By WeaponState.weapon_id, 255 for none.
@@ -797,6 +800,8 @@ struct AircraftAboard {
     float minutes = 0.0f;     // Until ready; while ready, until it stands down.
     // GR-086. Reach of its missiles against ships and against aircraft, zero without any, and how far out it can work.
     float strike_nm = 0.0f, intercept_nm = 0.0f, radius_nm = 0.0f;
+    float land_nm = 0.0f;     // GR-125: reach of its missiles against bases, zero without any,
+    uint8_t bombs = 0, guided_bombs = 0; // and its bombs; guided ones are in both.
     PatrolState patrol; // GR-092.
     double minutes_to_launch() const { return status >= 4 ? 0.0 : minutes; } // game_air_operations::Status::Ready.
 };

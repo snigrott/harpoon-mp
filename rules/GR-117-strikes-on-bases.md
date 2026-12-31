@@ -29,6 +29,6 @@ Values: `config/strikes.json`, changed by `player/strikes.json`.
 
 - The fire-control radars of the batteries have no model of their own.
 - Destroyed radars, shelters and batteries are not replaced.
-- The computer does not attack bases by itself.
+- How the computer attacks bases is in [GR-125](GR-125-computer-attacks-bases.md).
 
 Code: `shared/sim/strikes.cpp`, `shared/strike_settings.hpp`. Tests: `tests/test_strikes.cpp`.

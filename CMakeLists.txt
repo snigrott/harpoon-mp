@@ -90,6 +90,7 @@ add_library(sim_core STATIC
     shared/doctrine/commander.cpp
     shared/doctrine/captain.cpp
     shared/doctrine/air.cpp
+    shared/doctrine/bases.cpp
     shared/doctrine/dogfight.cpp
     shared/doctrine/survive.cpp
     shared/doctrine/fight.cpp
@@ -423,6 +424,10 @@ if(BUILD_TESTING)
     target_link_libraries(test_strikes PRIVATE sim_core)
     target_compile_definitions(test_strikes PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME strikes COMMAND test_strikes)
+    add_executable(test_air_war tests/test_air_war.cpp)
+    target_link_libraries(test_air_war PRIVATE sim_core)
+    target_compile_definitions(test_air_war PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME air_war COMMAND test_air_war)
     add_executable(test_victory tests/test_victory.cpp)
     target_link_libraries(test_victory PRIVATE sim_core)
     target_compile_definitions(test_victory PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

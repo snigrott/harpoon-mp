@@ -155,14 +155,13 @@ Detection, classification and identification change only where they break the ga
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
 | C1 | Use tankers, refuel helicopters from ships, launch patrols, and give strikes an escort. Strikes and interceptions are built (GR-086). |  |  | Computer's air war |  |
-| C2 | Shell bases |  |  | Computer's air war |  |
 | C3 | Battle lines, shared targets and screens |  |  |  |  |
 | C4 | Keep clear of friendly ships, above all a slowed leader in a column |  |  |  |  |
 | C5 | Escorts under the computer that choose their own stations. Stations, the Formation Editor and its proposed screens for players are built (GR-089). |  |  |  |  |
 | C6 | Manage a diesel submarine's battery and snorkel |  |  |  |  |
 | C7 | Close to a range at which ships get a clear shot. In `russia_china.json` they may never fire. |  |  |  |  |
 | C8 | Avoid firing near neutrals and giving away a silent ship by gunfire |  |  |  |  |
-| C9 | Strikes on a list of targets, missions with patrols by turns (players can order them, GR-092), start times for missions |  |  | Computer's air war: strikes |  |
+| C9 | Missions with patrols by turns (players can order them, GR-092), a list of targets given by a player or scenario, start times for missions. The computer chooses bases to attack by itself (GR-125) |  |  |  |  |
 | C10 | Paths for missiles that the computer or automatic fire launches (GR-047) |  |  |  |  |
 | C11 | Use groups, for example to attack together (GR-098) |  |  |  |  |
 
@@ -238,7 +237,8 @@ Small. Take one along with other work on the same file.
 - **Magnetic detectors** (S1, GR-108): titanium hulls count as steel.
 - **Infrared** (S3, GR-109): the sets of the J-11B, J-15 and Su-35S need a source.
 - **Damaged aircraft** (A20, GR-107): whether a big one may survive a small missile.
-- **Bases** (X1 to X3, GR-117, GR-118): the computer does not attack them, and destroyed radars and batteries are not replaced.
+- **Bases** (X1 to X3, GR-117, GR-118): destroyed radars and batteries are not replaced.
+- **The computer and bases** (C2, GR-125): anti-radiation missiles against the radar of a base, bombers that fly in low, which base matters most.
 
 ## Notes on work that is open
 
@@ -362,6 +362,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 ### Computer players and doctrine
 
+- C2, and the strikes of C9. The computer attacks bases with bombs, missiles and guns, by a rule of engagement of its own (GR-125)
 - C12. Play styles tied to doctrine: normal (default), sneaky, bold, conservative, with default rules for each side. Set by the scenario, changeable by the host, shown to everybody (GR-104)
 - K1. A ship whose missiles do not reach stays with her group (GR-075)
 - K2 and K3. After an attack from out of sight: aircraft launched to search, a search that widens (GR-030; [plan](docs/PLAN_2.7.md))
@@ -431,3 +432,4 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Dale (rulebook session) | Went through all 14 chapters of the rulebook. Moved the punch list and the table of rule gaps here and deleted `docs/PUNCHLIST_4.5.md`. Added 17 rules that no list had. |
 | 2026-12-31 | Claude, for Dale (weapons session) | Bombs and strikes on bases (GR-117, GR-118). |
 | 2026-12-31 | Claude, for Dale (weapons session) | Height and wingmen in dogfights, shells on the unit's page (GR-119). |
+| 2026-12-31 | Claude, for Dale (computer's air war) | The computer attacks and shells bases (GR-125). The mask of the rules of engagement is full now: the next new rule needs wider masks. |

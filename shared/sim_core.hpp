@@ -1,4 +1,5 @@
 #pragma once
+#include "air_war_settings.hpp"
 #include "geo.hpp"
 #include "air_use.hpp"
 #include "fire_control_settings.hpp"
@@ -267,6 +268,7 @@ public:
     void lead_salvos(); // GR-116.
     // GR-117.
     strikes::Settings strike_rules;
+    air_war::Settings air_war_rules; // GR-125.
     BasePart part_to_hit(const Entity& base, BasePart wanted) const;
     void strike_part(Entity& base, BasePart part, double damage_dp, const char* with, game_critical_hits::Source source);
     bool hits_part(const Entity& weapon, const Entity& base, BasePart part, double cep_m) const;
@@ -674,6 +676,7 @@ public:
     // ---- Snapshots: sim/snapshot.cpp ----
     void describe_flight(const Entity& e, TrackState& t) const;
     void describe_aboard(Side side, SnapshotPacket& snap) const;
+    static uint8_t for_land(const WeaponInventoryItem& item);
 
 private:
     static constexpr double RUNNING_SEC = 900.0; // Until the next order, at most.
