@@ -17,18 +17,29 @@ bool SeaUseLayer::load(const QString& path, QString& error) {
     return true;
 }
 
-void SeaUseLayer::draw(QPainter& painter, const QRectF& viewport, double centerLatitude, double centerLongitude, const QPointF& panNm,
-                       double pixelsPerNm, bool lanes, bool areas, bool dark, const QColor& sea) const {
-    const double lonNm = 60.0 * std::cos(centerLatitude * 3.14159265358979323846 / 180.0);
-    if (!data_ || !std::isfinite(pixelsPerNm) || pixelsPerNm <= 0.0 || lonNm < 1.0e-6) return;
-    // Longitudes count from the first point, so that a line over the date line stays in one piece.
+void SeaUseLayer::draw(QPainter& painter, const MapView& view, bool lanes, bool areas, bool dark, const QColor& sea) const {
+    if (!data_ || !view.usable()) return;
+    const QRectF& viewport = view.area;
+    const auto extent = view.extent();
+    const auto seen = [&](const std::vector<SeaUse::Point>& points) {
+        double lon = points.front().lon, left = lon, right = lon, below = points.front().lat, above = below;
+        for (size_t i = 1; i < points.size(); ++i) {
+            lon += SeaUse::wrapped(points[i].lon - points[i - 1].lon);
+            left = std::min(left, lon); right = std::max(right, lon); below = std::min(below, points[i].lat); above = std::max(above, points[i].lat);
+        }
+        return extent.meets(left - 0.2, right + 0.2, below - 0.2, above + 0.2);
+    };
+    // The lines of the chart files are straight in longitude and latitude, so long ones bend here.
     const auto line = [&](const std::vector<SeaUse::Point>& points) {
         QPolygonF result;
-        double lon = SeaUse::wrapped(points.front().lon - centerLongitude);
         for (size_t i = 0; i < points.size(); ++i) {
-            if (i) lon += SeaUse::wrapped(points[i].lon - points[i - 1].lon);
-            result.append(QPointF(viewport.center().x() + (lon * lonNm - panNm.x()) * pixelsPerNm,
-                                  viewport.center().y() - ((points[i].lat - centerLatitude) * 60.0 - panNm.y()) * pixelsPerNm));
+            if (i) {
+                const auto& from = points[i - 1];
+                const double east = SeaUse::wrapped(points[i].lon - from.lon), north = points[i].lat - from.lat;
+                const int parts = std::clamp(static_cast<int>(std::max(std::abs(east), std::abs(north))), 1, 180);
+                for (int k = 1; k < parts; ++k) result.append(view.screen(from.lon + east * k / parts, from.lat + north * k / parts));
+            }
+            result.append(view.screen(points[i]));
         }
         return result;
     };
@@ -47,7 +58,7 @@ void SeaUseLayer::draw(QPainter& painter, const QRectF& viewport, double centerL
         painter.setFont(font);
         for (const bool closed : {false, true})
             for (const auto& area : data_->areas) {
-                if (area.strong != closed) continue;
+                if (area.strong != closed || std::none_of(area.rings.begin(), area.rings.end(), seen)) continue;
                 QPainterPath path;
                 path.setFillRule(Qt::OddEvenFill);
                 for (const auto& ring : area.rings) path.addPolygon(line(ring));
@@ -67,6 +78,7 @@ void SeaUseLayer::draw(QPainter& painter, const QRectF& viewport, double centerL
     }
     if (lanes) {
         for (const auto& shape : data_->traffic) {
+            if (std::none_of(shape.rings.begin(), shape.rings.end(), seen)) continue;
             QPainterPath path;
             for (const auto& ring : shape.rings) path.addPolygon(line(ring));
             const QRectF box = path.boundingRect();
@@ -75,6 +87,7 @@ void SeaUseLayer::draw(QPainter& painter, const QRectF& viewport, double centerL
             if (shape.strong) painter.strokePath(path, QPen(faint(lane, 130), 0.8));
         }
         for (const auto& entry : data_->lanes) {
+            if (!seen(entry.line)) continue;
             const QPolygonF way = line(entry.line);
             if (!way.boundingRect().adjusted(-8, -8, 8, 8).intersects(viewport)) continue;
             QPainterPath path;

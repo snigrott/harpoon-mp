@@ -169,7 +169,11 @@ void TacticalPlotWidget::setMilitaryAreas(bool on) {
     update();
 }
 
-QRectF TacticalPlotWidget::shownNm() const { return QRectF(flatAt({0.0, 0.0}), flatAt({double(width()), double(height())})).normalized(); }
+QRectF TacticalPlotWidget::shownNm() const {
+    const geo::Chart chart{snapshot_.map_center_lat, snapshot_.map_center_lon};
+    const auto at = [&](double x, double y) { const QPointF p = screenToWorld({x * width(), y * height()}); return chart.miles({p.x(), p.y()}); };
+    return QRectF(QPointF(at(0.0, 0.5).x, at(0.5, 0.0).y), QPointF(at(1.0, 0.5).x, at(0.5, 1.0).y)).normalized();
+}
 
 void TacticalPlotWidget::setReference(bool on) {
     if (reference_ == on) return;
@@ -298,18 +302,19 @@ void TacticalPlotWidget::setControlledId(uint64_t id) {
     update();
 }
 
-// GR-007: everything has a longitude and a latitude. Only the drawing knows a flat map, in miles from its middle.
-geo::Chart TacticalPlotWidget::chart() const { return {snapshot_.map_center_lat, snapshot_.map_center_lon}; }
-QPointF TacticalPlotWidget::flat(const QPointF& world) const { const auto at = chart().miles({world.x(), world.y()}); return {at.x, at.y}; }
-QPointF TacticalPlotWidget::flatAt(const QPointF& screen) const {
-    const QPointF offset = screen - QPointF(rect().center());
-    return {panNm_.x() + offset.x() / pixelsPerNm_, panNm_.y() - offset.y() / pixelsPerNm_};
+// GR-007: everything has a longitude and a latitude. Only the drawing knows a flat map (MapView.hpp).
+MapView TacticalPlotWidget::view() const {
+    const QPointF middle = rect().center(); // In whole pixels.
+    return {MapProjection(snapshot_.map_center_lat, snapshot_.map_center_lon), QRectF(middle - QPointF(width(), height()) / 2.0, QSizeF(width(), height())), panNm_, pixelsPerNm_};
 }
-
-QPointF TacticalPlotWidget::worldToScreen(double lon, double lat) const {
-    const QPointF c = rect().center(), at = flat({lon, lat});
-    return {c.x() + (at.x() - panNm_.x()) * pixelsPerNm_,
-            c.y() - (at.y() - panNm_.y()) * pixelsPerNm_};
+QPointF TacticalPlotWidget::flat(const QPointF& world) const { return view().map.flat(world.x(), world.y()); }
+QPointF TacticalPlotWidget::flatAt(const QPointF& screen) const { return view().toFlat(screen); }
+QPointF TacticalPlotWidget::worldToScreen(double lon, double lat) const { return view().screen(lon, lat); }
+QPolygonF TacticalPlotWidget::wayOnScreen(const geo::Place& from, const geo::Place& to) const { return view().way(from, to); }
+std::pair<QPointF, double> TacticalPlotWidget::circleOnScreen(const geo::Place& around, double nm) const {
+    const auto on = view();
+    const auto circle = on.map.circle(around, nm);
+    return {on.fromFlat(circle.at), circle.nm * on.pixelsPerNm};
 }
 
 void TacticalPlotWidget::setDebugView(bool enabled) {
@@ -333,9 +338,10 @@ void TacticalPlotWidget::setDebugTruth(const SnapshotPacket& snapshot) {
 }
 
 // The land in view with its heights and coastline.
-void TacticalPlotWidget::drawLand(QPainter& p, const QRectF& area, double lat, double lon, const QPointF& center, double pixelsPerNm, bool names) {
-    geographicMap_.setOrigin(lat, lon);
-    const QPainterPath land = geographicMap_.visiblePath(area, center, pixelsPerNm);
+void TacticalPlotWidget::drawLand(QPainter& p, const MapView& view, bool names) {
+    const QRectF& area = view.area;
+    geographicMap_.setOrigin(view.map.lat, view.map.lon);
+    const QPainterPath land = geographicMap_.visiblePath(view);
     if (land.isEmpty()) return;
     // Heights may only color what is already land, never the sea.
     const double ratio = p.device()->devicePixelRatioF();
@@ -348,7 +354,7 @@ void TacticalPlotWidget::drawLand(QPainter& p, const QRectF& area, double lat, d
     const bool chartLand = mapStyle_ == MapStyle::Bathymetric; // Flat brown: the sea is what matters.
     const MapPalette::PaperChart* paper = shownPalette_.paper_chart(mapColorScheme_);
     if (!paper && cadrgLand_) paper = &shownPalette_.cadrg_modern;
-    const MapPalette::LandTints tints = paper ? paper->tints(pixelsPerNm) : MapPalette::LandTints{0.0, "", shownPalette_.elevation};
+    const MapPalette::LandTints tints = paper ? paper->tints(view.middleScale()) : MapPalette::LandTints{0.0, "", shownPalette_.elevation};
     const std::string base = chartLand ? mapColorScheme_ == MapColorScheme::Night ? shownPalette_.chart_land_night : shownPalette_.chart_land
         : !paper ? shownPalette_.base_colors(mapStyle_).land : tints.level.empty() ? tints.elevation.front().color : tints.level;
     const QColor ground(QString::fromStdString(base));
@@ -356,7 +362,7 @@ void TacticalPlotWidget::drawLand(QPainter& p, const QRectF& area, double lat, d
     onto.setCompositionMode(QPainter::CompositionMode_SourceAtop);
     // Harpoon Classic had flat land; its relief came later and is the Topographic style here.
     if (!chartLand && (mapColorScheme_ != MapColorScheme::Classic || mapStyle_ == MapStyle::Topographic))
-        elevationMap_.draw(onto, area, lat, lon, center, pixelsPerNm, tints, paper ? paper->inks : MapPalette::ReliefInks{});
+        elevationMap_.draw(onto, view, tints, paper ? paper->inks : MapPalette::ReliefInks{});
     onto.end();
     p.drawImage(area.topLeft(), surface);
     p.strokePath(land, QPen(QColor(QString::fromStdString(shownPalette_.coastline)), 0.8));
@@ -365,7 +371,7 @@ void TacticalPlotWidget::drawLand(QPainter& p, const QRectF& area, double lat, d
     const bool lightLand = theme::luminance(ground) > 0.2, lightSea = theme::luminance(sea) > 0.4;
     const auto ink = [](const std::string& color) { return QColor(QString::fromStdString(color)); };
     const MapPalette::PaperChart& chart = paper ? *paper : shownPalette_.cadrg_modern;
-    referenceMap_.draw(p, area, lat, lon, center, pixelsPerNm, land,
+    referenceMap_.draw(p, view, land,
         {lightLand ? ink(chart.text) : QColor(226, 228, 218), lightLand ? QColor(255, 255, 255) : QColor(20, 24, 22), sea,
          lightSea ? ink(chart.water_text) : QColor(140, 178, 212), lightLand ? ink(chart.river) : QColor(92, 130, 160),
          ink(chart.border), lightLand ? ink(chart.urban) : QColor(150, 135, 70, 130)});
@@ -415,15 +421,16 @@ void TacticalPlotWidget::drawGeography(QPainter& p, double lat, double lon) {
         QPainter map(&geography_);
         map.setRenderHint(QPainter::Antialiasing, true);
         map.translate(margin, margin);
-        bathymetry_.draw(map, area, lat, lon, panNm_, pixelsPerNm_, shownPalette_.depth_bands(mapColorScheme_), depthLines());
+        const MapView drawn{MapProjection(lat, lon), area, panNm_, pixelsPerNm_};
+        bathymetry_.draw(map, drawn, shownPalette_.depth_bands(mapColorScheme_), depthLines());
         if (seaLanes_ || militaryAreas_) {
             const QColor sea(QString::fromStdString(shownPalette_.depth_color(0.0, mapColorScheme_)));
-            seaUse_.draw(map, area, lat, lon, panNm_, pixelsPerNm_, seaLanes_, militaryAreas_, theme::luminance(sea) <= 0.4, sea);
+            seaUse_.draw(map, drawn, seaLanes_, militaryAreas_, theme::luminance(sea) <= 0.4, sea);
         }
-        drawLand(map, area, lat, lon, panNm_, pixelsPerNm_, reference_);
+        drawLand(map, drawn, reference_);
         if (airRoutes_) {
             const QColor sea(QString::fromStdString(shownPalette_.depth_color(0.0, mapColorScheme_)));
-            airRouteMap_.draw(map, area, lat, lon, panNm_, pixelsPerNm_, theme::luminance(sea) <= 0.4, sea);
+            airRouteMap_.draw(map, drawn, theme::luminance(sea) <= 0.4, sea);
         }
     }
     p.drawPixmap(QPointF(std::round(shift.x() * ratio) / ratio - margin, std::round(-shift.y() * ratio) / ratio - margin), geography_);
@@ -439,7 +446,7 @@ QString TacticalPlotWidget::depthText() {
         depthAtNm_ = at;
         depthOnLand_ = geographicMap_.isLand(flat(at));
         areaText_.clear();
-        const QString air = airRoutes_ ? airRouteMap_.nameAt({at.x(), at.y()}, 6.0 / pixelsPerNm_) : QString();
+        const QString air = airRoutes_ ? airRouteMap_.nameAt({at.x(), at.y()}, 6.0 / view().middleScale()) : QString();
         if (const SeaUse::Shape* there = militaryAreas_ && !depthOnLand_ && seaUse_.data() ? seaUse_.data()->area_at({at.x(), at.y()}) : nullptr)
             areaText_ = (there->strong ? QStringLiteral("  |  Military range: %1") : QStringLiteral("  |  Exercise area: %1")).arg(QString::fromStdString(there->name));
         if (!air.isEmpty()) areaText_ += depthOnLand_ ? air : "  |  " + air;
@@ -462,23 +469,8 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
         shownPalette_.depth_color(0.0, mapColorScheme_)));
     p.fillRect(rect(), mapBackground);
 
-    // Geographic graticule: simulation coordinates are nautical miles relative
-    // to the scenario map origin. Longitude uses the same center-latitude
-    // approximation as scenario loading, keeping the grid aligned with units.
-    const SnapshotPacket& geographicSource =
-        debugView_ && haveDebugTruth_ ? debugTruth_ : snapshot_;
-    const double centerLat = geographicSource.map_center_lat;
-    const double centerLon = geographicSource.map_center_lon;
-    drawGeography(p, centerLat, centerLon);
-    const double lonNmPerDegree = 60.0 * std::cos(centerLat * Pi / 180.0);
-    const double centerX = rect().center().x();
-    const double centerY = rect().center().y();
-    const double leftNm = panNm_.x() - centerX / pixelsPerNm_;
-    const double rightNm = panNm_.x() + (width() - centerX) / pixelsPerNm_;
-    const double topNm = panNm_.y() + centerY / pixelsPerNm_;
-    const double bottomNm = panNm_.y() - (height() - centerY) / pixelsPerNm_;
-    const double minLat = centerLat + bottomNm / 60.0;
-    const double maxLat = centerLat + topNm / 60.0;
+    const MapView on = view();
+    drawGeography(p, on.map.lat, on.map.lon);
     const MapPalette::PaperChart* paper = shownPalette_.paper_chart(mapColorScheme_);
     const bool themed = palette_.chart(mapColorScheme_) != nullptr; // A theme's own chart.
     const bool classic = mapColorScheme_ == MapColorScheme::Classic;
@@ -494,29 +486,61 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     p.setFont(gridFont);
     const QFontMetricsF gridMetrics(gridFont);
     // Lines as far apart as the player wants, with chart-like marks between them.
-    const double latPx = pixelsPerNm_, lonPx = std::abs(lonNmPerDegree) / 60.0 * pixelsPerNm_; // A minute.
-    const int latStep = graticule::step(grid_, latPx), lonStep = lonPx > 1.0e-6 ? graticule::step(grid_, lonPx) : 0;
+    const auto extent = on.extent();
+    const geo::Place middle = on.place(QRectF(rect()).center());
+    const double latPx = on.middleScale(), lonPx = latPx * std::cos(std::min(std::abs(middle.lat), 80.0) * Pi / 180.0); // A minute.
+    const int latStep = graticule::step(grid_, latPx), lonStep = graticule::step(grid_, lonPx);
     const int latTick = graticule::ticks(latStep, latPx), lonTick = graticule::ticks(lonStep, lonPx);
-    const auto yOf = [&](int minutes) { return centerY - ((minutes - centerLat * 60.0) - panNm_.y()) * pixelsPerNm_; };
-    const auto xOf = [&](int minutes) { return centerX + ((minutes / 60.0 - centerLon) * lonNmPerDegree - panNm_.x()) * pixelsPerNm_; };
-    const auto first = [](double from, int step) { return static_cast<int>(std::ceil(from / step)) * step; };
-    const double south = std::max(minLat, -90.0) * 60.0, north = std::min(maxLat, 90.0) * 60.0;
-    double west = 0.0, east = -1.0;
-    if (lonStep) { // Once round the world.
-        west = std::max(centerLon + leftNm / lonNmPerDegree, centerLon - 180.0) * 60.0;
-        east = std::min(centerLon + rightNm / lonNmPerDegree, centerLon + 180.0) * 60.0;
-    }
+    const auto spot = [&](int lon, int lat) { return on.screen(lon / 60.0, lat / 60.0); };
+    const auto first = [](double from, int step) { return static_cast<int>(std::ceil(from * 60.0 / step)) * step; };
     std::vector<int> parallels, meridians;
-    if (latStep) for (int at = first(south, latStep); at <= north; at += latStep) parallels.push_back(at);
-    if (lonStep) for (int at = first(west, lonStep); at <= east; at += lonStep) meridians.push_back(at);
+    if (latStep) for (int at = first(extent.south, latStep); at <= extent.north * 60.0; at += latStep) if (std::abs(at) < 90 * 60) parallels.push_back(at);
+    if (lonStep) for (int at = first(extent.west, lonStep); at < extent.east * 60.0; at += lonStep) meridians.push_back(at);
+    // Meridians come together at a pole, so most of them stop before it.
+    constexpr double Crowded = 80.0;
     QList<QLineF> lines;
-    for (const int at : parallels) lines.append(QLineF(0, yOf(at), width(), yOf(at)));
-    for (const int at : meridians) lines.append(QLineF(xOf(at), 0, xOf(at), height()));
+    struct GridLabel { QPointF at; QString text; bool side; };
+    QList<GridLabel> gridLabels;
+    const QRectF window(rect());
+    const auto curve = [&](const QString& text, bool parallel, double from, double to, const auto& point) {
+        const double middleOfIt = (from + to) / 2.0;
+        const QPointF a = point(middleOfIt), b = point(middleOfIt + 0.25);
+        const int parts = std::clamp(static_cast<int>((to - from) * std::max(4.0 * std::hypot(b.x() - a.x(), b.y() - a.y()), 1.0) / 40.0), 8, 400);
+        QPointF last = point(from);
+        for (int i = 1; i <= parts; ++i) {
+            const QPointF next = point(from + (to - from) * i / parts);
+            if (QRectF(last, next).normalized().adjusted(-1, -1, 1, 1).intersects(window)) {
+                lines.append(QLineF(last, next));
+                // Named where it leaves the map: parallels at the sides, meridians above and below.
+                for (const double edge : {0.0, static_cast<double>(parallel ? width() : height())}) {
+                    const double p0 = parallel ? last.x() : last.y(), p1 = parallel ? next.x() : next.y();
+                    if ((p0 < edge) == (p1 < edge)) continue;
+                    const QPointF at = last + (next - last) * ((edge - p0) / (p1 - p0));
+                    const double along = parallel ? at.y() : at.x(), wide = gridMetrics.horizontalAdvance(text);
+                    if (along < 0.0 || along > (parallel ? height() : width())) continue;
+                    gridLabels.append({parallel ? QPointF(edge > 0.0 ? width() - wide - 5.0 : 5.0, along - 3.0) : QPointF(along - wide / 2.0, edge > 0.0 ? height() - 8.0 : gridMetrics.ascent() + 4.0), text, parallel});
+                }
+            }
+            last = next;
+        }
+    };
+    for (const int at : parallels) curve(QString::fromStdString(graticule::latitude(at)), true, extent.west, extent.east, [&](double lon) { return on.screen(lon, at / 60.0); });
+    for (const int at : meridians) {
+        const double end = at % (30 * 60) == 0 ? 90.0 : Crowded;
+        const double south = std::max(extent.south, -end), north = std::min(extent.north, end);
+        if (south < north) curve(QString::fromStdString(graticule::longitude(at)), false, south, north, [&](double lat) { return on.screen(at / 60.0, lat); });
+    }
+    // Marks across the lines, along true north or east there.
     const auto length = [](int at, int tick) { return at % (tick * 2) == 0 ? 4.0 : 2.5; };
-    if (lonTick) for (const int row : parallels) for (int at = first(west, lonTick); at <= east; at += lonTick)
-        if (at % lonStep) lines.append(QLineF(xOf(at), yOf(row) - length(at, lonTick), xOf(at), yOf(row) + length(at, lonTick)));
-    if (latTick) for (const int column : meridians) for (int at = first(south, latTick); at <= north; at += latTick)
-        if (at % latStep) lines.append(QLineF(xOf(column) - length(at, latTick), yOf(at), xOf(column) + length(at, latTick), yOf(at)));
+    const auto mark = [&](int lon, int lat, bool toNorth, double half) {
+        const QPointF at = spot(lon, lat);
+        if (!window.contains(at)) return;
+        const double way = on.map.turned({lon / 60.0, lat / 60.0}) * Pi / 180.0;
+        const QPointF out = (toNorth ? QPointF(std::sin(way), -std::cos(way)) : QPointF(std::cos(way), std::sin(way))) * half;
+        lines.append(QLineF(at - out, at + out));
+    };
+    if (lonTick) for (const int row : parallels) for (int at = first(extent.west, lonTick); at < extent.east * 60.0; at += lonTick) if (at % lonStep && std::abs(row) <= Crowded * 60.0) mark(at, row, true, length(at, lonTick));
+    if (latTick) for (const int column : meridians) for (int at = first(extent.south, latTick); at <= extent.north * 60.0; at += latTick) if (at % latStep && std::abs(at) <= Crowded * 60.0) mark(column, at, false, length(at, latTick));
     if (!inks().light) { // Seen on pale land; on the dark sea it does not show.
         p.setPen(QPen(QColor(0, 0, 0, 70), 0.8));
         p.drawLines(lines);
@@ -524,17 +548,9 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     }
     p.drawLines(lines);
     const QColor gridEdge = inks().light ? QColor(QString::fromStdString(shownPalette_.depth_color(0.0, mapColorScheme_))) : QColor(6, 14, 19);
-    for (const int at : parallels) {
-        const QString label = QString::fromStdString(graticule::latitude(at));
-        chart_text::draw(p, QPointF(5, yOf(at) - 3), label, gridLabelColor, gridEdge);
-        chart_text::draw(p, QPointF(width() - gridMetrics.horizontalAdvance(label) - 5, yOf(at) - 3), label, gridLabelColor, gridEdge);
-    }
-    for (const int at : meridians) {
-        const QString label = QString::fromStdString(graticule::longitude(at));
-        const double x = xOf(at) - gridMetrics.horizontalAdvance(label) / 2.0;
-        chart_text::draw(p, QPointF(x, gridMetrics.ascent() + 4), label, gridLabelColor, gridEdge);
-        chart_text::draw(p, QPointF(x, height() - 8), label, gridLabelColor, gridEdge);
-    }
+    QList<QRectF> named;
+    for (const auto& label : gridLabels)
+        if (chart_text::take(named, gridMetrics.boundingRect(label.text).translated(label.at).adjusted(-6, 0, 6, 0))) chart_text::draw(p, label.at, label.text, gridLabelColor, gridEdge);
     p.restore();
 
     labels_.clear();
@@ -584,9 +600,9 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
         if (!t.wake_warning) continue;
         const auto at = displayMotion_.position(t, paintFrameMs_);
         const QPointF ship = worldToScreen(at.x, at.y);
-        const double a = t.wake_bearing_deg * Pi / 180.0;
+        const double a = (t.wake_bearing_deg + on.map.turned({at.x, at.y})) * Pi / 180.0;
         const QPointF out(std::sin(a), -std::cos(a)), across(-out.y(), out.x());
-        const double length = std::max(70.0, pixelsPerNm_);
+        const double length = std::max(70.0, on.pixelsPerNmAt({at.x, at.y}));
         p.setPen(QPen(QColor(255, 95, 80, 235), 2.0, Qt::DashLine));
         p.drawLine(ship + out * 16.0, ship + out * length);
         p.setPen(QPen(QColor(255, 95, 80, 235), 2.0)); // An arrow towards the ship.
@@ -624,14 +640,15 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
 // One line with nautical miles above it and kilometres below, each in round numbers.
 void TacticalPlotWidget::drawScale(QPainter& p) const {
     constexpr double KmPerNm = 1.852;
-    const double longest = std::min(std::max({60.0 * pixelsPerNm_, 150.0}), std::max(120.0, width() * 0.32));
+    const double pixelsPerNm = view().middleScale(); // True in the middle of the window.
+    const double longest = std::min(std::max({60.0 * pixelsPerNm, 150.0}), std::max(120.0, width() * 0.32));
     const auto round_length = [longest](double pixelsPerUnit) {
         for (const double candidate : {5000.0, 2000.0, 1000.0, 500.0, 200.0, 100.0, 60.0, 50.0, 40.0, 30.0, 20.0, 10.0, 5.0, 2.0, 1.0, 0.5, 0.2, 0.1})
             if (candidate * pixelsPerUnit <= longest) return candidate;
         return 0.1;
     };
-    const double perKm = pixelsPerNm_ / KmPerNm, nm = round_length(pixelsPerNm_), km = round_length(perKm);
-    const double wide = std::max(nm * pixelsPerNm_, km * perKm);
+    const double perKm = pixelsPerNm / KmPerNm, nm = round_length(pixelsPerNm), km = round_length(perKm);
+    const double wide = std::max(nm * pixelsPerNm, km * perKm);
     const QFontMetricsF metrics(p.font());
     const double left = width() - wide - 24.0 - metrics.horizontalAdvance(QStringLiteral(" nm"));
     const double y = height() - 26.0 - metrics.height(); // Clear of the longitudes along the edge.
@@ -640,7 +657,7 @@ void TacticalPlotWidget::drawScale(QPainter& p) const {
     const QColor edge = inks().light ? inks().edge : QColor(18, 25, 30, 220);
     const QColor ink = inks().light ? inks().line : QColor(245, 244, 232, 245);
     struct Unit { double length, pixels, tick, text; const char* name; };
-    const Unit units[]{{nm, pixelsPerNm_, -6.0, -9.0, " nm"}, {km, perKm, 6.0, 7.0 + metrics.ascent(), " km"}};
+    const Unit units[]{{nm, pixelsPerNm, -6.0, -9.0, " nm"}, {km, perKm, 6.0, 7.0 + metrics.ascent(), " km"}};
     QList<QLineF> lines{QLineF(left, y, left + wide, y)};
     for (const Unit& unit : units)
         for (int part = 0; part <= 2; ++part) {
@@ -701,7 +718,10 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     const auto displayWorld = historical || debugView_
         ? DisplayMotion::Point{t.lon, t.lat}
         : displayMotion_.position(t, paintFrameMs_);
-    QPointF pos = worldToScreen(displayWorld.x, displayWorld.y);
+    const MapView on = view();
+    const geo::Place place{displayWorld.x, displayWorld.y};
+    QPointF pos = on.screen(place);
+    const double pixelsPerNm = on.pixelsPerNmAt(place), turned = on.map.turned(place); // North is not everywhere up.
     // Salvos often share identical coordinates and trajectories. Spread only
     // coincident missile markers in screen space so every weapon remains visible.
     if (t.is_missile && !historical) {
@@ -740,7 +760,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     const bool symbolVisible = rect().adjusted(-40, -40, 40, 40).contains(pos.toPoint());
     // An uncertainty area can remain visible even with its center off screen.
     const double areaRadius = std::max(10.0, static_cast<double>(
-        std::max(t.uncertainty_major_nm, t.uncertainty_minor_nm)) * pixelsPerNm_);
+        std::max(t.uncertainty_major_nm, t.uncertainty_minor_nm)) * pixelsPerNm);
     const bool areaVisible = showArea &&
         QRectF(pos.x() - areaRadius, pos.y() - areaRadius, 2 * areaRadius, 2 * areaRadius)
             .intersects(QRectF(rect()));
@@ -770,14 +790,14 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     ringOptions.selected_weapon = selectedWeapon_;
     // A larger circle than this shows no more than a corner of itself.
     const double visibleNm = std::max({std::min(pos.x(), width() - pos.x()),
-                                       std::min(pos.y(), height() - pos.y()), 0.0}) / pixelsPerNm_;
+                                       std::min(pos.y(), height() - pos.y()), 0.0}) / pixelsPerNm;
     const auto rings = ownRings ? map_range_rings(t, t.id == controlledId_, ringOptions, visibleNm)
         : std::vector<RangeRing>{};
     bool ringVisible = false;
     if (ownRings) {
         for (const auto& ring : rings)
             for (double nm : {ring.radius_nm, ring.nominal_nm})
-                ringVisible |= ring_intersects_viewport(pos.x(), pos.y(), nm * pixelsPerNm_, 0, 0, width(), height());
+                ringVisible |= ring_intersects_viewport(pos.x(), pos.y(), nm * pixelsPerNm, 0, 0, width(), height());
     }
     if (!ringVisible &&
         !contact_visible(t, symbolVisible || areaVisible, firstVisible, secondVisible, contactDisplayOptions_)) return;
@@ -793,11 +813,11 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
 
     // GR-015: where an own weapon is looking.
     if (!historical && t.seeker != SeekerState::Silent && contactDisplayOptions_.seekers) {
-        const double length = seeker_wedge_px(t.seeker_nm, pixelsPerNm_, focus);
+        const double length = seeker_wedge_px(t.seeker_nm, pixelsPerNm, focus);
         const bool locked = t.seeker == SeekerState::Locked;
         QColor ink = locked ? QColor(255, 95, 80) : QColor(255, 205, 70);
         const QRectF around(pos.x() - length, pos.y() - length, 2.0 * length, 2.0 * length);
-        const double from = 90.0 - t.heading_deg - t.seeker_half_deg; // Qt counts anticlockwise from the east.
+        const double from = 90.0 - t.heading_deg - turned - t.seeker_half_deg; // Qt counts anticlockwise from the east.
         ink.setAlpha(focus ? 28 : 60);
         p.setBrush(ink);
         ink.setAlpha(215);
@@ -812,7 +832,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             ? (t.side == Side::Blue ? ContactAffiliation::Friendly :
                t.side == Side::Red ? ContactAffiliation::Hostile : ContactAffiliation::Unknown)
             : t.affiliation;
-        if (classic) classic_symbols::draw(p, at, color, map_contact_domain(t), t.symbol, t.is_missile != 0, t.elevation_m < 0.0f, t.motion_known || t.solution == ContactSolution::Exact ? t.heading_deg : 0.0);
+        if (classic) classic_symbols::draw(p, at, color, map_contact_domain(t), t.symbol, t.is_missile != 0, t.elevation_m < 0.0f, t.motion_known || t.solution == ContactSolution::Exact ? t.heading_deg + turned : 0.0);
         else draw2525ContactSymbol(p, at, radius, symbolFill_ == SymbolFill::Line || !inks().light ? color : fill2525(affiliation, color.alpha()), affiliation, map_contact_domain(t), t.symbol, symbolFill_ == SymbolFill::Line);
     };
     const auto drawBrackets = [&](const QPointF& at) {
@@ -861,9 +881,11 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         const QFontMetricsF metrics(p.font());
         auto drawRing = [&](double rangeNm, const std::string& category, const QPen& pen, uint16_t arc = game_firing_arcs::ALL) {
             if (!std::isfinite(rangeNm) || rangeNm <= 0.0) return;
-            const double r = rangeNm * pixelsPerNm_;
+            // A circle on the globe is one on the map, a little larger away from the middle, and not quite around its own.
+            const auto [middle, r] = circleOnScreen(place, rangeNm);
+            const QPointF shift = pos - on.screen(place), around = middle + shift; // Where missiles are spread apart.
             p.setPen(pen);
-            if ((arc & game_firing_arcs::ALL) == game_firing_arcs::ALL) p.drawEllipse(pos, r, r);
+            if ((arc & game_firing_arcs::ALL) == game_firing_arcs::ALL) p.drawEllipse(around, r, r);
             else { // GR-036: only where the weapon can point, closed by faint lines.
                 const auto open = [&](int sector) { return (arc >> ((sector + 12) % 12) & 1) != 0; };
                 QColor edge = pen.color();
@@ -872,12 +894,12 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                     if (!open(from) || open(from - 1)) continue;
                     int count = 1;
                     while (open(from + count)) ++count;
-                    const double start = t.heading_deg + from * 30.0, end = start + count * 30.0; // Compass.
+                    const double start = t.heading_deg + turned + from * 30.0, end = start + count * 30.0; // Compass.
                     p.setPen(pen);
-                    p.drawArc(QRectF(pos.x() - r, pos.y() - r, 2.0 * r, 2.0 * r), qRound((90.0 - end) * 16.0), count * 30 * 16);
+                    p.drawArc(QRectF(around.x() - r, around.y() - r, 2.0 * r, 2.0 * r), qRound((90.0 - end) * 16.0), count * 30 * 16);
                     p.setPen(QPen(edge, 1.0, Qt::DotLine));
                     for (const double side : {start, end})
-                        p.drawLine(pos, pos + QPointF(std::sin(side * Pi / 180.0) * r, -std::cos(side * Pi / 180.0) * r));
+                        p.drawLine(pos, around + QPointF(std::sin(side * Pi / 180.0) * r, -std::cos(side * Pi / 180.0) * r));
                 }
             }
 
@@ -888,9 +910,9 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             // avoid overlap with the unit's other ring annotations.
             for (double deg : {-90.0, -135.0, 135.0, 90.0, -45.0, 45.0, 180.0, 0.0,
                                -65.0, 65.0, -25.0, 25.0, 115.0, -115.0, 155.0, -155.0}) {
-                if (!game_firing_arcs::covers(arc, deg + 90.0 - t.heading_deg)) continue;
+                if (!game_firing_arcs::covers(arc, deg + 90.0 - turned - t.heading_deg)) continue;
                 const double angle = deg * Pi / 180.0;
-                const QPointF anchor = pos + QPointF(std::cos(angle) * r, std::sin(angle) * r);
+                const QPointF anchor = around + QPointF(std::cos(angle) * r, std::sin(angle) * r);
                 const QRectF bounds(anchor - QPointF(size.width() / 2, size.height() / 2), size);
                 if (!labelViewport.contains(bounds) || overviewRect().intersects(bounds) ||
                     bounds.intersects(QRectF(pos.x() - 18, pos.y() - 18, 36, 36)) ||
@@ -909,10 +931,10 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         for (const auto& ring : rings) {
             // God mode: the catalogue range beside the current one.
             if (ringOptions.theoretical && std::abs(ring.nominal_nm - ring.radius_nm) > 0.05 &&
-                ring_intersects_viewport(pos.x(), pos.y(), ring.nominal_nm * pixelsPerNm_, 0, 0, width(), height()))
+                ring_intersects_viewport(pos.x(), pos.y(), ring.nominal_nm * pixelsPerNm, 0, 0, width(), height()))
                 drawRing(ring.nominal_nm, ring.label + " theoretical", QPen(QColor(190, 170, 255, 150), 1.0, Qt::DotLine));
             if (!range_ring_should_draw(ring)) continue;
-            if (!ring_intersects_viewport(pos.x(), pos.y(), ring.radius_nm * pixelsPerNm_,
+            if (!ring_intersects_viewport(pos.x(), pos.y(), ring.radius_nm * pixelsPerNm,
                                           0, 0, width(), height())) continue;
             const bool inactive = ring.state == RangeRingState::Inactive;
             switch (ring.kind) {
@@ -955,17 +977,17 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             (otherBearing ? t.solution_age_sec <= 30.0f : t.esm_live_bearing_count >= 1);
         auto drawBearing = [&](double x, double y, double degrees, double errorDeg, bool live) {
             const QPointF origin = worldToScreen(x, y);
-            const auto along = [&](double course) { const auto there = geo::ahead(geo::Place{x, y}, course, lobNm); return worldToScreen(there.lon, there.lat); };
-            const QPointF end = along(degrees);
+            const auto wayTo = [&](double course) { return on.way({x, y}, geo::ahead(geo::Place{x, y}, course, lobNm)); };
+            const QPointF end = wayTo(degrees).back();
             p.setPen(QPen(geometryColor(live ? 1.0 : 0.55), live ? 1.8 : 1.3, Qt::SolidLine));
-            p.drawLine(origin, end);
+            p.drawPolyline(wayTo(degrees));
             // Angular uncertainty reported for this bearing (GR-020), distinct
             // from the center line and the positional uncertainty area.
             if (show_bearing_error_boundaries(t, contactDisplayOptions_))
             for (double sign : {-1.0, 1.0}) {
-                const QPointF edge = along(degrees + sign * (errorDeg > 0.0 ? errorDeg : 1.0));
+                const QPolygonF edge = wayTo(degrees + sign * (errorDeg > 0.0 ? errorDeg : 1.0));
                 p.setPen(QPen(geometryColor(live ? 0.55 : 0.30), 1.0, Qt::DotLine));
-                p.drawLine(origin, edge);
+                p.drawPolyline(edge);
             }
             return bearingAnchor(origin, end);
         };
@@ -1013,8 +1035,8 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         p.setPen(QPen(outline, 2.0, Qt::SolidLine));
         p.setBrush(fill);
         // GR-083: long and thin where bearings cross, wide across the line of sight for a radar.
-        p.rotate(t.uncertainty_axis_deg - 90.0);
-        const double major = areaRadius, minor = std::clamp(t.uncertainty_minor_nm * pixelsPerNm_, 5.0, major);
+        p.rotate(t.uncertainty_axis_deg + turned - 90.0);
+        const double major = areaRadius, minor = std::clamp(t.uncertainty_minor_nm * pixelsPerNm, 5.0, major);
         p.drawEllipse(QRectF(-major, -minor, major * 2, minor * 2));
         p.restore();
     }
@@ -1026,7 +1048,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     // Do not draw a false north-pointing vector when a hostile contact has
     // position but no measured course/speed solution yet (encoded as 0 kt).
     if (show_course_vector(t, contactDisplayOptions_)) {
-        const double radians = t.heading_deg * Pi / 180.0;
+        const double radians = (t.heading_deg + turned) * Pi / 180.0;
         const double vectorLength = radius + 6.0 + t.speed_kts * 0.4; // From the edge, clear of the letters inside.
         const QPointF along(std::sin(radians), -std::cos(radians));
         p.drawLine(pos + along * radius, pos + along * vectorLength);
@@ -1349,17 +1371,12 @@ void TacticalPlotWidget::mouseMoveEvent(QMouseEvent* e) {
     QWidget::mouseMoveEvent(e);
 }
 
-// Zoomed out as far as it goes, the whole world fits in the window.
-double TacticalPlotWidget::minPixelsPerNm() const {
-    const double world = 360.0 * 60.0 * std::max(0.01, std::cos(snapshot_.map_center_lat * Pi / 180.0));
-    return std::clamp(std::min(width() / world, height() / (180.0 * 60.0)), 0.02, 2.5);
-}
+// Zoomed out as far as it goes, the quarter of the globe on each side of the middle fits in the window.
+double TacticalPlotWidget::minPixelsPerNm() const { return std::clamp(std::min(width(), height()) / (2.0 * MapProjection::ACROSS), 0.02, 2.5); }
 
-// The middle of the view stays between the poles and within half the world of the origin.
+// The middle of the view stays on that half of the globe; the map gets too large beyond it.
 void TacticalPlotWidget::stayOnWorld() {
-    const double lat = snapshot_.map_center_lat, halfWorldNm = 180.0 * 60.0 * std::max(0.01, std::cos(lat * Pi / 180.0));
-    panNm_.setX(std::clamp(panNm_.x(), -halfWorldNm, halfWorldNm));
-    panNm_.setY(std::clamp(panNm_.y(), (-90.0 - lat) * 60.0, (90.0 - lat) * 60.0));
+    if (const double away = std::hypot(panNm_.x(), panNm_.y()); away > MapProjection::ACROSS) panNm_ *= MapProjection::ACROSS / away;
 }
 
 void TacticalPlotWidget::panByPixels(const QPointF& delta) {
@@ -1583,8 +1600,7 @@ void TacticalPlotWidget::wheelEvent(QWheelEvent* e) {
 }
 
 QPointF TacticalPlotWidget::screenToWorld(const QPointF& screen) const {
-    const QPointF at = flatAt(screen);
-    const auto place = chart().place(at.x(), at.y());
+    const auto place = view().place(screen);
     return {place.lon, place.lat};
 }
 
@@ -1636,40 +1652,44 @@ void TacticalPlotWidget::drawAreas(QPainter& p) {
         const Strategy& s = area.strategy;
         if (!game_strategy::bounded(s) || !game_strategy::problem(s).empty()) continue;
         p.save();
+        const geo::Place from = geo::place(s), onto{s.to_lon, s.to_lat};
+        const double nm = s.style.shape == DoctrineShape::Line ? game_strategy::line_radius_nm(s) : s.radius_nm;
         const QPointF at = worldToScreen(s.lon, s.lat), to = worldToScreen(s.to_lon, s.to_lat);
-        const double radius = (s.style.shape == DoctrineShape::Line ? game_strategy::line_radius_nm(s) : s.radius_nm) * pixelsPerNm_;
-        const double beyond = s.pursuit_nm * pixelsPerNm_;
+        const QPolygonF way = wayOnScreen(from, onto);
+        const auto [ring, radius] = circleOnScreen(from, nm);
+        const auto [limitRing, limitRadius] = circleOnScreen(from, nm + s.pursuit_nm);
         QColor line = area.color, fill = area.color, faint = area.color;
         line.setAlpha(190); fill.setAlpha(22); faint.setAlpha(80);
         const QPen edge(line, 1.6), limit(faint, 1.0, Qt::DashLine);
         QPointF label = at;
         if (s.style.shape == DoctrineShape::Route) {
+            const double wide = view().pixelsPerNmAt(geo::between(from, onto, 0.5));
             const auto band = [&](double width) {
-                QPainterPath path(at);
-                path.lineTo(to);
+                QPainterPath path;
+                path.addPolygon(way);
                 QPainterPathStroker stroker;
                 stroker.setWidth(2.0 * width);
                 stroker.setCapStyle(Qt::RoundCap);
                 stroker.setCurveThreshold(0.01);
                 return stroker.createStroke(path).simplified();
             };
-            p.setPen(edge); p.setBrush(fill); p.drawPath(band(radius));
-            p.setPen(limit); p.setBrush(Qt::NoBrush); p.drawPath(band(radius + beyond));
-            p.setPen(QPen(line, 1.2, Qt::DashDotLine)); p.drawLine(at, to);
-            label = (at + to) / 2.0;
+            p.setPen(edge); p.setBrush(fill); p.drawPath(band(wide * nm));
+            p.setPen(limit); p.setBrush(Qt::NoBrush); p.drawPath(band(wide * (nm + s.pursuit_nm)));
+            p.setPen(QPen(line, 1.2, Qt::DashDotLine)); p.drawPolyline(way);
+            label = way[way.size() / 2];
         } else if (s.style.shape == DoctrineShape::Line) {
-            const double middle = geo::bearing(s, geo::Place{s.to_lon, s.to_lat});
+            const double middle = geo::bearing(from, onto) + view().map.turned(from);
             const int start = static_cast<int>(std::lround((90.0 - middle - s.style.arc_deg) * 16.0));
             const int span = static_cast<int>(std::lround(s.style.arc_deg * 32.0));
-            p.setPen(Qt::NoPen); p.setBrush(fill); p.drawPie(QRectF(at.x() - radius, at.y() - radius, 2 * radius, 2 * radius), start, span);
+            p.setPen(Qt::NoPen); p.setBrush(fill); p.drawPie(QRectF(ring.x() - radius, ring.y() - radius, 2 * radius, 2 * radius), start, span);
             p.setBrush(Qt::NoBrush);
-            p.setPen(QPen(line, 3.0)); p.drawArc(QRectF(at.x() - radius, at.y() - radius, 2 * radius, 2 * radius), start, span);
-            p.setPen(limit); p.drawEllipse(at, radius + beyond, radius + beyond);
+            p.setPen(QPen(line, 3.0)); p.drawArc(QRectF(ring.x() - radius, ring.y() - radius, 2 * radius, 2 * radius), start, span);
+            p.setPen(limit); p.drawEllipse(limitRing, limitRadius, limitRadius);
             p.setPen(edge); p.drawRect(QRectF(at.x() - 4, at.y() - 4, 8, 8));
             label = (at + to) / 2.0;
         } else {
-            p.setPen(edge); p.setBrush(fill); p.drawEllipse(at, radius, radius);
-            p.setPen(limit); p.setBrush(Qt::NoBrush); p.drawEllipse(at, radius + beyond, radius + beyond);
+            p.setPen(edge); p.setBrush(fill); p.drawEllipse(ring, radius, radius);
+            p.setPen(limit); p.setBrush(Qt::NoBrush); p.drawEllipse(limitRing, limitRadius, limitRadius);
             p.setPen(edge); p.drawLine(at - QPointF(5, 0), at + QPointF(5, 0)); p.drawLine(at - QPointF(0, 5), at + QPointF(0, 5));
         }
         const QFontMetricsF metrics(p.font());
@@ -1781,12 +1801,13 @@ void TacticalPlotWidget::panBy(double fractionX, double fractionY) {
 
 void TacticalPlotWidget::drawToolLine(QPainter& p, const QPointF& from_, const QPointF& to_,
                                       const QString& label) const {
-    const QPointF from = worldToScreen(from_.x(), from_.y());
-    const QPointF to = worldToScreen(to_.x(), to_.y());
+    const QPolygonF way = wayOnScreen({from_.x(), from_.y()}, {to_.x(), to_.y()});
+    const QPointF to = way.back();
     p.setPen(QPen(inks().edge, 3.5));
-    p.drawLine(from, to);
+    p.setBrush(Qt::NoBrush);
+    p.drawPolyline(way);
     p.setPen(QPen(inks().line, 1.5, Qt::DashLine));
-    p.drawLine(from, to);
+    p.drawPolyline(way);
     const QFontMetricsF metrics(p.font());
     QRectF box(to + QPointF(14, -metrics.height() - 14),
                QSizeF(metrics.horizontalAdvance(label) + 12, metrics.height() + 6));
@@ -1817,12 +1838,19 @@ void TacticalPlotWidget::drawRoute(QPainter& p, const TrackState& unit, const Ro
     QPolygonF line;
     line << worldToScreen(start->x(), start->y());
     for (size_t i = 0; i < route.count; ++i) line << worldToScreen(route.lon[i], route.lat[i]);
-    if (route.loop) line << line[1];
+    const auto ways = view();
+    QPolygonF drawn;
+    geo::Place last{start->x(), start->y()};
+    for (size_t i = 0; i < route.count + (route.loop ? 1u : 0u); ++i) {
+        const geo::Place next{route.lon[i % route.count], route.lat[i % route.count]};
+        drawn << ways.way(last, next);
+        last = next;
+    }
     QColor ink = inks().line;
     ink.setAlpha(commanded ? 220 : 90);
     p.setPen(QPen(ink, 1.3, Qt::DotLine));
     p.setBrush(Qt::NoBrush);
-    p.drawPolyline(line);
+    p.drawPolyline(drawn);
     p.setPen(QPen(ink, 1.3));
     const auto times = commanded ? staff::route_minutes(unit, start->x(), start->y(), route) : std::vector<double>{};
     for (size_t i = 0; i < route.count; ++i) {
@@ -1882,11 +1910,18 @@ void TacticalPlotWidget::drawWeaponPath(QPainter& p) {
     line << worldToScreen(from->x(), from->y());
     for (size_t i = 0; i < path.count; ++i) line << worldToScreen(path.lon[i], path.lat[i]);
     line << worldToScreen(target->x(), target->y());
+    QPolygonF drawn;
+    geo::Place last{from->x(), from->y()};
+    for (size_t i = 0; i <= path.count; ++i) {
+        const geo::Place next = i < path.count ? geo::Place{path.lon[i], path.lat[i]} : geo::Place{target->x(), target->y()};
+        drawn << wayOnScreen(last, next);
+        last = next;
+    }
     p.setBrush(Qt::NoBrush);
     p.setPen(QPen(inks().edge, 3.5));
-    p.drawPolyline(line);
+    p.drawPolyline(drawn);
     p.setPen(QPen(ink, 1.5, Qt::DashLine));
-    p.drawPolyline(line);
+    p.drawPolyline(drawn);
     p.setPen(QPen(ink, 1.5));
     const QFontMetricsF metrics(p.font());
     const auto text = [&](const QPointF& at, const QString& words) {
@@ -2017,14 +2052,15 @@ void TacticalPlotWidget::drawOverview(QPainter& p, const QRectF& area) {
         QPainter map(&overviewMap_);
         map.setRenderHint(QPainter::Antialiasing, true);
         const QRectF whole(QPointF(0, 0), area.size());
+        const MapView small{MapProjection(snapshot_.map_center_lat, snapshot_.map_center_lon), whole, center, overviewPixelsPerNm_};
         if (classic) { // Black land in a cyan sea.
             map.fillRect(whole, QColor(QString::fromStdString(shownPalette_.depth_color(0.0, mapColorScheme_))));
             geographicMap_.setOrigin(snapshot_.map_center_lat, snapshot_.map_center_lon);
-            map.fillPath(geographicMap_.visiblePath(whole, center, overviewPixelsPerNm_), Qt::black);
+            map.fillPath(geographicMap_.visiblePath(small), Qt::black);
         } else {
-        bathymetry_.draw(map, whole, snapshot_.map_center_lat, snapshot_.map_center_lon, center, overviewPixelsPerNm_, shownPalette_.depth_bands(mapColorScheme_), {});
+        bathymetry_.draw(map, small, shownPalette_.depth_bands(mapColorScheme_), {});
         map.fillRect(whole, QColor(0, 0, 0, 50));
-        drawLand(map, whole, snapshot_.map_center_lat, snapshot_.map_center_lon, center, overviewPixelsPerNm_, false);
+        drawLand(map, small, false);
         }
     }
     const auto place = [&](const QPointF& world) {

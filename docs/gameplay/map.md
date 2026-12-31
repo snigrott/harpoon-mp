@@ -32,4 +32,11 @@ Range rings belong to the unit under command: one radar, one active sonar, the g
 
 ## Distances
 
-Ranges, bearings and travel times are those on the globe, along the shortest way (a great circle). The map itself is flat, so far north or south of its middle a range ring is drawn too narrow from west to east. Go by the numbers: they are right everywhere.
+Ranges, bearings and travel times are those on the globe, along the shortest way (a great circle). Range rings are true circles everywhere on the map.
+
+A flat map of a round Earth cannot be right in every way. Ours keeps shapes and angles, also near the poles, so:
+
+- Lines of longitude run together toward the pole. Away from the middle of the map, north is along these lines and not straight up. Courses and bearings are drawn to match.
+- Far from the middle, everything is drawn a little larger. The scale bar is for the middle of the window.
+- A long route is a slight curve, because that is the shortest way.
+- You can zoom out and move the map to a quarter of the way round the globe, 5,400 nm, from the middle of the scenario.

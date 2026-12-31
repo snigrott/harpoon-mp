@@ -1,4 +1,5 @@
 #pragma once
+#include "MapView.hpp"
 #include "map_palette.hpp"
 #include <QHash>
 #include <QImage>
@@ -13,8 +14,7 @@ class ElevationMapLayer final {
 public:
     bool load(const QString& folder, QString& error);
     bool isLoaded() const { return !world_.isNull(); }
-    void draw(QPainter& painter, const QRectF& viewport, double centerLatitude, double centerLongitude,
-              const QPointF& panNm, double pixelsPerNm, const MapPalette::LandTints& tints, const MapPalette::ReliefInks& inks = {}) const;
+    void draw(QPainter& painter, const MapView& view, const MapPalette::LandTints& tints, const MapPalette::ReliefInks& inks = {}) const;
 private:
     const QImage& tile(int row, int column) const;
     QString folder_;
