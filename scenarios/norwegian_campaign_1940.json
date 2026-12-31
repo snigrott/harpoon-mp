@@ -3,7 +3,7 @@
   "scenario": {
     "id": "norwegian_campaign_1940",
     "title": "Norwegian Campaign, 1940: Northern Waters",
-    "description": "A fictional, campaign-scale surface encounter inspired by the April–June 1940 Norwegian campaign: a Royal Navy covering force escorts two fictional naval supply auxiliaries westward while German heavy ships contest the northern sea approaches. The date, deployment, weather and objectives are original game-design choices, not a reconstruction of a particular battle. Existing catalogue profiles only: HMS Renown uses Hood [1941] (different class and armament); Suffolk, Sheffield and Southampton use 1941 British cruiser records; the Tribal destroyers use their 1941 refit; Scharnhorst and Gneisenau use Scharnhorst [1943]; Admiral Hipper uses Prinz Eugen [1941]. The two auxiliaries use a generic cargo profile with radar kept passive. Later-fit differences remain; no carriers, dedicated early-war German destroyers, submarines, air groups, Norwegian coastal forces or land campaign are included. Historical context: British Admiralty Norway Campaign despatch (London Gazette, July 1947) and the RAF Air Historical Branch maritime-war fleet reconnaissance appendix. Not a full historical order of battle."
+    "description": "Original counterfactual, campaign-scale encounter inspired by April–June 1940. Participants from different points of the campaign are deliberately combined, including ships not concurrently available; the nominal date, deployment and objectives are fictional, not a specific battle reconstruction. Period-specific surface profiles use sourced facts and Harpoon-MP formula ratings; two generic supply ship profiles remain with radar passive. No full campaign air/land order of battle. See docs/NORWAY_1940_CATALOG.md for sources and remaining gaps."
   },
   "time": {
     "start_time_utc": "1940-05-30T12:00:00Z",
@@ -32,7 +32,7 @@
     {
       "id": "BLUE",
       "name": "Royal Navy",
-      "briefing": "An original what-if action during the Norwegian campaign. Escort the two fictional naval supply auxiliaries toward the western rendezvous. At the six-hour limit, score for both reaching the rendezvous, both surviving and neutralising at least one enemy capital ship. The covering force includes Renown, cruisers and Tribal destroyers. British radar starts passive to limit anachronistic use of later catalogue fits. Renown is a Hood-profile substitute.",
+      "briefing": "Original campaign-composite scenario. Escort both fictional naval supply auxiliaries to the western rendezvous. Renown, Warspite, two light cruisers, Suffolk, Tribal and H-class destroyers provide cover; score at the six-hour limit. The fictional deployment combines participants from the campaign, not a historical simultaneous roster.",
       "relations": {
         "RED": "hostile"
       },
@@ -93,7 +93,7 @@
     {
       "id": "RED",
       "name": "Kriegsmarine",
-      "briefing": "This is a fictional encounter using historical campaign participants and later catalogue fits. Contest the Allied sea passage with Scharnhorst, Gneisenau and Admiral Hipper. Score for disrupting the naval supply formation, putting an enemy heavy warship out of action and keeping both capital ships afloat. The scenario ends after six hours. German destroyers and aircraft are not included in this version.",
+      "briefing": "Original campaign-composite scenario. Scharnhorst, Gneisenau, Admiral Hipper, two K-class cruisers and five German destroyers contest the naval supply formation. Score for disrupting the supply group, neutralising a major Allied ship and preserving both capital ships. Fictional deployment and date; not a reconstruction.",
       "relations": {
         "BLUE": "hostile"
       },
@@ -130,11 +130,12 @@
           "type": "destroy",
           "units": [
             1,
-            2
+            2,
+            11
           ],
           "count": 1,
           "points": 60,
-          "text": "Put Renown or Suffolk out of action"
+          "text": "Put Renown, Suffolk or Warspite out of action"
         },
         {
           "type": "protect",
@@ -151,7 +152,7 @@
   "units": [
     {
       "unit_id": 1,
-      "ship_id": 999000172,
+      "ship_id": 999000500,
       "name": "HMS Renown",
       "side": "BLUE",
       "position": {
@@ -168,7 +169,7 @@
     },
     {
       "unit_id": 2,
-      "ship_id": 999000229,
+      "ship_id": 999000501,
       "name": "HMS Suffolk",
       "side": "BLUE",
       "position": {
@@ -184,7 +185,7 @@
     },
     {
       "unit_id": 3,
-      "ship_id": 999000215,
+      "ship_id": 999000502,
       "name": "HMS Sheffield",
       "side": "BLUE",
       "position": {
@@ -201,7 +202,7 @@
     },
     {
       "unit_id": 4,
-      "ship_id": 999000215,
+      "ship_id": 999000502,
       "name": "HMS Southampton",
       "side": "BLUE",
       "position": {
@@ -217,7 +218,7 @@
     },
     {
       "unit_id": 5,
-      "ship_id": 999000216,
+      "ship_id": 999000503,
       "name": "HMS Cossack",
       "side": "BLUE",
       "position": {
@@ -234,7 +235,7 @@
     },
     {
       "unit_id": 6,
-      "ship_id": 999000216,
+      "ship_id": 999000503,
       "name": "HMS Bedouin",
       "side": "BLUE",
       "position": {
@@ -250,7 +251,7 @@
     },
     {
       "unit_id": 7,
-      "ship_id": 999000216,
+      "ship_id": 999000503,
       "name": "HMS Punjabi",
       "side": "BLUE",
       "position": {
@@ -266,7 +267,7 @@
     },
     {
       "unit_id": 8,
-      "ship_id": 999000216,
+      "ship_id": 999000503,
       "name": "HMS Zulu",
       "side": "BLUE",
       "position": {
@@ -362,8 +363,73 @@
       ]
     },
     {
+      "unit_id": 11,
+      "ship_id": 999000506,
+      "name": "HMS Warspite",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.89,
+        "longitude": 7.91
+      },
+      "navigation": {
+        "heading_deg": 245,
+        "course_deg": 245,
+        "speed_kts": 19
+      },
+      "group": 5,
+      "group_name": "Battle squadron"
+    },
+    {
+      "unit_id": 12,
+      "ship_id": 999000507,
+      "name": "HMS Havock",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.84,
+        "longitude": 8.02
+      },
+      "navigation": {
+        "heading_deg": 245,
+        "course_deg": 245,
+        "speed_kts": 19
+      },
+      "group": 5
+    },
+    {
+      "unit_id": 13,
+      "ship_id": 999000507,
+      "name": "HMS Hero",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.8,
+        "longitude": 8.08
+      },
+      "navigation": {
+        "heading_deg": 245,
+        "course_deg": 245,
+        "speed_kts": 19
+      },
+      "group": 5
+    },
+    {
+      "unit_id": 14,
+      "ship_id": 999000507,
+      "name": "HMS Hotspur",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.76,
+        "longitude": 8.03
+      },
+      "navigation": {
+        "heading_deg": 245,
+        "course_deg": 245,
+        "speed_kts": 19
+      },
+      "group": 5
+    },
+    {
       "unit_id": 21,
-      "ship_id": 999000175,
+      "ship_id": 999000504,
       "name": "Scharnhorst",
       "side": "RED",
       "position": {
@@ -380,7 +446,7 @@
     },
     {
       "unit_id": 22,
-      "ship_id": 999000175,
+      "ship_id": 999000504,
       "name": "Gneisenau",
       "side": "RED",
       "position": {
@@ -396,7 +462,7 @@
     },
     {
       "unit_id": 23,
-      "ship_id": 999000176,
+      "ship_id": 999000505,
       "name": "Admiral Hipper",
       "side": "RED",
       "position": {
@@ -409,6 +475,120 @@
         "speed_kts": 25
       },
       "group": 1
+    },
+    {
+      "unit_id": 24,
+      "ship_id": 999000508,
+      "name": "Z2 Georg Thiele",
+      "side": "RED",
+      "position": {
+        "latitude": 67.13,
+        "longitude": 7.02
+      },
+      "navigation": {
+        "heading_deg": 35,
+        "course_deg": 35,
+        "speed_kts": 22
+      },
+      "group": 2,
+      "group_name": "Destroyer squadron"
+    },
+    {
+      "unit_id": 25,
+      "ship_id": 999000509,
+      "name": "Z5 Paul Jacobi",
+      "side": "RED",
+      "position": {
+        "latitude": 67.1,
+        "longitude": 7.06
+      },
+      "navigation": {
+        "heading_deg": 35,
+        "course_deg": 35,
+        "speed_kts": 22
+      },
+      "group": 2
+    },
+    {
+      "unit_id": 26,
+      "ship_id": 999000509,
+      "name": "Z6 Theodor Riedel",
+      "side": "RED",
+      "position": {
+        "latitude": 67.08,
+        "longitude": 7.1
+      },
+      "navigation": {
+        "heading_deg": 35,
+        "course_deg": 35,
+        "speed_kts": 22
+      },
+      "group": 2
+    },
+    {
+      "unit_id": 27,
+      "ship_id": 999000510,
+      "name": "Z17 Diether von Roeder",
+      "side": "RED",
+      "position": {
+        "latitude": 67.06,
+        "longitude": 7.15
+      },
+      "navigation": {
+        "heading_deg": 35,
+        "course_deg": 35,
+        "speed_kts": 22
+      },
+      "group": 2
+    },
+    {
+      "unit_id": 28,
+      "ship_id": 999000510,
+      "name": "Z20 Karl Galster",
+      "side": "RED",
+      "position": {
+        "latitude": 67.03,
+        "longitude": 7.19
+      },
+      "navigation": {
+        "heading_deg": 35,
+        "course_deg": 35,
+        "speed_kts": 22
+      },
+      "group": 2
+    },
+    {
+      "unit_id": 29,
+      "ship_id": 999000518,
+      "name": "Köln",
+      "side": "RED",
+      "position": {
+        "latitude": 67.15,
+        "longitude": 6.8
+      },
+      "navigation": {
+        "heading_deg": 35,
+        "course_deg": 35,
+        "speed_kts": 23
+      },
+      "group": 3,
+      "group_name": "Cruiser screen"
+    },
+    {
+      "unit_id": 30,
+      "ship_id": 999000518,
+      "name": "Königsberg",
+      "side": "RED",
+      "position": {
+        "latitude": 67.12,
+        "longitude": 6.76
+      },
+      "navigation": {
+        "heading_deg": 35,
+        "course_deg": 35,
+        "speed_kts": 23
+      },
+      "group": 3
     }
   ]
 }

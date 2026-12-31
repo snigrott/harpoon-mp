@@ -5,7 +5,7 @@
     "last": 999999999
   },
   "allocation_policy": "Sequential, globally unique across ships, sensors, weapons, and other catalogue entities. Never recycle an allocated ID.",
-  "next_id": 999000456,
+  "next_id": 999000521,
   "allocated": [
     {
       "id": 999000000,
@@ -2148,6 +2148,146 @@
       "path": "database/aircraft/999000455_badger_j.json",
       "name": "Badger J",
       "purpose": "Jamming aircraft (GR-123)"
+    },
+    {
+      "id": 999000500,
+      "entity_type": "ship",
+      "path": "database/ships/renown_1940.json",
+      "name": "Renown [1940]",
+      "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
+    },
+    {
+      "id": 999000501,
+      "entity_type": "ship",
+      "path": "database/ships/suffolk_1940.json",
+      "name": "Suffolk [1940]",
+      "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
+    },
+    {
+      "id": 999000502,
+      "entity_type": "ship",
+      "path": "database/ships/southampton_1940.json",
+      "name": "Southampton / Sheffield [1940]",
+      "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
+    },
+    {
+      "id": 999000503,
+      "entity_type": "ship",
+      "path": "database/ships/tribal_1940.json",
+      "name": "Tribal [1940]",
+      "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
+    },
+    {
+      "id": 999000504,
+      "entity_type": "ship",
+      "path": "database/ships/scharnhorst_1940.json",
+      "name": "Scharnhorst / Gneisenau [1940]",
+      "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
+    },
+    {
+      "id": 999000505,
+      "entity_type": "ship",
+      "path": "database/ships/admiral_hipper_1940.json",
+      "name": "Admiral Hipper [1940]",
+      "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
+    },
+    {
+      "id": 999000506,
+      "entity_type": "ship",
+      "path": "database/ships/warspite_1940.json",
+      "name": "Warspite [1940]",
+      "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
+    },
+    {
+      "id": 999000507,
+      "entity_type": "ship",
+      "path": "database/ships/g_h_class_1940.json",
+      "name": "G / H class [1940]",
+      "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
+    },
+    {
+      "id": 999000508,
+      "entity_type": "ship",
+      "path": "database/ships/type_1934_1940.json",
+      "name": "Type 1934 [1940]",
+      "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
+    },
+    {
+      "id": 999000509,
+      "entity_type": "ship",
+      "path": "database/ships/type_1934a_1940.json",
+      "name": "Type 1934A [1940]",
+      "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
+    },
+    {
+      "id": 999000510,
+      "entity_type": "ship",
+      "path": "database/ships/type_1936_1940.json",
+      "name": "Type 1936 [1940]",
+      "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
+    },
+    {
+      "id": 999000511,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000511_4_5in_45_mk1_3.json",
+      "name": "4.5-inch/45 Mk I and III (twin)",
+      "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
+    },
+    {
+      "id": 999000512,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000512_4_7in_45_mk9_single.json",
+      "name": "4.7-inch/45 Mk IX (single)",
+      "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
+    },
+    {
+      "id": 999000513,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000513_12_7cm_45_skc34.json",
+      "name": "12.7 cm/45 SK C/34 (single)",
+      "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
+    },
+    {
+      "id": 999000514,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000514_6in_45_mk12_single.json",
+      "name": "6-inch/45 BL Mk XII (single)",
+      "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
+    },
+    {
+      "id": 999000515,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000515_15cm_60_skc25.json",
+      "name": "15 cm/60 SK C/25 (triple)",
+      "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
+    },
+    {
+      "id": 999000516,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000516_8_8cm_76_skc32.json",
+      "name": "8.8 cm/76 SK C/32 (twin)",
+      "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
+    },
+    {
+      "id": 999000517,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000517_15cm_55_skc28_single.json",
+      "name": "15 cm/55 SK C/28 (single)",
+      "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
+    },
+    {
+      "id": 999000518,
+      "entity_type": "ship",
+      "path": "database/ships/konigsberg_1940.json",
+      "name": "Königsberg [1940]",
+      "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
+    },
+    {
+      "id": 999000520,
+      "entity_type": "sensor",
+      "path": "database/sensors/fumo_22_seetakt.json",
+      "name": "FuMO 22 [Seetakt, 1939]",
+      "purpose": "Norway 1940 source-derived catalogue fit; public facts and estimates documented in docs/NORWAY_1940_CATALOG.md."
     }
   ]
 }

@@ -1,0 +1,121 @@
+{
+  "ship_id": 999000501,
+  "name": "Suffolk [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/HMS_Suffolk_(55)"
+  },
+  "notes": "Pre-1941 surface-radar fit: Type 284 removed. Retains source-documented rebuilt configuration, removed torpedo tubes, and single 4-inch mounts remain unrated. Type 79 air warning not modeled. Firing arcs and gunnery standard 4 are provisional game estimates; physical specifications and fit from the cited sources. Damage points computed by GR-032.",
+  "class_name": "County (Kent)",
+  "hull_number": null,
+  "ship_type": "Heavy Cruiser",
+  "map_symbol": "30120202",
+  "operator_country": "United Kingdom",
+  "characteristics": {
+    "year_commissioned": 1928,
+    "displacement_standard_t": 9906,
+    "displacement_full_t": 13666,
+    "length_m": 192,
+    "beam_m": 20.8,
+    "draft_m": 4.95,
+    "crew": 700,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 3
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000226,
+      "firing_arc": "F/F/A/A",
+      "firing_arc_status": "estimated",
+      "label": "8-inch/50 Mk VIII",
+      "quantity": 1040,
+      "mounts": 4
+    },
+    {
+      "weapon_id": 999000135,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "4-inch/45 Mk XVI",
+      "quantity": 800,
+      "mounts": 2
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Main battery: four twin turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000226,
+          "label": "8-inch/50 Mk VIII",
+          "quantity": 1040
+        }
+      ]
+    },
+    {
+      "label": "Two twin 4-inch mounts",
+      "weapons": [
+        {
+          "weapon_id": 999000135,
+          "label": "4-inch/45 Mk XVI",
+          "quantity": 800
+        }
+      ]
+    },
+    {
+      "label": "4-inch single mounts, 2-pounder pom-pom and machine guns",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 1,
+      "basis": "estimated"
+    },
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 11.4,
+      "deck_cm": 3.5,
+      "basis": "estimated",
+      "notes": "Belt 4.5 in, deck 1.375 in (https://en.wikipedia.org/wiki/HMS_Suffolk_(55)). No torpedo protection is counted."
+    },
+    "game_horizon_category": "cruiser",
+    "max_speed_kts": 31.5,
+    "damage_points": 393,
+    "in_service_year": 1928,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": [
+    {
+      "aircraft_id": 999000230,
+      "quantity": 2,
+      "role": "reconnaissance",
+      "notes": "Launched by catapult, lifted back aboard by crane (GR-076)."
+    }
+  ]
+}

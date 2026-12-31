@@ -1,0 +1,120 @@
+{
+  "ship_id": 999000500,
+  "name": "Renown [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/HMS_Renown_(1916)"
+  },
+  "notes": "1939 rebuild. Standard 30,750 long tons per Naval Historical Society of Australia (https://navyhistory.au/hms-renown-battle-cruiser-1916-1948/2/), converted at 1.016 t/long ton; deep load per ship article. 15-inch outfit follows existing capital-ship record; 4.5-inch outfit from NavWeaps. Specific floatplane complement omitted because exact type/number is not established. Firing arcs and gunnery standard 4 are provisional game estimates; physical specifications and fit from the cited sources. Damage points computed by GR-032.",
+  "class_name": "Renown",
+  "hull_number": null,
+  "ship_type": "Battlecruiser",
+  "map_symbol": "30120201",
+  "operator_country": "United Kingdom",
+  "characteristics": {
+    "year_commissioned": 1916,
+    "displacement_standard_t": 31242,
+    "displacement_full_t": 36660,
+    "length_m": 242,
+    "beam_m": 27.4,
+    "draft_m": 9.7,
+    "crew": 1200,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 3
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000133,
+      "label": "15-inch/42 Mk I",
+      "mounts": 3,
+      "quantity": 720,
+      "firing_arc": "F/F/A",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000511,
+      "label": "4.5-inch/45 Mk I and III (twin)",
+      "mounts": 10,
+      "quantity": 8000,
+      "firing_arc": "P/S/P/S/P/S/P/S/P/S",
+      "firing_arc_status": "estimated"
+    }
+  ],
+  "mounts": [
+    {
+      "label": "3 mount(s): 15-inch/42 Mk I",
+      "weapons": [
+        {
+          "weapon_id": 999000133,
+          "label": "15-inch/42 Mk I",
+          "quantity": 720
+        }
+      ]
+    },
+    {
+      "label": "10 mount(s): 4.5-inch/45 Mk I and III (twin)",
+      "weapons": [
+        {
+          "weapon_id": 999000511,
+          "label": "4.5-inch/45 Mk I and III (twin)",
+          "quantity": 8000
+        }
+      ]
+    },
+    {
+      "label": "Three octuple 2-pounder mounts",
+      "weapons": [],
+      "notes": "Not rated in current game; equipment documented only."
+    },
+    {
+      "label": "Four floatplanes, type/availability not assigned",
+      "weapons": [],
+      "notes": "Not rated in current game; equipment documented only."
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 1,
+      "basis": "estimated"
+    },
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 22.9,
+      "deck_cm": 7.6,
+      "basis": "estimated",
+      "notes": "Main belt 9 in; deck 1–5 in midpoint; provisional 10% DP underwater protection.",
+      "torpedo_protection_dp": 85
+    },
+    "game_horizon_category": "battleship",
+    "max_speed_kts": 31,
+    "damage_points": 846,
+    "in_service_year": 1916,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

@@ -1,0 +1,61 @@
+{
+  "weapon_id": 999000513,
+  "name": "12.7 cm/45 SK C/34 (single)",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.navweaps.com/Weapons/WNGER_5-45_skc34.php"
+  },
+  "description": "Naval gun of the Second World War.",
+  "notes": "ESTIMATED (GR-069): formula-derived range bands and game damage; per-mount salvo, no rated air-target fire. 30-degree MPL C/34 mount limit; no separate AP rating, source lists HE projectiles.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 9.4,
+    "damage_by_range": [
+      {
+        "to_nm": 2.8,
+        "damage_dp": 20
+      },
+      {
+        "to_nm": 5.6,
+        "damage_dp": 17
+      },
+      {
+        "to_nm": 7.5,
+        "damage_dp": 15
+      },
+      {
+        "to_nm": 9.4,
+        "damage_dp": 13
+      }
+    ],
+    "caliber_mm": 127,
+    "role": "gun",
+    "barrels": 1,
+    "rounds_per_salvo": 1,
+    "reload_sec": 3.6,
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "local_control": true,
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Aimed by a gun radar that can point the guns, by optical directors, or with the sights of the mount."
+    }
+  }
+}

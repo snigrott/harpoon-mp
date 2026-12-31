@@ -1,0 +1,138 @@
+{
+  "ship_id": 999000518,
+  "name": "Königsberg [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.navypedia.org/ships/germany/ger_cr_konigsberg.htm"
+  },
+  "notes": "Represented unmodernised K-class hull (Königsberg/Köln); 6,000 t standard and 7,700 t full per https://www.wehrmacht-history.com/kriegsmarine/light-cruisers/koenigsberg-light-cruiser.html. Mixed steam-turbine/diesel machinery; 8.8cm mount count representative 1940 fit; actual early-war equipment varied. Aircraft type not assigned; no period radar asserted. Firing arcs and gunnery standard 4 are provisional game estimates; physical specifications and fit from the cited sources. Damage points computed by GR-032.",
+  "class_name": "Königsberg",
+  "hull_number": null,
+  "ship_type": "Light Cruiser",
+  "map_symbol": "30120202",
+  "operator_country": "Germany",
+  "characteristics": {
+    "year_commissioned": 1929,
+    "displacement_standard_t": 6000,
+    "displacement_full_t": 7700,
+    "length_m": 174,
+    "beam_m": 15.2,
+    "draft_m": 6.28,
+    "crew": 850,
+    "propulsion": {
+      "name": "Steam turbines and diesel engines",
+      "shaft_count": 3
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 3
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000515,
+      "label": "15 cm/60 SK C/25 (triple)",
+      "mounts": 3,
+      "quantity": 1080,
+      "firing_arc": "F/A/A",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000516,
+      "label": "8.8 cm/76 SK C/32 (twin)",
+      "mounts": 3,
+      "quantity": 2400,
+      "firing_arc": "P/S/A",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000225,
+      "label": "G7a",
+      "mounts": 4,
+      "quantity": 24,
+      "firing_arc": "P/S/P/S",
+      "firing_arc_status": "estimated",
+      "tubes": 3
+    }
+  ],
+  "mounts": [
+    {
+      "label": "3 mount(s): 15 cm/60 SK C/25 (triple)",
+      "weapons": [
+        {
+          "weapon_id": 999000515,
+          "label": "15 cm/60 SK C/25 (triple)",
+          "quantity": 1080
+        }
+      ]
+    },
+    {
+      "label": "3 mount(s): 8.8 cm/76 SK C/32 (twin)",
+      "weapons": [
+        {
+          "weapon_id": 999000516,
+          "label": "8.8 cm/76 SK C/32 (twin)",
+          "quantity": 2400
+        }
+      ]
+    },
+    {
+      "label": "4 mount(s): G7a",
+      "weapons": [
+        {
+          "weapon_id": 999000225,
+          "label": "G7a",
+          "quantity": 24
+        }
+      ]
+    },
+    {
+      "label": "Light AA and mines",
+      "weapons": [],
+      "notes": "Not rated in current game; equipment documented only."
+    },
+    {
+      "label": "Seaplanes (type not rated here)",
+      "weapons": [],
+      "notes": "Not rated in current game; equipment documented only."
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 1,
+      "basis": "estimated"
+    },
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 5,
+      "deck_cm": 4,
+      "basis": "estimated",
+      "notes": "50 mm belt and 40 mm deck based on https://german-navy.de/kriegsmarine/ships/lightcruiser/konigsberg/tech.html."
+    },
+    "game_horizon_category": "cruiser",
+    "max_speed_kts": 32.5,
+    "damage_points": 281,
+    "in_service_year": 1929,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}
