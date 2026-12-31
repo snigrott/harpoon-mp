@@ -265,6 +265,13 @@ public:
     void burst_over_radar(Entity& missile, Entity& target);
     bool hears_radar(const Entity& missile, const Entity& target) const;
     void lead_salvos(); // GR-116.
+    // GR-117.
+    strikes::Settings strike_rules;
+    BasePart part_to_hit(const Entity& base, BasePart wanted) const;
+    void strike_part(Entity& base, BasePart part, double damage_dp, const char* with, game_critical_hits::Source source);
+    bool hits_part(const Entity& weapon, const Entity& base, BasePart part, double cep_m) const;
+    void land_on_base(Entity& missile, Entity& base);
+    void repair_bases();
     void steer_seeker_missile(Entity& missile, double dt_sec);
     void order_tube(Side side, const CommandPacket& cmd); // GR-114.
     std::string tube_refusal(const Entity& ship, const WeaponInventoryItem& weapon) const;

@@ -4309,9 +4309,11 @@ void MainWindow::weaponPathPlotted(const WeaponPath& path) {
     }
     const uint8_t popup = engagement_->path.popup;
     const SearchLayer layer = engagement_->path.search_layer;
+    const BasePart part = engagement_->path.aim_part;
     engagement_->path = path;
     engagement_->path.popup = popup;
     engagement_->path.search_layer = layer;
+    engagement_->path.aim_part = part;
     selectContact(engagement_->target, false);
     allocateWeapons();
 }
@@ -4394,6 +4396,12 @@ void MainWindow::allocateWeapons() {
     popUp->setToolTip("Climbs before the target and dives onto it. Close defence then has no penalty against a sea-skimmer, and the missile gets no second chance.");
     popUp->setChecked(path.popup != 0);
     form->addRow(popUp);
+    auto* aimPart = new QComboBox(&dialog); // GR-117.
+    for (const auto& [text, part] : {std::pair{"Automatic: a runway, or the buildings", BasePart::Automatic}, {"Runway: aircraft cannot use it until it is filled", BasePart::Runway}, {"Aircraft shelters", BasePart::Shelters},
+        {"Buildings", BasePart::Buildings}, {"Air defences", BasePart::Defences}, {"Radar", BasePart::Radar}}) aimPart->addItem(text, static_cast<int>(part));
+    aimPart->setCurrentIndex(std::max(0, aimPart->findData(static_cast<int>(path.aim_part))));
+    aimPart->setToolTip("Small parts are hit less often than large ones.");
+    form->addRow("Aim at", aimPart);
     form->addRow("Fire", quantity);
     form->addRow(assessment);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dialog);
@@ -4474,6 +4482,8 @@ void MainWindow::allocateWeapons() {
             form->labelForField(searchRow)->setVisible(false);
         }
         popUp->setVisible(!simple_ && weapon && weapon->popup == 1);
+        const bool ashore = !simple_ && weapon && weapon->weapon_type == 1 && contact && contact->platform_domain == PlatformDomain::Land;
+        aimPart->setVisible(ashore); form->labelForField(aimPart)->setVisible(ashore);
         const bool homes = !simple_ && weapon && weapon->weapon_type == 4 && weapon->spread == 0;
         searchLayer->setVisible(homes); form->labelForField(searchLayer)->setVisible(homes);
         searchNm->setVisible(search->currentData().toInt() == SEEKER_AT_DISTANCE);
@@ -4558,6 +4568,7 @@ void MainWindow::allocateWeapons() {
             weapon->weapon_type == 4 ? 0.0 : game_weapon_path::SHARPEST_TURN_DEG});
         engagement_ = Engagement{shooterId, targetId, weapon->weapon_id, quantity->value(), speed, WeaponPath()};
         engagement_->path.popup = popUp->isChecked() ? 1 : 0;
+        engagement_->path.aim_part = static_cast<BasePart>(aimPart->currentData().toInt());
         engagement_->path.search_layer = static_cast<SearchLayer>(searchLayer->currentData().toInt());
         pathTorpedo_ = 0;
         plot_->setFocus();
@@ -4578,6 +4589,7 @@ void MainWindow::allocateWeapons() {
             pendingPath_.seeker_nm = pendingPath_.seeker_at == SEEKER_AT_DISTANCE ? static_cast<float>(searchNm->value()) : 0.0f;
         }
         pendingPath_.popup = !popUp->isHidden() && popUp->isChecked() ? 1 : 0;
+        pendingPath_.aim_part = aimPart->isHidden() ? BasePart::Automatic : static_cast<BasePart>(aimPart->currentData().toInt());
         pendingPath_.search_layer = searchLayer->isHidden() ? SearchLayer::Automatic : static_cast<SearchLayer>(searchLayer->currentData().toInt());
         sendCommand(1, weaponId, targetId);
     } // The server checks each round.

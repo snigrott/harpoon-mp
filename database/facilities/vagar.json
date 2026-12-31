@@ -37,5 +37,13 @@
       "title": "Wikipedia, Vágar Airport",
       "url": "https://en.wikipedia.org/wiki/Vágar_Airport"
     }
+  ],
+  "loadouts": [
+    {
+      "id": "hawk",
+      "name": "With an I-HAWK battery",
+      "notes": "Representative: six launchers. Not a statement about this base.",
+      "weapons": [{ "weapon_id": 999000286, "label": "MIM-23B I-HAWK", "quantity": 18 }]
+    }
   ]
 }

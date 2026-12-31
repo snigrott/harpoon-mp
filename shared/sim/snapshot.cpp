@@ -10,6 +10,8 @@ void Simulation::describe_flight(const Entity& e, TrackState& t) const {
         t.air_aboard = static_cast<uint8_t>(std::min(255, aboard_count(e.id)));
         t.helicopter_spots = static_cast<uint8_t>(std::min(255, e.host.spots));
         t.runway_m = static_cast<float>(e.host.runway_m);
+        t.runway_cuts = static_cast<uint8_t>(std::min(255, e.field.cuts()));
+        if (e.field.repaired_sec >= 0.0) t.runway_repair_sec = static_cast<float>(std::max(1.0, e.field.repaired_sec - sim_time));
         t.catapults = static_cast<uint8_t>(std::min(255, e.host.catapults));
         t.arresting_gear = e.host.arresting_gear ? 1 : 0;
         t.steers_for_flying = e.flying_course_deg >= 0.0 ? 1 : 0;

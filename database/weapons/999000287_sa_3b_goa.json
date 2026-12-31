@@ -1,0 +1,52 @@
+{
+  "weapon_id": 999000287,
+  "name": "SA-3B Goa [V-601P]",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/S-125_Neva/Pechora"
+  },
+  "description": "Medium-range surface-to-air missile of a land battery.",
+  "notes": "Range up to 35 km, usually given as 25 km, and up to 18 km high; warhead 70 kg (Wikipedia, S-125). ESTIMATED: speed as an average of about Mach 2.5, smallest range, chance of a hit as in GR-017, damage by the formula of GR-026.",
+  "game_attributes": {
+    "target_domains": [
+      "air"
+    ],
+    "min_range_nm": 1.9,
+    "max_range_nm": 13.5,
+    "speed_kts": 1450,
+    "damage_dp": 27,
+    "guidance": "Radio command guidance",
+    "role": "surface_to_air",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "The battery brings its own fire-control radar, which has no model of its own (GR-117): it can neither be heard nor destroyed by itself."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "command_guided"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "high",
+      "notes": "The missile does not transmit."
+    },
+    "hit_probability": 0.7,
+    "reload_sec": 10,
+    "sea_skimmer_capable": false,
+    "target_altitude_max_m": 18000,
+    "radar_signature": "very_small"
+  }
+}

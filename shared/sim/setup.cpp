@@ -38,7 +38,8 @@ void Simulation::read_air_operations(Entity& e, const nlohmann::json& record, co
     if (e.land_base) {
         e.host.capacity = attrs.at("aircraft_capacity").get<int>();
         e.host.spots = attrs.at("helicopter_spots").get<int>();
-        for (const auto& runway : record.at("runways_m")) e.host.runway_m = std::max(e.host.runway_m, runway.get<double>());
+        for (const auto& runway : record.at("runways_m")) e.field.runways.push_back({runway.get<double>()});
+        e.host.runway_m = e.field.longest_m();
         e.host.keep_ready = 1;
     } else if (e.contact_type == "surface") e.host = game_air_operations::read_ship(record);
     if (unit.contains("ready_aircraft")) {
@@ -262,6 +263,9 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/names.json: ") + error.what()); }
         if (!hailing_problem.empty()) log_event("[WARN] player/names.json not used: %s", hailing_problem.c_str());
         mission_tries.clear();
+        try { strike_rules = strikes::load(project_root, hailing_problem); }
+        catch (const std::exception& error) { throw std::runtime_error(std::string("config/strikes.json: ") + error.what()); }
+        if (!hailing_problem.empty()) log_event("[WARN] player/strikes.json not used: %s", hailing_problem.c_str());
         std::vector<naming::CallsignRule> callsigns; // The player's, then the scenario's, then ours.
         try { callsign_rules = naming::load_callsigns(project_root, callsigns, hailing_problem); }
         catch (const std::exception& error) { throw std::runtime_error(std::string("config/callsigns.json: ") + error.what()); }

@@ -205,6 +205,22 @@
         "additionalProperties": false
       }
     },
+    "loadouts": {
+      "type": "array",
+      "description": "GR-117. Air defences that a scenario can choose with the unit's loadout. A list given here replaces the record's own.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "weapons"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_]+$", "not": { "const": "default" } },
+          "name": { "type": "string", "minLength": 1 },
+          "notes": { "type": "string" },
+          "sensors": { "$ref": "#/properties/sensors" },
+          "weapons": { "$ref": "#/properties/weapons" }
+        }
+      }
+    },
     "references": {
       "type": "array",
       "items": {
