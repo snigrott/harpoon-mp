@@ -15,6 +15,10 @@ Launching, fuel, patrols, carriers and drones.
 
 Aircraft climb over high ground by themselves and then return to the height you ordered. An aeroplane at 100 ft or lower over the sea, or at 330 ft or lower over land, may crash; Unit Status shows the risk. Down there it can fire only some of its weapons ([GR-053](../../rules/GR-053-low-flight.md)).
 
+## Dogfights
+
+Pilots fight by themselves at close range, and go back to your orders afterwards. They dive for speed, climb to avoid flying past the other, and help a friend who has somebody behind him ([GR-094](../../rules/GR-094-pilots-at-close-range.md), [GR-119](../../rules/GR-119-height-and-wingmen.md)). The Weapons list on the unit's page shows the shells left; the crew fires the guns, you cannot order it.
+
 ## Damage and gunners
 
 - An aircraft hit by gunfire flies on, slower and with wider turns. From 30% damage it goes home by itself; a new course overrides that. After landing it needs repairs, up to 12 hours. A missile that hits destroys it ([GR-107](../../rules/GR-107-gunners-and-damaged-aircraft.md)).

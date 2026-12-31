@@ -23,7 +23,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | Session | Has | Branch | State |
 |---|---|---|---|
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | Weapons, strikes and air combat as asked for are done |
-| **Mines** | X4, stage 1. **To confirm:** which session builds it | `mines-1`, not there yet | Plan and decisions are ready, nothing is built |
+| **Mines** | X4, stage 1. The owner says go (December 31, 2026) | `mines-1`, not there yet | Free to start: nothing blocks it |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
 | **Rulebook** (Dale's chat on the rulebook) | This page. Builds nothing | None open | Free for work |
 
@@ -32,6 +32,8 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | Rule page | Kept for |
 |---|---|
 | GR-113 | Mines |
+
+**Catalogue ids:** the mines session takes 999000300 and up; everybody else goes on from `next_id` in `database/id_registry.json`.
 
 **Files that belong to somebody for now:** the split between mines and weapons is in [PLAN_MINES.md](docs/PLAN_MINES.md#working-beside-the-other-session).
 
