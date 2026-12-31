@@ -30,7 +30,7 @@ struct Settings {
     double afar_nm = 30.0, look_after_sec = 600.0, flying_seen_nm = 25.0, flying_seen_sec = 3600.0, shoots_nm = 40.0, shoots_sec = 14400.0, runway_again_sec = 10800.0;
     int missiles_from_one_ship = 8;
     int raid_aircraft = 4;
-    double leave_within_min = 15.0, wait_sec = 900.0, bombing_run_nm = 25.0, free_bombs_from_m = 3000.0, light_weapons_from_m = 1000.0, guided_bombs_from_m = 6000.0;
+    double leave_within_min = 15.0, wait_sec = 900.0, bombing_run_nm = 25.0, free_bombs_from_m = 1500.0, light_weapons_from_m = 1000.0, guided_bombs_from_m = 6000.0;
     double shell_every_sec = 30.0, shells_kept = 0.5, detour_nm = 15.0, detour_pressing_nm = 40.0, gun_range = 0.8, off_shore_nm = 2.0, enemy_nm = 40.0;
     // GR-126.
     int strikers_for_each_escort = 2, most_escorts = 2, kept_home = 2;

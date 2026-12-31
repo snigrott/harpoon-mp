@@ -151,6 +151,12 @@ void raids() {
     { ComputerCommander c; c.think(picture(0, {home, base(BASE, 300, 0)}, {cluster(plane(21, 6))}));
       const auto why = c.take_reasons(); CHECK(why.size() == 1 && why[0].find("shelters") != std::string::npos); }
 
+    // Fired at by the nearer base, the next raid goes to the other one.
+    { auto scout = own(40, 270, 0); scout.is_aircraft = 1; scout.missile_warning = 1; scout.missile_warning_deg = 90;
+      auto near = base(BASE, 300, 0), other = base(OTHER_BASE, 0, 400); std::snprintf(near.label, sizeof(near.label), "Near"); std::snprintf(other.label, sizeof(other.label), "Other");
+      const auto attacks = [&](Bases rule) { ComputerCommander one; one.think(picture(0, {home, scout, near, other}, {plane(23, 4, 4)}, rule)); const auto why = one.take_reasons(); CHECK(!why.empty()); return why[0].find("Other") != std::string::npos; };
+      CHECK(attacks(Bases::WithCare) && !attacks(Bases::PressHome)); }
+
     // Aircraft seen over the base: its runway.
     ComputerCommander c;
     TrackState fighter{};

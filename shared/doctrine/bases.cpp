@@ -124,18 +124,19 @@ void ComputerCommander::count_sent(uint64_t base, BasePart part, int weapons, do
     notes.salvo_sec = now_;
 }
 
-// One that has had less so far, then one that flies or shoots, then the nearest. Nobody fires again before the last salvo has come down.
+// One that has had less so far, for careful bombers one that does not shoot, then one that flies or shoots, then the nearest. Nobody fires again before the last salvo has come down.
 std::pair<const TrackState*, BasePart> ComputerCommander::base_to_attack(const TrackState& from, const Strategy& orders, Attack with, const std::function<bool(const TrackState&)>& reached) {
     const TrackState* best = nullptr;
     BasePart part = BasePart::Automatic;
-    std::tuple<int, bool, double> rank;
+    std::tuple<int, bool, bool, double> rank;
+    const bool careful = rule_for_bases(from) != air_war::Bases::PressHome;
     for (const TrackState* base : bases_) {
         const BaseNotes& notes = base_notes_[base->id];
         if (!may_attack_base(from, orders, *base) || !reached(*base) || (now_ < notes.again_sec && notes.salvo_sec != now_)) continue;
         const bool active = std::max(notes.flew_sec, notes.shot_sec) >= 0.0 && now_ - std::max(notes.flew_sec, notes.shot_sec) <= waters_.air_war.flying_seen_sec;
-        const std::tuple<int, bool, double> own{notes.rounds, !active, distance(from, *base)};
+        const std::tuple<int, bool, bool, double> own{notes.rounds, careful && with != Attack::Missiles && base_shoots(*base), !active, distance(from, *base)};
         if (best && !(own < rank)) continue;
-        if (const auto wanted = part_to_attack(*base, with, rule_for_bases(from) != air_war::Bases::PressHome)) { best = base; part = *wanted; rank = own; }
+        if (const auto wanted = part_to_attack(*base, with, careful)) { best = base; part = *wanted; rank = own; }
     }
     return {best, part};
 }

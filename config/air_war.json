@@ -21,7 +21,7 @@
     "leave_within_min": 15,
     "wait_min": 15,
     "bombing_run_nm": 25,
-    "free_bombs_from_m": 3000,
+    "free_bombs_from_m": 1500,
     "light_weapons_from_m": 1000,
     "guided_bombs_from_m": 6000
   },
