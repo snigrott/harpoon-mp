@@ -194,7 +194,7 @@ void ComputerCommander::launch_raid(const SnapshotPacket& picture, const TrackSt
             const auto aim = part_to_attack(*base, with(*a), careful); // Each takes what the others have left.
             if (!aim) continue;
             AirTask task{base->id, true, now_, now_, base->lon, base->lat};
-            task.part = *aim; task.weapons = over ? a->bombs : MISSILES_OF_ONE;
+            task.part = *aim; task.weapons = !over ? MISSILES_OF_ONE : with(*a) == Attack::FreeBombs ? std::max(1, static_cast<int>(std::lround(rules.free_bomb_counts * a->bombs))) : a->bombs;
             order_launch(*a, number, task, std::string("to attack ") + strikes::PART_NAMES[static_cast<size_t>(*aim)] + " of " + base->label);
             raid.strikers.push_back(a->id);
             last = std::max(last, a->minutes_to_launch());
@@ -255,7 +255,7 @@ bool ComputerCommander::fly_raid(const TrackState& unit, AirTask& task) {
     }
     if (away > rules.bombing_run_nm) {
         because(unit, doctrine::Stage::Fight, "flies to bomb", &base);
-        go(unit, bearing(unit, base), speed, height);
+        go(unit, bearing(unit, base), speed, away > rules.descend_nm ? std::min<double>(rules.cruise_m, unit.max_elevation_m) : height); // Low down a jet burns twice as much.
         return true;
     }
     // It has been fired at on the way: the batteries first after all.

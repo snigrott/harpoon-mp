@@ -37,13 +37,13 @@ Where the bases are is on everybody's chart. The state of an enemy base is not k
 2. A **runway**, if aircraft are seen there.
 3. Otherwise in turn the radar, the shelters, the buildings, the runway. Free-falling bombs go for the large ones: runway, shelters, buildings. Rockets, cluster bombs and retarded bombs ([GR-122](GR-122-low-attacks.md)) make no hole in a runway: they go for the shelters, then the buildings.
 
-Each part gets a number of weapons, from 2 at the radar to 12 at the buildings. Then comes the next part. Nobody fires again until the last salvo has come down and 10 minutes have passed.
+Each part gets a number of weapons, from 2 at the radar to 12 at the buildings. Four free-falling bombs count as one, because most of them miss. Then comes the next part. Nobody fires again until the last salvo has come down and 10 minutes have passed.
 If the base still shoots, or aircraft still fly from it, that part is attacked again. A runway is attacked again after three hours, when its crews have filled the cuts. When all parts have had enough, other bases come first.
 
 ## Aircraft
 
 Up to four aircraft of one base or carrier leave together, if they are armed with bombs or missiles for land and the base lies within 40% of their range, or farther with a tanker. Fighters go with them ([GR-126](GR-126-escorts-patrols-tankers.md)). The first wait in the air for the last, at most 15 minutes. Each has its own part to attack.
-They bomb from 1,500 m, with guided bombs from 6,000 m, with light weapons from 1,000 m or lower, and fly home when the bombs are gone. If they are fired at on the way, all but those with free-falling bombs turn to the batteries first.
+They fly there at 7,000 m, because low down a jet burns twice the fuel, and come down 50 nm before the base. They bomb from 1,500 m, with guided bombs from 6,000 m, with light weapons from 1,000 m or lower, and fly home when the bombs are gone. If they are fired at on the way, all but those with free-falling bombs turn to the batteries first.
 The scenario chooses the load, as before. An aircraft with missiles for ships does not attack bases.
 
 ## Ships and submarines

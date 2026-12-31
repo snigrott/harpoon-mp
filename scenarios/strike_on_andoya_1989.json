@@ -1,0 +1,612 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "strike_on_andoya_1989",
+    "title": "Strike on Andoya, 1989",
+    "description": "A fictional air battle over northern Norway in the last year of the Cold War. RED has taken the airfields of Bodo and Andoya. BLUE holds Orland, with American Eagles, and has the carrier Nimitz in the Norwegian Sea and Intruders and tankers in Scotland. Both sides have bombers, fighters to go with them and an aircraft that jams radars. Some of the bases have missile batteries. Who does more harm in six hours wins. The aircraft are of the right years; where they are is invented, and no real plan is the model."
+  },
+  "time": {
+    "start_time_utc": "1989-05-20T06:00:00Z",
+    "elapsed_sec": 0,
+    "duration_min": 360,
+    "tick_sec": null
+  },
+  "environment": {
+    "sea_state": 2,
+    "visibility_percent": 100,
+    "light": "day",
+    "thermal_layer": "none",
+    "wind_from_deg": 230,
+    "wind_kts": 12,
+    "game_sensor_environment": {
+      "rain": "none",
+      "terrain_screens": []
+    },
+    "game_surface_horizon_scale_nm": 8.8
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 65.0,
+    "center_lon": 7.0,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "name": "NATO",
+      "play_style": "normal",
+      "briefing": "RED flies from Bodo and Andoya. Destroy Andoya, and lose neither Orland nor Nimitz. You have six hours.\n\nPress F6 for Air Operations. Nimitz is northwest of Andoya, with six Intruders (two with laser bombs, two with Mk 82, two with Rockeyes), eight Tomcats and a Prowler that jams radars. Orland has six Eagles, but no missiles of its own to defend it. Lossiemouth in Scotland has an I-HAWK battery, two Intruders with 2,000 lb bombs and two Stratotankers. From there both RED airfields are out of reach, unless the Intruders take fuel on the way.\n\nBodo has an SA-3 battery that shoots down most of what comes over it; Andoya has none. Do not send Intruders alone: send several at once, with Tomcats. Choose what they hit under Aim at in the Engage window: buildings cost a base the most, a cut runway keeps heavy aircraft on the ground. Expect Fulcrums and Backfires over Orland, and Backfires with missiles at Nimitz once RED knows where she is. Keep a patrol over her.\n\nWRA against aircraft is Free: your units fire at every aircraft that is not known to be friendly. There is no civil traffic.",
+      "relations": {
+        "RED": "hostile"
+      },
+      "rules_of_engagement": {
+        "weapons_air": "free",
+        "weapons_surface": "tight",
+        "weapons_subsurface": "tight",
+        "radar": "active",
+        "sonar": "passive"
+      },
+      "objectives": [
+        {
+          "type": "destroy",
+          "units": [
+            202
+          ],
+          "points": 40,
+          "text": "Destroy the air base Andoya"
+        }
+      ]
+    },
+    {
+      "id": "RED",
+      "name": "Soviet Union",
+      "play_style": "normal",
+      "briefing": "You hold the airfields of Bodo and Andoya. BLUE flies from Orland, 240 miles south of Bodo, from Lossiemouth in Scotland, and from the carrier Nimitz, somewhere in the Norwegian Sea. Destroy Orland, and do not lose Andoya. You have six hours.\n\nPress F6 for Air Operations. Bodo has eight Flankers and four Fulcrums with bombs, which just reach Orland. Andoya has six Backfires with bombs, two with AS-4 missiles for the carrier, four Flankers and a Badger that jams radars. Bodo has an SA-3 battery, Andoya has none.\n\nOrland has Eagles, but no missiles. Lossiemouth has an I-HAWK battery. Your bombs are not guided: from low down they hit better, and it takes many. Send Flankers with the bombers, and keep some at home: Intruders will come from the carrier. You have no tankers.\n\nWRA against aircraft is Free: your units fire at every aircraft that is not known to be friendly. There is no civil traffic.",
+      "relations": {
+        "BLUE": "hostile"
+      },
+      "rules_of_engagement": {
+        "weapons_air": "free",
+        "weapons_surface": "tight",
+        "weapons_subsurface": "tight",
+        "radar": "active",
+        "sonar": "passive"
+      },
+      "objectives": [
+        {
+          "type": "destroy",
+          "units": [
+            101
+          ],
+          "points": 40,
+          "text": "Destroy the air base Orland"
+        }
+      ]
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 999000118,
+      "name": "USS Nimitz",
+      "side": "BLUE",
+      "position": {
+        "latitude": 70.2,
+        "longitude": 4.5
+      },
+      "navigation": {
+        "heading_deg": 45,
+        "course_deg": 45,
+        "speed_kts": 15
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 2,
+      "ship_id": 999000055,
+      "name": "USS Biddle",
+      "side": "BLUE",
+      "position": {
+        "latitude": 70.27,
+        "longitude": 4.7
+      },
+      "navigation": {
+        "heading_deg": 45,
+        "course_deg": 45,
+        "speed_kts": 15
+      },
+      "follow": {
+        "units": [
+          1
+        ],
+        "distance_nm": 5,
+        "bearing_deg": 15
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 3,
+      "ship_id": 999000056,
+      "name": "USS Doyle",
+      "side": "BLUE",
+      "position": {
+        "latitude": 70.14,
+        "longitude": 4.65
+      },
+      "navigation": {
+        "heading_deg": 45,
+        "course_deg": 45,
+        "speed_kts": 15
+      },
+      "follow": {
+        "units": [
+          1
+        ],
+        "distance_nm": 5,
+        "bearing_deg": 120
+      }
+    },
+    {
+      "unit_id": 101,
+      "ship_id": 999000111,
+      "name": "Orland",
+      "side": "BLUE",
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 102,
+      "ship_id": 999000108,
+      "name": "Lossiemouth",
+      "side": "BLUE",
+      "loadout": "hawk",
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 201,
+      "ship_id": 999000112,
+      "name": "Bodo",
+      "side": "RED",
+      "loadout": "goa",
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 202,
+      "ship_id": 999000113,
+      "name": "Andoya",
+      "side": "RED",
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 301,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 1",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 302,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 2",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 303,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 3",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 304,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 4",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 305,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 5",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 306,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 6",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 307,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 7",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 308,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 8",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 311,
+      "ship_id": 999000125,
+      "name": "Nimitz Intruder 1",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "armed",
+      "loadout": "gbu12"
+    },
+    {
+      "unit_id": 312,
+      "ship_id": 999000125,
+      "name": "Nimitz Intruder 2",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "parked",
+      "loadout": "gbu12"
+    },
+    {
+      "unit_id": 313,
+      "ship_id": 999000125,
+      "name": "Nimitz Intruder Iron 1",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "ready",
+      "loadout": "mk82"
+    },
+    {
+      "unit_id": 314,
+      "ship_id": 999000125,
+      "name": "Nimitz Intruder Iron 2",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "parked",
+      "loadout": "mk82"
+    },
+    {
+      "unit_id": 315,
+      "ship_id": 999000125,
+      "name": "Nimitz Intruder Rockeye 1",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "armed",
+      "loadout": "rockeye"
+    },
+    {
+      "unit_id": 316,
+      "ship_id": 999000125,
+      "name": "Nimitz Intruder Rockeye 2",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "parked",
+      "loadout": "rockeye"
+    },
+    {
+      "unit_id": 321,
+      "ship_id": 999000453,
+      "name": "Nimitz Prowler 1",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 331,
+      "ship_id": 4674,
+      "name": "Orland Eagle 1",
+      "side": "BLUE",
+      "based_on": 101,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 332,
+      "ship_id": 4674,
+      "name": "Orland Eagle 2",
+      "side": "BLUE",
+      "based_on": 101,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 333,
+      "ship_id": 4674,
+      "name": "Orland Eagle 3",
+      "side": "BLUE",
+      "based_on": 101,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 334,
+      "ship_id": 4674,
+      "name": "Orland Eagle 4",
+      "side": "BLUE",
+      "based_on": 101,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 335,
+      "ship_id": 4674,
+      "name": "Orland Eagle 5",
+      "side": "BLUE",
+      "based_on": 101,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 336,
+      "ship_id": 4674,
+      "name": "Orland Eagle 6",
+      "side": "BLUE",
+      "based_on": 101,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 341,
+      "ship_id": 999000125,
+      "name": "Lossiemouth Intruder 1",
+      "side": "BLUE",
+      "based_on": 102,
+      "aircraft_status": "ready",
+      "loadout": "mk84"
+    },
+    {
+      "unit_id": 342,
+      "ship_id": 999000125,
+      "name": "Lossiemouth Intruder 2",
+      "side": "BLUE",
+      "based_on": 102,
+      "aircraft_status": "ready",
+      "loadout": "mk84"
+    },
+    {
+      "unit_id": 351,
+      "ship_id": 999000117,
+      "name": "Lossiemouth Stratotanker 1",
+      "side": "BLUE",
+      "based_on": 102,
+      "aircraft_status": "ready",
+      "refuelling_gear": "drogue"
+    },
+    {
+      "unit_id": 352,
+      "ship_id": 999000117,
+      "name": "Lossiemouth Stratotanker 2",
+      "side": "BLUE",
+      "based_on": 102,
+      "aircraft_status": "parked",
+      "refuelling_gear": "drogue"
+    },
+    {
+      "unit_id": 401,
+      "ship_id": 2156,
+      "name": "Bodo Flanker 1",
+      "side": "RED",
+      "based_on": 201,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 402,
+      "ship_id": 2156,
+      "name": "Bodo Flanker 2",
+      "side": "RED",
+      "based_on": 201,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 403,
+      "ship_id": 2156,
+      "name": "Bodo Flanker 3",
+      "side": "RED",
+      "based_on": 201,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 404,
+      "ship_id": 2156,
+      "name": "Bodo Flanker 4",
+      "side": "RED",
+      "based_on": 201,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 405,
+      "ship_id": 2156,
+      "name": "Bodo Flanker 5",
+      "side": "RED",
+      "based_on": 201,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 406,
+      "ship_id": 2156,
+      "name": "Bodo Flanker 6",
+      "side": "RED",
+      "based_on": 201,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 407,
+      "ship_id": 2156,
+      "name": "Bodo Flanker 7",
+      "side": "RED",
+      "based_on": 201,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 408,
+      "ship_id": 2156,
+      "name": "Bodo Flanker 8",
+      "side": "RED",
+      "based_on": 201,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 411,
+      "ship_id": 842,
+      "name": "Bodo Fulcrum 1",
+      "side": "RED",
+      "based_on": 201,
+      "aircraft_status": "ready",
+      "loadout": "fab250"
+    },
+    {
+      "unit_id": 412,
+      "ship_id": 842,
+      "name": "Bodo Fulcrum 2",
+      "side": "RED",
+      "based_on": 201,
+      "aircraft_status": "ready",
+      "loadout": "fab250"
+    },
+    {
+      "unit_id": 413,
+      "ship_id": 842,
+      "name": "Bodo Fulcrum 3",
+      "side": "RED",
+      "based_on": 201,
+      "aircraft_status": "ready",
+      "loadout": "fab250"
+    },
+    {
+      "unit_id": 414,
+      "ship_id": 842,
+      "name": "Bodo Fulcrum 4",
+      "side": "RED",
+      "based_on": 201,
+      "aircraft_status": "ready",
+      "loadout": "fab250"
+    },
+    {
+      "unit_id": 421,
+      "ship_id": 999000248,
+      "name": "Andoya Backfire 1",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "ready",
+      "loadout": "fab250"
+    },
+    {
+      "unit_id": 422,
+      "ship_id": 999000248,
+      "name": "Andoya Backfire 2",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "ready",
+      "loadout": "fab250"
+    },
+    {
+      "unit_id": 423,
+      "ship_id": 999000248,
+      "name": "Andoya Backfire 3",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "ready",
+      "loadout": "fab250"
+    },
+    {
+      "unit_id": 424,
+      "ship_id": 999000248,
+      "name": "Andoya Backfire 4",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "ready",
+      "loadout": "fab250"
+    },
+    {
+      "unit_id": 425,
+      "ship_id": 999000248,
+      "name": "Andoya Backfire 5",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "armed",
+      "loadout": "fab250"
+    },
+    {
+      "unit_id": 426,
+      "ship_id": 999000248,
+      "name": "Andoya Backfire 6",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "armed",
+      "loadout": "fab250"
+    },
+    {
+      "unit_id": 431,
+      "ship_id": 999000248,
+      "name": "Andoya Raider 1",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 432,
+      "ship_id": 999000248,
+      "name": "Andoya Raider 2",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 441,
+      "ship_id": 2156,
+      "name": "Andoya Flanker 1",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 442,
+      "ship_id": 2156,
+      "name": "Andoya Flanker 2",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 443,
+      "ship_id": 2156,
+      "name": "Andoya Flanker 3",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 444,
+      "ship_id": 2156,
+      "name": "Andoya Flanker 4",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 451,
+      "ship_id": 999000455,
+      "name": "Andoya Badger 1",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "ready"
+    }
+  ]
+}
