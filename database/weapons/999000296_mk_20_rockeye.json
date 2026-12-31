@@ -1,0 +1,53 @@
+{
+  "weapon_id": 999000296,
+  "name": "Mk 20 Rockeye II",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/CBU-100_Cluster_Bomb"
+  },
+  "description": "American 500 lb cluster bomb with anti-armor bomblets.",
+  "notes": "ESTIMATED: 45 kg of explosive in 247 bomblets, from general descriptions; damage for land targets only, half that of a bomb with this filling. At ships only fragments count. Recorded as a missile, since the catalogue has no category for bombs. The speed is only a place holder.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 5,
+    "speed_kts": 450,
+    "damage_dp": 12,
+    "bomb": "cluster",
+    "guidance": "None",
+    "role": "anti_ship",
+    "warhead": {
+      "weight_kg": 45
+    },
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "The aircraft flies to its target (GR-118, GR-122)."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "inertial"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "high",
+      "notes": "It does not transmit."
+    },
+    "radar_signature": "very_small"
+  }
+}

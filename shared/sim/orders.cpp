@@ -595,6 +595,7 @@ bool Simulation::give_order(Side side, const CommandPacket& cmd) {
     if (unit) {
         before = {unit->ordered_heading_deg.value_or(unit->heading_deg), unit->ordered_speed_kts.value_or(unit->astern ? -unit->speed_kts : unit->speed_kts), unit->contact_type == "air"};
         if (const auto* item = weapon_in_slot(const_cast<Entity&>(*unit), cmd.weapon_slot)) weapon = item->name;
+        else if (cmd.weapon_slot == STRAFING_WEAPON_ID) weapon = unit->dogfight.gun.name;
     }
     const uint64_t id = player_orders.add(side, sim_time, for_all ? "" : unit ? unit->name : "?",
         order_log::describe(cmd, before, contact_name(side, cmd.target_contact_handle), weapon));
@@ -727,7 +728,7 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
         static_cast<unsigned>(cmd.sensor_family) > static_cast<unsigned>(SensorFamily::ESM) ||
         cmd.set_sensor_emcon > 1 || static_cast<unsigned>(cmd.sensor_emcon) > 2 ||
         (cmd.set_sensor_emcon && (cmd.sensor_family == SensorFamily::None || cmd.sensor_family == SensorFamily::ESM || cmd.sensor_id == 0)) ||
-        cmd.fire_missile > 1 || cmd.weapon_slot >= MAX_TRACK_WEAPONS ||
+        cmd.fire_missile > 1 || (cmd.weapon_slot >= MAX_TRACK_WEAPONS && cmd.weapon_slot != STRAFING_WEAPON_ID) ||
         cmd.deploy_chaff > 1 || cmd.fire_gun > 1 || cmd.set_contact_affiliation > 1 ||
         static_cast<unsigned>(cmd.contact_affiliation) > 3 ||
         static_cast<unsigned>(cmd.doctrine_scope) > 3 ||
@@ -822,6 +823,7 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
             std::abs(cmd.target_speed_kts - ship->ordered_speed_kts.value_or(ship->speed_kts)) > 1.0)) set_computer_command(*ship, false);
     if (!cmd.by_computer && ship->flight.fitted() && (cmd.new_course || cmd.set_follow || cmd.set_elevation)) ship->dogfight.obeys_until_sec = sim_time + dogfights.obeys_sec; // GR-094.
     if (ship->bomb_run.active() && (cmd.new_course || cmd.set_follow)) { // GR-118.
+        if (ship->bomb_run.height_before_m && !cmd.set_elevation) ship->vertical.ordered_elevation_m = ship->bomb_run.height_before_m;
         ship->bomb_run = {};
         side_weapon_event(ship->side, std::string(ship->name) + " breaks off the bombing run");
     }
@@ -1023,6 +1025,8 @@ void Simulation::apply_planned_actions(Side side, const CommandPacket& cmd) {
         } else if (!unit_knows(ship->id, cmd.target_contact_handle)) { // GR-082.
             log_event("WEAPON RELEASE REJECTED: [%s] %s has had no report of this contact", side_str(side), ship->name);
             side_weapon_event(side, std::string("NOT FIRED: ") + ship->name + " has had no report of this contact");
+        } else if (cmd.fire_missile && cmd.weapon_slot == STRAFING_WEAPON_ID && ship->flight.fitted()) {
+            order_bombs(*ship, *target, nullptr, 1, cmd.path.aim_part, false); // GR-122.
         } else if (!selected) {
             log_event("WEAPON RELEASE REJECTED: [%s] no inventory item selected", side_str(side));
         } else if (selected->category == WeaponInventoryCategory::Gun) {

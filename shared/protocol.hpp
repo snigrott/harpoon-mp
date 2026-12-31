@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 103;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 104;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 // Name: calls the unit's group by name; without one, the server suggests another.
@@ -384,7 +384,7 @@ struct WeaponPath {
 enum class WeaponLimit : uint8_t { None = 0, FireControlRadar = 1, HeightRadar = 2, TooDeep = 3, Submerged = 4, TooHigh = 5, Damaged = 6 };
 struct WeaponState {
     uint8_t weapon_id;       // Stable per-platform inventory index
-    uint8_t weapon_type;     // 1 = missile, 2 = gun, 3 = inventory-only, 4 = torpedo, 5 = defensive store, 6 = gun that the crew of an aircraft fires by itself
+    uint8_t weapon_type;     // 1 = missile, 2 = gun, 3 = inventory-only, 4 = torpedo, 5 = defensive store, 6 = gun of an aircraft: fired by the crew itself, and at ships and bases when bomb is set
     uint32_t ammo;           // Rounds left. Like max_ammo below, the real number: neither is capped.
     uint8_t ready;
     uint32_t max_ammo;
@@ -411,6 +411,7 @@ struct WeaponState {
     uint8_t bomb = 0;                // GR-118: the aircraft flies to the target to drop it, from any distance.
 };
 
+constexpr uint8_t STRAFING_WEAPON_ID = 254; // GR-122: the gun that the pilot aims, ordered at a ship or base.
 constexpr uint8_t MAX_TRACK_WEAPONS = 64;
 
 // GR-114. By WeaponState.weapon_id, 255 for none.

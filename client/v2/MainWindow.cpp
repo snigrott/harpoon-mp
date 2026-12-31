@@ -1949,7 +1949,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 if (unavailable)
                     nameItem->setToolTip(weapon.weapon_type == 5
                         ? "Defensive store retained separately from weapon employment."
-                        : weapon.weapon_type == 6 ? "The crew fires it by itself in a dogfight."
+                        : weapon.weapon_type == 6 ? "The crew fires it by itself in a dogfight. The pilot can be ordered to strafe a ship or base with a fixed gun."
                         : "Carried aboard; its catalogue record has no usable range, speed or damage.");
                 else if (weapon.limit == WeaponLimit::Damaged)
                     nameItem->setToolTip("Out of action");
@@ -4347,7 +4347,8 @@ void MainWindow::allocateWeapons() {
         return game_missile_reach::launch_limit_nm({ship.lon, ship.lat, ship.speed_kts, 0.0, ship.is_aircraft != 0},
             {at.lon, at.lat, at.heading_deg, at.speed_kts, at.motion_known != 0}, weapon.air_run_nm, weapon.speed_kts);
     };
-    auto employable = [](const WeaponState& weapon) { return weapon.weapon_type == 1 || weapon.weapon_type == 2 || weapon.weapon_type == 4; };
+    const bool below = target->platform_domain == PlatformDomain::Land || target->platform_domain == PlatformDomain::Surface;
+    auto employable = [below](const WeaponState& weapon) { return weapon.weapon_type == 1 || weapon.weapon_type == 2 || weapon.weapon_type == 4 || (weapon.weapon_type == 6 && weapon.bomb && below); }; // GR-122.
 
     QDialog dialog(this);
     dialog.setWindowTitle("Engage " + QString::fromUtf8(target->label));
@@ -4424,7 +4425,7 @@ void MainWindow::allocateWeapons() {
         const auto& weapon = own->weapons[i];
         if (!employable(weapon) || weapon.ammo == 0) continue;
         weaponChoice->addItem(QString::fromUtf8(weapon.name), static_cast<uint>(weapon.weapon_id));
-        const bool usable = weapon.ready && weapon_allows_engagement(target, &weapon) && targetRange <= (flying(weapon, *target) ? airReach(weapon, *own, *target) : reachAt(weapon, TorpedoSpeed::Automatic));
+        const bool usable = weapon.ready && weapon_allows_engagement(target, &weapon) && (weapon.bomb || targetRange <= (flying(weapon, *target) ? airReach(weapon, *own, *target) : reachAt(weapon, TorpedoSpeed::Automatic)));
         if (chosen.isValid() && chosen.toUInt() == weapon.weapon_id) {
             weaponChoice->setCurrentIndex(weaponChoice->count() - 1);
             chosenUsable = usable;
@@ -4485,7 +4486,7 @@ void MainWindow::allocateWeapons() {
             form->labelForField(searchRow)->setVisible(false);
         }
         popUp->setVisible(!simple_ && weapon && weapon->popup == 1);
-        const bool ashore = !simple_ && weapon && weapon->weapon_type == 1 && contact && contact->platform_domain == PlatformDomain::Land;
+        const bool ashore = !simple_ && weapon && (weapon->weapon_type == 1 || weapon->weapon_type == 6) && contact && contact->platform_domain == PlatformDomain::Land;
         aimPart->setVisible(ashore); form->labelForField(aimPart)->setVisible(ashore);
         const bool homes = !simple_ && weapon && weapon->weapon_type == 4 && weapon->spread == 0;
         searchLayer->setVisible(homes); form->labelForField(searchLayer)->setVisible(homes);
@@ -4513,7 +4514,7 @@ void MainWindow::allocateWeapons() {
                 if (is_bearing_only_launch(contact, weapon))
                     outlook = weapon->spread ? "Fired down the bearing: it may hit any ship along the line." : "Bearing-only launch: the seeker may lock any ship along the line.";
                 else if (weapon->bomb)
-                    outlook = "The aircraft flies to the target and drops them. A new course breaks off the run."; // GR-118.
+                    outlook = weapon->weapon_type == 6 ? "The aircraft goes down and strafes the target once. A new course breaks it off." : "The aircraft flies to the target and drops them. A new course breaks off the run."; // GR-118.
                 else if (ranged && line.range_nm > reach)
                     problem = QString(flying(*weapon, *contact) ? "Out of range: fire within %1 nm." : "Out of range: this weapon reaches %1 nm.").arg(reach, 0, 'f', 1);
                 else if (const std::string why = plots && path.count ? game_weapon_path::problem(path, way, weapon->path_points, reach,
@@ -4531,13 +4532,13 @@ void MainWindow::allocateWeapons() {
             }
         }
         if (weapon) {
-            const bool gun = weapon->weapon_type == 2; // One order fires one gun salvo, then it reloads.
+            const bool gun = weapon->weapon_type == 2 || weapon->weapon_type == 6; // One order fires one gun salvo, then it reloads.
             quantity->setRange(1, gun ? 1 : weapon->spread ? std::max<int>(weapon->spreads_ready, 1) : std::clamp<int>(weapon->ammo, 1, weapon->bomb ? 50 : 8));
-            if (const int chosen = weapon->bomb ? weapon->weapon_id : -1; chosen != bombsShown) { // GR-118: usually all in one run.
+            if (const int chosen = weapon->bomb && !gun ? weapon->weapon_id : -1; chosen != bombsShown) { // GR-118: usually all in one run.
                 bombsShown = chosen;
-                if (weapon->bomb) quantity->setValue(quantity->maximum());
+                if (weapon->bomb && !gun) quantity->setValue(quantity->maximum());
             }
-            quantity->setSuffix(gun ? QString(" salvo") : weapon->spread ? QString(" of %1 loaded mounts, %2 tubes each").arg(weapon->spreads_ready).arg(weapon->spread)
+            quantity->setSuffix(gun ? QString(weapon->weapon_type == 6 ? " pass" : " salvo") : weapon->spread ? QString(" of %1 loaded mounts, %2 tubes each").arg(weapon->spreads_ready).arg(weapon->spread)
                                                        : QString(" of %1").arg(weapon->ammo));
         }
         assessment->setText(problem.isEmpty() ? outlook : problem);

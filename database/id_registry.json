@@ -5,7 +5,7 @@
     "last": 999999999
   },
   "allocation_policy": "Sequential, globally unique across ships, sensors, weapons, and other catalogue entities. Never recycle an allocated ID.",
-  "next_id": 999000295,
+  "next_id": 999000453,
   "allocated": [
     {
       "id": 999000000,
@@ -2071,6 +2071,62 @@
       "path": "database/weapons/999000294_kab_500l.json",
       "name": "KAB-500L",
       "purpose": "Bombs (GR-118)"
+    },
+    {
+      "id": 999000295,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000295_mk_82_snakeye.json",
+      "name": "Mk 82 Snakeye",
+      "purpose": "Low attacks and bombs of 1941 (GR-122)"
+    },
+    {
+      "id": 999000296,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000296_mk_20_rockeye.json",
+      "name": "Mk 20 Rockeye II",
+      "purpose": "Low attacks and bombs of 1941 (GR-122)"
+    },
+    {
+      "id": 999000297,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000297_rbk_500.json",
+      "name": "RBK-500",
+      "purpose": "Low attacks and bombs of 1941 (GR-122)"
+    },
+    {
+      "id": 999000298,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000298_zuni.json",
+      "name": "Zuni 5 in rocket",
+      "purpose": "Low attacks and bombs of 1941 (GR-122)"
+    },
+    {
+      "id": 999000299,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000299_s_8.json",
+      "name": "S-8 rocket",
+      "purpose": "Low attacks and bombs of 1941 (GR-122)"
+    },
+    {
+      "id": 999000450,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000450_s_5.json",
+      "name": "S-5 rocket",
+      "purpose": "Low attacks and bombs of 1941 (GR-122)"
+    },
+    {
+      "id": 999000451,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000451_sc_50.json",
+      "name": "SC 50",
+      "purpose": "Low attacks and bombs of 1941 (GR-122)"
+    },
+    {
+      "id": 999000452,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000452_gp_250_lb.json",
+      "name": "GP 250 lb",
+      "purpose": "Low attacks and bombs of 1941 (GR-122)"
     }
   ]
 }

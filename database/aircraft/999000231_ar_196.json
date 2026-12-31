@@ -13,7 +13,7 @@
     "url": "https://en.wikipedia.org/wiki/Arado_Ar_196"
   },
   "description": "Floatplane that German warships launched by catapult to scout.",
-  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. Cruise speed was not found: three quarters of the top speed is taken. Bombs are left out: no records of that time. No runway is given, so it flies from any ship with room for it, one every three minutes (GR-076). 2026-12-30 flight performance (GR-100): Wing, power and guns from Wikipedia. Estimates: fuel weight, load limit, load, fuel use and the height of the top speed. Of its guns the two 20 mm cannon in the wings are fitted; the fixed machine gun is left out. 2026-12-31 (GR-107): the MG 81Z of the observer, with 2,000 rounds.",
+  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. Cruise speed was not found: three quarters of the top speed is taken. Bombs are a loadout (GR-122). No runway is given, so it flies from any ship with room for it, one every three minutes (GR-076). 2026-12-30 flight performance (GR-100): Wing, power and guns from Wikipedia. Estimates: fuel weight, load limit, load, fuel use and the height of the top speed. Of its guns the two 20 mm cannon in the wings are fitted; the fixed machine gun is left out. 2026-12-31 (GR-107): the MG 81Z of the observer, with 2,000 rounds.",
   "characteristics": {
     "crew": 2,
     "length_m": 11,
@@ -26,6 +26,7 @@
     "fuel_kg": 430
   },
   "game_attributes": {
+    "bombsight": "ballistic",
     "data_link": {
       "type": "voice",
       "name": "Voice and teletype",
@@ -110,5 +111,15 @@
     }
   ],
   "sensors": [],
-  "weapons": []
+  "weapons": [],
+  "loadouts": [
+    {
+      "id": "sc50",
+      "name": "Bombs: 2 SC 50",
+      "notes": "Representative load.",
+      "weapons": [
+        { "weapon_id": 999000451, "label": "SC 50", "quantity": 2 }
+      ]
+    }
+  ]
 }
