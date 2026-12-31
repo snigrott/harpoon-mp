@@ -24,7 +24,6 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 |---|---|---|---|
 | **ChatGPT — Norway aviation** | 1940 carrier/aircraft plus Norwegian and German aviation, coastal command, airfields, submarines and WWII ordnance catalogue; source index, formula facts, registry and Norway scenario only; IDs 999000536–999000599 reserved; no shared engine files | `scenario/norway-aviation` | Under way |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
-| **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
 | **Mines** | X4 | None open | Stage 1 is merged (#256, GR-113). Stage 2 is next: known fields, sweeping, hunting |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
 | **Rulebook** (Dale's chat on the rulebook) | **S4**, then **S9**. Next (#250 and #253 are merged): A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | `land-blocks-radar` | S4 under way |
@@ -504,3 +503,4 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Lunhoa (mines session) | Mines, stage 1 (X4, GR-113): six mines, fields in scenarios, laying by ships, submarines and aircraft. The training scenarios moved off Kaohsiung, with three merchants on a shipping lane, and a fourth one for mines. Catalogue ids 999000300 to 999000305. |
 | 2026-12-31 | Claude, for Dale (Harpoon sources) | All ship modifiers of the publisher's Damage Point Summary in the formulas, tested against ten published classes (GR-026). No record changed; G7 is new. |
 | 2026-12-31 | Claude, for Lunhoa (mines session) | Recorded the owner's decision: merge when all tests pass on your own machine, without waiting for GitHub's check. |
+| 2026-12-31 | Claude, for Dale (computer's air war) | Scenario *Strike on Andoya, 1989*. The computer's bombers fly high until they are near, so that short-legged ones get there. All three branches of the task are done. |

@@ -58,7 +58,7 @@ Four A-6E, two with 12 Mk 82 and two with 4 GBU-12, against Kinloss 200 nm away.
 
 | Base | Before | Normal | Sneaky |
 |---|---|---|---|
-| Without batteries: points left | 300 | 5 | 300 |
+| Without batteries: points left | 300 | 13 | 300 |
 | With I-HAWK: points left | 300 | 107, no more flying in 18 of 20 | 300 |
 | With I-HAWK: aircraft lost | 0 | 2.0 of 4 | 0 |
 
