@@ -24,7 +24,7 @@ int main() {
     const Json submarines = entry("tutorial_2_submarines.json"), ships = entry("tutorial_1_ships.json");
     CHECK(matches(submarines, "") && matches(submarines, "  SUBMARINES tutorial ") && !matches(submarines, "tutorial carrier") && matches(submarines, "tutorial_2_submarines.json"));
     CHECK(forces({{"forces", {{"RED", {{"ships", 1}, {"submarines", 2}, {"aircraft", 0}, {"bases", 1}}}}}}, Side::Red) == "1 ship, 2 submarines, 1 base");
-    CHECK(forces(submarines, Side::Blue) == "1 ship, 1 submarine" && forces(ships, Side::Neutral) == "no units");
+    CHECK(forces(submarines, Side::Blue) == "1 ship, 1 submarine" && forces(ships, Side::Neutral) == "3 ships");
     CHECK(can_play(ships, Side::Neutral) && playable_side(ships, Side::Red) == Side::Red);
     const Json red_only{{"forces", {{"RED", {{"ships", 1}}}}}};
     CHECK(!can_play(red_only, Side::Blue) && playable_side(red_only, Side::Blue) == Side::Red);
@@ -34,7 +34,7 @@ int main() {
     const auto blue = details(root, "tutorial_2_submarines.json", Side::Blue), red = details(root, "tutorial_2_submarines.json", Side::Red);
     CHECK(has(blue.briefing, "USS Annapolis") && has(red.briefing, "Yuan Zheng 68") && !has(blue.briefing, "Yuan Zheng 68"));
     CHECK(details(root, "tutorial_2_submarines.json", Side::Neutral).briefing.empty());
-    CHECK(blue.date == "12 May 2026, 02:00 UTC" && blue.place == "16°30′ N, 117°00′ E");
+    CHECK(blue.date == "12 May 2026, 02:00 UTC" && blue.place == "22°21′ N, 119°52′ E");
     CHECK(blue.weather == "Day, visibility 80 %, sea state 2");
     CHECK(has(details(root, "default.json", Side::Blue).weather, "moderate rain") && details(root, "default.json", Side::Blue).date.empty());
     CHECK(degrees(-0.999, 'N', 'S') == "1°00′ S");

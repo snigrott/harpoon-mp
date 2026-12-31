@@ -8,7 +8,7 @@ Choosing one, making one, and what happens in those that come with the game.
 
 **Game > Load Scenario** (Ctrl+O) starts another scenario, or the same one again, for everybody on the server. Choose your side there. Only a player on the server's own computer can do this.
 
-To begin with, play the three tutorials at the top of the list, then **Norwegian Sea**.
+To begin with, play the four tutorials at the top of the list, then **Norwegian Sea**.
 
 ## Making a scenario
 
