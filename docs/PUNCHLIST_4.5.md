@@ -112,7 +112,7 @@ Detection, classification and identification change only where they break the ga
 - [ ] W17. Scout missile of the P-700, which finds targets for the rest of its salvo (7.4.8). The sprint of the YJ-18 is in the game: it really flies faster.
 - [ ] W18. Anti-radiation missiles and home on jam (7.4.2). No such weapon is in the catalogue yet.
 - [x] W19. Sea state 7 stops trainable launchers and ahead-thrown weapons, 9 the fixed and vertical ones (7.6). (GR-088)
-- [ ] W20. A torpedo that missed can be steered back by its wire, with 40% that the wire breaks (10.2.7)
+- [x] W20. A torpedo that missed can be steered back by its wire, with 40% that the wire breaks (10.2.7)
 - [ ] W21. Torpedo tubes: what each is loaded with, one reloaded each three minutes, two at a time in Western and four in Russian boats (10.1)
 
 ### Fire control (chapter 6)

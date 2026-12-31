@@ -47,6 +47,7 @@ struct MunitionProfile {
     double seeker_range_nm = 0.0;
     double next_seeker_scan_sec = 0.0;
     bool wire_guided = false;
+    bool wire_trails = false; // GR-087: it homes by itself, but the wire is still whole: after a miss it can be steered again.
     // GR-087: what the launcher did when the wire was laid, and the throw for the present three minutes.
     double wire_course_deg = 0.0, wire_throw = 1.0;
     int wire_depth_level = 0;
