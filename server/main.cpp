@@ -22,6 +22,7 @@
 #include "public_address.hpp"
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
 #include <chrono>
 #include <thread>
 #include <unordered_map>
@@ -516,10 +517,12 @@ static std::string time_stamp() {
     return text.str();
 }
 
-static void init_diagnostic_log() {
-    std::filesystem::create_directories("logs");
-    diagnostic_log_path = std::filesystem::path("logs") / ("harpoon-server-" + time_stamp() + ".log");
+static void init_diagnostic_log(const std::filesystem::path& root) {
+    const auto folder = root / "logs";
+    std::filesystem::create_directories(folder);
+    diagnostic_log_path = folder / ("harpoon-server-" + time_stamp() + ".log");
     diagnostic_log.open(diagnostic_log_path, std::ios::out | std::ios::app);
+    if (!diagnostic_log) throw std::runtime_error("cannot open " + diagnostic_log_path.string());
 }
 
 static void log_to_file(const std::string& line) {
@@ -553,15 +556,97 @@ static void log_line(const std::string& line, double sim_time = 0.0) {
     }
 }
 
-// The start window belongs to the desktop client; the server itself needs no display.
-static int open_start_window(const char* own_path) {
+// Resolve before taking parents: absolute("./sim_server") alone leaves a
+// trailing "." in the executable directory when launched from build/.
+namespace fs = std::filesystem;
+
+static fs::path absolute_path(const fs::path& path) {
+    std::error_code error;
+    const auto absolute = fs::absolute(path);
+    auto canonical = fs::weakly_canonical(absolute, error);
+    return error ? absolute.lexically_normal() : canonical;
+}
+
+static fs::path executable_path(const char* own_path) {
+    const fs::path name(own_path);
+    // A bare argv[0] may have come from PATH rather than the working folder.
+    if (!name.has_parent_path()) {
 #ifdef _WIN32
-    const auto client = std::filesystem::absolute(own_path).parent_path() / "sim_client.exe";
+        constexpr char separator = ';';
 #else
-    const auto client = std::filesystem::absolute(own_path).parent_path() / "sim_client";
+        constexpr char separator = ':';
+#endif
+        if (const char* path = std::getenv("PATH")) {
+            std::istringstream entries(path);
+            for (std::string entry; std::getline(entries, entry, separator);) {
+                auto candidate = fs::path(entry) / name;
+#ifdef _WIN32
+                if (!candidate.has_extension()) candidate += ".exe";
+#endif
+                std::error_code error;
+                if (fs::is_regular_file(candidate, error)
+#ifndef _WIN32
+                    && ::access(candidate.c_str(), X_OK) == 0
+#endif
+                ) return absolute_path(candidate);
+            }
+        }
+    }
+    return absolute_path(name);
+}
+
+static bool is_data_root(const fs::path& folder) {
+    std::error_code error;
+    return fs::is_directory(folder / "database", error) &&
+           fs::is_directory(folder / "config", error);
+}
+
+static fs::path data_root_above(fs::path folder) {
+    while (!folder.empty()) {
+        if (is_data_root(folder)) return folder;
+        const auto parent = folder.parent_path();
+        if (parent == folder) break;
+        folder = parent;
+    }
+    return {};
+}
+
+static fs::path default_data_root(const fs::path& executable) {
+    auto root = data_root_above(executable.parent_path());
+#ifdef HARPOON_SOURCE_DIR
+    // Out-of-tree builds can live anywhere. Installed builds use "." instead.
+    const fs::path source(HARPOON_SOURCE_DIR);
+    if (root.empty() && source.is_absolute() && is_data_root(source))
+        root = absolute_path(source);
+#endif
+    return root;
+}
+
+// Existing command-line paths remain relative to the caller. If an explicitly
+// relative path is not there, also look under the chosen game data directory.
+static fs::path input_path(const fs::path& path, const fs::path& root) {
+    const auto caller_path = absolute_path(path);
+    std::error_code error;
+    if (path.is_absolute() || fs::exists(caller_path, error)) return caller_path;
+    return absolute_path(root / path);
+}
+
+static void relocated_file(fs::path& file, const fs::path& folder) {
+    std::error_code error;
+    if (!file.empty() && !fs::exists(file, error) &&
+        fs::is_regular_file(folder / file.filename(), error))
+        file = absolute_path(folder / file.filename());
+}
+
+// The start window belongs to the desktop client; the server itself needs no display.
+static int open_start_window(const fs::path& executable) {
+#ifdef _WIN32
+    const auto client = executable.parent_path() / "sim_client.exe";
+#else
+    const auto client = executable.parent_path() / "sim_client";
 #endif
     const std::string path = client.string();
-    if (!std::filesystem::exists(client)) {
+    if (!fs::exists(client)) {
         std::fprintf(stderr, "The start window needs the desktop client, which is not here: %s\n", path.c_str());
         return 1;
     }
@@ -575,18 +660,12 @@ static int open_start_window(const char* own_path) {
     return 1;
 }
 
-// The repository or the installed folder that this program belongs to.
-static std::filesystem::path default_data_root(const char* own_path) {
-    const auto folder = std::filesystem::absolute(own_path).parent_path();
-    return std::filesystem::exists(folder / "scenarios" / "default.json") ? folder : folder.parent_path();
-}
-
 static constexpr const char* USAGE = "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--port=NUMBER] [--bind=IPv4] [--lobby] [--debug-view | --debug-view-remote] [--computer=on|off] [--style-blue=STYLE] [--style-red=STYLE] [--time-limit=GAME_MINUTES] [--turns=GAME_MINUTES [--deadline=MINUTES] [--missed-deadline=standing-orders|wait|computer]] [--time-rate=1|2|5|10|30] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json | --random-hunt[=any|convoy|ferry|patrol]]\n"
     "   or: %s --resume=GAME_FILE [other options, but no scenario or seed]\n"
     "   or: %s --start-window (choose the scenario and side in a window)\n";
 
 int main(int argc, char** argv) {
-    if (argc == 2 && std::string(argv[1]) == "--start-window") return open_start_window(argv[0]);
+    if (argc == 2 && std::string(argv[1]) == "--start-window") return open_start_window(executable_path(argv[0]));
     bool stop_with_input = false;
     std::optional<uint64_t> seed;
     std::filesystem::path scenario_arg, data_root_arg, resume_arg;
@@ -720,26 +799,82 @@ int main(int argc, char** argv) {
         return 2;
     }
 
-    if (hunt) {
-        if (!scenario_arg.empty() || !resume_arg.empty()) {
-            std::fprintf(stderr, "--random-hunt makes its own scenario.\n");
+    if (hunt && (!scenario_arg.empty() || !resume_arg.empty())) {
+        std::fprintf(stderr, "--random-hunt makes its own scenario.\n");
+        return 2;
+    }
+
+    if (!resume_arg.empty()) {
+        const char* conflict = nullptr;
+        if (!scenario_arg.empty() || seed) conflict = "a saved game has its own scenario and seed";
+        else if (time_limit > 0.0) conflict = "a saved game has its own time limit";
+        else if (turn_options || fixed_rate) conflict = "a saved game has its own turns and speed of time";
+        if (conflict) {
+            std::fprintf(stderr, "Cannot resume %s: %s.\n", resume_arg.string().c_str(), conflict);
             return 2;
         }
-        if (data_root_arg.empty()) data_root_arg = default_data_root(argv[0]);
-        try { scenario_arg = scenario_hunt::write(data_root_arg, *hunt, seed); }
-        catch (const std::exception& error) {
-            std::fprintf(stderr, "No scenario could be made: %s\n", error.what());
+    }
+
+    // One root for every startup mode. An explicit root wins; otherwise an
+    // explicitly named scenario may belong to a different complete data tree.
+    // Default, hunt and resume all use the program's own data tree.
+    fs::path project_root;
+    fs::path scenario_json_path;
+    int moved = 0;
+    try {
+        if (!data_root_arg.empty()) project_root = absolute_path(data_root_arg);
+        else {
+            if (!scenario_arg.empty())
+                project_root = data_root_above(absolute_path(scenario_arg).parent_path());
+            if (project_root.empty()) project_root = default_data_root(executable_path(argv[0]));
+        }
+        if (project_root.empty() || !is_data_root(project_root)) {
+            std::fprintf(stderr, "Cannot locate game data (database/ and config/). Use --data-root=PATH.\n");
             return 2;
         }
+
+        // Capture caller-relative paths before anchoring the process. In
+        // particular an external player folder must keep its original meaning.
+        if (!player_folder::elsewhere().empty())
+            player_folder::elsewhere() = absolute_path(player_folder::elsewhere());
+        if (!scenario_arg.empty()) scenario_json_path = input_path(scenario_arg, project_root);
+        else scenario_json_path = project_root / "scenarios" / "default.json";
+        if (!resume_arg.empty()) resume_arg = input_path(resume_arg, project_root);
+
+        // Move older files first so a command to resume from their old path
+        // still works, even if the file has just moved to player/games/.
+        const bool legacy_resume = !resume_arg.empty() && resume_arg.parent_path() == project_root / "games";
+        if (legacy_resume && fs::exists(resume_arg) &&
+            fs::exists(player_folder::games(project_root) / resume_arg.filename())) {
+            // gather() would rename one of the two; do not resume the other
+            // game by mistake. Let the administrator choose the intended file.
+            std::fprintf(stderr, "Cannot resume %s: both the old and player game folders have this file; choose or rename it first.\n",
+                         resume_arg.string().c_str());
+            return 2;
+        }
+        moved = player_folder::gather(project_root);
+        if (!scenario_arg.empty()) relocated_file(scenario_json_path, player_folder::scenarios(project_root));
+        if (legacy_resume) relocated_file(resume_arg, player_folder::games(project_root));
+
+        if (hunt) {
+            try { scenario_json_path = absolute_path(scenario_hunt::write(project_root, *hunt, seed)); }
+            catch (const std::exception& error) {
+                std::fprintf(stderr, "No scenario could be made: %s\n", error.what());
+                return 2;
+            }
+        }
+        // The legacy fatal-signal handlers on both platforms use logs/ with
+        // no filesystem operations to find it while handling a crash.
+        fs::current_path(project_root);
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "Cannot prepare server paths: %s\n", error.what());
+        return 2;
     }
 
     GameJournal::Start start; // GR-063.
     if (!resume_arg.empty()) {
         std::string problem;
-        if (!scenario_arg.empty() || seed) problem = "a saved game has its own scenario and seed";
-        else if (time_limit > 0.0) problem = "a saved game has its own time limit";
-        else if (turn_options || fixed_rate) problem = "a saved game has its own turns and speed of time";
-        else if (GameJournal::read_start(resume_arg, start, problem)) {
+        if (GameJournal::read_start(resume_arg, start, problem)) {
             try { if (!start.turns.is_null()) turns = DecisionWindows::load(start.turns); }
             catch (const std::exception& error) { problem = std::string("its first line is damaged: ") + error.what(); }
             if (start.time_rate != 0 && !GameClock::valid(start.time_rate)) problem = "its speed of time is not valid";
@@ -750,13 +885,17 @@ int main(int argc, char** argv) {
             return 2;
         }
         computer = start.computer;
-        scenario_arg = std::filesystem::path("scenarios") / start.scenario_file; // For its name; the file has the scenario.
+        scenario_json_path = project_root / "scenarios" / start.scenario_file; // For its name; the file has the scenario.
     }
 
 #ifdef _WIN32
     terminal_ansi_supported = windows_support::prepare_console();
 #endif
-    init_diagnostic_log();
+    try { init_diagnostic_log(project_root); }
+    catch (const std::exception& error) {
+        std::fprintf(stderr, "Cannot prepare server logs: %s\n", error.what());
+        return 2;
+    }
     install_crash_handlers();
     set_crash_checkpoint(CrashCheckpoint::Startup);
     setup_dashboard();
@@ -772,37 +911,8 @@ int main(int argc, char** argv) {
              " | normal simulation rate 1.0x real time");
     log_line("Authoritative diagnostic log: " + diagnostic_log_path.string() +
              " | live window: " + std::to_string(static_cast<int>(LIVE_LOG_WINDOW_SEC / 60.0)) + " minutes");
-    std::filesystem::path scenario_json_path;
-    if (!scenario_arg.empty()) {
-        scenario_json_path = scenario_arg;
-    } else {
-        const auto executable_dir = std::filesystem::absolute(argv[0]).parent_path();
-        const auto beside_executable = executable_dir / "scenarios" / "default.json";
-        const auto beside_build_dir = executable_dir.parent_path() / "scenarios" / "default.json";
-        if (std::filesystem::exists(beside_executable)) {
-            scenario_json_path = beside_executable;
-        } else if (std::filesystem::exists(beside_build_dir)) {
-            scenario_json_path = beside_build_dir;
-        } else {
-            std::fprintf(stderr,
-                         "Cannot locate default scenario. Checked:\n  %s\n  %s\n",
-                         beside_executable.string().c_str(),
-                         beside_build_dir.string().c_str());
-            return 2;
-        }
-    }
-
-    // Before anything is read: files of earlier versions move to the player's folder.
-    {
-        const auto root = !data_root_arg.empty() ? data_root_arg : !resume_arg.empty() ? default_data_root(argv[0]) : Simulation::project_root_of(scenario_json_path);
-        if (const int moved = player_folder::gather(root)) log_line("Moved " + std::to_string(moved) + " files to " + player_folder::of(root).string());
-        // An old path to one of them still works.
-        std::error_code error;
-        for (auto* file : {&scenario_json_path, &resume_arg}) {
-            const auto folder = file == &resume_arg ? player_folder::games(root) : player_folder::scenarios(root);
-            if (!file->empty() && !std::filesystem::exists(*file, error) && std::filesystem::exists(folder / file->filename(), error)) *file = folder / file->filename();
-        }
-    }
+    log_line("Data root: " + project_root.string());
+    if (moved) log_line("Moved " + std::to_string(moved) + " files to " + player_folder::of(project_root).string());
 
     if (enet_initialize() != 0) {
         std::fprintf(stderr, "ENet initialization failed.\n");
@@ -811,8 +921,7 @@ int main(int argc, char** argv) {
     NetworkSettings network;
     try {
         std::string problem;
-        const auto root = !data_root_arg.empty() ? data_root_arg : !resume_arg.empty() ? default_data_root(argv[0]) : Simulation::project_root_of(scenario_json_path);
-        network = NetworkSettings::load(root, problem);
+        network = NetworkSettings::load(project_root, problem);
         if (!problem.empty()) log_line("[WARN] " + problem);
     } catch (const std::exception& error) {
         std::fprintf(stderr, "config/network.json cannot be used: %s\n", error.what());
@@ -846,9 +955,8 @@ int main(int argc, char** argv) {
     Simulation sim;
     sim.trace_contact_pipeline = true;
     if (seed) sim.use_seed(*seed);
-    const auto saved_root = !data_root_arg.empty() ? data_root_arg : resume_arg.empty() ? std::filesystem::path{} : default_data_root(argv[0]);
     if (!resume_arg.empty()) sim.use_seed(start.seed);
-    if (!(resume_arg.empty() ? load_styled(sim, scenario_json_path, data_root_arg.empty() ? Simulation::project_root_of(scenario_json_path) : data_root_arg, styles, time_limit, played_scenario) : sim.load_scenario_json(start.scenario, saved_root))) {
+    if (!(resume_arg.empty() ? load_styled(sim, scenario_json_path, project_root, styles, time_limit, played_scenario) : sim.load_scenario_json(start.scenario, project_root))) {
         std::fprintf(stderr, "Failed to load scenario JSON: %s\n", sim.load_error.c_str());
         enet_host_destroy(server);
         enet_deinitialize();
@@ -883,7 +991,7 @@ int main(int argc, char** argv) {
             if (sim.ashore(entity)) log_line(std::string("[WARN] ") + entity.name + " starts on land");
     };
     {
-        const auto root = saved_root.empty() ? Simulation::project_root_of(scenario_json_path) : saved_root;
+        const auto& root = project_root;
         auto coastline = std::make_shared<Coastline>();
         std::string problem;
         if (coastline->load(root / "maps" / "regional" / "ne_10m_land.geojson", problem)) {
@@ -950,7 +1058,6 @@ int main(int argc, char** argv) {
 
     // Scenarios can be changed while the server runs. The game in progress goes on
     // if the new one cannot be loaded.
-    const auto project_root = saved_root.empty() ? Simulation::project_root_of(scenario_json_path) : saved_root;
     uint16_t game = 1;
     std::string scenario_file = scenario_files::utf8(scenario_json_path.filename());
     std::error_code no_folder;
