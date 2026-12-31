@@ -1,0 +1,82 @@
+{
+  "weapon_id": 999000514,
+  "name": "6-inch/45 BL Mk XII (single)",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.navweaps.com/Weapons/WNBR_6-45_mk12.php"
+  },
+  "description": "Naval gun of the Second World War.",
+  "notes": "ESTIMATED (GR-069): formula-derived range bands and game damage; per-mount salvo, no rated air-target fire. 20-degree casemate range with standard charge; rate midpoint, sustained feeds can be slower.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 7.7,
+    "damage_by_range": [
+      {
+        "to_nm": 1.5,
+        "damage_dp": 19
+      },
+      {
+        "to_nm": 3.9,
+        "damage_dp": 16
+      },
+      {
+        "to_nm": 6.2,
+        "damage_dp": 14
+      },
+      {
+        "to_nm": 7.7,
+        "damage_dp": 12
+      }
+    ],
+    "caliber_mm": 152,
+    "role": "gun",
+    "barrels": 1,
+    "rounds_per_salvo": 1,
+    "reload_sec": 10,
+    "armor_piercing": {
+      "type": "Common",
+      "damage_dp": [
+        17,
+        14,
+        12,
+        10
+      ],
+      "belt_cm": [
+        6,
+        4,
+        3,
+        2
+      ],
+      "deck_cm": [
+        0,
+        0,
+        1,
+        2
+      ]
+    },
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "local_control": true,
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Aimed by a gun radar that can point the guns, by optical directors, or with the sights of the mount."
+    }
+  }
+}
