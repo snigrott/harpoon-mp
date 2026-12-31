@@ -25,13 +25,15 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | Weapons, strikes and air combat as asked for are done |
 | **Mines** | X4, stage 1. The owner says go (December 31, 2026) | `mines-1`, not there yet | Free to start: nothing blocks it |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
-| **Rulebook** (Dale's chat on the rulebook) | This page. Builds nothing | None open | Free for work |
+| **Rulebook** (Dale's chat on the rulebook) | **S4**, then **S9**. Next (#250 and #253 are merged): A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | `land-blocks-radar` | S4 under way |
 
-**Numbers in use:** rule pages up to GR-119, of which GR-113 is kept for mines. Take GR-120 next, and add a line here before you use a number:
+**Numbers in use:** rule pages up to GR-119, of which GR-113 is kept for mines. Take GR-122 next, and add a line here before you use a number:
 
 | Rule page | Kept for |
 |---|---|
 | GR-113 | Mines |
+| GR-120 | Land that blocks radar |
+| GR-121 | Infrared scanners of ships |
 
 **Catalogue ids:** the mines session takes 999000300 and up; everybody else goes on from `next_id` in `database/id_registry.json`.
 
@@ -53,10 +55,10 @@ Size is a guess: S, M or L. Rule is the section of Harpoon V. An empty **Who** m
 | A25 | What the turning model leaves out: weight of fired weapons, drag of tanks, swing wings, movable nozzles, gearboxes (GR-093, GR-100) |  |  |  |  |
 | A2 | Aircraft maneuver and damage ratings | 9.1, 9.2 | M |  | Turning comes from physics (GR-093) |
 | A15 | A Chinese carrier with a ski-jump for the J-15 (GR-057), and its anti-ship load |  |  |  |  |
-| A9 | Heat seekers that need the tail of the target, for older aircraft; missiles that are at their best in a dogfight. Done: not through solid cloud (GR-090); near the nose (GR-096). | 7.4.2, 9.5 | S |  | Needs an older missile in the catalogue |
-| A13 | Missiles of ships against aircraft and missiles by the same table. Changes every air defense battle, so on its own. | 8.1.1 | L |  |  |
+| A9 | Heat seekers that need the tail of the target, for older aircraft; missiles that are at their best in a dogfight. Done: not through solid cloud (GR-090); near the nose (GR-096). | 7.4.2, 9.5 | S | Rulebook, later | Needs an older missile in the catalogue |
+| A13 | Missiles of ships against aircraft and missiles by the same table. Changes every air defense battle, so on its own. | 8.1.1 | L | Rulebook, later |  |
 | A11 | Guided bombs and missiles from aircraft hit by seeker generation, target size and countermeasures | 9.6.8 | M |  |  |
-| A12 | Aircraft drop torpedoes at no more than half their full speed. Today only the height counts. | 9.7.1 | S |  |  |
+| A12 | Aircraft drop torpedoes at no more than half their full speed. Today only the height counts. | 9.7.1 | S | Rulebook, later |  |
 | A4 | Rockets, cluster bombs, retarded bombs and strafing. Bombs are built (GR-118). | 9.6 | M |  | For landings |
 | A5 | Depth charges from aircraft | 9.7.2 | M |  | Same rules as W4 |
 | A6 | Weight of weapons and its effect on range (needs weapon weights); choosing the load before a flight | 4.7.5, 9.1 | L |  | Needs weapon weights in the records |
@@ -71,12 +73,12 @@ Detection, classification and identification change only where they break the ga
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| S4 | Real land that blocks radar. Today only screens drawn in a scenario do. | 5.2.8 | M |  | Land heights are in the game already |
+| S4 | Real land that blocks radar. Today only screens drawn in a scenario do. | 5.2.8 | M | Rulebook | Land heights are in the game already |
 | S5 | Recognizing ship classes by radar image | 5.2.3 | S |  |  |
 | S6 | Time to stream a towed array | 5.4.2 | S |  |  |
 | S7 | Lasers, wake sensors, starshells, searchlights and smoke (low priority) | 5.6, 5.7.3, 5.8.7 | M |  |  |
 | S8 | Replace calculated radar and sonar ranges with published ones. | 5.2.4, 5.4.6 | L |  | Blocked: we do not have the annexes |
-| S9 | Infrared scanners of ships, which also warn of sea-skimming missiles, and TV cameras. GR-109 is for aircraft only. | 5.5.1, 5.5.4 | M |  |  |
+| S9 | Infrared scanners of ships, which also warn of sea-skimming missiles, and TV cameras. GR-109 is for aircraft only. | 5.5.1, 5.5.4 | M | Rulebook |  |
 | S10 | Aircraft that find the place of a radar by themselves. No such set is in the catalogue yet. | 5.3.1 | M |  |  |
 | S11 | Height limits of airborne radars; over-the-horizon radars. W6 needs the second. | 5.2.5, 5.2.6 | M |  |  |
 | S12 | Sighting targets on land, local squalls, smoke from funnels. X1 needs the first. | 5.8.5, 5.8.6.3, 5.8.11 | S |  |  |
@@ -95,17 +97,17 @@ Detection, classification and identification change only where they break the ga
 |---|---|---|---|---|---|
 | W3 | Guns against aircraft by the rulebook, including WWII guns | 8.1.3 | M |  | Automatic fire is only at missiles; fire by order uses an old flat chance |
 | W4 | Hedgehog and other ahead-throwing weapons; depth charges from ships | 8.5.3, 8.5.4 | M |  | Russian and Chinese rockets have a simple model of our own |
-| W5 | Small craft | 8.3.4 | M |  | No boats of size F or G in the catalogue. With D2 |
+| W5 | Small craft | 8.3.4 | M | Rulebook, later | No boats of size F or G in the catalogue. With D2 |
 | W6 | Ballistic missiles and defense against them | 8.2, 8.4.3 | L |  | Needs such missiles, and S11 to aim them |
 | W7 | Defenses that destroy torpedoes; Shkval | 10.4, 10.5 | M |  | Neither is in the catalogue |
 | W8 | A submarine that carries the SS-N-21 (the missile has a record, no boat has it) |  |  |  |  |
 | W22 | Anti-ship missiles that are corrected in flight or steered over a two-way link (GR-015) | 7.4.5, 7.4.6 | M |  |  |
 | W23 | Missiles that loiter, and seekers that change their mode by themselves. Only when a weapon in the catalogue does so. | 7.4.8 | S |  |  |
-| W24 | Reaction time of the combat system before the first shot at aircraft and missiles. Older ships are slower. Together with A13. | 6.1, 8.1.1 | M |  |  |
+| W24 | Reaction time of the combat system before the first shot at aircraft and missiles. Older ships are slower. Together with A13. | 6.1, 8.1.1 | M | Rulebook, later |  |
 | W25 | Shoulder-fired missiles, small arms and laser dazzlers against aircraft. | 8.1.2, 8.1.7, 8.1.9 | S | Nobody: on hold | **Deferred** (owner, December 31, 2026) |
-| W26 | Artillery, tanks and infantry that fire at ships. | 8.3.5 to 8.3.7 | M |  | **Wanted** (owner, December 31, 2026), for historic landings such as D-Day and Iwo Jima. Those need X5, W5 and A4 too |
-| W27 | Anti-ship missiles guided by infrared, laser or command can miss, and flares work against them. Today they always hit unless shot down (GR-059). | 8.4.1 | S |  |  |
-| W28 | Submarines launch missiles only at 3 to 10 kt. Today only the depth counts. | 10.3 | S |  |  |
+| W26 | Artillery, tanks and infantry that fire at ships. | 8.3.5 to 8.3.7 | M | Rulebook, later | **Wanted** (owner, December 31, 2026), for historic landings such as D-Day and Iwo Jima. Those need X5, W5 and A4 too |
+| W27 | Anti-ship missiles guided by infrared, laser or command can miss, and flares work against them. Today they always hit unless shot down (GR-059). | 8.4.1 | S | Rulebook, later |  |
+| W28 | Submarines launch missiles only at 3 to 10 kt. Today only the depth counts. | 10.3 | S | Rulebook, later |  |
 
 ### Fire control
 
@@ -118,7 +120,7 @@ Detection, classification and identification change only where they break the ga
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
 | X4 | Mines: laying, fields, sweeping, damage | 13 | L | Mines | Three stages, see [Mines](#mines-x4) |
-| X5 | Naval gunfire support: spotting, barrages and single targets on land. Bases can be shelled already (GR-069). | 11.4 | M |  |  |
+| X5 | Naval gunfire support: spotting, barrages and single targets on land. Bases can be shelled already (GR-069). | 11.4 | M | Rulebook, later |  |
 | X6 | Ports as targets | 11.7 | M |  |  |
 
 ### Electronic warfare
@@ -135,7 +137,7 @@ Detection, classification and identification change only where they break the ga
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
 | D1 | Repairs | 14.6 | M |  | Fire, flooding and power are fought already |
-| D2 | Damage to small craft; more visible damaged ships; time to sink | 14.1, 14.2.2, 14.2.5, 14.3 | M |  |  |
+| D2 | Damage to small craft; more visible damaged ships; time to sink | 14.1, 14.2.2, 14.2.5, 14.3 | M | Rulebook, later |  |
 | D3 | Search and rescue, nuclear effects (optional rules, low priority) | 14.1.8, 14.8 | L |  |  |
 | D4 | Communications knocked out, slow helm after a bridge hit, help from other ships (GR-027) | 14.4, 14.5 | M |  | GR-082 has the radio rules it needs |
 | D5 | Airburst shells and bombs, beached ships that are harder to destroy, equipment that breaks down (optional) | 14.1.4, 14.2.4, 14.7 | S |  |  |
