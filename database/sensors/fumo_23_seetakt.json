@@ -10,7 +10,7 @@
   "description": "Gunnery ranging radar",
   "notes": "ESTIMATED (GR-032): up to 22 km against a ship, typically half that (Wikipedia). Its bearing was not good enough to lay the guns, so it is a search radar here and the guns are aimed by eye.",
   "game_attributes": {
-    "max_range_nm": 7.6,
+    "max_range_nm": 11,
     "active": true,
     "passive": false,
     "radar_generation": 2
@@ -26,12 +26,13 @@
     "method": "Public detection range spread over target sizes (GR-032)",
     "model_version": "harpoon-mp-estimates-v1",
     "surface_detection_range_nm": {
-      "large": 7.6,
+      "large": 11,
       "medium": 5.9,
       "small": 3.4,
       "very_small": 1.9,
       "stealthy": 1.1
     },
-    "notes": "Estimates, not published figures."
+    "notes": "Estimates, not published figures.",
+    "surface_maximum_nm": 12
   }
 }

@@ -60,7 +60,7 @@ contact the game knows which of its two modes found it.
 Radar records say where their ranges come from:
 
 - **`published`** — read from Harpoon V data sheets: SPS-40E, SPS-48E, SPS-49(V)2, SPS-49(V)5, SPS-55, SPS-59, SPS-67, APS-124, Mk92 Mod 2 CAS, MPZ-301 Baza, Pechora 1, Dubrava and Monolit-T. The SPS-49(V)4 borrows the (V)2 figures. All are from the 1 March 2026 Jumpstart except the (V)5, which only the June 2021 one lists.
-- **`calculated`** — every other search radar, because the equipment annex is not available.
+- **`calculated`** — every other search radar.
 
 A calculated range starts from the one maximum the catalogue has. Published radars all share nearly the same ratios between target sizes, so the maximum is spread with those:
 
@@ -69,7 +69,9 @@ A calculated range starts from the one maximum the catalogue has. Published rada
 | Surface | 1.28 | 1 | 0.57 | 0.32 | 0.18 |
 | Air | 1.2 | 1 | 0.713 | 0.287 | 0.085 |
 
-The maximum counts as the range against a **medium** target for ship and submarine radars, and against a **large** one for airborne radars. Checked against the five published radars that also have a catalogue maximum, this is within 25%. It replaces the first model, which counted every maximum as large and made ranges too short on both sides.
+**What the maximum is.** A radar stops listening after a set time and its display ends somewhere, however strong the echo. That is the maximum. It is neither power nor horizon. Without it a large ship would be seen 1.78 times as far as a medium one (ten times the echo, fourth root) and a large aircraft 1.43 times.
+
+Since January 1, 2027, after a comparison with 36 American ship radars: a ship radar's range against a **medium** ship is its CMO maximum, against a medium aircraft 0.92 of it, and nothing is seen beyond 1.20 (ships) or 1.05 (aircraft) times the CMO maximum. Airborne radars keep the CMO maximum as the range against a **large** target, untested. How well it fits, and the other cases: [Database formulas](../docs/DATABASE_FORMULAS.md#radar).
 
 ESM receivers are `standard` (generation 2) by default. The SLQ-32(V)2 and (V)3 and the Monolit-T are generation 3, from the same data sheets.
 

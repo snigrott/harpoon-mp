@@ -40,7 +40,9 @@
       "very_small": 14,
       "stealthy": 7.9
     },
-    "notes": "Estimates, not published figures."
+    "notes": "Estimates, not published figures.",
+    "surface_maximum_nm": 43,
+    "air_maximum_nm": 43
   },
   "notes": "ESTIMATED (GR-032). Fit of the Buyan-M: Pozitiv-M1 (Wikipedia). Only the 80 km instrumented range of the related Pozitiv-ME1 was found, so it is used. Surface range as for the Type 364, up to that limit. PROVISIONAL: 2 s scan interval."
 }

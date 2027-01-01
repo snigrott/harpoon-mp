@@ -223,11 +223,11 @@ int main() {
     // A subsequent scenario must not replay the preceding run's event history.
     Simulation reload; miles::map = {};
     const std::filesystem::path scenario = HARPOON_TEST_DATABASE;
-    if (!miles::load(reload, scenario.string().c_str()))
+    if (!miles::load(reload, scenario.string().c_str(), HARPOON_SOURCE_DIR))
         std::fprintf(stderr, "network scenario load error: %s\n", reload.load_error.c_str());
     CHECK(reload.load_error.empty());
     reload.queue_side_event(Side::Blue, "previous session marker");
-    CHECK(miles::load(reload, scenario.string().c_str(), scenario.parent_path().parent_path()));
+    CHECK(miles::load(reload, scenario.string().c_str(), HARPOON_SOURCE_DIR));
     for (const auto& event : reload.events_for_side(Side::Blue)) CHECK(event.text != "previous session marker");
 
     // A hostile sender cannot make consumers index past the fixed arrays or
@@ -252,7 +252,7 @@ int main() {
     }
     // Players see the real number of rounds, however many the database gives (once capped at 255).
     {
-        const auto root = scenario.parent_path().parent_path();
+        const std::filesystem::path root = HARPOON_SOURCE_DIR;
         const auto read = [](const std::filesystem::path& file) { nlohmann::json j; std::ifstream(file) >> j; return j; };
         std::map<int, std::string> weapon_names;
         for (const auto& file : std::filesystem::directory_iterator(root / "database" / "weapons")) {
