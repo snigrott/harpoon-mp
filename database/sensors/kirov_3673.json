@@ -13,6 +13,7 @@
   },
   "description": "Visual weapon-director TV camera; component of Kite Screech A [MR-145].",
   "game_attributes": {
+    "camera": "daylight",
     "max_range_nm": 40,
     "active": false,
     "passive": true

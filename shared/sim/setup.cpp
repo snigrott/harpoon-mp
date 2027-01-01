@@ -784,7 +784,8 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                 }
                 if (category == "radar" && ga.value("active", false)) radar_sensor::fit(ent, ship_id, ref, sensor);
                 if (category == "esm" && ga.value("passive", false)) esm_sensor::fit(ent, sensor);
-                if (category == "electro_optical") visual_sensor::fit(ent, sensor);
+                if (category == "electro_optical") visual_sensor::fit(ent, sensor, detector_settings);
+                detectors::fit_ship(ent.detectors, sensor);
                 if (category == "sonar") sonar_sensor::fit(ent, sensor);
             }
             // Database-owned magazine capacities and initial allocations; runtime tracks expenditure only.

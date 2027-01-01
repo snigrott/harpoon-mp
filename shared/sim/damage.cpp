@@ -263,7 +263,11 @@ void Simulation::roll_critical_hits(Entity& tgt, double damage, const game_criti
 }
 
 int Simulation::sensor_count(const Entity& e) {
-    return static_cast<int>(e.radars.size() + e.sonars.size() + e.esm_receivers.size()) + (has_decoys(e) ? 1 : 0) + (e.optical_director ? 1 : 0);
+    return static_cast<int>(e.radars.size() + e.sonars.size() + e.esm_receivers.size() + e.detectors.infrared.size()) + (has_decoys(e) ? 1 : 0) + (e.optical_director || has_cameras(e) ? 1 : 0);
+}
+
+bool Simulation::has_cameras(const Entity& e) {
+    return std::any_of(e.visual_sensors.begin(), e.visual_sensors.end(), [](const auto& eyes) { return eyes.needs_a_cue; });
 }
 
 bool Simulation::has_decoys(const Entity& e) {
@@ -341,15 +345,16 @@ void Simulation::apply_critical_hit(Entity& e, game_critical_hits::Hit hit, doub
             list.erase(list.begin() + static_cast<std::ptrdiff_t>(pick));
             return true;
         };
-        if (!take(e.radars) && !take(e.sonars) && !take(e.esm_receivers)) {
+        if (!take(e.radars) && !take(e.sonars) && !take(e.esm_receivers) && !take(e.detectors.infrared)) {
             const bool decoys = has_decoys(e);
             if (pick == 0 && decoys) {
                 e.chaff_count = 0;
                 for (auto& store : e.countermeasure_inventory) store.quantity = 0;
                 report.push_back("decoys lost");
-            } else if (pick == (decoys ? 1u : 0u) && e.optical_director) { // The guns are left with their own sights.
+            } else if (pick == (decoys ? 1u : 0u) && (e.optical_director || has_cameras(e))) { // The guns are left with their own sights.
+                report.push_back(!has_cameras(e) ? "optical gun director lost" : e.optical_director ? "optical gun director and cameras lost" : "cameras lost");
                 e.optical_director = 0;
-                report.push_back("optical gun director lost");
+                std::erase_if(e.visual_sensors, [](const auto& eyes) { return eyes.needs_a_cue; });
             }
         }
         sensors_changed(e);

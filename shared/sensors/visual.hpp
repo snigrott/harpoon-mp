@@ -4,6 +4,7 @@
 // Infrared sensors have a module of their own: infrared.cpp (GR-109).
 
 #include "common.hpp"
+#include "detectors.hpp"
 #include "radar.hpp"
 #include "visual_rules.hpp"
 
@@ -16,6 +17,10 @@ struct VisualSensorRuntime {
     double max_range_nm = 0.0; // Fitted optic's catalogued limit; 0 means none.
     bool lookout = true;       // Needs people on deck; optics also work through a periscope.
     bool night_vision = false; // Low-light television.
+    bool needs_a_cue = false;  // GR-121: a ship's camera looks closer at what the side has found already.
+    double magnifies = 1.0;    // So many times farther than the eye.
+    double names_within = 0.0; // This share of its range, for certain.
+    double needs_visibility_pct = 0.0;
     double scan_interval_sec = 10.0;
     double next_scan_sec = -1.0;
     double scheduled_scan_sec = -1.0;
@@ -63,6 +68,8 @@ std::optional<VisualObservation> detect(
     const bool from_air = environment.observer_domain == OperatingDomain::Air;
     const int eye = environment.observer_domain == OperatingDomain::Periscope ? sight::PERISCOPE : sensor.visual_size();
     const double visibility = environment.visibility_percent, kyd = d / sight::NM_PER_KYD;
+    if (visual.needs_a_cue && ((!environment.side_holds && !environment.visually_held) || visibility < visual.needs_visibility_pct ||
+            (environment.night && !visual.night_vision) || environment.target_domain == OperatingDomain::Periscope)) return std::nullopt;
     const auto sighting_range = [&](int size) {
         return from_air ? sight::air_to_surface_kyd(size, visibility)
             : sight::surface_to_surface_kyd(eye, size, visibility);
@@ -71,6 +78,7 @@ std::optional<VisualObservation> detect(
     double reach = pair.airborne
         ? sight::to_aircraft_kyd(target.radar_signature <= RadarSignature::Medium, visibility) * environment.visual_group
         : sighting_range(mast_only ? sight::PERISCOPE : target.visual_size());
+    reach *= visual.magnifies;
     if (visual.max_range_nm > 0.0) reach = std::min(reach, visual.max_range_nm / sight::NM_PER_KYD);
     if (kyd > reach || d > environment.visual_horizon_nm) return std::nullopt;
     // One throw decides each Tactical Turn for the whole platform, so a closing
@@ -115,7 +123,7 @@ std::optional<VisualObservation> detect(
     // aircraft are named once inside the range where sighting is certain.
     const bool detail = !environment.night || visual.night_vision;
     observation.recognized = !target.is_missile && !mast_only &&
-        ((ship_from_air && sight::identified_from_air(kyd, reach, detail)) || (detail && (pair.airborne ? kyd <= sight::chance_ranges_kyd(reach)[0]
+        ((visual.needs_a_cue && kyd <= visual.names_within * reach) || (ship_from_air && sight::identified_from_air(kyd, reach, detail)) || (detail && (pair.airborne ? kyd <= sight::chance_ranges_kyd(reach)[0]
             : sight::class_identified(turn_draw(0x33000000), kyd, reach,
                 from_air || kyd <= sight::horizon_kyd(eye), visibility, visual.night_vision))));
     observation.detection_probability = probability;
@@ -126,6 +134,6 @@ std::optional<VisualObservation> detect(
 // The lookouts of a unit with people aboard.
 void post_lookout(Entity& unit);
 // Fits an optic of the sensor database to a unit, if it is one for general visual search.
-void fit(Entity& unit, const nlohmann::json& sensor);
+void fit(Entity& unit, const nlohmann::json& sensor, const detectors::Settings& settings);
 
 } // namespace visual_sensor

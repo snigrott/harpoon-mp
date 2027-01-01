@@ -1,0 +1,20 @@
+{
+  "sensor_id": 999000600,
+  "name": "IR-17",
+  "category": "infrared",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.naval-technology.com/newsletters/chinas-type-052d-destroyer-backbone-of-the-plan"
+  },
+  "description": "Infrared scanner that watches all round for missiles and aircraft",
+  "game_attributes": {
+    "max_range_nm": 12,
+    "active": false,
+    "passive": true
+  },
+  "source_parameters": {
+    "scan_interval_sec": 10,
+    "notes": "Fit from the page named in source. No range was found in public. PROVISIONAL: 12 nm against a supersonic missile, a judgement (GR-121)."
+  }
+}

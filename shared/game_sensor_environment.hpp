@@ -142,6 +142,7 @@ struct GameDetectionEnvironment {
     double visibility_percent = 100.0;
     bool night = false;
     bool visually_held = false;  // This platform saw the target on its last looks.
+    bool side_holds = false;     // Somebody of the side had it within a minute.
     double sight_bonus = 0.0;    // Cueing and background, added to the chance.
     int visual_group = 1;        // Formations are seen two or three times as far.
     bool submarine_hull = false; // From the air: hull seen below the surface.
