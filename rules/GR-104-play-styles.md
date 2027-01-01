@@ -45,8 +45,7 @@ From the strongest to the weakest, one rule at a time:
 6. The player's own `defaults` in `player/doctrines.json`. They count more than Normal, less than another style.
 7. The `defaults` in `config/doctrines.json`.
 
-So another style chosen by the host replaces those side rules that the style names, and leaves missions and units alone. **In the default scenario most
-of RED's fighting ships have missions**: a style changes the ships west of Norway most.
+So another style chosen by the host replaces those side rules that the style names, and leaves missions and units alone.
 
 ## Who chooses, who knows
 

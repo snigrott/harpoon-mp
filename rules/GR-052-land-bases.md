@@ -18,7 +18,7 @@ aircraft ([GR-050](GR-050-air-operations.md)).
   ([GR-117](GR-117-strikes-on-bases.md)). At half its points flying stops. At none the base and the aircraft on
   it are lost.
 
-The default scenario has six bases on each side, and Iowa within gun range of Andoya. Records are in `database/facilities/`.
+The default scenario has one base on each side. Records are in `database/facilities/`.
 
 ## Limitations
 

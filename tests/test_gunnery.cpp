@@ -52,7 +52,7 @@ struct Duel {
     Entity& other() { return *find(b); }
     explicit Duel(double range_nm, bool radar) {
         const auto root = std::filesystem::path(HARPOON_SOURCE_DIR);
-        CHECK(miles::load(sim, (root / "scenarios" / "default.json").string().c_str(), root));
+        CHECK(miles::load(sim, (root / "tests/scenarios/norwegian_sea_large.json").string().c_str(), root));
         a = named(sim, "Iowa").id; b = named(sim, "New Jersey").id;
         sim.entities.erase(std::remove_if(sim.entities.begin(), sim.entities.end(),
             [&](const Entity& e) { return e.id != a && e.id != b; }), sim.entities.end());

@@ -9,7 +9,7 @@
   },
   "description": "A-6E navigation and attack radar",
   "game_attributes": {
-    "max_range_nm": 100,
+    "max_range_nm": 150.0,
     "active": true,
     "passive": false,
     "radar_generation": 3,
@@ -19,20 +19,23 @@
     "scan_interval_sec": 4,
     "capabilities": [
       "surface_search"
-    ]
+    ],
+    "max_detection_range_nm": 150
   },
   "derived_attributes": {
     "status": "calculated",
-    "method": "Half of the catalogue's AN/APS-115 (GR-032)",
-    "model_version": "harpoon-mp-estimates-v1",
+    "method": "CMO max_detection_range_nm spread over target sizes as in published Harpoon V radars, up to the radar's own maximum (GR-020)",
+    "model_version": "harpoon-mp-radar-v3",
     "surface_detection_range_nm": {
-      "large": 100.0,
-      "medium": 78.2,
-      "small": 44.5,
-      "very_small": 25.0,
-      "stealthy": 14.1
+      "large": 150.0,
+      "medium": 117.2,
+      "small": 66.8,
+      "very_small": 37.5,
+      "stealthy": 21.1
     },
-    "notes": "Estimates, not published figures."
+    "notes": "Harpoon-MP calculation, not CMO values.",
+    "reference_size": "large",
+    "surface_maximum_nm": 150.0
   },
-  "notes": "ESTIMATED (GR-032). No range was found in public. PROVISIONAL: 100 nm against the largest ships, half that of the P-3C's AN/APS-115; 120 degrees ahead; generation 3 and a 4 s scan interval."
+  "notes": "ESTIMATED (GR-032). PROVISIONAL: 120 degrees ahead; generation 3 and a 4 s scan interval. January 1, 2027: maximum range of 150 nm from CMO (https://command-index.com, January 1, 2027). Replaces the judgement of 100 nm."
 }
