@@ -170,6 +170,8 @@ add_executable(sim_client
     client/v2/main.cpp
     client/v2/StartWindow.hpp
     client/v2/StartWindow.cpp
+    client/v2/ServerManager.cpp
+    client/v2/ServerManager.hpp
     client/v2/LocalServer.hpp
     client/v2/LocalServer.cpp
     client/v2/Theme.hpp
@@ -306,6 +308,10 @@ if(BUILD_TESTING)
     # GR-032: the estimated records must match the formulas and facts they came from.
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
+        if(UNIX)
+            add_test(NAME server_modes COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_server_modes.py $<TARGET_FILE:sim_server> ${CMAKE_CURRENT_SOURCE_DIR})
+            set_tests_properties(server_modes PROPERTIES TIMEOUT 360)
+        endif()
         add_test(NAME turn_mail COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_turn_mail.py)
         add_test(NAME sources COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tools/sources.py --check)
         add_test(NAME aircraft_data_gaps COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tools/aircraft_data_gaps.py --check)
@@ -570,6 +576,12 @@ if(BUILD_TESTING)
     target_compile_definitions(test_server_startup PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME server_startup COMMAND test_server_startup)
     harpoon_windows_executable(test_server_startup)
+
+    add_executable(test_server_lifecycle tests/test_server_lifecycle.cpp)
+    target_include_directories(test_server_lifecycle PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/shared)
+    target_link_libraries(test_server_lifecycle PRIVATE nlohmann_json::nlohmann_json)
+    add_test(NAME server_lifecycle COMMAND test_server_lifecycle)
+    harpoon_windows_executable(test_server_lifecycle)
 
     add_executable(test_server_console tests/test_server_console.cpp)
     target_include_directories(test_server_console PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/shared)

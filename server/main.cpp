@@ -1,5 +1,6 @@
 #include "chat.hpp"
 #include "startup.hpp"
+#include "lifecycle.hpp"
 #include "console.hpp"
 #include "network_settings.hpp"
 #include "picture_packing.hpp"
@@ -704,6 +705,10 @@ int main(int argc, char** argv) {
     }
     if (options.version) { std::printf("Harpoon MP %s (%s)\n", HARPOON_MP_VERSION, HARPOON_GIT_COMMIT); return 0; }
     if (options.start_window) return open_start_window(executable_path(argv[0]));
+    server_lifecycle::install();
+    server_lifecycle::Control control;
+    try { if (!options.check) control.open(options.control_dir); }
+    catch (const std::exception& e) { std::fprintf(stderr, "%s\n", e.what()); return 2; }
     server_config::Settings settings{};
     const auto& stop_with_input = settings.stop_with_input;
     auto& seed = settings.seed;
@@ -774,6 +779,8 @@ int main(int argc, char** argv) {
             std::printf("Configuration valid: %s (data root %s)\n", config_file.string().c_str(), project_root.string().c_str());
             return 0;
         }
+        if (stop_with_input)
+            std::thread([] { while (std::fgetc(stdin) != EOF) {} input_closed = true; }).detach();
         if (!scenario_arg.empty()) scenario_json_path = input_path(scenario_arg, project_root);
         else scenario_json_path = project_root / "scenarios" / "default.json";
         if (!resume_arg.empty()) resume_arg = input_path(resume_arg, project_root);
@@ -959,7 +966,6 @@ int main(int argc, char** argv) {
     };
     report_own_records();
     log_line("Random seed: " + std::to_string(sim.seed()));
-    log_line(std::string("Scenario ready: ") + scenario_json_path.string());
     if (allow_debug_view) log_line("[DEBUG] Server-truth view enabled for joined clients" +
         std::string(allow_remote_debug_view ? " on ANY address" : " on this computer only") + "; not for competitive play");
     update_status(sim, clients);
@@ -999,6 +1005,7 @@ int main(int argc, char** argv) {
     if (!resume_arg.empty()) scenario_file = start.scenario_file;
 
     GameJournal journal;
+    fs::path journal_path;
     TurnReports turn_reports; // GR-068. Beside the game file.
     const auto save_game = [&] {
         GameJournal::Start now{scenario_file, std::string(HARPOON_MP_VERSION) + " " + HARPOON_GIT_COMMIT, {}, sim.seed(), computer,
@@ -1009,6 +1016,7 @@ int main(int argc, char** argv) {
         const std::string name = "harpoon-game-" + time_stamp();
         auto path = games / (name + ".hgame");
         for (int copy = 2; std::filesystem::exists(path, failed); ++copy) path = games / (name + "-" + std::to_string(copy) + ".hgame");
+        journal_path = path;
         now.scenario = played_scenario;
         turn_reports = TurnReports{};
         if (turns.on()) turn_reports.open(TurnReports::beside(path));
@@ -1017,6 +1025,7 @@ int main(int argc, char** argv) {
     };
     if (resume_arg.empty()) save_game();
     else {
+        journal_path = resume_arg;
         if (start.program != std::string(HARPOON_MP_VERSION) + " " + HARPOON_GIT_COMMIT)
             log_line("[WARN] The game was saved by another build: " + start.program);
         log_line("Resuming " + resume_arg.string() + " ...");
@@ -1024,7 +1033,14 @@ int main(int argc, char** argv) {
         double told = 0.0;
         if (!journal.resume(resume_arg, sim, computer_players, problem, [&](const Simulation& at) {
                 if (at.sim_time - told >= 1800.0) { told = at.sim_time; log_line("Resuming: game time " + std::to_string(static_cast<int>(told / 60.0)) + " min", told); }
-            })) {
+            }, [&] { return server_lifecycle::requested || input_closed || control.stop(); })) {
+            if (problem == "resume cancelled") {
+                log_line("Server stopped: resume cancelled");
+                enet_host_destroy(server);
+                enet_deinitialize();
+                control.finish(0, "resume cancelled");
+                return 0;
+            }
             log_line("[WARN] Cannot resume: " + problem);
             log_line("Cannot resume " + resume_arg.string() + ": " + problem + ".");
             enet_host_destroy(server);
@@ -1040,9 +1056,10 @@ int main(int argc, char** argv) {
         last_tick_time = std::chrono::steady_clock::now();
         log_line("Game resumed at T+" + std::to_string(static_cast<int>(sim.sim_time)) + " s", sim.sim_time);
     }
+    if (resume_arg.empty()) log_line(std::string("Scenario ready: ") + scenario_json_path.string());
     bool journal_lost = !journal.good();
     // GR-101. Before the start and in a pause nobody's time runs.
-    bool waiting = (network.wait_in_lobby || lobby_arg) && resume_arg.empty();
+    bool waiting = lobby_arg.value_or(network.wait_in_lobby) && resume_arg.empty();
     std::string paused_by;
     bool end_told = sim.outcome && sim.outcome->at_sec < sim.sim_time - 1.0; // GR-112: resumed after they had gone on.
     uint64_t arrivals = 0;
@@ -1094,7 +1111,7 @@ int main(int argc, char** argv) {
         shown_rate = 1;
         reported_progress.clear();
         paused_by.clear();
-        waiting = network.wait_in_lobby || lobby_arg;
+        waiting = lobby_arg.value_or(network.wait_in_lobby);
         end_told = false;
         unit_command.clear();
         next_contact_lineage_report_sec = 15.0;
@@ -1173,14 +1190,13 @@ int main(int argc, char** argv) {
     picture_packing::Packer packer;
     double next_picture = 0.0;
 
-    // The client keeps this pipe open. It closes even when the client crashes.
-    if (stop_with_input)
-        std::thread([] {
-            while (std::fgetc(stdin) != EOF) {}
-            input_closed = true;
-        }).detach();
-
-    while (!input_closed) {
+    server_lifecycle::Policy lifecycle;
+    const char* reason = nullptr;
+    double next_status = 0;
+    while (!reason) {
+        if (server_lifecycle::requested) { reason = "stop signal"; break; }
+        if (input_closed) { reason = "the program that started it has ended"; break; }
+        if (control.stop()) { reason = "local manager requested stop"; break; }
         set_crash_checkpoint(CrashCheckpoint::NetworkEvents);
         if (finder.arrived()) { show_addresses(); send_players(); }
         ENetEvent event;
@@ -1241,6 +1257,7 @@ int main(int argc, char** argv) {
                                 else if (result.result == JoinResultCode::Accepted) {
                                     it->second.side = request.side;
                                     it->second.joined = true;
+                                    lifecycle.had_players = true;
                                     it->second.arrived = ++arrivals;
                                     if (const auto seen = sim.map_effects.find(it->second.side); seen != sim.map_effects.end()) it->second.last_effect = seen->second.last(); // Not what happened before.
                                     name_player(event.peer);
@@ -1612,6 +1629,17 @@ int main(int argc, char** argv) {
         enet_host_flush(server);
         set_crash_checkpoint(CrashCheckpoint::Dashboard);
         update_status(sim, clients, &computer_players);
+        const int joined = players[0] + players[1] + players[2];
+        if (control.active() && real_sec >= next_status) {
+            next_status = real_sec + 1;
+            nlohmann::json names = nlohmann::json::array();
+            for (const auto& [peer, client] : clients)
+                if (client.joined) names.push_back({{"name",client.name},{"side",player_side_name(client.side)}});
+            control.publish({{"state","running"},{"pid",process_id},{"port",listening_port},
+                {"players",names},{"game_seconds",sim.sim_time},{"log",scenario_files::utf8(diagnostic_log_path)},
+                {"journal",scenario_files::utf8(journal_path)}});
+        }
+        reason = lifecycle.update(settings, joined, sim.outcome.has_value(), real_sec);
         std::this_thread::sleep_for(std::chrono::milliseconds(90));
     }
 
@@ -1619,9 +1647,20 @@ int main(int argc, char** argv) {
         terminal_dashboard = false;
         std::fprintf(console_stream, "\033[%d;1H\n", terminal_rows());
     }
-    log_line("Server stopped: the program that started it has ended", sim.sim_time);
-    for (const auto& [peer, client] : clients) enet_peer_disconnect_now(peer, 0);
+    const bool saved = !journal_lost && journal.finish();
+    if (!saved) log_line("[WARN] Game journal could not be finished", sim.sim_time);
+    log_line(std::string("Server stopped: ") + reason, sim.sim_time);
+    // Allow reliable game-over and disconnect messages to be delivered.
+    for (const auto& [peer, client] : clients) enet_peer_disconnect_later(peer, 0);
+    enet_host_flush(server);
+    const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
+    ENetEvent remaining;
+    while (std::chrono::steady_clock::now() < until && server->connectedPeers > 0) {
+        if (enet_host_service(server, &remaining, 10) > 0 && remaining.type == ENET_EVENT_TYPE_RECEIVE)
+            enet_packet_destroy(remaining.packet);
+    }
     enet_host_destroy(server);
     enet_deinitialize();
-    return 0;
+    control.finish(saved ? 0 : 1, reason);
+    return saved ? 0 : 1;
 }
