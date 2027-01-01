@@ -94,7 +94,6 @@ Detection, classification and identification change only where they break the ga
 | S6 | Time to stream a towed array | 5.4.2 | S |  |  |
 | S7 | Lasers, wake sensors, starshells, searchlights and smoke (low priority) | 5.6, 5.7.3, 5.8.7 | M |  |  |
 | S8 | Check calculated radar and sonar ranges of Soviet and Chinese sets against published ones. | 5.2.4, 5.4.6 | L |  | American ship radars are done (GR-020). The rest is blocked: we have only *America's Navy* |
-| S14 | Keep signal range and maximum apart in play: clutter, jamming and weather shorten the signal, then the maximum and the horizon cut it off. The records have `surface_maximum_nm` and `air_maximum_nm`; the ranges must then go beyond them. | 5.2 | M |  | Changes long-range air search and aircraft radars: compare battles before and after |
 | S10 | Aircraft that find the place of a radar by themselves. No such set is in the catalogue yet. | 5.3.1 | M |  |  |
 | S11 | Height limits of airborne radars; over-the-horizon radars. W6 needs the second. | 5.2.5, 5.2.6 | M |  |  |
 | S12 | Sighting targets on land, local squalls, smoke from funnels. X1 needs the first. | 5.8.5, 5.8.6.3, 5.8.11 | S |  |  |
@@ -537,6 +536,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2027-01-01 | Claude, for Lunhoa (mines session) | Mines, stage 2 (X4, GR-127): marks for mines met, safe lanes and passages, sweeping by ships and helicopters, hunting. Avenger, Natya and MH-53E and Kaohsiung airport (catalogue ids 999000306 to 999000309), Tutorial 5. |
 | 2027-01-01 | Claude, for Dale (Harpoon sources) | A small default scenario, 23 units: on each side two ships with a helicopter, a submarine and a base with five aircraft; three merchants. The old one, 148 units, is `tests/scenarios/norwegian_sea_large.json`, for tests only. |
 | 2027-01-01 | Claude, for Dale (Harpoon sources) | Quick tests and GitHub checks for 3 to 5 minutes a merge: tests about a few ships no longer play the large scenario, six long battles carry the label `long` and run at night, the game and the client are checked side by side, a merge does not test again, and release builds run at night or with the label `full-tests`. |
+| 2027-01-01 | Claude, for Dale (Harpoon sources) | S14 (GR-020): clutter, jamming and weather shorten the echo; then the radar's own maximum and the horizon cut it off. Large targets keep more range in clutter; in clear conditions nothing changes. No record changed: the game works the echo out from each table. |
 
 - Norway aviation follow-up (PR #269): IDs 999000536–999000578 allocated; unused 579–599 released on merge. Historical period carrier, land and maritime aircraft, facilities, four submarine classes, mine and free bombs added; depth-charge runtime omitted pending ASW engine work. Sources and limitations in [catalogue notes](docs/NORWAY_1940_CATALOG.md). No shared engine code changed.
 

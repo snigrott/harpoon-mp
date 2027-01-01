@@ -2169,8 +2169,28 @@ int main() {
     check(palmFrond != nullptr);
     check(palmFrond->surface_search);
     check(std::abs(palmFrond->scan_interval_sec - 3.0) < 1e-9);
-    check(std::abs(palmFrond->surface_detection_nm[0] - 30.0) < 1e-9);
+    check(std::abs(palmFrond->surface_maximum_nm - 30.0) < 1e-9);
+    check(std::abs(palmFrond->surface_detection_nm[0] - 1.78 * 25.0) < 1e-9); // The echo carries farther than the set shows.
     check(std::abs(palmFrond->surface_detection_nm[1] - 25.0) < 1e-9);
+    { // GR-020: what weakens the echo comes first, then the set's maximum, then the horizon.
+        const auto near = [](double a, double b) { return std::abs(a - b) < 1e-6; };
+        GameDetectionEnvironment clear{}; clear.radar_terrain = 1.0; clear.horizon_nm = 1000.0; clear.radar_visibility_scale = 1.0; clear.radar_visibility_limit_nm = 1000.0;
+        const auto reach = [&](const RadarSensorRuntime& radar, size_t size, bool air, const GameDetectionEnvironment& e) { return radar_sensor::reach_in(radar, size, air, e).envelope_nm; };
+        check(near(reach(*palmFrond, 0, false, clear), 30.0) && near(reach(*palmFrond, 1, false, clear), 25.0)); // As in the table.
+        auto weak = clear; weak.radar_terrain = 0.8;
+        check(near(reach(*palmFrond, 0, false, weak), 30.0) && near(reach(*palmFrond, 1, false, weak), 20.0)); // Echo to spare.
+        weak.radar_terrain = 0.5;
+        check(near(reach(*palmFrond, 0, false, weak), 0.5 * 1.78 * 25.0)); // None left.
+        auto jammed = clear; jammed.jamming_noise = 15.0; jammed.noise_per_generation = 1.0; // Half the range.
+        check(near(reach(*palmFrond, 0, false, jammed), 0.5 * 1.78 * 25.0) && near(reach(*palmFrond, 1, false, jammed), 12.5));
+        check(radar_sensor::reach_in(*palmFrond, 0, false, clear).ground_nm(0.0) <= 30.0);
+        // A table whose large target was not cut stays as it is; one whose medium target was cut too gets it back from the small one.
+        double whole[5]{56.0, 25.0, 14.0, 8.0, 4.5}, cut[5]{40.0, 40.0, 31.35, 14.0, 7.9}, air[5]{260.0, 210.0, 150.0, 60.0, 18.0};
+        const double none = std::numeric_limits<double>::infinity();
+        check(separate_maximum(whole, false, none) == none && whole[0] == 56.0);
+        check(separate_maximum(cut, false, none) == 40.0 && near(cut[1], 55.0) && near(cut[0], 1.78 * 55.0) && cut[2] == 31.35);
+        check(separate_maximum(air, true, none) == 260.0 && near(air[0], 1.43 * 210.0) && air[1] == 210.0);
+    }
     // CMO platform 593 lists the MGK-335 Platina hull sonar and Rum Tub ESM.
     check(slava.sonars.size() == 1 && slava.sonars.front().sensor_id == 1362);
     check(slava.active_sonar_range_nm == 4.3);
