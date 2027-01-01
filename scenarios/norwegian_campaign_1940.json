@@ -457,7 +457,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 64.685,
-        "longitude": 3.6750000000000003
+        "longitude": 3.675
       },
       "navigation": {
         "heading_deg": 45,
@@ -493,7 +493,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 61.885,
-        "longitude": 0.47500000000000003
+        "longitude": 0.475
       },
       "navigation": {
         "heading_deg": 65,
@@ -684,7 +684,7 @@
       "name": "Gneisenau",
       "side": "RED",
       "position": {
-        "latitude": 57.834999999999994,
+        "latitude": 57.835,
         "longitude": 4.075
       },
       "navigation": {
@@ -738,8 +738,8 @@
       "name": "Z5 Paul Jacobi",
       "side": "RED",
       "position": {
-        "latitude": 63.834999999999994,
-        "longitude": 7.4750000000000005
+        "latitude": 63.835,
+        "longitude": 7.475
       },
       "navigation": {
         "heading_deg": 260,
@@ -757,7 +757,7 @@
       "side": "RED",
       "position": {
         "latitude": 63.87,
-        "longitude": 7.550000000000001
+        "longitude": 7.55
       },
       "navigation": {
         "heading_deg": 260,
@@ -775,7 +775,7 @@
       "side": "RED",
       "position": {
         "latitude": 67.235,
-        "longitude": 10.774999999999999
+        "longitude": 10.775
       },
       "navigation": {
         "heading_deg": 250,
@@ -793,7 +793,7 @@
       "side": "RED",
       "position": {
         "latitude": 60.17,
-        "longitude": 3.0999999999999996
+        "longitude": 3.1
       },
       "navigation": {
         "heading_deg": 270,
@@ -811,7 +811,7 @@
       "side": "RED",
       "position": {
         "latitude": 60.1,
-        "longitude": 2.9499999999999997
+        "longitude": 2.95
       },
       "navigation": {
         "heading_deg": 270,
@@ -883,7 +883,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 60.135,
-        "longitude": -0.7250000000000001
+        "longitude": -0.725
       },
       "navigation": {
         "heading_deg": 50,
@@ -938,7 +938,7 @@
       "side": "BLUE",
       "position": {
         "latitude": 62.135,
-        "longitude": -0.22499999999999998
+        "longitude": -0.225
       },
       "navigation": {
         "heading_deg": 40,
