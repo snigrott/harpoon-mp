@@ -170,6 +170,8 @@ add_executable(sim_client
     client/v2/main.cpp
     client/v2/StartWindow.hpp
     client/v2/StartWindow.cpp
+    client/v2/ServerManager.cpp
+    client/v2/ServerManager.hpp
     client/v2/LocalServer.hpp
     client/v2/LocalServer.cpp
     client/v2/Theme.hpp

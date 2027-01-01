@@ -1,3 +1,4 @@
+#include "settings_changes.hpp"
 #include "server_settings.hpp"
 #include <cstdlib>
 #include <iostream>
@@ -17,6 +18,17 @@ void write(const fs::path& file, const std::string& contents) {
 }
 
 int main() {
+    {
+        const nlohmann::json before = {{"game",{{"seed",123},{"computer",true}}},{"other",4}};
+        auto after = before; after["game"]["seed"] = nullptr;
+        const auto delta = settings_changes(before,after);
+        const nlohmann::json wanted = {{"game",{{"seed",nullptr}}}};
+        CHECK(delta == wanted);
+        auto merged = before; server_config::overlay(merged,delta);
+        CHECK(merged == after);
+        CHECK(settings_changes(before,before).empty());
+    }
+
     const fs::path source = HARPOON_SOURCE_DIR;
     const auto root = fs::temp_directory_path() / ("harpoon-server-config-" + std::to_string(std::random_device{}()));
     fs::create_directories(root / "config");

@@ -178,6 +178,10 @@ For games in turns, `python3 tools/turn_mail.py` sends each side its summary of 
 
 `--stop-with-input` stops the server when its standard input closes. The start window uses it, so that no server is left behind.
 
+### Server Manager
+
+Choose **Server Manager** in the start window to run a dedicated server without joining as a player. The Server and Network settings tabs show the effective JSON from the shipped and player files; edit the values, use **Check**, and **Save**. Only changed values go into the player overrides; malformed files are not replaced. All server settings are read at startup, so use **Restart** to apply saved changes. Start and restart use the shared network port and deliberately keep the server alive if the manager closes. The status shows the running UDP port, time and joined players, and the log tab shows private diagnostics (or startup output if no diagnostic log is enabled). Stop waits for the server to finish its saved game journal. Reopening the manager reconnects to its own local control directory; it does not control unrelated servers. See [SERVER_CONFIG.md](SERVER_CONFIG.md) for individual settings.
+
 ### Running a dedicated service
 
 Build without Qt using `cmake -S . -B build-server -DHARPOON_BUILD_CLIENT=OFF` (see the build guide for dependencies), then `cmake --build build-server --target sim_server`. Start the server in the foreground; it does not fork or need a terminal. Ctrl-C (SIGINT) or SIGTERM closes the journal and quits. A successful stop returns 0; invalid settings return 2 and a runtime or journal failure returns 1. The dedicated default leaves the server running when everyone disconnects or a game finishes. In `player/server.json`, set `lifecycle.on_empty` to `"stop"` and `idle_seconds` to the desired wall-clock grace period after the last joined player leaves (a new player cancels it). Set `on_finished` to `"stop"` to stop after announcing the result. Do not set `stop_with_input` for a service; `--keep-running` overrides it.

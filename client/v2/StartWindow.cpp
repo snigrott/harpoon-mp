@@ -6,6 +6,7 @@
 #include "ClientSettings.hpp"
 #include "start_game.hpp"
 #include "StartWindow.hpp"
+#include "ServerManager.hpp"
 #include "player_name.hpp"
 #include "MainWindow.hpp"
 #include "PlayView.hpp"
@@ -131,6 +132,14 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
             }
             database_->bringUp();
         } catch (const std::exception& problem) { QMessageBox::warning(this, "Database Editor", QString::fromUtf8(problem.what())); }
+    });
+    auto* manager = new QPushButton("Server Manager", nav);
+    manager->setEnabled(!root_.empty());
+    navColumn->addWidget(manager);
+    connect(manager, &QPushButton::clicked, this, [this] {
+        auto* window = dynamic_cast<ServerManager*>(findChild<QDialog*>("ServerManager", Qt::FindDirectChildrenOnly));
+        if (!window) { window = new ServerManager(root_, this); window->setAttribute(Qt::WA_DeleteOnClose); }
+        window->show(); window->raise(); window->activateWindow();
     });
     navColumn->addStretch(1);
     auto* controlsRow = new QWidget(nav);
