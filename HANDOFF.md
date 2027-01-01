@@ -22,15 +22,14 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **ChatGPT — Server modernization** | SM8; headless CMake build only | `server-headless-build` | Claimed December 31, 2026; both merge gates cleared |
-| **ChatGPT — Server modernization** | SM2; versioned Qt-free server configuration | `server-config` | Claimed January 1, 2027 at owner direction; isolated loader work only until SM8 merges |
+| **ChatGPT — Norway 1940** | N1; period Norwegian naval catalogue, linked records, images and scenario data; IDs 999000579–599 reserved | `catalogue/norway-naval-n1` | Claimed January 1, 2027; no shared engine changes; N2/N3 follow N1 |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
-| **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
-| **Mines** | X4 | None open | Stage 1 is merged (#256, GR-113). Stage 2 is next: known fields, sweeping, hunting |
+| **Mines** | X4, stage 2: known fields, safe passages, sweeping, hunting. Files: `shared/game_mines.hpp`, `mine_settings.hpp`, `shared/sim/mines.cpp`, new files of its own, and small changes in `protocol.hpp`, `snapshot.cpp`, `MainWindow.*` and `TacticalPlotWidget.*` | `mines-2` | Claimed January 1, 2027 at the owner's direction. Stage 1 is merged (#256, GR-113). #283 is merged, so stage 3 is free to follow |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
 | **Rulebook** (Dale's chat on the rulebook) | A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | None open | S4 and S9 are done, A13 is next |
+| **ChatGPT — Server modernization** | SM3; startup parser and settings integration | `server-startup` | Claimed January 1, 2027; SM2 contract complete |
 
-**Numbers in use:** rule pages up to GR-124, of which GR-113 is kept for mines. Take GR-127 next, and add a line here before you use a number:
+**Numbers in use:** rule pages up to GR-126, of which GR-113 is kept for mines. Take GR-127 next, and add a line here before you use a number:
 
 | Rule page | Kept for |
 |---|---|
@@ -38,7 +37,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | GR-125 | The computer attacks bases |
 | GR-126 | Escorts, patrols and tankers of the computer |
 
-**Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; everybody else goes on from `next_id` in `database/id_registry.json`. 999000600 and 999000601 are used (S9); Norway can go on from 999000579.
+**Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; everybody else goes on from `next_id` in `database/id_registry.json`. 999000600 and 999000601 are used (S9); 999000579–999000599 reserved for Norway N1; do not allocate elsewhere until released.
 
 **Files of the two new tasks:** the computer's air war has `shared/doctrine/air.cpp`, `commander.*`, `computer_players.*` and new files of its own. The weapons session has `shared/sim/bombs.cpp`, `strikes.cpp`, `air_combat.cpp`, `comms.cpp` and the jammers and decoys.
 
@@ -53,7 +52,7 @@ The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, so
 | Item | Work package | State |
 |---|---|---|
 | N0 | Geographic dispersion, multi-day original scenario, doctrine, secondary units and objectives | Merged in #281 — 76 units, 96h, 57 images; runtime validation pending |
-| N1 | Norwegian naval class profiles, sourced data and image coverage | Next — research started; weapon-fit gaps identified, claim IDs before editing |
+| N1 | Norwegian naval class profiles, sourced data and image coverage | Claimed — source-backed Norwegian naval catalogue and licensed images; IDs 999000579–599 reserved |
 | N2 | Period WWII sensor catalogue | Queued, after N1 |
 | N3 | Period logistics catalogue | Queued, after N2 |
 | N4 | ASW engine W4/A5 | Separate engine assignment |
@@ -239,13 +238,11 @@ Notes in the [plan for 2.7](docs/PLAN_2.7.md).
 
 **Owner direction, December 31, 2026.** One authoritative C++ server, one set of server settings in JSON, and one shared way to start it. Four modes: dedicated without a display (terminal or service), dedicated and managed in a window (the administrator need not play), host and play (private single-player too), and join only. The Qt desktop client remains the only game client. This is infrastructure work, not a change to the rules of the game or the network protocol.
 
-**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is claimed and under way; #256 and #259 are merged. SM2 is claimed at the owner's direction for isolated preparation; it will not merge before SM8. The remaining items are unclaimed. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
+**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is complete (see Done); SM2 is complete (see Done); SM3 is claimed and under way. SM6 may begin editing work after SM2 merges. The remaining items are unclaimed. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| SM8 | Build the server without Qt, sound and graphics: a CMake option that leaves out the client, the editor, their libraries and their tests, and a check that such a build works. | | S | ChatGPT — Server modernization | Second, so that the shared code of SM2 and later cannot come to need Qt. Branch `server-headless-build`. `CMakeLists.txt` only, in one small commit, after #256 and #259 are merged: both add files there. Ask before adding a build on GitHub. |
-| SM2 | List every server setting there is. Define `server.json` with a version, and one loader for it without Qt: types, checks, saving in one step. | | M | ChatGPT — Server modernization | After SM8; `server-config`. New files; `network_settings.hpp` stays as it is but for small additions. Agree the contract below before SM3 or SM6 starts. |
-| SM3 | `sim_server` reads the settings; move the reading of options out of `main`. Add `--config`, `--help`, `--version` and `--check-config`. All of today's options keep working. | | M | | After SM2; `server-startup`. |
+| SM3 | `sim_server` reads the settings; move the reading of options out of `main`. Add `--config`, `--help`, `--version` and `--check-config`. All of today's options keep working. | | M | ChatGPT — Server modernization | After SM2; `server-startup`. |
 | SM4 | Short console output instead of the dashboard by default; keep the dashboard and the event view for development. Severity, destination, format, how often the status is shown, and tracing of contacts and network as settings. Game files stay separate. | | M | | After SM3; `server-console`. **The start window reads the server's lines** (`READY`, `RESUMED`, `RESUMING`, `NOT_RESUMED`, `PORT_IN_USE` and `BAD_SCENARIO` in `shared/start_game.hpp`): every output mode must still print them, with a test. O1 is related. |
 | SM5 | Stop cleanly on SIGINT, SIGTERM and when the window that started it asks: finish the game file, right exit code. What to do when nobody is left or the game ends, as a setting. Runs in the foreground, for systemd. | | M | | After SM4; `server-lifecycle`. With the guide for running a server (O3). `packaging/windows/play.cpp` starts the server by itself and kills it at the end: it must stop it cleanly. |
 | SM6 | Server Manager, a window of the Qt client: open, check, edit and save the settings; start, stop and restart its own server; status, players and logs; says which changes need a restart. | | L | | `server-manager`. The editing part can start after SM2; starting and stopping waits for SM5. |
@@ -269,7 +266,7 @@ SM9, a final round of tests, is dropped as an item of its own: each item brings 
 | Files | Who has them |
 |---|---|
 | `server/main.cpp` | SM1, SM3, SM4 and SM5, one after the other |
-| `CMakeLists.txt` | SM8, now that #256 and #259 are merged. Otherwise only the lines for new files |
+| `CMakeLists.txt` | SM8 is finished; otherwise only the lines for new files |
 | `client/v2/StartWindow.*`, `LocalServer.*`, `client/v2/main.cpp`, `shared/start_game.hpp` | SM7. SM6 agrees with it how a server is started and stopped |
 | `packaging/windows/play.cpp` | SM5 |
 | `client/v2/MainWindow.*` | Free: mines (#256) and weapons (#258) are merged. SM6 and SM7 add only a menu entry |
@@ -370,6 +367,10 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 ## Done
 
 ### Server modernization
+
+- **SM2.** Version 1 server settings contract: `config/server.json`, `config/schemas/server.schema.json`, Qt-free `shared/server_settings.hpp` and [settings inventory](docs/SERVER_CONFIG.md). Strict validation, nested overrides and atomic saving; network file remains separate. Standalone and headless CMake `server_config` tests passed; schema validates shipped defaults. SM3 adopts the loader; SM6 reuses it.
+
+- **SM8.** CMake option `HARPOON_BUILD_CLIENT=OFF` builds the dedicated server (and non-client tests if enabled) without Qt, miniaudio or libwebp; default ON preserves the desktop build. Linux configure, server build, no-display startup/EOF stop and `test_start_game` passed; dynamic linkage has no Qt or media libraries. Work PR: #280 (`server-headless-build`).
 
 - **SM1.** One normalized, absolute game-data root for default scenarios, explicit scenarios, random hunt, saved games, network settings, maps and logs; explicit `--data-root` overrides discovery. CLI paths that exist remain caller-relative; missing relative paths are also tried under the data root. Linux full server build, nine live startup smoke cases and `test_start_game` passed locally. No Qt, protocol, sensor or rule changes; Windows/macOS runtime not tested. Work PR: #267 (`server-paths`). All tests passed again after merging #256, #270, #271 and #272.
 
@@ -519,6 +520,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Lunhoa (mines session) | Mines, stage 1 (X4, GR-113): six mines, fields in scenarios, laying by ships, submarines and aircraft. The training scenarios moved off Kaohsiung, with three merchants on a shipping lane, and a fourth one for mines. Catalogue ids 999000300 to 999000305. |
 | 2026-12-31 | Claude, for Dale (Harpoon sources) | All ship modifiers of the publisher's Damage Point Summary in the formulas, tested against ten published classes (GR-026). No record changed. |
 | 2026-12-31 | Claude, for Lunhoa (mines session) | Recorded the owner's decision: merge when all tests pass on your own machine, without waiting for GitHub's check. |
+| 2026-12-31 | Claude, for Dale (computer's air war) | Scenario *Strike on Andoya, 1989*. The computer's bombers fly high until they are near, so that short-legged ones get there. All three branches of the task are done. |
 | 2026-12-31 | Claude, for Dale (Harpoon sources) | 16 records of ships laid down before 1925 have 15% fewer damage points, as the publisher rates them (GR-026, owner's decision). |
 | 2026-12-31 | Claude, for Dale (rulebook session) | Infrared scanners and cameras of ships (S9, GR-121). |
 | 2026-12-31 | Claude, for Dale (Harpoon sources) | The Fubuki, Akatsuki and Takao have 15% fewer damage points for their aluminum superstructure, as the publisher rates them (GR-026, owner's decision). |

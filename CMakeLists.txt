@@ -4,6 +4,9 @@ project(harpoon_mp VERSION 2.7 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Dedicated servers need neither Qt nor the desktop media libraries.
+option(HARPOON_BUILD_CLIENT "Build the Qt desktop client and editors" ON)
+
 # Reuses what was compiled before from the same source, also in a new build folder. Used when installed.
 option(HARPOON_CCACHE "Compile through ccache when it is installed" ON)
 if(HARPOON_CCACHE AND NOT CMAKE_CXX_COMPILER_LAUNCHER AND NOT MSVC)
@@ -40,6 +43,8 @@ FetchContent_MakeAvailable(enet)
 target_include_directories(enet PUBLIC ${enet_SOURCE_DIR}/include)
 harpoon_configure_enet()
 
+find_package(Threads REQUIRED)
+if(HARPOON_BUILD_CLIENT)
 find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
 
 # GR-077: miniaudio plays the battle sounds with the system's own audio; nothing else to install.
@@ -57,11 +62,11 @@ add_subdirectory(${libwebp_SOURCE_DIR} ${libwebp_BINARY_DIR} EXCLUDE_FROM_ALL) #
 
 add_library(harpoon_audio STATIC client/v2/AudioPlayer.cpp)
 target_include_directories(harpoon_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/client/v2 PRIVATE ${miniaudio_SOURCE_DIR})
-find_package(Threads REQUIRED)
 target_link_libraries(harpoon_audio PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
 if(UNIX AND NOT APPLE)
     target_link_libraries(harpoon_audio PRIVATE m)
 endif()
+endif() # HARPOON_BUILD_CLIENT
 
 # The game, compiled once for the server, the tools and every test: one file for each part (AGENTS.md).
 add_library(sim_core STATIC
@@ -140,7 +145,8 @@ add_dependencies(harpoon_version harpoon_commit)
 target_include_directories(harpoon_version PUBLIC "${HARPOON_GENERATED}")
 
 add_executable(sim_server server/main.cpp)
-target_link_libraries(sim_server PRIVATE sim_core enet)
+target_link_libraries(sim_server PRIVATE sim_core enet harpoon_version Threads::Threads)
+harpoon_windows_executable(sim_server)
 # Keep symbols and frame pointers in the server even in the normal Release
 # build so fatal-signal backtraces can be resolved to useful source locations.
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
@@ -152,6 +158,7 @@ elseif(MSVC)
     target_link_options(sim_server PRIVATE /DEBUG /OPT:REF /OPT:ICF)
 endif()
 
+if(HARPOON_BUILD_CLIENT)
 # The database editor, compiled once for the client, its own program and its test.
 add_library(database_editor STATIC client/v2/DatabaseEditor.hpp client/v2/DatabaseEditor.cpp)
 set_target_properties(database_editor PROPERTIES AUTOMOC ON)
@@ -220,11 +227,11 @@ set_target_properties(sim_client PROPERTIES AUTOMOC ON)
 target_include_directories(sim_client PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
 target_link_libraries(sim_client PRIVATE sim_core enet Qt6::Widgets)
 target_link_libraries(sim_client PRIVATE harpoon_audio database_editor)
-target_link_libraries(sim_server PRIVATE harpoon_version)
 target_link_libraries(sim_client PRIVATE harpoon_version)
-harpoon_windows_executable(sim_server sim_client harpoon_database)
+harpoon_windows_executable(sim_client harpoon_database)
 harpoon_deploy_qt(sim_client)
 harpoon_deploy_qt(harpoon_database)
+endif() # HARPOON_BUILD_CLIENT
 
 include(CTest)
 if(BUILD_TESTING)
@@ -242,6 +249,7 @@ if(BUILD_TESTING)
     target_compile_definitions(test_core PRIVATE HARPOON_TEST_DATABASE=\"${CMAKE_CURRENT_SOURCE_DIR}/scenarios/default.json\")
     add_test(NAME core COMMAND test_core)
 
+    if(HARPOON_BUILD_CLIENT)
     add_executable(test_display_history tests/test_display_history.cpp)
     target_link_libraries(test_display_history PRIVATE sim_core)
     add_test(NAME display_history COMMAND test_display_history)
@@ -290,6 +298,8 @@ if(BUILD_TESTING)
     if(NOT WIN32) # Windows deployments carry only the normal platform plugin.
         set_tests_properties(contact_symbols geographic_map_layer map_mouse theme PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()
+
+    endif() # HARPOON_BUILD_CLIENT
 
     # GR-032: the estimated records must match the formulas and facts they came from.
     find_package(Python3 COMPONENTS Interpreter QUIET)
@@ -502,7 +512,7 @@ if(BUILD_TESTING)
     add_executable(test_full_sequence tests/test_full_sequence.cpp)
     target_link_libraries(test_full_sequence PRIVATE sim_core)
     target_compile_definitions(test_full_sequence PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-    foreach(battle tutorial_3_helicopters russia_china convoy two_carriers denmark_strait_1941 guadalcanal_1942 guadalcanal_first_night_1942 norwegian_sea_shipping)
+    foreach(battle tutorial_3_helicopters russia_china convoy two_carriers denmark_strait_1941 guadalcanal_1942 guadalcanal_first_night_1942 norwegian_sea_shipping strike_on_andoya_1989)
         add_test(NAME full_sequence_${battle} COMMAND test_full_sequence ${battle})
     endforeach()
 
@@ -523,6 +533,7 @@ if(BUILD_TESTING)
     target_link_libraries(test_database_catalog PRIVATE sim_core)
     target_compile_definitions(test_database_catalog PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME database_catalog COMMAND test_database_catalog)
+    if(HARPOON_BUILD_CLIENT)
     add_executable(test_database_editor tests/test_database_editor.cpp)
     target_link_libraries(test_database_editor PRIVATE database_editor)
     target_compile_definitions(test_database_editor PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
@@ -531,10 +542,20 @@ if(BUILD_TESTING)
         set_tests_properties(database_editor PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()
 
+    endif() # HARPOON_BUILD_CLIENT
+
     add_executable(test_start_game tests/test_start_game.cpp)
     target_link_libraries(test_start_game PRIVATE sim_core)
     add_test(NAME start_game COMMAND test_start_game)
 
+    add_executable(test_server_config tests/test_server_config.cpp)
+    target_include_directories(test_server_config PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/shared)
+    target_link_libraries(test_server_config PRIVATE nlohmann_json::nlohmann_json)
+    target_compile_definitions(test_server_config PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME server_config COMMAND test_server_config)
+    harpoon_windows_executable(test_server_config)
+
+    if(HARPOON_BUILD_CLIENT)
     add_executable(test_play_view tests/test_play_view.cpp client/v2/PlayView.hpp)
     target_include_directories(test_play_view PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
     target_link_libraries(test_play_view PRIVATE Qt6::Core)
@@ -547,10 +568,13 @@ if(BUILD_TESTING)
     target_link_libraries(test_local_server PRIVATE sim_core Qt6::Core)
     add_test(NAME local_server COMMAND test_local_server)
 
+    endif() # HARPOON_BUILD_CLIENT
+
     add_executable(test_platform_import tests/test_platform_import.cpp)
     target_link_libraries(test_platform_import PRIVATE sim_core)
     add_test(NAME platform_import COMMAND test_platform_import)
 
+    if(HARPOON_BUILD_CLIENT)
     add_executable(test_staff_picture tests/test_staff_picture.cpp)
     target_include_directories(test_staff_picture PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
     target_link_libraries(test_staff_picture PRIVATE sim_core)
@@ -577,8 +601,12 @@ if(BUILD_TESTING)
     target_link_libraries(test_picture_file PRIVATE webpdecoder Qt6::Gui)
     add_test(NAME picture_file COMMAND test_picture_file)
 
-    harpoon_windows_executable(test_connection test_staff_picture test_group_orders test_media_cues test_audio_player test_picture_file test_network_state test_units test_core test_display_history
-        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer test_scenario_tools test_lanes test_air_operations test_start_game test_play_view test_local_server test_database_catalog test_database_editor)
+    harpoon_windows_executable(test_staff_picture test_group_orders test_media_cues test_audio_player test_picture_file test_display_history
+        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_play_view test_local_server test_database_editor)
+    endif() # HARPOON_BUILD_CLIENT
+
+    harpoon_windows_executable(test_connection test_network_state test_units test_core
+        test_platform_import test_computer test_scenario_tools test_lanes test_air_operations test_start_game test_database_catalog)
 
     # What a player made must not decide whether the game's tests pass.
     get_property(all_tests DIRECTORY PROPERTY TESTS)
