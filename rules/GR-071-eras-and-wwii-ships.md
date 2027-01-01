@@ -44,8 +44,8 @@ Cruisers and destroyers, with the damage points at which a ship has lost 25%, 50
 | Porter [1942] | 1,880 | 130 | 33 / 65 / 98 | Clark |
 | Nagara [1942] | 5,659 | 230 | 58 / 115 / 173 | Nagara |
 | Sendai [1942] | 5,278 | 220 | 55 / 110 / 165 | Sendai |
-| Fubuki [1942] | 2,083 | 139 | 35 / 70 / 105 | Hatsuyuki, Shirayuki, Ayanami, Shikinami, Uranami |
-| Akatsuki [1942] | 2,083 | 139 | 35 / 70 / 105 | Akatsuki, Ikazuchi, Inazuma |
+| Fubuki [1942] | 2,083 | 118 | 30 / 59 / 89 | Hatsuyuki, Shirayuki, Ayanami, Shikinami, Uranami |
+| Akatsuki [1942] | 2,083 | 118 | 30 / 59 / 89 | Akatsuki, Ikazuchi, Inazuma |
 | Hatsuharu [1942] | 1,530 | 113 | 29 / 57 / 85 | Yugure |
 | Shiratsuyu [1942] | 1,712 | 122 | 31 / 61 / 92 | Shiratsuyu, Shigure, Harusame, Murasame, Samidare, Yudachi |
 | Asashio [1942] | 2,408 | 153 | 39 / 77 / 115 | Asagumo |
@@ -60,7 +60,7 @@ Cruisers and destroyers, with the damage points at which a ship has lost 25%, 50
 They follow the same rules and formulas as later ships:
 
 - **Facts** (displacement, armor, speed, guns, ammunition) are from Wikipedia and NavWeaps, linked in each record.
-- **Damage points** come from standard displacement ([GR-032](GR-032-estimates.md)), except those of the Iowa, Fletcher and Gleaves, which are published. Ships laid down before 1925 have 15% less ([GR-026](GR-026-damage.md)).
+- **Damage points** come from standard displacement ([GR-032](GR-032-estimates.md)), except those of the Iowa, Fletcher and Gleaves, which are published. Ships laid down before 1925 have 15% less, and so do the Fubuki, Akatsuki and Takao for their aluminum superstructure ([GR-026](GR-026-damage.md)).
 - **Guns** are rated from shell weight, muzzle velocity, rate of fire and range ([GR-069](GR-069-surface-gunnery.md)). A turret with a different number of barrels is a weapon of its own.
 - **Armor:** the main belt, and the armored decks added together. Where the source gives a span, its middle is used. Destroyers have none.
 
@@ -96,6 +96,13 @@ starts before and after:
 | Denmark Strait | 40 | Hood sunk in 12%, Bismarck in 75% | 27%, 57% |
 | Guadalcanal, 14–15 November | 40 | Points lost: US 74%, Japan 80% | 73%, 81% |
 | Guadalcanal, 13 November | 28 and 27 | US 97%, Japan 56% | 93%, 66% |
+
+**What the 15% for aluminum changed** (Fubuki, Akatsuki, Takao), measured the same way, later and with newer code:
+
+| Battle | Games | Before | After |
+|---|---|---|---|
+| Guadalcanal, 14–15 November | 40 | Points lost: US 73%, Japan 81% | 69%, 88% |
+| Guadalcanal, 13 November | 40 | US 94%, Japan 67% | 97%, 64% |
 
 ## Provisional values and limits
 

@@ -129,7 +129,10 @@
     },
     {
       "record": "ships/takao_1942.json",
-      "standard_t": 11532
+      "standard_t": 11532,
+      "modifiers": [
+        "aluminum_superstructure"
+      ]
     },
     {
       "record": "ships/richelieu_1940.json",
@@ -216,11 +219,17 @@
     },
     {
       "record": "ships/fubuki_1942.json",
-      "standard_t": 2083
+      "standard_t": 2083,
+      "modifiers": [
+        "aluminum_superstructure"
+      ]
     },
     {
       "record": "ships/akatsuki_1942.json",
-      "standard_t": 2083
+      "standard_t": 2083,
+      "modifiers": [
+        "aluminum_superstructure"
+      ]
     },
     {
       "record": "ships/hatsuharu_1942.json",
