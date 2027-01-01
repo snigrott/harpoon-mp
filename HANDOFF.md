@@ -529,6 +529,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Dale (Harpoon sources) | The Fubuki, Akatsuki and Takao have 15% fewer damage points for their aluminum superstructure, as the publisher rates them (GR-026, owner's decision). |
 | 2027-01-01 | Claude, for Dale (Harpoon sources) | Radar maximums for every search radar that has one, and a formula for them from 36 American ship radars. CMO figures for the radars of the A-6E, Tu-22M3, Ka-25 and Ka-27 (GR-020). S14 is new. |
 | 2027-01-01 | Claude, for Lunhoa (mines session) | Mines, stage 2 (X4, GR-127): marks for mines met, safe lanes and passages, sweeping by ships and helicopters, hunting. Avenger, Natya and MH-53E and Kaohsiung airport (catalogue ids 999000306 to 999000309), Tutorial 5. |
+| 2027-01-01 | Claude, for Dale (Harpoon sources) | A small default scenario, 23 units: on each side two ships with a helicopter, a submarine and a base with five aircraft; three merchants. The old one, 148 units, is `tests/scenarios/norwegian_sea_large.json`, for tests only. |
 
 - Norway aviation follow-up (PR #269): IDs 999000536–999000578 allocated; unused 579–599 released on merge. Historical period carrier, land and maritime aircraft, facilities, four submarine classes, mine and free bombs added; depth-charge runtime omitted pending ASW engine work. Sources and limitations in [catalogue notes](docs/NORWAY_1940_CATALOG.md). No shared engine code changed.
 

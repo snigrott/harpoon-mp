@@ -63,7 +63,7 @@ static void hold_fire(Simulation& sim) {
 }
 
 int main() {
-    const std::string scenario = std::string(HARPOON_SOURCE_DIR) + "/scenarios/default.json";
+    const std::string scenario = std::string(HARPOON_SOURCE_DIR) + "/tests/scenarios/norwegian_sea_large.json";
 
     // GR-036: with launchers fixed forward, it turns towards the enemy to fire while keeping its distance.
     {
@@ -421,7 +421,7 @@ int main() {
     {
         Simulation sim; miles::map = {};
         const std::filesystem::path root = HARPOON_SOURCE_DIR;
-        CHECK(miles::load(sim, (root / "scenarios/default.json").string().c_str(), root));
+        CHECK(miles::load(sim, (root / "tests/scenarios/norwegian_sea_large.json").string().c_str(), root));
         std::erase_if(sim.entities, [](const Entity& e) { return e.side == Side::Red; });
         const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
         const auto run = [&](double seconds) { for (double t = 0.0; t < seconds; t += 0.5) sim.tick(0.5); };
@@ -457,7 +457,7 @@ int main() {
     {
         Simulation sim; miles::map = {};
         const std::filesystem::path root = HARPOON_SOURCE_DIR;
-        CHECK(miles::load(sim, (root / "scenarios/default.json").string().c_str(), root));
+        CHECK(miles::load(sim, (root / "tests/scenarios/norwegian_sea_large.json").string().c_str(), root));
         std::vector<uint32_t> blue;
         uint32_t red = 0, base = 0;
         for (const Entity& e : sim.entities) {
@@ -524,7 +524,7 @@ int main() {
         CHECK(sim.order_strategy(Side::Blue, mission) && sim.order_strategy(Side::Blue, mission) && sim.missions[Side::Blue].size() == missions + 2);
         CHECK(sim.missions[Side::Blue][missions].name[0] && std::string(sim.missions[Side::Blue][missions].name) != sim.missions[Side::Blue][missions + 1].name);
         // From the scenario.
-        nlohmann::json file = nlohmann::json::parse(std::ifstream(root / "scenarios/default.json"));
+        nlohmann::json file = nlohmann::json::parse(std::ifstream(root / "tests/scenarios/norwegian_sea_large.json"));
         for (auto& u : file["units"]) if (u["unit_id"] == blue[0] || u["unit_id"] == blue[1]) u["group"] = 7, u["group_name"] = "TG 60.1";
         file["sides"][0]["callsigns"] = nlohmann::json::parse(R"([{"type":"warship","callsign":"PIKE-[num]"}])");
         Simulation loaded; miles::map = {};
@@ -547,7 +547,7 @@ int main() {
 
         Simulation sim; miles::map = {};
         const std::filesystem::path root = HARPOON_SOURCE_DIR;
-        CHECK(miles::load(sim, (root / "scenarios/default.json").string().c_str(), root));
+        CHECK(miles::load(sim, (root / "tests/scenarios/norwegian_sea_large.json").string().c_str(), root));
         std::erase_if(sim.entities, [](const Entity& e) { return e.side == Side::Red || (e.id != 1 && e.id != 2); });
         const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
         { // A third ship like the second.
@@ -613,7 +613,7 @@ int main() {
 
         Simulation sim; miles::map = {};
         const std::filesystem::path root = HARPOON_SOURCE_DIR;
-        CHECK(miles::load(sim, (root / "scenarios/default.json").string().c_str(), root));
+        CHECK(miles::load(sim, (root / "tests/scenarios/norwegian_sea_large.json").string().c_str(), root));
         const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
         const auto apart = [&](uint32_t a, uint32_t b) { return geo::distance(at(a), at(b)); };
         const auto run = [&](double seconds) { for (double t = 0.0; t < seconds; t += 0.5) sim.tick(0.5); };
@@ -679,7 +679,7 @@ int main() {
         // The computer flies a player's helicopter, and only that.
         Simulation sim; miles::map = {};
         const std::filesystem::path root = HARPOON_SOURCE_DIR;
-        CHECK(miles::load(sim, (root / "scenarios/default.json").string().c_str(), root));
+        CHECK(miles::load(sim, (root / "tests/scenarios/norwegian_sea_large.json").string().c_str(), root));
         hold_fire(sim); // Nobody disturbs the ships.
         const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
         ComputerPlayers computer(true);
@@ -712,7 +712,7 @@ int main() {
         const std::filesystem::path root = HARPOON_SOURCE_DIR;
         const auto play = [&](const char* side, WeaponControlStatus surface, uint8_t look_on_hold, uint32_t hunter, uint32_t leader) {
             Simulation sim; miles::map = {};
-            CHECK(miles::load(sim, (root / "scenarios/default.json").string().c_str(), root));
+            CHECK(miles::load(sim, (root / "tests/scenarios/norwegian_sea_large.json").string().c_str(), root));
             const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
             const Side own = std::string(side) == "BLUE" ? Side::Blue : Side::Red;
             std::erase_if(sim.entities, [&](const Entity& e) { return e.id != hunter && e.id != leader && e.id != 5; });

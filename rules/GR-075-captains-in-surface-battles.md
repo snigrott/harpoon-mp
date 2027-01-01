@@ -35,8 +35,7 @@ This applies to ships **without anti-ship missiles, or with none left**. Ships w
 
 Denmark Strait and both nights off Guadalcanal: *Normal* for both sides, and *Withdraw below* 25% instead of 40%.
 
-Norwegian Sea (`default.json`): *Press the attack* for RED since December 30, 2026. RED is there to attack, but had no setting of its own, so Slava
-and Petrov were cautious and ran from the first missile.
+Norwegian Sea (`default.json`): *Normal* for both sides, with the same rules of engagement, since January 1, 2027.
 
 ## Limits
 

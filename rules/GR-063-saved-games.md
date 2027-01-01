@@ -19,7 +19,7 @@ The server writes every game to a file as it is played. After a stop or a crash 
 
 - The file contains the seed and both sides' orders. Do not give it to players during a game.
 - Changing the time rate is not saved: a resumed game starts at real time.
-- A long game takes a while to resume, because all of it is played again: about 6 seconds for each hour of the default scenario on a Mac.
+- A long game takes a while to resume, because all of it is played again: about 6 seconds for each hour of a scenario with 150 units on a Mac.
 - Files grow by about 0.7 MB for each hour at real time, more when time is sped up, and stay until somebody deletes them, for instance under **Saved Games**.
 - A file belongs to one kind of computer and one network protocol. Another processor may round differently, and then the check refuses it.
 - A power failure can lose the last seconds. A crash of the server cannot.

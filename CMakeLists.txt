@@ -238,7 +238,8 @@ include(CTest)
 if(BUILD_TESTING)
     add_executable(test_network_state tests/test_network_state.cpp)
     target_link_libraries(test_network_state PRIVATE sim_core)
-    target_compile_definitions(test_network_state PRIVATE HARPOON_TEST_DATABASE=\"${CMAKE_CURRENT_SOURCE_DIR}/scenarios/default.json\")
+    target_compile_definitions(test_network_state PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    target_compile_definitions(test_network_state PRIVATE HARPOON_TEST_DATABASE=\"${CMAKE_CURRENT_SOURCE_DIR}/tests/scenarios/norwegian_sea_large.json\")
     add_test(NAME network_state COMMAND test_network_state)
 
     add_executable(test_units tests/test_units.cpp)
@@ -247,7 +248,7 @@ if(BUILD_TESTING)
 
     add_executable(test_core tests/test_core.cpp)
     target_link_libraries(test_core PRIVATE sim_core)
-    target_compile_definitions(test_core PRIVATE HARPOON_TEST_DATABASE=\"${CMAKE_CURRENT_SOURCE_DIR}/scenarios/default.json\")
+    target_compile_definitions(test_core PRIVATE HARPOON_TEST_DATABASE=\"${CMAKE_CURRENT_SOURCE_DIR}/tests/scenarios/norwegian_sea_large.json\")
     add_test(NAME core COMMAND test_core)
 
     if(HARPOON_BUILD_CLIENT)

@@ -38,7 +38,7 @@ only ever fires less than they allow. On Hold it attacks nobody: it looks at unk
 defends itself and returns fire. On Tight it attacks ships known to be hostile, on Free
 also unknown ones.
 
-In `default.json`, `guardian.json` and `russia_china.json` RED is on Tight and BLUE on Hold: RED attacks, and
+In `guardian.json` and `russia_china.json` RED is on Tight and BLUE on Hold: RED attacks, and
 BLUE under the computer only defends itself. The same settings apply when a player
 commands the side, who can change them at any time.
 

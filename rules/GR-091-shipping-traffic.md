@@ -53,12 +53,12 @@ AIS does not say whether a cargo ship carries containers or bulk, so the length 
 
 ## Where it is used
 
-- `scenarios/default.json`, **Norwegian Sea**: 36 ships of 28 December 2026, from noon UTC, for six hours: 20 around the first fight, 10 along the coast and 6 near Andoya. The two invented merchants stay.
+- `tests/scenarios/norwegian_sea_large.json`, for tests only (the default scenario until January 1, 2027): 36 ships of 28 December 2026, from noon UTC, for six hours: 20 around the first fight, 10 along the coast and 6 near Andoya. The two invented merchants stay.
 - `scenarios/norwegian_sea_shipping.json`, **Norwegian Sea: Busy Waters**: the 20 around the first fight.
 
 ```sh
 T="python3 tools/ais/shipping_traffic.py --start 2026-12-28T12:00 --hours 6"
-$T --scenario default.json --out a.json --radius 100 --count 28 --clear -34 -33 6
+$T --scenario norwegian_sea_large.json --out a.json --radius 100 --count 28 --clear -34 -33 6
 $T --scenario a.json --out b.json --around 210 230 --radius 95 --count 10
 $T --scenario b.json --out c.json --around 374 488 --radius 90 --count 14
 ```

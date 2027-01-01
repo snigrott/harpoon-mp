@@ -38,7 +38,7 @@ The computer sees only what a player on its side would see, and in the supplied 
 
 Your own ships defend themselves: when attacked they switch on their radars, shoot down missiles and return fire at contacts known to be hostile, even on Hold. Ships and submarines also turn away from torpedoes, aircraft from missiles, and damaged ships and submarines withdraw ([GR-048](../../rules/GR-048-evading-and-withdrawing.md)). The log tells you when. Order a new course to take the helm back. Change this with **Evade when attacked**, **Return fire** and **Radar on when attacked** in the rules of engagement.
 
-Rules of engagement also decide what the computer may do. In the default scenario both sides fire by themselves at ships they know to be hostile. **As BLUE, your two frigates open fire after about 6 minutes.** To give every order to fire yourself, press Ctrl+R first and choose the preset **Self-defense only** for the whole side.
+Rules of engagement also decide what the computer may do. In the default scenario both sides fire by themselves at ships they know to be hostile. **As BLUE, your two ships open fire after about 12 minutes.** To give every order to fire yourself, press Ctrl+R first and choose the preset **Self-defense only** for the whole side.
 
 In the default scenario the computer's helicopter does most of the identifying, so shooting it down or keeping it away buys you time. See [GR-030](../../rules/GR-030-computer-opponent.md).
 
