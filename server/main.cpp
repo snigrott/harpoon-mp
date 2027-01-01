@@ -1,5 +1,6 @@
 #include "chat.hpp"
 #include "startup.hpp"
+#include "console.hpp"
 #include "network_settings.hpp"
 #include "picture_packing.hpp"
 #include "unit_command.hpp"
@@ -98,15 +99,17 @@ static void set_crash_checkpoint(CrashCheckpoint checkpoint) {
 }
 
 #ifdef _WIN32
-static void install_crash_handlers() {
-    windows_support::install_crash_handlers([] { return crash_checkpoint_name(crash_checkpoint); });
+static void install_crash_handlers(const std::filesystem::path& path) {
+    windows_support::install_crash_handlers([] { return crash_checkpoint_name(crash_checkpoint); }, path);
 }
 #else
+static std::string crash_log_storage;
+static const char* crash_log_path = nullptr;
 static void crash_signal_handler(int signal_number) {
     // open/write/close/_exit are async-signal-safe. backtrace() is best-effort
     // diagnostic support supplied by execinfo on macOS and Linux; it is not
     // used to resume execution.
-    const int fd = ::open("logs/harpoon-crash.log", O_WRONLY | O_CREAT | O_APPEND, 0644);
+    const int fd = ::open(crash_log_path, O_WRONLY | O_CREAT | O_APPEND, 0644);
     if (fd >= 0) {
         const char prefix[] = "\n=== HARPOON SERVER FATAL SIGNAL ===\nSignal: ";
         (void)::write(fd, prefix, sizeof(prefix) - 1);
@@ -139,7 +142,9 @@ static void crash_signal_handler(int signal_number) {
     _exit(128 + signal_number);
 }
 
-static void install_crash_handlers() {
+static void install_crash_handlers(const std::filesystem::path& path) {
+    crash_log_storage = path.native();
+    crash_log_path = crash_log_storage.c_str();
     struct sigaction action{};
     action.sa_handler = crash_signal_handler;
     sigemptyset(&action.sa_mask);
@@ -234,22 +239,26 @@ static constexpr double LIVE_LOG_WINDOW_SEC = 600.0; // 10 minutes
 static std::ofstream diagnostic_log;
 static std::filesystem::path diagnostic_log_path;
 static std::deque<std::pair<double, std::string>> rolling_log;
+static server_config::Settings output_settings{};
+static FILE* console_stream = stdout;
+static server_config::ConsoleMode actual_console_mode = server_config::ConsoleMode::Status;
+static void log_line(const std::string& line, double sim_time = 0.0);
 
 enum class ColorMode { Auto, Always, Never };
 static ColorMode color_mode = ColorMode::Auto;
 static bool terminal_ansi_supported = true;
 
-static bool stdout_is_terminal() {
+static bool console_is_terminal() {
 #ifdef _WIN32
-    return windows_support::stdout_is_terminal();
+    return windows_support::is_terminal(console_stream);
 #else
-    return isatty(STDOUT_FILENO);
+    return isatty(fileno(console_stream));
 #endif
 }
 
 static bool terminal_color_enabled() {
     return color_mode == ColorMode::Always ||
-           (color_mode == ColorMode::Auto && terminal_ansi_supported && stdout_is_terminal());
+           (color_mode == ColorMode::Auto && terminal_ansi_supported && console_is_terminal());
 }
 
 // Every style sets both text and background, so the console is readable on
@@ -296,10 +305,10 @@ static const char* terminal_style_for(const std::string& line) {
 static int terminal_rows() {
 #ifdef _WIN32
     int rows = 0, columns = 0;
-    if (windows_support::terminal_size(rows, columns)) return rows;
+    if (windows_support::terminal_size(console_stream, rows, columns)) return rows;
 #else
     struct winsize ws{};
-    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_row > 0) return ws.ws_row;
+    if (ioctl(fileno(console_stream), TIOCGWINSZ, &ws) == 0 && ws.ws_row > 0) return ws.ws_row;
 #endif
     return 24;
 }
@@ -307,10 +316,10 @@ static int terminal_rows() {
 static int terminal_columns() {
 #ifdef _WIN32
     int rows = 0, columns = 0;
-    if (windows_support::terminal_size(rows, columns)) return columns;
+    if (windows_support::terminal_size(console_stream, rows, columns)) return columns;
 #else
     struct winsize ws{};
-    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col > 0) return ws.ws_col;
+    if (ioctl(fileno(console_stream), TIOCGWINSZ, &ws) == 0 && ws.ws_col > 0) return ws.ws_col;
 #endif
     return 100;
 }
@@ -343,32 +352,32 @@ static std::string dashboard_panel_row(size_t width, size_t split,
 }
 
 static void setup_dashboard() {
-    // The interactive console uses fixed ANSI panels. Redirected output keeps
-    // the original plain-text, line-oriented logging behavior.
-    terminal_dashboard = terminal_ansi_supported && stdout_is_terminal() &&
-                         terminal_rows() >= 14 && terminal_columns() >= 80;
+    terminal_dashboard = actual_console_mode == server_config::ConsoleMode::Dashboard &&
+        terminal_ansi_supported && console_is_terminal() && terminal_rows() >= 14 && terminal_columns() >= 80;
+    if (actual_console_mode == server_config::ConsoleMode::Dashboard && !terminal_dashboard)
+        actual_console_mode = server_config::ConsoleMode::Events;
     if (!terminal_dashboard) return;
-    std::printf("\033[2J\033[H");
-    std::fflush(stdout);
+    std::fprintf(console_stream, "\033[2J\033[H");
+    std::fflush(console_stream);
 }
 
 static void update_status(const Simulation& sim, const std::unordered_map<ENetPeer*, ClientConnection>& peers,
                           const ComputerPlayers* computer = nullptr) {
-    if (!terminal_dashboard) return;
+    if (actual_console_mode == server_config::ConsoleMode::Events) return;
 
     static auto last_render = std::chrono::steady_clock::time_point{};
     const auto now = std::chrono::steady_clock::now();
     if (last_render.time_since_epoch().count() != 0 &&
-        now - last_render < std::chrono::milliseconds(200))
-        return;
+        now - last_render < std::chrono::duration<double>(output_settings.status_interval_sec)) return;
     last_render = now;
 
-    const size_t width = static_cast<size_t>(terminal_columns());
-    const int height = terminal_rows();
-    if (width < 80 || height < 14) {
+    const size_t width = terminal_dashboard ? static_cast<size_t>(terminal_columns()) : 0;
+    const int height = terminal_dashboard ? terminal_rows() : 0;
+    if (terminal_dashboard && (width < 80 || height < 14)) {
         terminal_dashboard = false;
-        std::printf("\033[2J\033[H");
-        std::printf("[INFO] Terminal too small for dashboard; continuing with plain event output.\n");
+        actual_console_mode = server_config::ConsoleMode::Events;
+        std::fprintf(console_stream, "\033[2J\033[H");
+        log_line("[WARN] Terminal too small for dashboard; continuing with plain event output.", sim.sim_time);
         return;
     }
 
@@ -395,6 +404,16 @@ static void update_status(const Simulation& sim, const std::unordered_map<ENetPe
         else ++neutral_clients;
     }
 
+    if (!terminal_dashboard) {
+        std::ostringstream status;
+        status << "STATUS UDP " << listening_port << " | T+" << std::fixed << std::setprecision(1) << sim.sim_time
+               << "s | clients " << peers.size() << " (BLUE " << blue_clients << ", RED " << red_clients
+               << ", NEUTRAL " << neutral_clients << ", pending " << unassigned << ") | units "
+               << (units[0] + units[1] + units[2]) << " | missiles " << (missiles[0] + missiles[1] + missiles[2])
+               << " | destroyed " << destroyed;
+        log_line(status.str(), sim.sim_time);
+        return;
+    }
     const size_t split = width / 2;
     std::vector<std::string> screen(static_cast<size_t>(height), std::string(width, ' '));
     auto put = [&](size_t row, const std::string& value) {
@@ -488,7 +507,7 @@ static void update_status(const Simulation& sim, const std::unordered_map<ENetPe
     for (size_t i = 0; i < screen.size(); ++i) {
         const std::string& line = screen[i];
         if (!terminal_color_enabled()) {
-            std::printf("\033[%zu;1H%s\033[K", i + 1, line.c_str());
+            std::fprintf(console_stream, "\033[%zu;1H%s\033[K", i + 1, line.c_str());
             continue;
         }
         const char* style = STYLE_NORMAL;
@@ -500,9 +519,9 @@ static void update_status(const Simulation& sim, const std::unordered_map<ENetPe
                    !(contacts_cut && i + 1 == event_top))
             style = affiliation_style(contacts[i - 9].affiliation);
         // Clear with the style active, so the background fills the row.
-        std::printf("\033[%zu;1H%s%s\033[K\033[0m", i + 1, style, line.c_str());
+        std::fprintf(console_stream, "\033[%zu;1H%s%s\033[K\033[0m", i + 1, style, line.c_str());
     }
-    std::fflush(stdout);
+    std::fflush(console_stream);
 }
 static std::string time_stamp() {
     const auto now = std::chrono::system_clock::now();
@@ -518,41 +537,52 @@ static std::string time_stamp() {
     return text.str();
 }
 
+static std::string utc_stamp() {
+    const auto stamp = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+    std::tm tm{};
+#ifdef _WIN32
+    gmtime_s(&tm, &stamp);
+#else
+    gmtime_r(&stamp, &tm);
+#endif
+    std::ostringstream text;
+    text << std::put_time(&tm, "%Y-%m-%dT%H:%M:%SZ");
+    return text.str();
+}
 static void init_diagnostic_log(const std::filesystem::path& folder) {
-    std::filesystem::create_directories(folder);
-    diagnostic_log_path = folder / ("harpoon-server-" + time_stamp() + ".log");
+    std::filesystem::create_directories(folder); // Crash reports remain available even if regular logging is disabled.
+    if (!output_settings.logging_enabled) return;
+    const auto extension = output_settings.log_format == server_config::LogFormat::JsonLines ? ".jsonl" : ".log";
+    const auto name = "harpoon-server-" + time_stamp();
+    diagnostic_log_path = folder / (name + extension);
+    for (int copy = 2; std::filesystem::exists(diagnostic_log_path); ++copy)
+        diagnostic_log_path = folder / (name + "-" + std::to_string(copy) + extension);
     diagnostic_log.open(diagnostic_log_path, std::ios::out | std::ios::app);
     if (!diagnostic_log) throw std::runtime_error("cannot open " + diagnostic_log_path.string());
 }
 
-static void log_to_file(const std::string& line) {
-    if (diagnostic_log.is_open()) {
-        diagnostic_log << line << '\n';
+static void log_to_file(const std::string& line, double sim_time = 0.0) {
+    if (diagnostic_log.is_open() && server_console::file_visible(line, output_settings)) {
+        diagnostic_log << server_console::record(server_console::one_line(line), sim_time,
+            output_settings.log_format == server_config::LogFormat::JsonLines ? utc_stamp() : "",
+            output_settings.log_format) << '\n';
         diagnostic_log.flush();
+        if (!diagnostic_log) {
+            diagnostic_log.close();
+            server_console::write(console_stream, "[WARN] Diagnostic log can no longer be written; game journal is separate.");
+        }
     }
 }
 
-// Periodic traces and per-scan observations would push real events off the console. The file has them.
-static bool is_file_only(const std::string& line) {
-    return line.rfind("CONTACT TRACE", 0) == 0 || line.find("] CONTACT TRACE") != std::string::npos ||
-        line.rfind("[PICTURE TX", 0) == 0 || line.find(" — observer #") != std::string::npos;
-}
-
-static void log_line(const std::string& line, double sim_time = 0.0) {
-    log_to_file(line);
-    if (is_file_only(line)) return;
-    rolling_log.emplace_back(sim_time, line);
-    while (!rolling_log.empty() && (sim_time - rolling_log.front().first > LIVE_LOG_WINDOW_SEC ||
-                                    rolling_log.size() > MAX_ROLLING_LOG_LINES))
-        rolling_log.pop_front();
-
-    if (!terminal_dashboard) {
-        const char* style = terminal_style_for(line);
-        if (style[0] != '\0')
-            std::printf("%s%s\033[0m\n", style, line.c_str());
-        else
-            std::printf("%s\n", line.c_str());
-        std::fflush(stdout);
+static void log_line(const std::string& line, double sim_time) {
+    log_to_file(line, sim_time);
+    if (!server_console::console_visible(line, output_settings, actual_console_mode)) return;
+    if (terminal_dashboard && !server_console::startup_message(line)) {
+        rolling_log.emplace_back(sim_time, server_console::one_line(line));
+        while (!rolling_log.empty() && (sim_time - rolling_log.front().first > LIVE_LOG_WINDOW_SEC ||
+                                       rolling_log.size() > MAX_ROLLING_LOG_LINES)) rolling_log.pop_front();
+    } else {
+        server_console::write(console_stream, line, terminal_style_for(line), terminal_dashboard);
     }
 }
 
@@ -794,23 +824,23 @@ int main(int argc, char** argv) {
         scenario_json_path = project_root / "scenarios" / start.scenario_file; // For its name; the file has the scenario.
     }
 
+    output_settings = settings;
+    actual_console_mode = settings.console_mode;
+    console_stream = settings.console_destination == server_config::Destination::Stderr ? stderr : stdout;
 #ifdef _WIN32
-    terminal_ansi_supported = windows_support::prepare_console();
+    terminal_ansi_supported = windows_support::prepare_console(console_stream);
 #endif
     try {
-        // Fatal handlers retain the legacy emergency path until lifecycle work.
-        fs::create_directories(project_root / "logs");
         init_diagnostic_log(settings.logs);
     }
     catch (const std::exception& error) {
         std::fprintf(stderr, "Cannot prepare server logs: %s\n", error.what());
         return 2;
     }
-    install_crash_handlers();
+    install_crash_handlers(settings.logs / "harpoon-crash.log");
     set_crash_checkpoint(CrashCheckpoint::Startup);
     setup_dashboard();
-    if (!terminal_dashboard)
-        log_line(std::string("Harpoon MP Release ") + HARPOON_MP_VERSION +
+    log_line(std::string("Harpoon MP Release ") + HARPOON_MP_VERSION +
                  " | Commit " + HARPOON_GIT_COMMIT);
 #ifdef _WIN32
     const int process_id = _getpid();
@@ -819,8 +849,9 @@ int main(int argc, char** argv) {
 #endif
     log_line("Server process PID " + std::to_string(process_id) +
              " | normal simulation rate 1.0x real time");
-    log_line("Authoritative diagnostic log: " + diagnostic_log_path.string() +
+    if (diagnostic_log.is_open()) log_line("Authoritative diagnostic log: " + diagnostic_log_path.string() +
              " | live window: " + std::to_string(static_cast<int>(LIVE_LOG_WINDOW_SEC / 60.0)) + " minutes");
+    else log_line("Diagnostic logging disabled");
     log_line("Data root: " + project_root.string());
     log_line("Server settings: " + config_file.string());
     for (const auto& key : saved_overrides) log_line("[WARN] Saved game overrides setting " + key);
@@ -841,7 +872,7 @@ int main(int argc, char** argv) {
     }
     ENetHost* server = enet_host_create(&address, MAX_CONNECTIONS, 2, 0, 0);
     if (!server) {
-        std::fprintf(stderr, "Failed to create ENet server on UDP port %u. The port may already be in use or unavailable.\n", static_cast<unsigned>(listening_port));
+        log_line("Failed to create ENet server on UDP port " + std::to_string(listening_port) + ". The port may already be in use or unavailable.");
         enet_deinitialize();
         return 1;
     }
@@ -856,11 +887,11 @@ int main(int argc, char** argv) {
 
     nlohmann::json played_scenario; // With the styles chosen. It goes into the saved game.
     Simulation sim;
-    sim.trace_contact_pipeline = true;
+    sim.trace_contact_pipeline = settings.logging_enabled && settings.trace_contacts && settings.log_severity == server_config::Severity::Debug;
     if (seed) sim.use_seed(*seed);
     if (!resume_arg.empty()) sim.use_seed(start.seed);
     if (!(resume_arg.empty() ? load_styled(sim, scenario_json_path, project_root, styles, time_limit, played_scenario) : sim.load_scenario_json(start.scenario, project_root))) {
-        std::fprintf(stderr, "Failed to load scenario JSON: %s\n", sim.load_error.c_str());
+        log_line("Failed to load scenario JSON: " + sim.load_error);
         enet_host_destroy(server);
         enet_deinitialize();
         return 1;
@@ -995,7 +1026,7 @@ int main(int argc, char** argv) {
                 if (at.sim_time - told >= 1800.0) { told = at.sim_time; log_line("Resuming: game time " + std::to_string(static_cast<int>(told / 60.0)) + " min", told); }
             })) {
             log_line("[WARN] Cannot resume: " + problem);
-            std::fprintf(stderr, "Cannot resume %s: %s.\n", resume_arg.string().c_str(), problem.c_str());
+            log_line("Cannot resume " + resume_arg.string() + ": " + problem + ".");
             enet_host_destroy(server);
             enet_deinitialize();
             return 1;
@@ -1040,7 +1071,7 @@ int main(int argc, char** argv) {
         const auto path = scenario_files::find(project_root, file);
         if (!path) return "There is no scenario '" + file + "' on the server.";
         auto next = std::make_unique<Simulation>();
-        next->trace_contact_pipeline = true;
+        next->trace_contact_pipeline = settings.logging_enabled && settings.trace_contacts && settings.log_severity == server_config::Severity::Debug;
         if (seed) next->use_seed(*seed);
         nlohmann::json content;
         if (!load_styled(*next, *path, project_root, wanted, time_limit, content)) return next->load_error;
@@ -1465,9 +1496,9 @@ int main(int argc, char** argv) {
         if (windows.on())
             if (auto state = windows.state(); state != saved_turn) { journal.turn(state); saved_turn = std::move(state); }
 
-        if (sim.sim_time + 1e-9 >= next_contact_lineage_report_sec) {
+        if (sim.trace_contact_pipeline && sim.sim_time + 1e-9 >= next_contact_lineage_report_sec) {
             for (const auto& lineage : sim.contact_lineage_diagnostics())
-                log_to_file(lineage);
+                log_to_file(lineage, sim.sim_time);
             next_contact_lineage_report_sec = sim.sim_time + 15.0;
         }
 
@@ -1560,8 +1591,10 @@ int main(int argc, char** argv) {
             ENetPacket* pkt = enet_packet_create(bytes.data(), bytes.size(), ENET_PACKET_FLAG_UNRELIABLE_FRAGMENT);
             if (pkt) {
                 if (enet_peer_send(peer, 0, pkt) != 0) enet_packet_destroy(pkt);
-                else if (const auto line = client.picture_diagnostics.sample(ready->picture); !line.empty())
-                    log_line("[PICTURE TX " + client_label(client) + "] " + line, sim.sim_time);
+                else if (settings.logging_enabled && settings.trace_network && settings.log_severity == server_config::Severity::Debug) {
+                    if (const auto line = client.picture_diagnostics.sample(ready->picture); !line.empty())
+                        log_line("[PICTURE TX " + client_label(client) + "] " + line, sim.sim_time);
+                }
             }
             if (client.debug_allowed && client.debug_truth) {
                 SnapshotPacket truth_picture = sim.build_debug_truth_snapshot();
@@ -1582,6 +1615,10 @@ int main(int argc, char** argv) {
         std::this_thread::sleep_for(std::chrono::milliseconds(90));
     }
 
+    if (terminal_dashboard) {
+        terminal_dashboard = false;
+        std::fprintf(console_stream, "\033[%d;1H\n", terminal_rows());
+    }
     log_line("Server stopped: the program that started it has ended", sim.sim_time);
     for (const auto& [peer, client] : clients) enet_peer_disconnect_now(peer, 0);
     enet_host_destroy(server);

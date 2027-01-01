@@ -562,6 +562,13 @@ if(BUILD_TESTING)
     add_test(NAME server_startup COMMAND test_server_startup)
     harpoon_windows_executable(test_server_startup)
 
+    add_executable(test_server_console tests/test_server_console.cpp)
+    target_include_directories(test_server_console PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/shared)
+    target_link_libraries(test_server_console PRIVATE nlohmann_json::nlohmann_json)
+    target_compile_definitions(test_server_console PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME server_console COMMAND test_server_console)
+    harpoon_windows_executable(test_server_console)
+
     if(HARPOON_BUILD_CLIENT)
     add_executable(test_play_view tests/test_play_view.cpp client/v2/PlayView.hpp)
     target_include_directories(test_play_view PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
