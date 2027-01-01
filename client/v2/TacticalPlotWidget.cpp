@@ -1130,7 +1130,7 @@ void TacticalPlotWidget::drawMines(QPainter& p) {
         const QRectF around = box.boundingRect();
         if (!QRectF(rect()).adjusted(-60, -60, 60, 60).intersects(around.adjusted(-1, -1, 1, 1))) continue;
         if (field.kind != MineMarkKind::Field) { // GR-127: a place to keep out of, hatched, or a lane: its two sides, solid once it is safe.
-            TrackState hostile = own; hostile.solution = ContactSolution::Exact; hostile.affiliation = ContactAffiliation::Hostile;
+            TrackState hostile = own; hostile.solution = ContactSolution::RadarTrack; hostile.affiliation = ContactAffiliation::Hostile; hostile.platform_identified = hostile.classified = 1;
             const bool danger = field.kind == MineMarkKind::Danger;
             const QColor ink = danger ? trackColor(hostile) : color;
             p.setPen(QPen(ink, 1.3, danger || !field.open ? Qt::DashLine : Qt::SolidLine));

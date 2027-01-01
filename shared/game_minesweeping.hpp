@@ -14,7 +14,8 @@ inline constexpr int MAX_PASSES = 16, MAX_SWEEP_GENERATION = 3;
 struct Gear { double width_yd = 200.0, most_kts = 10.0, stream_sec = 1800.0; };
 struct SweepRules {
     std::array<Gear, 4> gear{};            // Wire, magnetic, acoustic, hunting.
-    std::array<std::vector<double>, MAX_SWEEP_GENERATION> moored, influence; // By generation: what is left of the chance after one pass, two, and so on.
+    std::array<double, MAX_SWEEP_GENERATION> moored{}, influence{}; // By generation: the share of the chance of a hit that each pass leaves.
+    double least_left = 0.25;              // However often.
     double stream_kts = 5.0;               // No faster while gear goes out or comes in.
     double wire_turn_sec = 1440.0;         // To shorten the wire before a turn and let it out again.
     double helicopter_kts = 20.0, helicopter_pass = 0.5, helicopter_stream_sec = 600.0;
@@ -75,10 +76,6 @@ struct Area {
     Box box() const { return {from, to, width_nm / 2.0, 0.0}; }
 };
 
-inline double table_at(const std::vector<double>& left, double passes) {
-    const auto n = static_cast<size_t>(std::floor(passes + 1.0e-6));
-    return n == 0 || left.empty() ? 1.0 : left[std::min(n, left.size()) - 1];
-}
 // The share of the chance of a hit that is left in the lane.
 inline double swept_share(const SweepRules& s, const Lane& lane, const Type& t) {
     if (lane.no_mines) return 0.0;
@@ -88,7 +85,7 @@ inline double swept_share(const SweepRules& s, const Lane& lane, const Type& t) 
         else if (sweeps(static_cast<uint8_t>(mask), t)) influence += lane.passes[mask];
     }
     const auto row = static_cast<size_t>(std::clamp(t.generation, 1, MAX_SWEEP_GENERATION) - 1);
-    return std::min(table_at(s.moored[row], wire), table_at(s.influence[row], influence));
+    return std::max(s.least_left, std::min(std::pow(s.moored[row], wire), std::pow(s.influence[row], influence)));
 }
 // How many mines of one line lie in a strip of this width.
 inline int mines_across(const Field& f, double width_nm) { return std::max(1, static_cast<int>(std::lround(width_nm / nm(f.spacing_yd)))); }

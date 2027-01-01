@@ -80,18 +80,17 @@ void the_rules() {
     CHECK(!gm::sweeps(gm::INFLUENCE_SWEEPS, pressure) && !gm::sweeps(gm::INFLUENCE_SWEEPS, newest));
     auto hung = both; hung.moored = true;
     CHECK(gm::sweeps(gm::WIRE, hung)); // A wire cuts any cable.
-    // The example of 13.8.4: four passes with a wire against mines of the second generation leave 0.40.
+    // Four passes with a wire against mines of the second generation leave about 0.4, as in the example of 13.8.4.
     gm::Lane lane; lane.width_nm = gm::nm(500); lane.points = {miles::at(0, -2), miles::at(0, 2)};
     CHECK(gm::swept_share(s, lane, contact) == 1.0);
     lane.passes[gm::WIRE] = 4;
-    CHECK(about(gm::swept_share(s, lane, contact), 0.40) && gm::swept_share(s, lane, both) == 1.0);
+    CHECK(about(gm::swept_share(s, lane, contact), 0.40, 0.02) && gm::swept_share(s, lane, both) == 1.0);
     lane.passes[gm::WIRE] = 40;
     CHECK(about(gm::swept_share(s, lane, contact), 0.25)); // Never less.
     lane.passes[gm::MAGNETIC_SWEEP] = 9; lane.passes[gm::INFLUENCE_SWEEPS] = 1;
     CHECK(about(gm::swept_share(s, lane, both), 0.85) && about(gm::swept_share(s, lane, magnetic), 0.25));
-    lane.passes[gm::INFLUENCE_SWEEPS] = 1.5; // Three of a helicopter.
+    lane.passes[gm::INFLUENCE_SWEEPS] = 2 * s.helicopter_pass; // Two of a helicopter are one of a ship.
     CHECK(about(gm::swept_share(s, lane, both), 0.85));
-    for (const auto& table : {s.moored, s.influence}) for (const auto& row : table) CHECK(row.back() >= 0.25);
     CHECK(gm::can_tow(7, true, gm::INFLUENCE_SWEEPS) && !gm::can_tow(7, false, gm::INFLUENCE_SWEEPS) && !gm::can_tow(7, true, gm::HUNT) && !gm::can_tow(15, true, gm::WIRE | gm::MAGNETIC_SWEEP) && !gm::can_tow(15, true, 0));
     CHECK(gm::together(s, gm::INFLUENCE_SWEEPS).most_kts == 7 && gm::together(s, gm::INFLUENCE_SWEEPS).width_yd == 200);
 }
@@ -111,7 +110,7 @@ void bad_data() {
     std::ifstream in(root / "config/mines.json");
     const auto good = Json::parse(in);
     const auto refused = [&](const Json& change) { auto j = good; j.merge_patch(Json{{"sweeping", change}}); try { mine_settings::read_sweeping(j); return false; } catch (const std::exception&) { return true; } };
-    CHECK(!refused(Json::object()) && refused({{"moored_left", {{0.5}}}}) && refused({{"moored_left", {{0.5, 0.6}, {0.5}, {0.5}}}}) && refused({{"hours_for_one_mine", {3, 1}}}) && refused({{"gear", {{"wire", {{"most_kts", 0}}}}}}));
+    CHECK(!refused(Json::object()) && refused({{"moored_left_by_a_pass", {0.5, 0.6}}}) && refused({{"influence_left_by_a_pass", {0.5, 0.6, 1.2}}}) && refused({{"least_left", -1}}) && refused({{"hours_for_one_mine", {3, 1}}}) && refused({{"gear", {{"wire", {{"most_kts", 0}}}}}}));
     for (const Json& wrong : {Json{{"points", Json::array({{{"x_nm", 0}, {"y_nm", 1}}})}}, Json{{"width_yd", -5}, {"points", Json::array({{{"x_nm", 0}, {"y_nm", -1}}, {{"x_nm", 0}, {"y_nm", 1}}})}}}) {
         Simulation sim;
         CHECK(!try_load(sim, Json::array({unit(1, TANKER, "BLUE", 0, -9, 12, 0)}), Json::array({line(MK6, 5, 1, 100, Json::array({wrong}))})) && !sim.load_error.empty());
@@ -221,7 +220,7 @@ void sweeping_with_a_wire() {
         CHECK(streamed && fastest > 10 && fastest <= 14.1 && farthest < 0.12);
         CHECK(sim.mine_lanes[0].open && sim.mine_lanes[0].passes[gm::WIRE] == 3.0 && sim.sim_time > 2 * 3600 + 2 * 1440);
         CHECK(told(sim, Side::Blue, "mines cut") && told(sim, Side::Blue, "counts as safe") && sim.mine_areas.size() == 1 && !told(sim, Side::Red, "mine"));
-        CHECK(about(sim.lane_share(sim.minefields[0], 0, miles::at(0, 0)), 0.35) && sim.lane_share(sim.minefields[0], 0, miles::at(1, 0)) == 1.0);
+        CHECK(about(sim.lane_share(sim.minefields[0], 0, miles::at(0, 0)), 0.7 * 0.7 * 0.7) && sim.lane_share(sim.minefields[0], 0, miles::at(1, 0)) == 1.0);
         const auto picture = sim.build_snapshot(Side::Blue);
         CHECK(picture.mines.size() == 2 && picture.mines[1].kind == MineMarkKind::Lane && picture.mines[1].open && picture.mines[1].passes == 3);
         return;

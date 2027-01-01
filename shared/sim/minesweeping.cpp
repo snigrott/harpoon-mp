@@ -57,7 +57,8 @@ void Simulation::mark_mines(Side side, const CommandPacket& cmd) {
 
 // The unit can tell the others at once.
 bool Simulation::can_tell_side(const Entity& e) const {
-    if (e.side == Side::Neutral || e.land_base) return true;
+    if (e.side == Side::Neutral) return false; // Merchants are no side with a net of its own.
+    if (e.land_base) return true;
     return std::any_of(entities.begin(), entities.end(), [&](const Entity& other) {
         return (other.id == e.id || (e.signal_group && other.signal_group == e.signal_group && other.side == e.side)) && radio_works(other) && other.doctrine[DoctrineField::Radio] != static_cast<uint8_t>(EmconMode::Passive); });
 }
@@ -284,9 +285,7 @@ void Simulation::finish_pass(Entity& e) {
             const auto at = geo::between(work.from, work.to, (part->enters + part->leaves) / 2.0);
             const double water = water_depth_m(at.lon, at.lat);
             if (!gm::works(f.type, f.case_depth_m, water) || !gm::armed(mine_rules, f, at, water, sim_time) || !gm::sweeps(work.gear, f.type)) continue;
-            auto next = lane;
-            if (e.flight.fitted()) next.passes[work.gear] += 1.0 - sweep_rules.helicopter_pass; // Half a pass brings up mines too.
-            if (gm::swept_share(sweep_rules, next, f.type) >= before[i]) continue;
+            if (gm::swept_share(sweep_rules, lane, f.type) >= before[i]) continue;
             caught = true;
             note_mine(e, at);
         }

@@ -30,16 +30,7 @@
       "acoustic": {"width_yd": 250, "most_kts": 7, "stream_min": 30},
       "hunting": {"width_yd": 200, "most_kts": 4, "stream_min": 0}
     },
-    "moored_left": [
-      [0.7, 0.5, 0.35, 0.25],
-      [0.8, 0.65, 0.5, 0.4, 0.3, 0.25],
-      [0.85, 0.7, 0.6, 0.5, 0.45, 0.4, 0.35, 0.25]
-    ],
-    "influence_left": [
-      [0.7, 0.6, 0.4, 0.3, 0.25],
-      [0.85, 0.75, 0.65, 0.55, 0.45, 0.35, 0.25],
-      [0.9, 0.85, 0.8, 0.75, 0.65, 0.55, 0.45, 0.35]
-    ],
+    "moored_left_by_a_pass": [0.7, 0.8, 0.85], "influence_left_by_a_pass": [0.74, 0.85, 0.9], "least_left": 0.25,
     "stream_most_kts": 5, "wire_turn_min": 24,
     "helicopter": {"kts": 20, "pass_counts": 0.5, "stream_min": 10},
     "hours_for_one_mine": [0.5, 3],

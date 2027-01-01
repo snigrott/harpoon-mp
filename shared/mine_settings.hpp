@@ -66,19 +66,15 @@ inline game_mines::SweepRules read_sweeping(const nlohmann::json& all) {
         const auto& g = j.at("gear").at(key);
         s.gear[i++] = {number(g, "width_yd", 10.0, 5000.0), number(g, "most_kts", 1.0, 40.0), number(g, "stream_min", 0.0, 600.0) * 60.0};
     }
-    for (const auto& [key, rows] : {std::pair{"moored_left", &s.moored}, std::pair{"influence_left", &s.influence}}) {
-        const auto& table = j.at(key);
-        if (!table.is_array() || table.size() != rows->size()) throw std::runtime_error(std::string("sweeping.") + key + " needs a row for each of three generations");
+    for (const auto& [key, rows] : {std::pair{"moored_left_by_a_pass", &s.moored}, std::pair{"influence_left_by_a_pass", &s.influence}}) {
+        const auto& list = j.at(key);
+        if (!list.is_array() || list.size() != rows->size()) throw std::runtime_error(std::string("sweeping.") + key + " needs a number for each of three generations");
         for (size_t row = 0; row < rows->size(); ++row) {
-            double before = 1.0;
-            for (const auto& entry : table[row]) {
-                const double left = entry.get<double>();
-                if (!(left >= 0.0 && left <= before)) throw std::runtime_error(std::string("sweeping.") + key + ": each pass leaves less, from 1 down to 0");
-                (*rows)[row].push_back(before = left);
-            }
-            if ((*rows)[row].empty()) throw std::runtime_error(std::string("sweeping.") + key + " has an empty row");
+            (*rows)[row] = list[row].get<double>();
+            if (!((*rows)[row] >= 0.0 && (*rows)[row] <= 1.0)) throw std::runtime_error(std::string("sweeping.") + key + " is out of range");
         }
     }
+    s.least_left = number(j, "least_left", 0.0, 1.0);
     s.stream_kts = number(j, "stream_most_kts", 0.1, 30.0); s.wire_turn_sec = number(j, "wire_turn_min", 0.0, 600.0) * 60.0;
     const auto& air = j.at("helicopter");
     s.helicopter_kts = number(air, "kts", 1.0, 100.0); s.helicopter_pass = number(air, "pass_counts", 0.01, 1.0); s.helicopter_stream_sec = number(air, "stream_min", 0.0, 600.0) * 60.0;
