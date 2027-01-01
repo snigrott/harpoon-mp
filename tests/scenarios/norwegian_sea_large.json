@@ -1,0 +1,2885 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "default",
+    "title": "Norwegian Sea",
+    "description": "Two BLUE frigates, a Seahawk and the submarine Columbia meet a RED cruiser and frigate coming up from the southwest, among merchant ships. The sides start outside each other's radar range: merchants appear first, the RED helicopter finds the frigates after about 7 minutes, the Seahawk goes to look by itself and both RED warships are located within 10, and Columbia hears the Victor III at about 14. Far to the north two carrier groups, Nimitz and Kiev, look for each other, and off Andoya the battleship Iowa lies within gun range of the base while another battleship comes to stop her. Neither fight reaches the first one in the opening hours. No Soviet battleship was in service in these years, so an Iowa-class ship, New Jersey, plays the RED one. When the computer plays BLUE, Iowa shells the base by herself. Backfire bombers at Severomorsk-1 come for Iowa when the computer plays RED and has been told where she is. Both sides also have air bases around the Norwegian Sea, with aircraft on the ground that can be launched. Two merchants are invented; the other 36 sail as real ships did on 28 December 2026, from noon UTC, with the same turns, speeds and stops. Shipping: contains data under the Norwegian licence for Open Government data (NLOD) distributed by the Norwegian Coastal Administration."
+  },
+  "time": {
+    "start_time_utc": null,
+    "elapsed_sec": 0,
+    "duration_min": null,
+    "tick_sec": null
+  },
+  "environment": {
+    "sea_state": 3,
+    "thermal_layer": "moderate",
+    "visibility_nm": null,
+    "visibility_percent": 60,
+    "game_sensor_environment": {
+      "rain": "moderate",
+      "terrain_screens": []
+    },
+    "game_surface_horizon_scale_nm": 8.8
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 61.2847,
+    "center_lon": 2.8618,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "name": "Blue",
+      "briefing": "Three things happen at once. Press Ctrl+D for your missions.\n\n1. West of Norway: Smitty, Ivanator and Columbia meet a RED cruiser and frigate. Their WRA (Weapons Release Authorization) is Tight: they fire by themselves at contacts known to be hostile. Press Ctrl+R to hold their fire.\n\n2. The Nimitz group, almost 400 miles further north, has orders to find and sink the Kiev group. The computer sails it with weapons tight. Give one of its ships a course and she is yours. The aircraft on deck wait for you: press F6 to launch the Intruders, which carry Harpoon.\n\n3. Iowa is off Andoya, in gun range of the RED air base there. The guns fire at a base only when you order it: select Iowa, then double-click the base. The battleship New Jersey, sailing for RED, is on her way and arrives in gun range after about half an hour. Iowa has 16 Harpoon and 32 Tomahawk. The TASM version is for ships; the TLAM-C is for bases and only fires when you order it. At New Jersey she fires guns, Harpoon and TASM by herself. New Jersey has Harpoon too, but no TASM. She keeps it for 20 miles unless you attack her first; then she answers at once. Your Seasprite is ready on deck: press F6. Once RED knows where Iowa is, expect Backfire bombers from the Kola peninsula: missile defense is on for all your ships unless you hold it.",
+      "relations": {
+        "RED": "hostile",
+        "NEUTRAL": "neutral"
+      },
+      "rules_of_engagement": {
+        "radar": "passive",
+        "sonar": "passive"
+      },
+      "missions": [
+        {
+          "name": "Find and sink the Kiev group",
+          "strategy": "surface_patrol",
+          "point": {
+            "latitude": 68.6042,
+            "longitude": -1.3439
+          },
+          "radius_nm": 110,
+          "pursuit_nm": 60,
+          "rules_of_engagement": {
+            "weapons_air": "tight",
+            "weapons_surface": "tight",
+            "weapons_subsurface": "tight",
+            "rounds_surface": 4
+          }
+        },
+        {
+          "name": "Scout for the Nimitz group",
+          "strategy": "surface_patrol",
+          "point": {
+            "latitude": 69.2522,
+            "longitude": -0.1057
+          },
+          "radius_nm": 40,
+          "pursuit_nm": 60,
+          "rules_of_engagement": {
+            "weapons_air": "tight",
+            "weapons_surface": "tight",
+            "weapons_subsurface": "tight",
+            "radar": "active"
+          }
+        },
+        {
+          "name": "Shore bombardment",
+          "strategy": "gun_duel",
+          "definition": {
+            "key": "gun_duel",
+            "name": "Gun duel",
+            "shape": "circle",
+            "targets": "any",
+            "keep_nm": 8
+          },
+          "point": {
+            "latitude": 69.4173,
+            "longitude": 15.8186
+          },
+          "radius_nm": 15,
+          "pursuit_nm": 10,
+          "rules_of_engagement": {
+            "weapons_air": "tight",
+            "weapons_surface": "tight",
+            "weapons_subsurface": "tight",
+            "rounds_surface": 1,
+            "range_surface": 25,
+            "evade": false,
+            "withdraw_below": 0,
+            "radar": "active"
+          }
+        }
+      ]
+    },
+    {
+      "id": "RED",
+      "name": "Red",
+      "briefing": "Three things happen at once. Press Ctrl+D for your missions.\n\n1. West of Norway: Slava, Petrov and a Victor III meet two American frigates and a submarine.\n\n2. The Kiev group, 500 miles further north, has orders to find and sink the Nimitz group. The computer sails it with weapons tight. Give one of its ships a course and she is yours. Kiev's Sandbox missiles reach 300 miles but need to know where the enemy is. The Forgers on deck wait for you: press F6.\n\n3. The battleship Iowa lies in gun range of your base Andoya. New Jersey, an American ship that plays your battleship because no Soviet one was in service, is sailing to stop her. She has 16 Harpoon for ships and 32 Tomahawk TLAM-C, which are for bases and only fire when you order it. Four Backfire bombers with AS-4 missiles stand at Severomorsk-1, two of them ready: press F6. The computer launches them by itself when it plays RED.",
+      "rules_of_engagement": {
+        "weapons_air": "tight",
+        "weapons_surface": "tight",
+        "weapons_subsurface": "tight",
+        "rounds_surface": 4,
+        "aggressiveness": "press_the_attack",
+        "radar": "passive",
+        "sonar": "passive"
+      },
+      "relations": {
+        "BLUE": "hostile",
+        "NEUTRAL": "neutral"
+      },
+      "missions": [
+        {
+          "name": "Find and sink the Nimitz group",
+          "strategy": "surface_patrol",
+          "point": {
+            "latitude": 68.6042,
+            "longitude": -1.3439
+          },
+          "radius_nm": 110,
+          "pursuit_nm": 60,
+          "rules_of_engagement": {
+            "weapons_air": "tight",
+            "weapons_surface": "tight",
+            "weapons_subsurface": "tight",
+            "rounds_surface": 4
+          }
+        },
+        {
+          "name": "Scout for the Kiev group",
+          "strategy": "surface_patrol",
+          "point": {
+            "latitude": 67.9147,
+            "longitude": -2.6021
+          },
+          "radius_nm": 40,
+          "pursuit_nm": 60,
+          "rules_of_engagement": {
+            "weapons_air": "tight",
+            "weapons_surface": "tight",
+            "weapons_subsurface": "tight",
+            "radar": "active"
+          }
+        },
+        {
+          "name": "Defend Andoya",
+          "strategy": "gun_duel",
+          "definition": {
+            "key": "gun_duel",
+            "name": "Gun duel",
+            "shape": "circle",
+            "targets": "ships",
+            "keep_nm": 8
+          },
+          "point": {
+            "latitude": 69.4173,
+            "longitude": 15.8186
+          },
+          "radius_nm": 15,
+          "pursuit_nm": 10,
+          "rules_of_engagement": {
+            "weapons_air": "tight",
+            "weapons_surface": "tight",
+            "weapons_subsurface": "tight",
+            "rounds_surface": 1,
+            "range_surface": 25,
+            "evade": false,
+            "withdraw_below": 0,
+            "radar": "active"
+          }
+        }
+      ]
+    },
+    {
+      "id": "NEUTRAL",
+      "name": "Neutral",
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 1769,
+      "name": "USS Smitty",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 14,
+        "y_nm": 22
+      },
+      "navigation": {
+        "course_deg": 225,
+        "heading_deg": 225,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 2,
+      "ship_id": 1769,
+      "name": "USS Ivanator",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 4,
+        "y_nm": 28
+      },
+      "navigation": {
+        "course_deg": 225,
+        "heading_deg": 225,
+        "speed_kts": 12
+      }
+    },
+    {
+      "unit_id": 3,
+      "ship_id": 664,
+      "name": "Petrov",
+      "side": "RED",
+      "position": {
+        "x_nm": -9.5,
+        "y_nm": -8
+      },
+      "navigation": {
+        "course_deg": 35,
+        "heading_deg": 35,
+        "speed_kts": 15
+      }
+    },
+    {
+      "unit_id": 4,
+      "ship_id": 593,
+      "name": "Slava",
+      "side": "RED",
+      "position": {
+        "x_nm": -16,
+        "y_nm": -13
+      },
+      "navigation": {
+        "course_deg": 35,
+        "heading_deg": 35,
+        "speed_kts": 15
+      },
+      "emcon": {
+        "radar": "intermittent",
+        "radar_period_sec": 60,
+        "radar_on_sec": 30
+      }
+    },
+    {
+      "unit_id": 5,
+      "ship_id": 999000000,
+      "name": "SS Natasha",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 7,
+        "y_nm": 15
+      },
+      "navigation": {
+        "course_deg": 20,
+        "heading_deg": 20,
+        "speed_kts": 13
+      },
+      "voyage": {
+        "from": "Aberdeen",
+        "to": "Asgard field"
+      }
+    },
+    {
+      "unit_id": 6,
+      "ship_id": 999000001,
+      "name": "SS Ezra",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 6,
+        "y_nm": 0
+      },
+      "navigation": {
+        "course_deg": 115,
+        "heading_deg": 115,
+        "speed_kts": 14
+      },
+      "voyage": {
+        "from": "Reykjavik",
+        "to": "Bergen"
+      },
+      "route": [
+        {
+          "x_nm": 51.32,
+          "y_nm": -21.13,
+          "speed_kts": 0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 7,
+      "ship_id": 999000021,
+      "name": "Slava Helix A",
+      "side": "RED",
+      "position": {
+        "x_nm": -20,
+        "y_nm": -14
+      },
+      "navigation": {
+        "course_deg": 22,
+        "heading_deg": 22,
+        "speed_kts": 80
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 150,
+      "rules_of_engagement": {
+        "radar": "active"
+      },
+      "based_on": 4
+    },
+    {
+      "unit_id": 10,
+      "ship_id": 7542,
+      "name": "Smitty Seahawk",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 13,
+        "y_nm": 21
+      },
+      "navigation": {
+        "course_deg": 225,
+        "heading_deg": 225,
+        "speed_kts": 90
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 300,
+      "computer": true,
+      "rules_of_engagement": {
+        "radar": "active"
+      },
+      "based_on": 1
+    },
+    {
+      "unit_id": 8,
+      "ship_id": 685,
+      "name": "USS Columbia",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -12,
+        "y_nm": 16
+      },
+      "navigation": {
+        "course_deg": 170,
+        "heading_deg": 170,
+        "speed_kts": 8
+      },
+      "operating_domain": "SUBMERGED"
+    },
+    {
+      "unit_id": 9,
+      "ship_id": 130,
+      "name": "Victor III",
+      "side": "RED",
+      "position": {
+        "x_nm": -11,
+        "y_nm": 8
+      },
+      "navigation": {
+        "course_deg": 350,
+        "heading_deg": 350,
+        "speed_kts": 10
+      },
+      "operating_domain": "SUBMERGED"
+    },
+    {
+      "unit_id": 101,
+      "ship_id": 999000105,
+      "name": "Keflavik",
+      "side": "BLUE",
+      "position": {
+        "latitude": 63.985,
+        "longitude": -22.6056
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 102,
+      "ship_id": 999000106,
+      "name": "Bergen",
+      "side": "BLUE",
+      "position": {
+        "latitude": 60.2936,
+        "longitude": 5.2181
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 103,
+      "ship_id": 999000107,
+      "name": "Kinloss",
+      "side": "BLUE",
+      "position": {
+        "latitude": 57.6494,
+        "longitude": -3.5606
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 104,
+      "ship_id": 999000108,
+      "name": "Lossiemouth",
+      "side": "BLUE",
+      "position": {
+        "latitude": 57.7053,
+        "longitude": -3.3392
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 105,
+      "ship_id": 999000109,
+      "name": "Stornoway",
+      "side": "BLUE",
+      "position": {
+        "latitude": 58.2156,
+        "longitude": -6.3311
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 106,
+      "ship_id": 999000110,
+      "name": "Vagar",
+      "side": "BLUE",
+      "position": {
+        "latitude": 62.0636,
+        "longitude": -7.2772
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 201,
+      "ship_id": 999000111,
+      "name": "Orland",
+      "side": "RED",
+      "position": {
+        "latitude": 63.6989,
+        "longitude": 9.604
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 202,
+      "ship_id": 999000112,
+      "name": "Bodo",
+      "side": "RED",
+      "position": {
+        "latitude": 67.2692,
+        "longitude": 14.3653
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 203,
+      "ship_id": 999000113,
+      "name": "Andoya",
+      "side": "RED",
+      "position": {
+        "latitude": 69.2925,
+        "longitude": 16.1442
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 204,
+      "ship_id": 999000114,
+      "name": "Severomorsk-1",
+      "side": "RED",
+      "position": {
+        "latitude": 69.0317,
+        "longitude": 33.4183
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 205,
+      "ship_id": 999000115,
+      "name": "Kildinstroy",
+      "side": "RED",
+      "position": {
+        "latitude": 68.7833,
+        "longitude": 33.1
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 206,
+      "ship_id": 999000116,
+      "name": "Shonguy",
+      "side": "RED",
+      "position": {
+        "latitude": 68.7489,
+        "longitude": 33.1561
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 301,
+      "ship_id": 4674,
+      "name": "Keflavik Eagle 1",
+      "side": "BLUE",
+      "based_on": 101,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 302,
+      "ship_id": 4674,
+      "name": "Keflavik Eagle 2",
+      "side": "BLUE",
+      "based_on": 101,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 303,
+      "ship_id": 4674,
+      "name": "Keflavik Eagle 3",
+      "side": "BLUE",
+      "based_on": 101,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 304,
+      "ship_id": 149,
+      "name": "Keflavik Orion 1",
+      "side": "BLUE",
+      "based_on": 101,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 305,
+      "ship_id": 149,
+      "name": "Keflavik Orion 2",
+      "side": "BLUE",
+      "based_on": 101,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 306,
+      "ship_id": 7,
+      "name": "Bergen Sea King 1",
+      "side": "BLUE",
+      "based_on": 102,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 307,
+      "ship_id": 7,
+      "name": "Bergen Sea King 2",
+      "side": "BLUE",
+      "based_on": 102,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 308,
+      "ship_id": 7,
+      "name": "Bergen Sea King 3",
+      "side": "BLUE",
+      "based_on": 102,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 309,
+      "ship_id": 7542,
+      "name": "Bergen Seahawk 1",
+      "side": "BLUE",
+      "based_on": 102,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 310,
+      "ship_id": 149,
+      "name": "Kinloss Orion 1",
+      "side": "BLUE",
+      "based_on": 103,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 311,
+      "ship_id": 149,
+      "name": "Kinloss Orion 2",
+      "side": "BLUE",
+      "based_on": 103,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 312,
+      "ship_id": 149,
+      "name": "Kinloss Orion 3",
+      "side": "BLUE",
+      "based_on": 103,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 346,
+      "ship_id": 7,
+      "name": "Kinloss Sea King 1",
+      "side": "BLUE",
+      "based_on": 103,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 347,
+      "ship_id": 7,
+      "name": "Kinloss Sea King 2",
+      "side": "BLUE",
+      "based_on": 103,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 313,
+      "ship_id": 10,
+      "name": "Lossiemouth Tomcat 1",
+      "side": "BLUE",
+      "based_on": 104,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 314,
+      "ship_id": 10,
+      "name": "Lossiemouth Tomcat 2",
+      "side": "BLUE",
+      "based_on": 104,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 315,
+      "ship_id": 10,
+      "name": "Lossiemouth Tomcat 3",
+      "side": "BLUE",
+      "based_on": 104,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 316,
+      "ship_id": 10,
+      "name": "Lossiemouth Tomcat 4",
+      "side": "BLUE",
+      "based_on": 104,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 317,
+      "ship_id": 4674,
+      "name": "Stornoway Eagle 1",
+      "side": "BLUE",
+      "based_on": 105,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 318,
+      "ship_id": 4674,
+      "name": "Stornoway Eagle 2",
+      "side": "BLUE",
+      "based_on": 105,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 319,
+      "ship_id": 4674,
+      "name": "Stornoway Eagle 3",
+      "side": "BLUE",
+      "based_on": 105,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 320,
+      "ship_id": 7,
+      "name": "Vagar Sea King 1",
+      "side": "BLUE",
+      "based_on": 106,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 321,
+      "ship_id": 7,
+      "name": "Vagar Sea King 2",
+      "side": "BLUE",
+      "based_on": 106,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 322,
+      "ship_id": 7,
+      "name": "Vagar Sea King 3",
+      "side": "BLUE",
+      "based_on": 106,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 323,
+      "ship_id": 842,
+      "name": "Orland Fulcrum 1",
+      "side": "RED",
+      "based_on": 201,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 324,
+      "ship_id": 842,
+      "name": "Orland Fulcrum 2",
+      "side": "RED",
+      "based_on": 201,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 325,
+      "ship_id": 842,
+      "name": "Orland Fulcrum 3",
+      "side": "RED",
+      "based_on": 201,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 326,
+      "ship_id": 842,
+      "name": "Orland Fulcrum 4",
+      "side": "RED",
+      "based_on": 201,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 327,
+      "ship_id": 2156,
+      "name": "Bodo Flanker 1",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 328,
+      "ship_id": 2156,
+      "name": "Bodo Flanker 2",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 329,
+      "ship_id": 2156,
+      "name": "Bodo Flanker 3",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 330,
+      "ship_id": 2156,
+      "name": "Bodo Flanker 4",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 331,
+      "ship_id": 5,
+      "name": "Andoya May 1",
+      "side": "RED",
+      "based_on": 203,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 332,
+      "ship_id": 5,
+      "name": "Andoya May 2",
+      "side": "RED",
+      "based_on": 203,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 333,
+      "ship_id": 999000021,
+      "name": "Andoya Helix 1",
+      "side": "RED",
+      "based_on": 203,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 334,
+      "ship_id": 999000021,
+      "name": "Andoya Helix 2",
+      "side": "RED",
+      "based_on": 203,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 335,
+      "ship_id": 15,
+      "name": "Severomorsk Foxhound 1",
+      "side": "RED",
+      "based_on": 204,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 336,
+      "ship_id": 15,
+      "name": "Severomorsk Foxhound 2",
+      "side": "RED",
+      "based_on": 204,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 337,
+      "ship_id": 15,
+      "name": "Severomorsk Foxhound 3",
+      "side": "RED",
+      "based_on": 204,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 338,
+      "ship_id": 5,
+      "name": "Severomorsk May 1",
+      "side": "RED",
+      "based_on": 204,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 339,
+      "ship_id": 999000021,
+      "name": "Kildinstroy Helix 1",
+      "side": "RED",
+      "based_on": 205,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 340,
+      "ship_id": 999000021,
+      "name": "Kildinstroy Helix 2",
+      "side": "RED",
+      "based_on": 205,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 341,
+      "ship_id": 999000021,
+      "name": "Kildinstroy Helix 3",
+      "side": "RED",
+      "based_on": 205,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 342,
+      "ship_id": 999000021,
+      "name": "Shonguy Helix 1",
+      "side": "RED",
+      "based_on": 206,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 343,
+      "ship_id": 999000021,
+      "name": "Shonguy Helix 2",
+      "side": "RED",
+      "based_on": 206,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 344,
+      "ship_id": 1808,
+      "name": "Shonguy Hormone 1",
+      "side": "RED",
+      "based_on": 206,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 345,
+      "ship_id": 999000022,
+      "name": "Ivanator Seasprite",
+      "side": "BLUE",
+      "based_on": 2,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 348,
+      "ship_id": 999000117,
+      "name": "Keflavik Stratotanker 1",
+      "side": "BLUE",
+      "based_on": 101,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 349,
+      "ship_id": 999000117,
+      "name": "Lossiemouth Stratotanker 1",
+      "side": "BLUE",
+      "based_on": 104,
+      "aircraft_status": "ready",
+      "refuelling_gear": "drogue"
+    },
+    {
+      "unit_id": 20,
+      "ship_id": 999000118,
+      "name": "USS Nimitz",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.45,
+        "longitude": -3.4
+      },
+      "navigation": {
+        "course_deg": 30,
+        "heading_deg": 30,
+        "speed_kts": 18
+      },
+      "mission": "Find and sink the Kiev group",
+      "computer": true,
+      "ready_aircraft": 2
+    },
+    {
+      "unit_id": 21,
+      "ship_id": 999000055,
+      "name": "USS Biddle",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.5499,
+        "longitude": -3.2254
+      },
+      "navigation": {
+        "course_deg": 30,
+        "heading_deg": 30,
+        "speed_kts": 18
+      },
+      "mission": "Find and sink the Kiev group",
+      "computer": true,
+      "follow": {
+        "units": [
+          20
+        ],
+        "distance_nm": 4
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 22,
+      "ship_id": 999000056,
+      "name": "USS Doyle",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.4998,
+        "longitude": -3.6613
+      },
+      "navigation": {
+        "course_deg": 30,
+        "heading_deg": 30,
+        "speed_kts": 18
+      },
+      "mission": "Find and sink the Kiev group",
+      "computer": true,
+      "follow": {
+        "units": [
+          20
+        ],
+        "distance_nm": 4
+      }
+    },
+    {
+      "unit_id": 23,
+      "ship_id": 1769,
+      "name": "USS Clark",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.4165,
+        "longitude": -3.1396
+      },
+      "navigation": {
+        "course_deg": 30,
+        "heading_deg": 30,
+        "speed_kts": 18
+      },
+      "mission": "Find and sink the Kiev group",
+      "computer": true,
+      "follow": {
+        "units": [
+          20
+        ],
+        "distance_nm": 4
+      }
+    },
+    {
+      "unit_id": 24,
+      "ship_id": 685,
+      "name": "USS Miami",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.7825,
+        "longitude": -2.8711
+      },
+      "navigation": {
+        "course_deg": 30,
+        "heading_deg": 30,
+        "speed_kts": 12
+      },
+      "mission": "Find and sink the Kiev group",
+      "computer": true,
+      "operating_domain": "SUBMERGED"
+    },
+    {
+      "unit_id": 25,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 1",
+      "side": "BLUE",
+      "position": {
+        "latitude": 67.882,
+        "longitude": -2.736
+      },
+      "navigation": {
+        "course_deg": 30,
+        "heading_deg": 30,
+        "speed_kts": 420
+      },
+      "mission": "Scout for the Nimitz group",
+      "computer": true,
+      "operating_domain": "AIR",
+      "altitude_m": 7000,
+      "based_on": 20,
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 30,
+      "ship_id": 999000119,
+      "name": "Kiev",
+      "side": "RED",
+      "position": {
+        "latitude": 69.7306,
+        "longitude": 0.9323
+      },
+      "navigation": {
+        "course_deg": 210,
+        "heading_deg": 210,
+        "speed_kts": 18
+      },
+      "mission": "Find and sink the Nimitz group",
+      "computer": true,
+      "ready_aircraft": 2
+    },
+    {
+      "unit_id": 31,
+      "ship_id": 999000090,
+      "name": "Otlichny",
+      "side": "RED",
+      "position": {
+        "latitude": 69.6305,
+        "longitude": 0.7407
+      },
+      "navigation": {
+        "course_deg": 210,
+        "heading_deg": 210,
+        "speed_kts": 18
+      },
+      "mission": "Find and sink the Nimitz group",
+      "computer": true,
+      "follow": {
+        "units": [
+          30
+        ],
+        "distance_nm": 4
+      }
+    },
+    {
+      "unit_id": 32,
+      "ship_id": 999000089,
+      "name": "Udaloy",
+      "side": "RED",
+      "position": {
+        "latitude": 69.6804,
+        "longitude": 1.2202
+      },
+      "navigation": {
+        "course_deg": 210,
+        "heading_deg": 210,
+        "speed_kts": 18
+      },
+      "mission": "Find and sink the Nimitz group",
+      "computer": true,
+      "follow": {
+        "units": [
+          30
+        ],
+        "distance_nm": 4
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 33,
+      "ship_id": 664,
+      "name": "Bodry",
+      "side": "RED",
+      "position": {
+        "latitude": 69.7637,
+        "longitude": 0.6432
+      },
+      "navigation": {
+        "course_deg": 210,
+        "heading_deg": 210,
+        "speed_kts": 18
+      },
+      "mission": "Find and sink the Nimitz group",
+      "computer": true,
+      "follow": {
+        "units": [
+          30
+        ],
+        "distance_nm": 4
+      }
+    },
+    {
+      "unit_id": 34,
+      "ship_id": 130,
+      "name": "K-524",
+      "side": "RED",
+      "position": {
+        "latitude": 69.3964,
+        "longitude": 0.3639
+      },
+      "navigation": {
+        "course_deg": 210,
+        "heading_deg": 210,
+        "speed_kts": 10
+      },
+      "mission": "Find and sink the Nimitz group",
+      "computer": true,
+      "operating_domain": "SUBMERGED"
+    },
+    {
+      "unit_id": 35,
+      "ship_id": 999000021,
+      "name": "Kiev Helix 1",
+      "side": "RED",
+      "position": {
+        "latitude": 69.4467,
+        "longitude": 0.4575
+      },
+      "navigation": {
+        "course_deg": 210,
+        "heading_deg": 210,
+        "speed_kts": 110
+      },
+      "mission": "Scout for the Kiev group",
+      "computer": true,
+      "operating_domain": "AIR",
+      "altitude_m": 600,
+      "based_on": 30,
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 40,
+      "ship_id": 1169,
+      "name": "USS Iowa",
+      "side": "BLUE",
+      "position": {
+        "latitude": 69.3507,
+        "longitude": 15.6764
+      },
+      "navigation": {
+        "course_deg": 30,
+        "heading_deg": 30,
+        "speed_kts": 8
+      },
+      "mission": "Shore bombardment"
+    },
+    {
+      "unit_id": 41,
+      "ship_id": 1169,
+      "name": "New Jersey",
+      "side": "RED",
+      "position": {
+        "latitude": 69.733,
+        "longitude": 16.3019
+      },
+      "navigation": {
+        "course_deg": 215,
+        "heading_deg": 215,
+        "speed_kts": 15
+      },
+      "mission": "Defend Andoya",
+      "computer": true,
+      "loadout": "land_attack"
+    },
+    {
+      "unit_id": 350,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 2",
+      "side": "BLUE",
+      "based_on": 20,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 351,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 3",
+      "side": "BLUE",
+      "based_on": 20,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 352,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 4",
+      "side": "BLUE",
+      "based_on": 20,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 353,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 5",
+      "side": "BLUE",
+      "based_on": 20,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 354,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 6",
+      "side": "BLUE",
+      "based_on": 20,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 355,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 7",
+      "side": "BLUE",
+      "based_on": 20,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 356,
+      "ship_id": 999000125,
+      "name": "Nimitz Intruder 1",
+      "side": "BLUE",
+      "based_on": 20,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 357,
+      "ship_id": 999000125,
+      "name": "Nimitz Intruder 2",
+      "side": "BLUE",
+      "based_on": 20,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 358,
+      "ship_id": 999000125,
+      "name": "Nimitz Intruder 3",
+      "side": "BLUE",
+      "based_on": 20,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 359,
+      "ship_id": 999000125,
+      "name": "Nimitz Intruder 4",
+      "side": "BLUE",
+      "based_on": 20,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 360,
+      "ship_id": 7,
+      "name": "Nimitz Sea King 1",
+      "side": "BLUE",
+      "based_on": 20,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 361,
+      "ship_id": 7,
+      "name": "Nimitz Sea King 2",
+      "side": "BLUE",
+      "based_on": 20,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 362,
+      "ship_id": 7,
+      "name": "Nimitz Sea King 3",
+      "side": "BLUE",
+      "based_on": 20,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 363,
+      "ship_id": 999000126,
+      "name": "Kiev Forger 1",
+      "side": "RED",
+      "based_on": 30,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 364,
+      "ship_id": 999000126,
+      "name": "Kiev Forger 2",
+      "side": "RED",
+      "based_on": 30,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 365,
+      "ship_id": 999000126,
+      "name": "Kiev Forger 3",
+      "side": "RED",
+      "based_on": 30,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 366,
+      "ship_id": 999000126,
+      "name": "Kiev Forger 4",
+      "side": "RED",
+      "based_on": 30,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 367,
+      "ship_id": 999000126,
+      "name": "Kiev Forger 5",
+      "side": "RED",
+      "based_on": 30,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 368,
+      "ship_id": 999000126,
+      "name": "Kiev Forger 6",
+      "side": "RED",
+      "based_on": 30,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 369,
+      "ship_id": 999000021,
+      "name": "Kiev Helix 2",
+      "side": "RED",
+      "based_on": 30,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 370,
+      "ship_id": 999000021,
+      "name": "Kiev Helix 3",
+      "side": "RED",
+      "based_on": 30,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 371,
+      "ship_id": 999000021,
+      "name": "Kiev Helix 4",
+      "side": "RED",
+      "based_on": 30,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 372,
+      "ship_id": 999000022,
+      "name": "Iowa Seasprite",
+      "side": "BLUE",
+      "based_on": 40,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 373,
+      "ship_id": 999000248,
+      "name": "Severomorsk Backfire 1",
+      "side": "RED",
+      "based_on": 204,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 374,
+      "ship_id": 999000248,
+      "name": "Severomorsk Backfire 2",
+      "side": "RED",
+      "based_on": 204,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 375,
+      "ship_id": 999000248,
+      "name": "Severomorsk Backfire 3",
+      "side": "RED",
+      "based_on": 204,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 376,
+      "ship_id": 999000248,
+      "name": "Severomorsk Backfire 4",
+      "side": "RED",
+      "based_on": 204,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 377,
+      "ship_id": 999000000,
+      "name": "MT Astrid",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 24.48,
+        "y_nm": -11.46
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Gjoa field",
+        "to": "Mongstad"
+      }
+    },
+    {
+      "unit_id": 378,
+      "ship_id": 999000275,
+      "name": "MT Bjarne",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 11.36,
+        "y_nm": -11.23
+      },
+      "navigation": {
+        "course_deg": 109.7,
+        "heading_deg": 109.7,
+        "speed_kts": 11.9
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Aberdeen",
+        "to": "Mongstad"
+      },
+      "route": [
+        {
+          "x_nm": 22.18,
+          "y_nm": -15.1,
+          "speed_kts": 12.5
+        },
+        {
+          "x_nm": 34.53,
+          "y_nm": -22.28,
+          "speed_kts": 11.5
+        },
+        {
+          "x_nm": 38.04,
+          "y_nm": -25.51,
+          "speed_kts": 12.2
+        },
+        {
+          "x_nm": 44.42,
+          "y_nm": -27.93
+        },
+        {
+          "x_nm": 49.72,
+          "y_nm": -31.09,
+          "speed_kts": 0.0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 379,
+      "ship_id": 999000278,
+      "name": "MV Cecilie",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": -26.16,
+        "y_nm": 9.59
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Snorre field",
+        "to": "Floro"
+      }
+    },
+    {
+      "unit_id": 380,
+      "ship_id": 999000276,
+      "name": "MV Dagny",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 12.43,
+        "y_nm": -38.45
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Troll field",
+        "to": "Brage field"
+      }
+    },
+    {
+      "unit_id": 381,
+      "ship_id": 999000277,
+      "name": "MV Eirik",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 38.99,
+        "y_nm": -72.7
+      },
+      "navigation": {
+        "course_deg": 356.2,
+        "heading_deg": 356.2,
+        "speed_kts": 11.7
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Rotterdam",
+        "to": "Orkanger"
+      },
+      "route": [
+        {
+          "x_nm": 38.26,
+          "y_nm": -61.63
+        },
+        {
+          "x_nm": 39.09,
+          "y_nm": -38.71,
+          "speed_kts": 12.9
+        },
+        {
+          "x_nm": 40.32,
+          "y_nm": -27.07,
+          "speed_kts": 12.0
+        },
+        {
+          "x_nm": 40.56,
+          "y_nm": -11.11,
+          "speed_kts": 13.4
+        },
+        {
+          "x_nm": 41.4,
+          "y_nm": 1.23
+        }
+      ]
+    },
+    {
+      "unit_id": 382,
+      "ship_id": 999000275,
+      "name": "MT Frida",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 38.33,
+        "y_nm": -49.7
+      },
+      "navigation": {
+        "course_deg": 0.1,
+        "heading_deg": 0.1,
+        "speed_kts": 10.3
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Gothenburg",
+        "to": "Nyhamna"
+      },
+      "route": [
+        {
+          "x_nm": 38.37,
+          "y_nm": -28.81,
+          "speed_kts": 9.4
+        },
+        {
+          "x_nm": 38.38,
+          "y_nm": -12.33,
+          "speed_kts": 10.2
+        },
+        {
+          "x_nm": 38.39,
+          "y_nm": -7.03,
+          "speed_kts": 11.5
+        },
+        {
+          "x_nm": 38.42,
+          "y_nm": 12.33
+        }
+      ]
+    },
+    {
+      "unit_id": 383,
+      "ship_id": 999000278,
+      "name": "MV Gunnar",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 29.98,
+        "y_nm": 3.4
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Floro",
+        "to": "Gjoa field"
+      }
+    },
+    {
+      "unit_id": 384,
+      "ship_id": 999000277,
+      "name": "MV Hedda",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 34.29,
+        "y_nm": 72.94
+      },
+      "navigation": {
+        "course_deg": 182.4,
+        "heading_deg": 182.4,
+        "speed_kts": 5.6
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Narvik",
+        "to": "Rotterdam"
+      },
+      "route": [
+        {
+          "x_nm": 33.64,
+          "y_nm": 57.47
+        },
+        {
+          "x_nm": 32.97,
+          "y_nm": 46.67,
+          "speed_kts": 5.1
+        },
+        {
+          "x_nm": 33.6,
+          "y_nm": 39.59
+        }
+      ]
+    },
+    {
+      "unit_id": 385,
+      "ship_id": 999000000,
+      "name": "MT Ingrid",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": -22.61,
+        "y_nm": -47.23
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Agotnes",
+        "to": "Martin Linge field"
+      }
+    },
+    {
+      "unit_id": 386,
+      "ship_id": 999000279,
+      "name": "FV Jorunn",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 16.8,
+        "y_nm": -95.29
+      },
+      "navigation": {
+        "course_deg": 321.6,
+        "heading_deg": 321.6,
+        "speed_kts": 4.4
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Egersund",
+        "to": "Fishing grounds"
+      },
+      "route": [
+        {
+          "x_nm": 11.58,
+          "y_nm": -88.7
+        },
+        {
+          "x_nm": 8.58,
+          "y_nm": -85.61,
+          "speed_kts": 5.0
+        },
+        {
+          "x_nm": 7.86,
+          "y_nm": -85.68
+        },
+        {
+          "x_nm": 3.47,
+          "y_nm": -81.81,
+          "speed_kts": 5.7
+        },
+        {
+          "x_nm": -3.65,
+          "y_nm": -75.21
+        }
+      ]
+    },
+    {
+      "unit_id": 387,
+      "ship_id": 999000278,
+      "name": "MV Kristin",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": -24.02,
+        "y_nm": -2.99
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Gullfaks field",
+        "to": "Statfjord field"
+      }
+    },
+    {
+      "unit_id": 388,
+      "ship_id": 999000275,
+      "name": "MT Leif",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": -40.01,
+        "y_nm": 22.46
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Magnus field",
+        "to": "Mongstad"
+      }
+    },
+    {
+      "unit_id": 389,
+      "ship_id": 999000276,
+      "name": "MV Marit",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 61.64,
+        "y_nm": 18.0
+      },
+      "navigation": {
+        "course_deg": 274.1,
+        "heading_deg": 274.1,
+        "speed_kts": 8.3
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Alesund",
+        "to": "Floro"
+      },
+      "route": [
+        {
+          "x_nm": 61.26,
+          "y_nm": 18.06,
+          "speed_kts": 0.0,
+          "hold_min": 185
+        },
+        {
+          "x_nm": 60.27,
+          "y_nm": 18.13,
+          "speed_kts": 11.0
+        },
+        {
+          "x_nm": 61.69,
+          "y_nm": 16.08
+        },
+        {
+          "x_nm": 61.81,
+          "y_nm": 14.43,
+          "speed_kts": 0.0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 390,
+      "ship_id": 999000000,
+      "name": "MT Nils",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 29.09,
+        "y_nm": -24.36
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Troll field",
+        "to": "Mongstad"
+      }
+    },
+    {
+      "unit_id": 391,
+      "ship_id": 999000000,
+      "name": "MT Oddny",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 12.18,
+        "y_nm": -57.73
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Brage field",
+        "to": "Sture"
+      }
+    },
+    {
+      "unit_id": 392,
+      "ship_id": 999000278,
+      "name": "MV Peder",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 63.63,
+        "y_nm": -29.39
+      },
+      "navigation": {
+        "course_deg": 344.8,
+        "heading_deg": 344.8,
+        "speed_kts": 10.1
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Stavanger",
+        "to": "Mongstad"
+      },
+      "route": [
+        {
+          "x_nm": 63.87,
+          "y_nm": -29.41,
+          "speed_kts": 0.0,
+          "hold_min": 253
+        },
+        {
+          "x_nm": 63.52,
+          "y_nm": -28.12
+        },
+        {
+          "x_nm": 59.76,
+          "y_nm": -26.29,
+          "speed_kts": 0.0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 393,
+      "ship_id": 999000000,
+      "name": "MT Ragnhild",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": -38.8,
+        "y_nm": -45.38
+      },
+      "navigation": {
+        "course_deg": 308.8,
+        "heading_deg": 308.8,
+        "speed_kts": 3.7
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Gothenburg",
+        "to": "Ninian field"
+      },
+      "route": [
+        {
+          "x_nm": -43.56,
+          "y_nm": -41.55,
+          "speed_kts": 4.3
+        },
+        {
+          "x_nm": -54.51,
+          "y_nm": -32.02,
+          "speed_kts": 4.9
+        },
+        {
+          "x_nm": -57.68,
+          "y_nm": -28.85
+        }
+      ]
+    },
+    {
+      "unit_id": 394,
+      "ship_id": 999000275,
+      "name": "MT Solveig",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 32.92,
+        "y_nm": 66.64
+      },
+      "navigation": {
+        "course_deg": 195.2,
+        "heading_deg": 195.2,
+        "speed_kts": 6.5
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Rotterdam",
+        "to": "For orders"
+      },
+      "route": [
+        {
+          "x_nm": 30.82,
+          "y_nm": 58.93,
+          "speed_kts": 5.8
+        },
+        {
+          "x_nm": 27.67,
+          "y_nm": 53.44,
+          "speed_kts": 6.6
+        },
+        {
+          "x_nm": 24.51,
+          "y_nm": 46.71
+        },
+        {
+          "x_nm": 21.68,
+          "y_nm": 41.9,
+          "speed_kts": 9.3
+        },
+        {
+          "x_nm": 23.72,
+          "y_nm": 38.42,
+          "speed_kts": 10.1
+        },
+        {
+          "x_nm": 32.02,
+          "y_nm": 29.66,
+          "speed_kts": 0.0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 395,
+      "ship_id": 999000000,
+      "name": "MT Torbjorn",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 32.33,
+        "y_nm": -80.86
+      },
+      "navigation": {
+        "course_deg": 175.1,
+        "heading_deg": 175.1,
+        "speed_kts": 11.7
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Murmansk",
+        "to": "Rotterdam"
+      },
+      "route": [
+        {
+          "x_nm": 33.48,
+          "y_nm": -94.37,
+          "speed_kts": 12.5
+        },
+        {
+          "x_nm": 34.15,
+          "y_nm": -103.28
+        },
+        {
+          "x_nm": 34.03,
+          "y_nm": -137.63
+        },
+        {
+          "x_nm": 35.78,
+          "y_nm": -140.43,
+          "speed_kts": 12.0
+        },
+        {
+          "x_nm": 44.57,
+          "y_nm": -149.96
+        }
+      ]
+    },
+    {
+      "unit_id": 396,
+      "ship_id": 999000000,
+      "name": "MT Unni",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 40.32,
+        "y_nm": 71.67
+      },
+      "navigation": {
+        "course_deg": 322.2,
+        "heading_deg": 322.2,
+        "speed_kts": 4.4
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Rotterdam",
+        "to": "For orders"
+      },
+      "route": [
+        {
+          "x_nm": 36.88,
+          "y_nm": 76.11
+        },
+        {
+          "x_nm": 34.27,
+          "y_nm": 80.74,
+          "speed_kts": 7.8
+        },
+        {
+          "x_nm": 37.69,
+          "y_nm": 86.61
+        },
+        {
+          "x_nm": 40.34,
+          "y_nm": 90.09,
+          "speed_kts": 5.1
+        },
+        {
+          "x_nm": 40.18,
+          "y_nm": 90.94
+        },
+        {
+          "x_nm": 37.25,
+          "y_nm": 95.21,
+          "speed_kts": 7.5
+        },
+        {
+          "x_nm": 40.05,
+          "y_nm": 102.28
+        }
+      ]
+    },
+    {
+      "unit_id": 397,
+      "ship_id": 999000276,
+      "name": "MV Vidar",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 223.21,
+        "y_nm": 243.09
+      },
+      "navigation": {
+        "course_deg": 204.3,
+        "heading_deg": 204.3,
+        "speed_kts": 9.9
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Glomfjord",
+        "to": "Rotterdam"
+      },
+      "route": [
+        {
+          "x_nm": 215.68,
+          "y_nm": 226.44
+        },
+        {
+          "x_nm": 213.27,
+          "y_nm": 222.97
+        },
+        {
+          "x_nm": 206.51,
+          "y_nm": 215.03
+        },
+        {
+          "x_nm": 202.34,
+          "y_nm": 210.71,
+          "speed_kts": 11.2
+        },
+        {
+          "x_nm": 197.0,
+          "y_nm": 204.69
+        },
+        {
+          "x_nm": 187.63,
+          "y_nm": 192.85
+        }
+      ]
+    },
+    {
+      "unit_id": 398,
+      "ship_id": 999000276,
+      "name": "MV Ylva",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 212.32,
+        "y_nm": 205.86
+      },
+      "navigation": {
+        "course_deg": 10.4,
+        "heading_deg": 10.4,
+        "speed_kts": 11.7
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Nyhamna",
+        "to": "Tromso"
+      },
+      "route": [
+        {
+          "x_nm": 214.32,
+          "y_nm": 216.7,
+          "speed_kts": 12.3
+        },
+        {
+          "x_nm": 221.58,
+          "y_nm": 237.51,
+          "speed_kts": 13.0
+        },
+        {
+          "x_nm": 226.19,
+          "y_nm": 247.93
+        },
+        {
+          "x_nm": 230.9,
+          "y_nm": 260.99
+        },
+        {
+          "x_nm": 235.84,
+          "y_nm": 269.59,
+          "speed_kts": 12.1
+        },
+        {
+          "x_nm": 238.33,
+          "y_nm": 275.83
+        }
+      ]
+    },
+    {
+      "unit_id": 399,
+      "ship_id": 999000275,
+      "name": "MT Asbjorn",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 248.68,
+        "y_nm": 225.26
+      },
+      "navigation": {
+        "course_deg": 6.4,
+        "heading_deg": 6.4,
+        "speed_kts": 7.8
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Kristiansund",
+        "to": "Bronnoysund"
+      },
+      "route": [
+        {
+          "x_nm": 248.74,
+          "y_nm": 225.65,
+          "speed_kts": 0.0,
+          "hold_min": 17
+        },
+        {
+          "x_nm": 249.31,
+          "y_nm": 230.76,
+          "speed_kts": 0.0,
+          "hold_min": 59
+        },
+        {
+          "x_nm": 253.4,
+          "y_nm": 233.36,
+          "speed_kts": 9.1
+        },
+        {
+          "x_nm": 258.6,
+          "y_nm": 235.28,
+          "speed_kts": 8.6
+        },
+        {
+          "x_nm": 260.58,
+          "y_nm": 237.33
+        },
+        {
+          "x_nm": 264.31,
+          "y_nm": 242.9,
+          "speed_kts": 0.0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 400,
+      "ship_id": 999000276,
+      "name": "MV Berit",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 201.71,
+        "y_nm": 232.68
+      },
+      "navigation": {
+        "course_deg": 29.8,
+        "heading_deg": 29.8,
+        "speed_kts": 7.9
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Rotterdam",
+        "to": "Tromso"
+      },
+      "route": [
+        {
+          "x_nm": 204.67,
+          "y_nm": 237.85
+        },
+        {
+          "x_nm": 210.74,
+          "y_nm": 246.47,
+          "speed_kts": 8.8
+        },
+        {
+          "x_nm": 223.95,
+          "y_nm": 268.4
+        },
+        {
+          "x_nm": 228.25,
+          "y_nm": 275.93
+        }
+      ]
+    },
+    {
+      "unit_id": 401,
+      "ship_id": 999000276,
+      "name": "MV Dagfinn",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 179.11,
+        "y_nm": 176.43
+      },
+      "navigation": {
+        "course_deg": 49.9,
+        "heading_deg": 49.9,
+        "speed_kts": 6.9
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Gothenburg",
+        "to": "Mo i Rana"
+      },
+      "route": [
+        {
+          "x_nm": 185.77,
+          "y_nm": 182.03,
+          "speed_kts": 7.8
+        },
+        {
+          "x_nm": 195.17,
+          "y_nm": 188.53,
+          "speed_kts": 7.0
+        },
+        {
+          "x_nm": 203.31,
+          "y_nm": 197.95,
+          "speed_kts": 6.3
+        },
+        {
+          "x_nm": 207.74,
+          "y_nm": 206.23
+        }
+      ]
+    },
+    {
+      "unit_id": 402,
+      "ship_id": 999000279,
+      "name": "FV Eldrid",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 257.5,
+        "y_nm": 229.64
+      },
+      "navigation": {
+        "course_deg": 186.4,
+        "heading_deg": 186.4,
+        "speed_kts": 2.9
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Trondheim",
+        "to": "Rorvik"
+      },
+      "route": [
+        {
+          "x_nm": 257.57,
+          "y_nm": 229.27,
+          "speed_kts": 0.0,
+          "hold_min": 144
+        },
+        {
+          "x_nm": 257.54,
+          "y_nm": 229.02,
+          "speed_kts": 9.1
+        },
+        {
+          "x_nm": 257.23,
+          "y_nm": 228.05,
+          "speed_kts": 10.7
+        },
+        {
+          "x_nm": 254.58,
+          "y_nm": 224.16,
+          "speed_kts": 8.6
+        },
+        {
+          "x_nm": 252.18,
+          "y_nm": 222.96,
+          "speed_kts": 10.1
+        },
+        {
+          "x_nm": 251.02,
+          "y_nm": 221.16,
+          "speed_kts": 0.0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 403,
+      "ship_id": 999000276,
+      "name": "MV Folke",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 206.53,
+        "y_nm": 247.01
+      },
+      "navigation": {
+        "course_deg": 36.1,
+        "heading_deg": 36.1,
+        "speed_kts": 8.7
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Rotterdam",
+        "to": "Tromso"
+      },
+      "route": [
+        {
+          "x_nm": 215.43,
+          "y_nm": 259.22
+        },
+        {
+          "x_nm": 224.9,
+          "y_nm": 270.61
+        },
+        {
+          "x_nm": 230.3,
+          "y_nm": 276.39
+        },
+        {
+          "x_nm": 239.22,
+          "y_nm": 286.79
+        }
+      ]
+    },
+    {
+      "unit_id": 404,
+      "ship_id": 999000278,
+      "name": "MV Gudrun",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 134.89,
+        "y_nm": 278.91
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Sandnessjoen",
+        "to": "Skarv field"
+      }
+    },
+    {
+      "unit_id": 405,
+      "ship_id": 999000276,
+      "name": "MV Haakon",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 252.72,
+        "y_nm": 211.1
+      },
+      "navigation": {
+        "course_deg": 96.0,
+        "heading_deg": 96.0,
+        "speed_kts": 1.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Rorvik",
+        "to": "Coastal trade"
+      },
+      "route": [
+        {
+          "x_nm": 252.75,
+          "y_nm": 211.1,
+          "speed_kts": 0.0,
+          "hold_min": 67
+        },
+        {
+          "x_nm": 252.78,
+          "y_nm": 211.09,
+          "speed_kts": 6.4
+        },
+        {
+          "x_nm": 252.46,
+          "y_nm": 211.05,
+          "speed_kts": 9.2
+        },
+        {
+          "x_nm": 245.74,
+          "y_nm": 207.5,
+          "speed_kts": 9.8
+        },
+        {
+          "x_nm": 239.94,
+          "y_nm": 205.83
+        },
+        {
+          "x_nm": 237.79,
+          "y_nm": 205.89,
+          "speed_kts": 8.3
+        },
+        {
+          "x_nm": 237.12,
+          "y_nm": 210.13,
+          "speed_kts": 7.2
+        },
+        {
+          "x_nm": 239.39,
+          "y_nm": 212.52,
+          "speed_kts": 5.8
+        },
+        {
+          "x_nm": 241.22,
+          "y_nm": 214.17,
+          "speed_kts": 0.0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 406,
+      "ship_id": 999000276,
+      "name": "MV Idunn",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 250.95,
+        "y_nm": 238.01
+      },
+      "navigation": {
+        "course_deg": 90.0,
+        "heading_deg": 90.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Rorvik",
+        "to": "Bronnoysund"
+      }
+    },
+    {
+      "unit_id": 407,
+      "ship_id": 999000276,
+      "name": "MV Jostein",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 413.4,
+        "y_nm": 539.73
+      },
+      "navigation": {
+        "course_deg": 250.5,
+        "heading_deg": 250.5,
+        "speed_kts": 8.7
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Murmansk",
+        "to": "Rotterdam"
+      },
+      "route": [
+        {
+          "x_nm": 407.84,
+          "y_nm": 537.76,
+          "speed_kts": 7.7
+        },
+        {
+          "x_nm": 392.56,
+          "y_nm": 528.57
+        },
+        {
+          "x_nm": 379.24,
+          "y_nm": 519.21,
+          "speed_kts": 6.7
+        },
+        {
+          "x_nm": 375.7,
+          "y_nm": 515.7
+        }
+      ]
+    },
+    {
+      "unit_id": 408,
+      "ship_id": 999000000,
+      "name": "MT Kari",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 354.23,
+        "y_nm": 510.12
+      },
+      "navigation": {
+        "course_deg": 56.1,
+        "heading_deg": 56.1,
+        "speed_kts": 15.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Rotterdam",
+        "to": "Murmansk"
+      },
+      "route": [
+        {
+          "x_nm": 384.98,
+          "y_nm": 530.78
+        },
+        {
+          "x_nm": 416.44,
+          "y_nm": 550.62
+        },
+        {
+          "x_nm": 442.95,
+          "y_nm": 567.91
+        },
+        {
+          "x_nm": 463.88,
+          "y_nm": 580.75
+        },
+        {
+          "x_nm": 478.5,
+          "y_nm": 585.35
+        }
+      ]
+    },
+    {
+      "unit_id": 409,
+      "ship_id": 999000275,
+      "name": "MT Liv",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 432.54,
+        "y_nm": 472.24
+      },
+      "navigation": {
+        "course_deg": 253.9,
+        "heading_deg": 253.9,
+        "speed_kts": 8.9
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Honningsvag",
+        "to": "Harstad"
+      },
+      "route": [
+        {
+          "x_nm": 421.75,
+          "y_nm": 469.13,
+          "speed_kts": 6.5
+        },
+        {
+          "x_nm": 419.21,
+          "y_nm": 468.27,
+          "speed_kts": 4.5
+        },
+        {
+          "x_nm": 418.23,
+          "y_nm": 467.47
+        },
+        {
+          "x_nm": 416.12,
+          "y_nm": 463.85,
+          "speed_kts": 6.7
+        },
+        {
+          "x_nm": 417.22,
+          "y_nm": 461.44,
+          "speed_kts": 7.9
+        },
+        {
+          "x_nm": 418.56,
+          "y_nm": 459.51,
+          "speed_kts": 0.0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 410,
+      "ship_id": 999000000,
+      "name": "MT Magnhild",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 288.8,
+        "y_nm": 496.59
+      },
+      "navigation": {
+        "course_deg": 59.0,
+        "heading_deg": 59.0,
+        "speed_kts": 15.0
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Rotterdam",
+        "to": "Murmansk"
+      },
+      "route": [
+        {
+          "x_nm": 313.93,
+          "y_nm": 511.69
+        },
+        {
+          "x_nm": 334.11,
+          "y_nm": 525.31
+        },
+        {
+          "x_nm": 350.0,
+          "y_nm": 534.24
+        },
+        {
+          "x_nm": 362.77,
+          "y_nm": 543.09
+        },
+        {
+          "x_nm": 373.75,
+          "y_nm": 549.91,
+          "speed_kts": 0.0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 411,
+      "ship_id": 999000276,
+      "name": "MV Njord",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 348.48,
+        "y_nm": 408.21
+      },
+      "navigation": {
+        "course_deg": 67.0,
+        "heading_deg": 67.0,
+        "speed_kts": 12.1
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Rotterdam",
+        "to": "Finnsnes"
+      },
+      "route": [
+        {
+          "x_nm": 357.84,
+          "y_nm": 412.18,
+          "speed_kts": 13.0
+        },
+        {
+          "x_nm": 366.18,
+          "y_nm": 415.28,
+          "speed_kts": 12.3
+        },
+        {
+          "x_nm": 369.58,
+          "y_nm": 417.46
+        },
+        {
+          "x_nm": 379.42,
+          "y_nm": 425.38,
+          "speed_kts": 9.6
+        },
+        {
+          "x_nm": 379.57,
+          "y_nm": 428.11,
+          "speed_kts": 11.2
+        },
+        {
+          "x_nm": 382.18,
+          "y_nm": 432.07,
+          "speed_kts": 0.0,
+          "hold_min": 1440
+        }
+      ]
+    },
+    {
+      "unit_id": 412,
+      "ship_id": 999000275,
+      "name": "MT Olaug",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 367.11,
+        "y_nm": 415.43
+      },
+      "navigation": {
+        "course_deg": 244.7,
+        "heading_deg": 244.7,
+        "speed_kts": 10.5
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "voyage": {
+        "from": "Tromso",
+        "to": "Rotterdam"
+      },
+      "route": [
+        {
+          "x_nm": 355.71,
+          "y_nm": 410.05
+        },
+        {
+          "x_nm": 348.56,
+          "y_nm": 405.79,
+          "speed_kts": 11.2
+        },
+        {
+          "x_nm": 340.28,
+          "y_nm": 401.16
+        },
+        {
+          "x_nm": 331.18,
+          "y_nm": 393.02,
+          "speed_kts": 9.4
+        },
+        {
+          "x_nm": 329.32,
+          "y_nm": 391.9,
+          "speed_kts": 10.2
+        },
+        {
+          "x_nm": 320.65,
+          "y_nm": 388.84
+        },
+        {
+          "x_nm": 314.23,
+          "y_nm": 383.08
+        }
+      ]
+    }
+  ]
+}

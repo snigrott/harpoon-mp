@@ -87,7 +87,7 @@ void tables() {
         CHECK(catalog.user_problem.empty() && catalog.defaults[DoctrineField::Radio] == 1 && catalog.defaults[DoctrineField::RadioInterval] == 5);
         catalog.save_user(root); // Saving a doctrine keeps them.
         CHECK(game_strategy::Catalog::load(root).defaults == catalog.defaults);
-        Simulation sim; CHECK(sim.load_scenario((root / "scenarios" / "default.json").string().c_str(), root));
+        Simulation sim; CHECK(sim.load_scenario((root / "tests/scenarios/norwegian_sea_large.json").string().c_str(), root));
         CHECK(sim.side_doctrine[Side::Blue][DoctrineField::RadioInterval] == 5);
     }
     std::filesystem::remove(rules, ignored);

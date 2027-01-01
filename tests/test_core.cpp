@@ -4353,7 +4353,7 @@ int main() {
         for (const bool night : {false, true}) for (const uint32_t ship_id : {5u, 3u}) for (const double nm : {0.5, 4.0}) for (const uint32_t helicopter_id : {100u, 101u, 102u, 103u}) {
             Simulation sim; miles::map = {};
             const std::filesystem::path root = HARPOON_SOURCE_DIR;
-            check(miles::load(sim, (root / "scenarios/default.json").string().c_str(), root));
+            check(miles::load(sim, (root / "tests/scenarios/norwegian_sea_large.json").string().c_str(), root));
             sim.sighting.night = night;
             if (night) sim.sighting.visibility_percent = 30.0;
             Entity helicopter, ship;
@@ -4472,7 +4472,7 @@ int main() {
     {
         const std::filesystem::path root(HARPOON_SOURCE_DIR);
         Simulation loaded; miles::map = {};
-        const auto scenario = root / "scenarios" / "default.json";
+        const auto scenario = root / "tests/scenarios/norwegian_sea_large.json";
         check(miles::load(loaded, scenario.string().c_str()));
         int hf_only = 0, intercept_receivers = 0, optics = 0;
         for (const auto& entity : loaded.entities) {
@@ -6673,7 +6673,7 @@ int main() {
             check(motion::deepest_above_bottom(30.0, true) > 18.0 && motion::deepest_above_bottom(350.0, false) < 350.0);
             check(motion::blow_speed_kts(5.0) == 15.0 && motion::blow_speed_kts(28.0) == 31.0 && motion::blow_speed_kts(33.0) == 33.0);
             Simulation sim; miles::map = {};
-            check(miles::load(sim, (std::string(HARPOON_SOURCE_DIR) + "/scenarios/default.json").c_str()));
+            check(miles::load(sim, (std::string(HARPOON_SOURCE_DIR) + "/tests/scenarios/norwegian_sea_large.json").c_str()));
             Entity& boat = *std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.surfaced_max_speed_kts > 0.0; });
             std::erase_if(sim.entities, [&](const Entity& e) { return e.id != boat.id; });
             Entity& sub = sim.entities.front();
@@ -7300,7 +7300,7 @@ int main() {
 
             const auto dive = [&](bool unattended, double depth_m, double seconds, auto each) {
                 Simulation sim; miles::map = {};
-                check(miles::load(sim, (std::string(HARPOON_SOURCE_DIR) + "/scenarios/default.json").c_str()));
+                check(miles::load(sim, (std::string(HARPOON_SOURCE_DIR) + "/tests/scenarios/norwegian_sea_large.json").c_str()));
                 const uint32_t id = std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.surfaced_max_speed_kts > 0.0; })->id;
                 std::erase_if(sim.entities, [&](const Entity& e) { return e.id != id; });
                 Entity& boat = sim.entities.front();
@@ -8420,7 +8420,7 @@ int main() {
 
     // GR-031: neutrals get a random nationality, seen by others only once identified.
     {
-        const auto scenario = std::filesystem::path(HARPOON_SOURCE_DIR) / "scenarios" / "default.json";
+        const auto scenario = std::filesystem::path(HARPOON_SOURCE_DIR) / "tests/scenarios/norwegian_sea_large.json";
         std::set<std::string> drawn;
         for (int game = 0; game < 12; ++game) {
             Simulation sim; miles::map = {};
@@ -8450,7 +8450,7 @@ int main() {
     // GR-014: a sea-skimmer known only by its seeker. The plot must keep up with it,
     // and the warning must hold. The ships and the shot are those of a played game.
     {
-        const auto scenario = std::filesystem::path(HARPOON_SOURCE_DIR) / "scenarios" / "default.json";
+        const auto scenario = std::filesystem::path(HARPOON_SOURCE_DIR) / "tests/scenarios/norwegian_sea_large.json";
         Simulation sim; miles::map = {};
         check(miles::load(sim, scenario.string().c_str()));
         const auto unit = [&](uint32_t id) -> Entity& {
@@ -8501,7 +8501,7 @@ int main() {
     // GR-028, GR-029: ships attacked from beyond the range their orders allow, or by missiles
     // first seen over the horizon, answer the ship that fired. As in a played game.
     {
-        const auto scenario = std::filesystem::path(HARPOON_SOURCE_DIR) / "scenarios" / "default.json";
+        const auto scenario = std::filesystem::path(HARPOON_SOURCE_DIR) / "tests/scenarios/norwegian_sea_large.json";
         Simulation sim; miles::map = {};
         check(miles::load(sim, scenario.string().c_str()));
         const auto unit = [&](uint32_t id) -> Entity& {
