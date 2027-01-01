@@ -22,7 +22,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **ChatGPT — Server startup** | SM5 lifecycle, SM6 manager, SM7 launch; server/main.cpp, dedicated manager files, launch files; no engine/protocol changes | `server-lifecycle`, `server-manager`, `server-client-launch` | Claimed January 1, 2027; SM5 first, SM6 editing may overlap; SM7 follows both | 
+| **ChatGPT — Server startup** | SM5 lifecycle, SM6 manager, SM7 launch; server/main.cpp, dedicated manager files, launch files; no engine/protocol changes | `server-lifecycle`, `server-manager`, `server-client-launch` | Claimed January 1, 2027; SM5 done; SM6 next; SM7 follows both |
 | **ChatGPT — Norway 1940** | N1; period Norwegian naval catalogue, linked records, images and scenario data; IDs 999000579–599 reserved | `catalogue/norway-naval-n1` | Claimed January 1, 2027; no shared engine changes; N2/N3 follow N1 |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
 | **Mines** | X4 | None open | Stages 1 (GR-113) and 2 (GR-127: known fields, sweeping, hunting) are done. Stage 3 is next: the computer, the editor, special mines |
@@ -238,11 +238,11 @@ Notes in the [plan for 2.7](docs/PLAN_2.7.md).
 
 **Owner direction, December 31, 2026.** One authoritative C++ server, one set of server settings in JSON, and one shared way to start it. Four modes: dedicated without a display (terminal or service), dedicated and managed in a window (the administrator need not play), host and play (private single-player too), and join only. The Qt desktop client remains the only game client. This is infrastructure work, not a change to the rules of the game or the network protocol.
 
-**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is complete (see Done); SM2 is complete (see Done); SM3 is complete (see Done); SM4 is complete (see Done); SM5 is next. SM6 may begin editing work after SM2 merges. SM5–SM7 are claimed by ChatGPT — Server startup. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
+**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is complete (see Done); SM2 is complete (see Done); SM3 is complete (see Done); SM4 and SM5 are complete (see Done); SM6 is next. SM6 may begin editing work after SM2 merges. SM5–SM7 are claimed by ChatGPT — Server startup. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| SM5 | Stop cleanly on SIGINT, SIGTERM and when the window that started it asks: finish the game file, right exit code. What to do when nobody is left or the game ends, as a setting. Runs in the foreground, for systemd. | | M | | After SM4; `server-lifecycle`. With the guide for running a server (O3). `packaging/windows/play.cpp` starts the server by itself and kills it at the end: it must stop it cleanly. |
+| SM5 (done) | Stop cleanly on SIGINT, SIGTERM and when the window that started it asks: finish the game file, right exit code. What to do when nobody is left or the game ends, as a setting. Runs in the foreground, for systemd. | | M | | After SM4; `server-lifecycle`. With the guide for running a server (O3). `packaging/windows/play.cpp` starts the server by itself and kills it at the end: it must stop it cleanly. |
 | SM6 | Server Manager, a window of the Qt client: open, check, edit and save the settings; start, stop and restart its own server; status, players and logs; says which changes need a restart. | | L | | `server-manager`. The editing part can start after SM2; starting and stopping waits for SM5. |
 | SM7 | The same settings and the same way of starting for Host Game, private single-player, resume and Join Game. | | M | | After SM5 and SM6; `server-client-launch`. Reuse `LocalServer` and `start_game.hpp`. |
 
@@ -365,6 +365,8 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 ## Done
 
 ### Server modernization
+
+- **SM5.** SIGINT/SIGTERM, parent-input EOF, local manager stop requests, empty-server idle policy and game-over policy share a graceful shutdown path; journals are explicitly closed and failed writes return nonzero. Windows direct-play launcher uses EOF rather than immediate termination. Dedicated service guide in RUNNING.md; lifecycle unit test added. Windows build remains owner-triggered.
 
 - **SM4.** Compact periodic status is default; events and interactive dashboard remain selectable, with non-terminal dashboard fallback. Console and diagnostic severity, destination, text/JSON Lines format, status interval, contact and network traces are applied independently; crash reports follow the configured log folder. Game journals remain separate. All six existing start-window readiness/resume/failure lines bypass severity and ANSI styling. Registered console policy test and Linux live smoke tests passed, including real ANSI terminal, redirected output, stderr, JSONL, logging disabled, resume, bad scenario, occupied port and bad save. Windows path/terminal handling updated, not built locally.
 
