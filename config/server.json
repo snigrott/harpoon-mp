@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "paths": {
+    "logs": "logs",
+    "games": null
+  },
+  "game": {
+    "scenario": null,
+    "resume": null,
+    "random_hunt": null,
+    "computer": true,
+    "style_blue": "",
+    "style_red": "",
+    "seed": null,
+    "time_rate": 0,
+    "time_limit_min": 0,
+    "turns": {
+      "game_min": 0,
+      "deadline_min": 5,
+      "missed": "standing-orders"
+    },
+    "debug_view": "off"
+  },
+  "console": {
+    "mode": "status",
+    "color": "auto",
+    "severity": "info",
+    "destination": "stdout",
+    "status_interval_sec": 10
+  },
+  "logging": {
+    "enabled": true,
+    "severity": "debug",
+    "format": "text",
+    "trace_contacts": true,
+    "trace_network": false
+  },
+  "lifecycle": {
+    "stop_with_input": false,
+    "on_empty": "continue",
+    "idle_seconds": 0,
+    "on_finished": "continue"
+  }
+}

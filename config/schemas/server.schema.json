@@ -1,0 +1,296 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Harpoon MP server settings (v1)",
+  "description": "A shipped document contains every field. This schema also accepts partial administrator overrides; the loader validates the full merged document. Network settings are separate.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "logs": {
+          "type": "string",
+          "pattern": "^[^\\u0000]*$",
+          "minLength": 1
+        },
+        "games": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[^\\u0000]*$",
+              "minLength": 1
+            }
+          ]
+        }
+      }
+    },
+    "game": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scenario": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[^\\u0000]*$",
+              "minLength": 1
+            }
+          ]
+        },
+        "resume": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[^\\u0000]*$",
+              "minLength": 1
+            }
+          ]
+        },
+        "random_hunt": {
+          "enum": [
+            null,
+            "any",
+            "convoy",
+            "ferry",
+            "patrol"
+          ]
+        },
+        "computer": {
+          "type": "boolean"
+        },
+        "style_blue": {
+          "type": "string",
+          "pattern": "^[^\\u0000]*$"
+        },
+        "style_red": {
+          "type": "string",
+          "pattern": "^[^\\u0000]*$"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 18446744073709551615
+            }
+          ]
+        },
+        "time_rate": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30
+        },
+        "time_limit_min": {
+          "anyOf": [
+            {
+              "const": 0
+            },
+            {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          ]
+        },
+        "turns": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "game_min": {
+              "anyOf": [
+                {
+                  "const": 0
+                },
+                {
+                  "type": "number",
+                  "minimum": 3,
+                  "maximum": 1440
+                }
+              ]
+            },
+            "deadline_min": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 43200
+            },
+            "missed": {
+              "enum": [
+                "standing-orders",
+                "wait",
+                "computer"
+              ]
+            }
+          }
+        },
+        "debug_view": {
+          "enum": [
+            "off",
+            "local",
+            "remote"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "not": {
+            "required": [
+              "scenario",
+              "resume"
+            ],
+            "properties": {
+              "scenario": {
+                "type": "string"
+              },
+              "resume": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "scenario",
+              "random_hunt"
+            ],
+            "properties": {
+              "scenario": {
+                "type": "string"
+              },
+              "random_hunt": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "resume",
+              "random_hunt"
+            ],
+            "properties": {
+              "resume": {
+                "type": "string"
+              },
+              "random_hunt": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "console": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "status",
+            "dashboard",
+            "events"
+          ]
+        },
+        "color": {
+          "enum": [
+            "auto",
+            "always",
+            "never"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "debug",
+            "info",
+            "warning",
+            "error"
+          ]
+        },
+        "destination": {
+          "enum": [
+            "stdout",
+            "stderr"
+          ]
+        },
+        "status_interval_sec": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 3600
+        }
+      }
+    },
+    "logging": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "severity": {
+          "enum": [
+            "debug",
+            "info",
+            "warning",
+            "error"
+          ]
+        },
+        "format": {
+          "enum": [
+            "text",
+            "jsonl"
+          ]
+        },
+        "trace_contacts": {
+          "type": "boolean"
+        },
+        "trace_network": {
+          "type": "boolean"
+        }
+      }
+    },
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stop_with_input": {
+          "type": "boolean"
+        },
+        "on_empty": {
+          "enum": [
+            "continue",
+            "stop"
+          ]
+        },
+        "idle_seconds": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2592000
+        },
+        "on_finished": {
+          "enum": [
+            "continue",
+            "stop"
+          ]
+        }
+      }
+    }
+  }
+}
