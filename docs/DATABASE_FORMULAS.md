@@ -157,7 +157,9 @@ Start from one range and spread it over the target sizes with the ratios of the 
 **The maximum** (`surface_maximum_nm`, `air_maximum_nm`) is how long the radar listens for an echo and how far its display goes.
 It has nothing to do with power or with the horizon, which the game works out by itself. Where a published large range is less
 than 1.70 (ship) or 1.38 (aircraft) times the medium one, the maximum has cut it off, so that range is the maximum. Leave the
-field out when nothing tells. The ranges in the table keep within it already; the game does not read the field yet.
+field out when nothing tells. The ranges in the table are those of clear conditions, so they keep within it. From them the game
+works out how far the echo itself carries, shortens that by clutter, jamming and weather, and then cuts it off at the maximum
+([GR-020](../rules/GR-020-radar-and-esm-detection.md)).
 
 - `max_range_nm` is the longest rating in the table. For a weapon director it is the range at which it can track.
 
