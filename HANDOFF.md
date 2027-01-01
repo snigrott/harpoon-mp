@@ -22,6 +22,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
+| **ChatGPT — Server modernization** | SM8; headless CMake build only | `server-headless-build` | Claimed December 31, 2026; both merge gates cleared |
 | **ChatGPT — Norway aviation** | Norway campaign geographic dispersion, scenario-only follow-up; then Norwegian naval, period sensor and logistics catalogue packages and image audit; no shared engine files | `scenario/norway-geography` | Claimed; data-only, batch validation |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
@@ -241,11 +242,11 @@ Notes in the [plan for 2.7](docs/PLAN_2.7.md).
 
 **Owner direction, December 31, 2026.** One authoritative C++ server, one set of server settings in JSON, and one shared way to start it. Four modes: dedicated without a display (terminal or service), dedicated and managed in a window (the administrator need not play), host and play (private single-player too), and join only. The Qt desktop client remains the only game client. This is infrastructure work, not a change to the rules of the game or the network protocol.
 
-**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is next; #256 and #259, which it waited for, are merged. The remaining items are unclaimed. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
+**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is claimed and under way; #256 and #259 are merged. The remaining items are unclaimed. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| SM8 | Build the server without Qt, sound and graphics: a CMake option that leaves out the client, the editor, their libraries and their tests, and a check that such a build works. | | S | | Second, so that the shared code of SM2 and later cannot come to need Qt. Branch `server-headless-build`. `CMakeLists.txt` only, in one small commit, after #256 and #259 are merged: both add files there. Ask before adding a build on GitHub. |
+| SM8 | Build the server without Qt, sound and graphics: a CMake option that leaves out the client, the editor, their libraries and their tests, and a check that such a build works. | | S | ChatGPT — Server modernization | Second, so that the shared code of SM2 and later cannot come to need Qt. Branch `server-headless-build`. `CMakeLists.txt` only, in one small commit, after #256 and #259 are merged: both add files there. Ask before adding a build on GitHub. |
 | SM2 | List every server setting there is. Define `server.json` with a version, and one loader for it without Qt: types, checks, saving in one step. | | M | | After SM8; `server-config`. New files; `network_settings.hpp` stays as it is but for small additions. Agree the contract below before SM3 or SM6 starts. |
 | SM3 | `sim_server` reads the settings; move the reading of options out of `main`. Add `--config`, `--help`, `--version` and `--check-config`. All of today's options keep working. | | M | | After SM2; `server-startup`. |
 | SM4 | Short console output instead of the dashboard by default; keep the dashboard and the event view for development. Severity, destination, format, how often the status is shown, and tracing of contacts and network as settings. Game files stay separate. | | M | | After SM3; `server-console`. **The start window reads the server's lines** (`READY`, `RESUMED`, `RESUMING`, `NOT_RESUMED`, `PORT_IN_USE` and `BAD_SCENARIO` in `shared/start_game.hpp`): every output mode must still print them, with a test. O1 is related. |
