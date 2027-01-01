@@ -3,6 +3,29 @@
 #include "../geo.hpp"
 #include "sim_core.hpp"
 
+static constexpr double LAND_COUNTS_WITHIN = 2.0; // Times the horizon: receivers hear beyond it (GR-020).
+
+// GR-120: heights as the horizon has them (GR-001). Legacy aircraft without a height, and boats below, have no line to block.
+bool Simulation::land_between(const Entity& a, const Entity& b) const {
+    if (!land_heights) return false;
+    const auto height = [&](const Entity& e) -> std::optional<double> {
+        switch (e.vertical.domain) {
+            case OperatingDomain::Air: return e.vertical.altitude_m;
+            case OperatingDomain::Surface: return game_horizon_catalog.height_m(e.game_horizon_category);
+            case OperatingDomain::Periscope: return game_horizon_catalog.height_m(GameHorizonCategory::VeryLow);
+            case OperatingDomain::Submerged: break;
+        }
+        return std::nullopt;
+    };
+    auto from = height(a), to = height(b);
+    if (!from || !to) return false;
+    const std::pair<const void*, const void*> maps{land_heights.get(), coastline.get()};
+    if (!land_sight || land_sight_of != maps) { land_sight = std::make_shared<LandSight>(land_heights, coastline); land_sight_of = maps; }
+    if (a.land_base) *from += land_sight->highest_near_m(geo::place(a));
+    if (b.land_base) *to += land_sight->highest_near_m(geo::place(b));
+    return land_sight->blocked(geo::place(a), *from, geo::place(b), *to, game_surface_horizon_scale_nm);
+}
+
 // GR-014 2.1: what lies between two units, before any sensor looks. Each kind of sensor adds its own.
 GameDetectionEnvironment Simulation::evaluate_detection_environment(
         const Entity& observer, const Entity& target) const {
@@ -48,7 +71,14 @@ GameDetectionEnvironment Simulation::evaluate_detection_environment(
         result.through_chaff_share = jamming_rules.doppler_share;
     }
     sonar_conditions_between(observer, target, result);
-    sight_conditions(observer, target, terrain.radar > 0.0, result);
+    // Farther off than any wave bends round the Earth, nobody needs to look for hills.
+    const double nm = distance(observer, target);
+    result.land_between = nm <= LAND_COUNTS_WITHIN * std::max({result.horizon_nm, result.ducted_horizon_nm, result.targeting_horizon_nm}) && land_between(observer, target);
+    if (result.land_between) {
+        result.radar_terrain = result.esm_terrain = 0.0;
+        result.horizon_nm = result.ducted_horizon_nm = result.targeting_horizon_nm = 0.0; // For radio and guidance, which ask for no more than this.
+    }
+    sight_conditions(observer, target, terrain.radar > 0.0 && !result.land_between, result);
     return result;
 }
 

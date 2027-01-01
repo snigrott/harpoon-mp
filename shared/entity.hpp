@@ -5,6 +5,7 @@
 #include "game_coastline.hpp"
 #include "game_sea_depth.hpp"
 #include "game_land_height.hpp"
+#include "game_land_sight.hpp"
 #include "game_grounding.hpp"
 #include "game_underway.hpp"
 #include "game_follow.hpp"
