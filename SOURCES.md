@@ -32,7 +32,7 @@ Run the tool with the freshly downloaded files; it says which ones it needs and 
 | `maps/regional/sea_use.json` | Lanes: [P. Benden](https://doi.org/10.5281/zenodo.6361763), [Kystverket](https://www.kystverket.no/), [NOAA](https://catalog.data.gov/dataset/shipping-fairways-lanes-and-zones-for-us-waters). Areas: [Forsvarsbygg](https://kartkatalog.geonorge.no/metadata/b7f89a26-75af-4ab8-9c78-8b232cfb4e5c), [EMODnet](https://emodnet.ec.europa.eu/en/human-activities), [NOAA](https://www.fisheries.noaa.gov/inport/item/48876), FAA, [NGA](https://msi.nga.mil/). Ports: Natural Earth | Fetched December 29, 2026. **Warnings of the NGA go out of date within weeks** | CC BY 4.0, NLOD, public domain | `tools/map_import/generate_sea_use.py` |
 | `maps/regional/airways.json` | Airways and waypoints, [FlightGear](https://gitlab.com/flightgear/fgdata/-/raw/next/Navaids/awy.dat.gz), by Robin A. Peel | Data cycle 2013.10. No newer free one was found | GPL 2 or later | `tools/map_import/generate_airways.py` |
 | `maps/regional/air_use.json` | Airports, [OurAirports](https://github.com/davidmegginson/ourairports-data). Airline routes, [OpenFlights](https://github.com/jpatokal/openflights/tree/master/data) | Fetched December 30, 2026. OurAirports changes daily; the routes stopped in about 2014 | Public domain; ODbL 1.0 | `tools/map_import/generate_air_use.py` |
-| Ships in `scenarios/default.json` and `scenarios/norwegian_sea_shipping.json` | AIS, [Norwegian Coastal Administration](https://kystdatahuset.kystverket.no) | December 28, 2026, noon UTC | NLOD | `tools/ais/shipping_traffic.py` ([GR-091](rules/GR-091-shipping-traffic.md)) |
+| Ships in `tests/scenarios/norwegian_sea_large.json` and `scenarios/norwegian_sea_shipping.json` | AIS, [Norwegian Coastal Administration](https://kystdatahuset.kystverket.no) | December 28, 2026, noon UTC | NLOD | `tools/ais/shipping_traffic.py` ([GR-091](rules/GR-091-shipping-traffic.md)) |
 | `assets/sounds/` | Battle sounds, made here | | Ours | `tools/make_sounds.py` |
 | `client/v2/ContactSymbolRenderer.hpp`, in part | Symbols, [milsymbol](https://github.com/spatialillusions/milsymbol) | 3.0.7 | MIT | `tools/map_symbols/generate.js` |
 | `tools/data/public_facts.json` | Facts behind the estimates; each has its page beside it | | See each | By hand; `tools/harpoon_estimates.py check` compares |
@@ -755,7 +755,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 635 pages. To update
 | <https://www.canada.ca/en/air-force/services/aircraft/hawker-hurricane.html?wbdisable=true> | aircraft/999000546_hurricane_i_1940, docs/NORWAY_1940_CATALOG.md, tools/data/norway_1940_aircraft_facts.json |
 | <https://www.cia.gov/readingroom/node/2062242> | GR-098 |
 | <https://coast.noaa.gov/arcgis/rest/services/Hosted/DangerZonesRestrictedAreas/FeatureServer/0> | tools/map_import/generate_sea_use.py |
-| <https://command-index.com> | docs/DATABASE_FORMULAS.md, sensors/generic_sonar_flank_array, sensors/orca_forward_looking_sonar, ships/orca_xluuv |
+| <https://command-index.com> | docs/DATABASE_FORMULAS.md, sensors/an_apq_156, sensors/down_beat_pna, sensors/generic_sonar_flank_array, sensors/orca_forward_looking_sonar, sensors/rpb_2k_initsiativa, sensors/rpb_2km_initsiativa, sensors/top_sail_mr_600, ships/orca_xluuv |
 | <https://command.matrixgames.com/?page_id=2697> | GR-034 |
 | <https://command.matrixgames.com/?page_id=2920> | GR-034 |
 | <https://command.matrixgames.com/?page_id=6041> | GR-001 |
@@ -898,7 +898,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 635 pages. To update
 
 </details>
 
-<details><summary>Records without a web page (58)</summary>
+<details><summary>Records without a web page (56)</summary>
 
 Their source is a number in the CMO database, a document in the tables above, or an estimate explained in the record.
 
@@ -934,8 +934,6 @@ Their source is a number in the CMO database, a document in the tables above, or
 | sensors/owl_screech_mr114_internal | its notes |
 | sensors/pechora_1 | its notes |
 | sensors/rdr_1700b | its notes |
-| sensors/rpb_2k_initsiativa | its notes |
-| sensors/rpb_2km_initsiativa | its notes |
 | sensors/rum_tub_mp_404 | CMO 1111 |
 | sensors/sps49v5_ntu_internal | its notes |
 | sensors/titanit_esm | its notes |

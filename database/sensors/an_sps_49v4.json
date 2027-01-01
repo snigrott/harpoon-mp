@@ -54,7 +54,8 @@
       "very_small": 60,
       "stealthy": 18
     },
-    "notes": "Figures are for the SPS-49(V)2, used as a stand-in for this variant."
+    "notes": "Figures are for the SPS-49(V)2, used as a stand-in for this variant.",
+    "air_maximum_nm": 260
   },
   "notes": "2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third). 2026-12-25 published values: Harpoon V Jumpstart, 1 March 2026, USS Doyle sheet, SPS-49(V)2 standing in for the (V)4."
 }

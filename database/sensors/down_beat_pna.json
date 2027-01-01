@@ -9,7 +9,7 @@
   },
   "description": "Tu-22M navigation and attack radar",
   "game_attributes": {
-    "max_range_nm": 160,
+    "max_range_nm": 240.0,
     "active": true,
     "passive": false,
     "radar_generation": 3,
@@ -19,20 +19,23 @@
     "scan_interval_sec": 4,
     "capabilities": [
       "surface_search"
-    ]
+    ],
+    "max_detection_range_nm": 240
   },
   "derived_attributes": {
     "status": "calculated",
-    "method": "1.6 times the catalogue's AN/APQ-156 (GR-032)",
-    "model_version": "harpoon-mp-estimates-v1",
+    "method": "CMO max_detection_range_nm spread over target sizes as in published Harpoon V radars, up to the radar's own maximum (GR-020)",
+    "model_version": "harpoon-mp-radar-v3",
     "surface_detection_range_nm": {
-      "large": 160.0,
-      "medium": 125.1,
-      "small": 71.2,
-      "very_small": 40.0,
-      "stealthy": 22.6
+      "large": 240.0,
+      "medium": 187.5,
+      "small": 106.9,
+      "very_small": 60.0,
+      "stealthy": 33.8
     },
-    "notes": "Estimates, not published figures."
+    "notes": "Harpoon-MP calculation, not CMO values.",
+    "reference_size": "large",
+    "surface_maximum_nm": 240.0
   },
-  "notes": "ESTIMATED (GR-032). Fit from Wikipedia. No range was found in public. PROVISIONAL: 160 nm against the largest ships, a judgement; 120 degrees ahead, generation 3 and a 4 s scan interval as for the AN/APQ-156."
+  "notes": "ESTIMATED (GR-032). Fit from Wikipedia. PROVISIONAL: 120 degrees ahead, generation 3 and a 4 s scan interval as for the AN/APQ-156. January 1, 2027: maximum range of 240 nm from CMO (https://command-index.com, January 1, 2027). Replaces the judgement of 160 nm."
 }

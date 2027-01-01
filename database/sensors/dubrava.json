@@ -30,7 +30,8 @@
       "small": 15,
       "very_small": 9,
       "stealthy": 4.7
-    }
+    },
+    "surface_maximum_nm": 20
   },
   "notes": "Ranges and generation: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Aysberg sheet. The 3 s scan interval is an estimate."
 }

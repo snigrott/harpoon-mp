@@ -743,8 +743,8 @@ int main() {
         CHECK(ScenarioDocument::on_deck(*d.unit(plane)) && (*d.unit(plane))["based_on"] == frigate && (*d.unit(plane))["aircraft_status"] == "ready");
         for (const auto& found : d.check(root, catalog)) CHECK(!found.error);
     }
-    { // The merchants of the default scenario keep clear of the coast of the game's own map for eight hours.
-        std::ifstream input(root / "scenarios" / "default.json");
+    { // Merchants sailing as real ships did keep clear of the coast of the game's own map for eight hours.
+        std::ifstream input(root / "tests/scenarios/norwegian_sea_large.json");
         auto file = nlohmann::json::parse(input);
         auto& units = file["units"];
         for (size_t i = units.size(); i-- > 0;) if (units[i]["side"] != "NEUTRAL" || units[i]["unit_id"] < 300) units.erase(i);

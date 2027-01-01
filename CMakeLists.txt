@@ -238,7 +238,8 @@ include(CTest)
 if(BUILD_TESTING)
     add_executable(test_network_state tests/test_network_state.cpp)
     target_link_libraries(test_network_state PRIVATE sim_core)
-    target_compile_definitions(test_network_state PRIVATE HARPOON_TEST_DATABASE=\"${CMAKE_CURRENT_SOURCE_DIR}/scenarios/default.json\")
+    target_compile_definitions(test_network_state PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    target_compile_definitions(test_network_state PRIVATE HARPOON_TEST_DATABASE=\"${CMAKE_CURRENT_SOURCE_DIR}/tests/scenarios/norwegian_sea_large.json\")
     add_test(NAME network_state COMMAND test_network_state)
 
     add_executable(test_units tests/test_units.cpp)
@@ -247,7 +248,7 @@ if(BUILD_TESTING)
 
     add_executable(test_core tests/test_core.cpp)
     target_link_libraries(test_core PRIVATE sim_core)
-    target_compile_definitions(test_core PRIVATE HARPOON_TEST_DATABASE=\"${CMAKE_CURRENT_SOURCE_DIR}/scenarios/default.json\")
+    target_compile_definitions(test_core PRIVATE HARPOON_TEST_DATABASE=\"${CMAKE_CURRENT_SOURCE_DIR}/tests/scenarios/norwegian_sea_large.json\")
     add_test(NAME core COMMAND test_core)
 
     if(HARPOON_BUILD_CLIENT)
@@ -315,6 +316,7 @@ if(BUILD_TESTING)
     target_link_libraries(test_computer PRIVATE sim_core)
     target_compile_definitions(test_computer PRIVATE HARPOON_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\")
     add_test(NAME computer COMMAND test_computer)
+    add_test(NAME computer_battle COMMAND test_computer battle)
 
     add_executable(test_fire_control tests/test_fire_control.cpp)
     target_link_libraries(test_fire_control PRIVATE sim_core)
@@ -534,6 +536,7 @@ if(BUILD_TESTING)
     add_executable(test_lanes tests/test_lanes.cpp)
     target_link_libraries(test_lanes PRIVATE sim_core)
     add_test(NAME lanes COMMAND test_lanes)
+    add_test(NAME lanes_voyages COMMAND test_lanes voyages)
 
     add_executable(test_database_catalog tests/test_database_catalog.cpp)
     target_link_libraries(test_database_catalog PRIVATE sim_core)
@@ -633,6 +636,18 @@ if(BUILD_TESTING)
 
     harpoon_windows_executable(test_connection test_network_state test_units test_core
         test_platform_import test_computer test_scenario_tools test_lanes test_air_operations test_start_game test_database_catalog)
+
+    # Whole battles and voyages of many hours. The dev preset leaves them out (CMakePresets.json); they run at night, and with `ctest -L long`.
+    set_tests_properties(computer_battle lanes_voyages full_sequence_convoy full_sequence_guadalcanal_1942
+        full_sequence_guadalcanal_first_night_1942 full_sequence_norwegian_sea_shipping PROPERTIES LABELS long)
+    # GitHub builds and tests the client beside the game (build.yml). A test that needs HARPOON_BUILD_CLIENT belongs in this list.
+    if(HARPOON_BUILD_CLIENT)
+        set(client_tests display_history map_palette geographic_map_layer contact_symbols map_mouse theme database_editor
+            play_view local_server staff_picture group_orders media_cues audio_player picture_file)
+        set_tests_properties(${client_tests} PROPERTIES LABELS client)
+        list(TRANSFORM client_tests PREPEND test_ OUTPUT_VARIABLE client_test_programs)
+        add_custom_target(client_checks DEPENDS sim_client harpoon_database ${client_test_programs})
+    endif()
 
     # What a player made must not decide whether the game's tests pass.
     get_property(all_tests DIRECTORY PROPERTY TESTS)

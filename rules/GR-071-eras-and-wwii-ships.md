@@ -88,21 +88,18 @@ A gun radar aims the guns only if its bearing was good enough for that.
 
 In both night battles the place and hour are historical and the positions approximate.
 
-**What the 15% for old ships changed** (GR-026). Computer against computer for an hour, starts moved by up to half a mile, the same
-starts before and after:
+**What the lower damage points changed** (GR-026): first 15% off ships laid down before 1925, then off the Fubuki, Akatsuki and
+Takao for aluminum. The computer commanded both sides for an hour, starts moved by up to half a mile, the same starts each time.
+Share of its damage points that each side lost:
 
-| Battle | Games | Before | After |
-|---|---|---|---|
-| Denmark Strait | 40 | Hood sunk in 12%, Bismarck in 75% | 27%, 57% |
-| Guadalcanal, 14–15 November | 40 | Points lost: US 74%, Japan 80% | 73%, 81% |
-| Guadalcanal, 13 November | 28 and 27 | US 97%, Japan 56% | 93%, 66% |
+| Battle | Games | Before | Old ships | Aluminum as well |
+|---|---|---|---|---|
+| Denmark Strait | 40 | Britain 22%, Germany 53%; Hood sunk in 10% | 23%, 53%; Hood in 25% | – |
+| Guadalcanal, 13 November | 30 | US 90%, Japan 55% | 89%, 56% | 90%, 60% |
+| Guadalcanal, 14–15 November | 30 | US 27%, Japan 89% | 18%, 91% | 19%, 95% |
 
-**What the 15% for aluminum changed** (Fubuki, Akatsuki, Takao), measured the same way, later and with newer code:
-
-| Battle | Games | Before | After |
-|---|---|---|---|
-| Guadalcanal, 14–15 November | 40 | Points lost: US 73%, Japan 81% | 69%, 88% |
-| Guadalcanal, 13 November | 40 | US 94%, Japan 67% | 97%, 64% |
+Measured on January 1, 2027. The tables here before, and in pull requests #277 and #286, were wrong: nobody had joined those games,
+so the computer did not take command and the ships only defended themselves.
 
 ## Provisional values and limits
 

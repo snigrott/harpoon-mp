@@ -12,7 +12,7 @@
 
 namespace database_maintenance {
 
-inline constexpr const char* kRadarModelVersion = "harpoon-mp-radar-v2";
+inline constexpr const char* kRadarModelVersion = "harpoon-mp-radar-v3";
 
 struct MaintenanceResult {
     int scanned{0};
@@ -21,17 +21,25 @@ struct MaintenanceResult {
     std::vector<std::string> messages;
 };
 
+inline double radar_tenth(double nm) { return std::round(nm * 10.0 + 1e-6) / 10.0; } // Halves round up.
+
+// GR-020: the farthest a radar shows anything, however strong the echo. Checked against 36 published ship radars.
+inline double radar_maximum_nm(double cmo_maximum_nm, bool air, bool maximum_is_large) {
+    return radar_tenth(cmo_maximum_nm * (maximum_is_large ? 1.0 : air ? 1.05 : 1.20));
+}
+
 // GR-020: published Harpoon V radars all share these ratios between target
 // sizes. A ship radar's CMO maximum matches its range against a medium target,
-// an airborne radar's its range against a large one.
+// an airborne radar's its range against a large one. Nothing is seen beyond the radar's own maximum.
 inline nlohmann::ordered_json calculate_detection_ranges(double maximum_nm, bool air, bool maximum_is_large) {
     static constexpr const char* names[5] = {"large", "medium", "small", "very_small", "stealthy"};
     static constexpr double surface_ratio[5] = {1.28, 1.0, 0.57, 0.32, 0.18};
     static constexpr double air_ratio[5] = {1.2, 1.0, 0.713, 0.287, 0.085};
     const auto& ratio = air ? air_ratio : surface_ratio;
-    const double medium_nm = maximum_is_large ? maximum_nm / ratio[0] : maximum_nm;
+    const double medium_nm = maximum_is_large ? maximum_nm / ratio[0] : air ? maximum_nm * 0.92 : maximum_nm;
+    const double limit_nm = radar_maximum_nm(maximum_nm, air, maximum_is_large);
     nlohmann::ordered_json ranges = nlohmann::ordered_json::object();
-    for (int i = 0; i < 5; ++i) ranges[names[i]] = std::round(medium_nm * ratio[i] * 10.0 + 1e-6) / 10.0; // Halves round up.
+    for (int i = 0; i < 5; ++i) ranges[names[i]] = std::min(limit_nm, radar_tenth(medium_nm * ratio[i]));
     return ranges;
 }
 
@@ -87,14 +95,19 @@ inline MaintenanceResult recalculate_derived_radar_data(const std::filesystem::p
         const std::string reference = previous.value("reference_size", "medium");
         auto derived = previous; // Keeps the order of the fields.
         derived["status"] = "calculated";
-        derived["method"] = "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)";
+        derived["method"] = "CMO max_detection_range_nm spread over target sizes as in published Harpoon V radars, up to the radar's own maximum (GR-020)";
         derived["model_version"] = kRadarModelVersion;
         derived["reference_size"] = reference;
         derived["notes"] = "Harpoon-MP calculation, not CMO values.";
         const bool air = has("air_search") || previous.contains("air_detection_range_nm");
-        if (air) derived["air_detection_range_nm"] = calculate_detection_ranges(reference_nm, true, reference == "large");
-        if (!air || has("surface_search") || has("navigation") || previous.contains("surface_detection_range_nm"))
+        if (air) {
+            derived["air_detection_range_nm"] = calculate_detection_ranges(reference_nm, true, reference == "large");
+            derived["air_maximum_nm"] = radar_maximum_nm(reference_nm, true, reference == "large");
+        }
+        if (!air || has("surface_search") || has("navigation") || previous.contains("surface_detection_range_nm")) {
             derived["surface_detection_range_nm"] = calculate_detection_ranges(reference_nm, false, reference == "large");
+            derived["surface_maximum_nm"] = radar_maximum_nm(reference_nm, false, reference == "large");
+        }
         data["derived_attributes"] = std::move(derived);
 
         const auto temp = entry.path().string() + ".tmp";

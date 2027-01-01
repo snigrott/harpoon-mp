@@ -33,6 +33,7 @@
       "very_small": 5.0,
       "stealthy": 2.8
     },
-    "notes": "Estimates, not published figures."
+    "notes": "Estimates, not published figures.",
+    "surface_maximum_nm": 16
   }
 }

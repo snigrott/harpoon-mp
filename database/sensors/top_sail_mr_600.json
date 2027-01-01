@@ -9,7 +9,7 @@
   },
   "description": "Long-range 3D air-search radar.",
   "game_attributes": {
-    "max_range_nm": 240.0,
+    "max_range_nm": 210.0,
     "active": true,
     "passive": false,
     "radar_generation": 2
@@ -20,20 +20,23 @@
       "air_search",
       "3d",
       "altitude_information"
-    ]
+    ],
+    "max_detection_range_nm": 200
   },
   "derived_attributes": {
     "status": "calculated",
-    "method": "Copied from the catalogue's Top Steer (GR-032)",
-    "model_version": "harpoon-mp-estimates-v1",
+    "method": "CMO max_detection_range_nm spread over target sizes as in published Harpoon V radars, up to the radar's own maximum (GR-020)",
+    "model_version": "harpoon-mp-radar-v3",
     "air_detection_range_nm": {
-      "large": 240.0,
-      "medium": 200.0,
-      "small": 142.6,
-      "very_small": 57.4,
-      "stealthy": 17.0
+      "large": 210.0,
+      "medium": 184.0,
+      "small": 131.2,
+      "very_small": 52.8,
+      "stealthy": 15.6
     },
-    "notes": "Estimates, not published figures."
+    "notes": "Harpoon-MP calculation, not CMO values.",
+    "reference_size": "medium",
+    "air_maximum_nm": 210.0
   },
-  "notes": "ESTIMATED (GR-032). No range was found in public. Military Periscope calls the later Top Steer similar and more capable, so this has the ranges of the Top Steer in this catalogue. PROVISIONAL: 5 s scan interval, generation 2."
+  "notes": "ESTIMATED (GR-032). PROVISIONAL: 5 s scan interval, generation 2. January 1, 2027: maximum range of 200 nm from CMO (https://command-index.com, January 1, 2027). The ranges were copied from the Top Steer before."
 }

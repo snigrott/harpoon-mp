@@ -7,7 +7,9 @@
 
 #define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "CHECK failed line %d: %s\n", __LINE__, #x); std::exit(1); } } while (0)
 
-int main() {
+// "voyages": how RED ships of every kind sail, for 7 hours each, which runs at night. Without it: one ferry, and the rest.
+int main(int argc, char** argv) {
+    const bool voyages = argc > 1 && std::string(argv[1]) == "voyages";
     const std::filesystem::path root(HARPOON_SOURCE_DIR);
     std::string problem;
     auto use = std::make_shared<SeaUse>();
@@ -107,6 +109,7 @@ int main() {
     };
     for (const auto task : {scenario_hunt::Task::Convoy, scenario_hunt::Task::Ferry, scenario_hunt::Task::Patrol})
         for (const uint32_t seed : {3u, 4u}) {
+            if (voyages == (task == scenario_hunt::Task::Ferry && seed == 4u)) continue;
             const auto hidden = sail(task, seed, true, 7.0, 0.0);
             CHECK(!hidden.grounded && hidden.entered && hidden.in_lane > 0.4);
             CHECK(hidden.silent > 0.99 && hidden.widest <= 28.0 && hidden.fastest < 16.0);
@@ -121,7 +124,7 @@ int main() {
         }
 
     // Masters of ships that nobody has given a route.
-    {
+    if (!voyages) {
         auto d = ScenarioDocument::blank(doctrines);
         d.section("map")["center_lat"] = 12.4; d.section("map")["center_lon"] = 47.5;
         const auto kind = [&](const char* name) -> const scenario_files::Platform& { for (const auto& [id, p] : catalog) if (p.name == name) return p; std::exit(1); };
