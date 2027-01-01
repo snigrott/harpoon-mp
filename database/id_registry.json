@@ -2171,6 +2171,13 @@
       "purpose": "Mine countermeasures (GR-127)"
     },
     {
+      "id": 999000309,
+      "entity_type": "facility",
+      "path": "database/facilities/999000309_kaohsiung.json",
+      "name": "Kaohsiung",
+      "purpose": "Base for the helicopter of Tutorial 5 (GR-127)"
+    },
+    {
       "id": 999000450,
       "entity_type": "weapon",
       "path": "database/weapons/999000450_s_5.json",

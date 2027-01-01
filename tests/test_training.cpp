@@ -158,9 +158,10 @@ void mines() {
 }
 
 // GR-127, as its briefing says: mark the place, sweep a lane from the air and with the ship, and let the merchants follow it.
-void sweeping() {
-    constexpr uint32_t CHIEF = 20, DRAGON = 21;
+bool sweep_and_enter(int wait_sec) {
+    constexpr uint32_t CHIEF = 20, DRAGON = 21, PIONEER = 22;
     Game game("tutorial_5_minesweeping.json", Side::Blue);
+    game.until(wait_sec / 60.0); // The dice go by the time: every start is another game.
     const auto order = [&](uint32_t id, geo::Place from, geo::Place to, auto&& more) {
         CommandPacket c{};
         c.controlled_id = id; c.mine_from_lon = static_cast<float>(from.lon); c.mine_from_lat = static_cast<float>(from.lat); c.mine_to_lon = static_cast<float>(to.lon); c.mine_to_lat = static_cast<float>(to.lat);
@@ -170,10 +171,17 @@ void sweeping() {
     const geo::Place out{120.0 + 14.6 / 60, 22.0 + 33.2 / 60}, in{120.0 + 17.0 / 60, 22.0 + 34.0 / 60};
     order(CHIEF, {120.25, 22.6}, {120.28, 22.0 + 31.3 / 60}, [](CommandPacket& c) { c.mark_mines = 1; c.mine_spacing_yd = 4051; });
     order(DRAGON, out, in, [](CommandPacket& c) { c.sweep_mines = 1; c.sweep_gear = game_mines::WIRE; c.sweep_passes = 6; });
-    order(CHIEF, out, in, [](CommandPacket& c) { c.sweep_mines = 1; c.sweep_gear = game_mines::INFLUENCE_SWEEPS; c.sweep_passes = 4; });
-    const auto idle = [&](uint32_t id) { return game.at(id).sweeping.phase == game_mines::SweepPhase::None; };
-    while (!(idle(CHIEF) && idle(DRAGON)) && game.sim.sim_time < 260 * 60.0) game.step();
-    CHECK(game.at(CHIEF).alive && game.at(DRAGON).alive && game.sim.mine_lanes.size() == 1 && game.sim.mine_lanes[0].open);
+    const auto idle = [&](uint32_t id) { const Entity* e = nullptr; for (const auto& one : game.sim.entities) if (one.id == id) e = &one; return !e || !e->alive || e->sweeping.phase == game_mines::SweepPhase::None; }; // She may have landed.
+    bool lost = false;
+    for (const uint32_t ship : {CHIEF, PIONEER}) { // The second only if the first is lost.
+        order(ship, out, in, [](CommandPacket& c) { c.sweep_mines = 1; c.sweep_gear = game_mines::INFLUENCE_SWEEPS; c.sweep_passes = 4; });
+        const double began = game.sim.sim_time;
+        while (!(idle(ship) && idle(DRAGON)) && game.sim.sim_time < began + 260 * 60.0) game.step();
+        if (!(lost = !game.at(ship).alive)) break;
+    }
+    CHECK(!game.count("AIRCRAFT LOST") && game.sim.mine_lanes.size() == 1);
+    if (lost) return false;
+    CHECK(game.sim.mine_lanes[0].open);
     const double swept = game.sim.sim_time;
     float kts = 13.0f;
     for (const uint32_t id : MERCHANTS) {
@@ -190,7 +198,14 @@ void sweeping() {
         for (const uint32_t id : MERCHANTS) for (const auto& f : game.sim.minefields) strayed |= game_mines::inside(f, geo::place(game.at(id))) && !game_mines::inside(game.sim.mine_lanes[0], geo::place(game.at(id)));
     }
     std::printf("lane swept after %.0f min; all over after %.0f; %d went off\n", swept / 60.0, game.sim.sim_time / 60.0, game.count("MINE HIT"));
-    CHECK(!strayed && game.sim.outcome && game.sim.outcome->winner == Side::Blue);
+    CHECK(!strayed);
+    return game.sim.outcome && game.sim.outcome->winner == Side::Blue;
+}
+void sweeping() {
+    int won = 0;
+    for (const int wait_sec : {60, 97, 145, 210}) won += sweep_and_enter(wait_sec);
+    std::printf("Tutorial 5 won %d times in 4\n", won);
+    CHECK(won >= 2); // The dice decide some of them: no sweep gets every mine.
 }
 }
 

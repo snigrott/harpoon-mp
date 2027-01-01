@@ -48,7 +48,7 @@
         }
       ],
       "name": "United States Navy",
-      "briefing": "You command the minesweeper USS Chief, a Sea Dragon helicopter with sweep gear, and the three merchants of the other tutorials, which lie at anchor outside Kaohsiung. Aircraft have laid two lines of mines across the way in, about one and two miles off the harbour: moored contact mines outside, and bottom mines with magnetic and acoustic fuzes inside. They reach too far to go round.\n1. Tell your ships where not to go. Right-click the empty sea, choose Mines on the Map > Mark a Mined Area > 2 nm Wide, then click both ends: off the harbour from 22°36' N 120°15' E to 22°31.3' N 120°16.8' E. Ships on a route now keep out of it.\n2. Right-click Sea Dragon 21, choose Sweep or Hunt Mines > Wire Sweep > 6 Passes > New Lane, and click both ends of a lane straight through to the harbour: from 22°33.2' N 120°14.6' E to 22°34.0' N 120°17.0' E. The wire cuts the cables of the moored mines. Two passes of a helicopter count as one of a ship.\n3. Right-click USS Chief, choose Sweep or Hunt Mines > Magnetic and Acoustic Together > 4 Passes > the lane you have just made. The bottom mines wait for both at once. She lies still for half an hour to stream her gear, then makes 7 knots. Speed up time: it takes about three hours in all.\n4. When the lane counts as safe, its sides are drawn solid. Give each merchant a route to the harbour, 22°34' N 120°17.2' E, and a speed. They take the lane by themselves. Send them one after another.\nSweeping never gets every mine: each pass lowers the chance of a hit, down to a quarter at best. More passes are safer and take longer. Two merchants in the harbour are enough.",
+      "briefing": "You command the minesweepers USS Chief and USS Pioneer, a Sea Dragon helicopter with sweep gear, and the three merchants of the other tutorials, which lie at anchor outside Kaohsiung. Aircraft have laid two lines of mines across the way in, about one and two miles off the harbour: moored contact mines outside, and bottom mines with magnetic and acoustic fuzes inside. They reach too far to go round.\n1. Tell your ships where not to go. Right-click the empty sea, choose Mines on the Map > Mark a Mined Area > 2 nm Wide, then click both ends: off the harbour from 22°36' N 120°15' E to 22°31.3' N 120°16.8' E. Ships on a route now keep out of it.\n2. Right-click Sea Dragon 21, choose Sweep or Hunt Mines > Wire Sweep > 6 Passes > New Lane, and click both ends of a lane straight through to the harbour: from 22°33.2' N 120°14.6' E to 22°34.0' N 120°17.0' E. The wire cuts the cables of the moored mines. Two passes of a helicopter count as one of a ship. When she is done, she can land at Kaohsiung Airport.\n3. Right-click USS Chief, choose Sweep or Hunt Mines > Magnetic and Acoustic Together > 4 Passes > the lane you have just made. The bottom mines wait for both at once. She lies still for half an hour to stream her gear, then makes 7 knots. Speed up time: it takes about three hours in all. Sweeping is dangerous, above all on the first pass, so keep USS Pioneer back. If you lose the Chief, send her through the same lane.\n4. When the lane counts as safe, its sides are drawn solid. Give each merchant a route to the harbour, 22°34' N 120°17.2' E, and a speed. They take the lane by themselves. Send them one after another.\nSweeping never gets every mine: each pass lowers the chance of a hit, down to a quarter at best. More passes are safer and take longer. Two merchants in the harbour are enough.",
       "relations": {
         "RED": "hostile",
         "NEUTRAL": "neutral"
@@ -124,6 +124,22 @@
       }
     },
     {
+      "unit_id": 22,
+      "ship_id": 999000306,
+      "name": "USS Pioneer",
+      "side": "BLUE",
+      "nationality": "United States",
+      "position": {
+        "latitude": 22.52,
+        "longitude": 120.19
+      },
+      "navigation": {
+        "course_deg": 70,
+        "heading_deg": 70,
+        "speed_kts": 0
+      }
+    },
+    {
       "unit_id": 21,
       "ship_id": 999000308,
       "name": "Sea Dragon 21",
@@ -138,7 +154,8 @@
         "course_deg": 70,
         "heading_deg": 70,
         "speed_kts": 60
-      }
+      },
+      "based_on": 30
     },
     {
       "unit_id": 11,
@@ -192,6 +209,17 @@
         "course_deg": 70,
         "heading_deg": 70,
         "speed_kts": 0
+      }
+    },
+    {
+      "unit_id": 30,
+      "ship_id": 999000309,
+      "name": "Kaohsiung Airport",
+      "side": "BLUE",
+      "nationality": "Taiwan",
+      "position": {
+        "latitude": 22.577,
+        "longitude": 120.3503
       }
     }
   ]

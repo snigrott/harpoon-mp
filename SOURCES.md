@@ -184,7 +184,7 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
 
 ## Every page used, and by what
 
-Written by `tools/sources.py --write`; do not edit by hand. 634 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
+Written by `tools/sources.py --write`; do not edit by hand. 635 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
 
 <details><summary>en.wikipedia.org (192)</summary>
 
@@ -722,7 +722,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 634 pages. To update
 
 </details>
 
-<details><summary>Other sites (168)</summary>
+<details><summary>Other sites (169)</summary>
 
 | Page | Used by |
 |---|---|
@@ -871,6 +871,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 634 pages. To update
 | <https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Special_Use_Airspace> | tools/map_import/generate_sea_use.py |
 | <https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3086120/manuals/OPMANUAL.PDF> | GR-005 |
 | <https://skybrary.aero/aircraft/b738> | aircraft/999000281_generic_airliner |
+| <https://skyvector.com/airport/RCKH/Kaohsiung-International-Airport> | facilities/999000309_kaohsiung |
 | <https://www.solahistorielag.no/k-ullestad-olsen-sola-flyplass-sin-far/> | facilities/sola_1940 |
 | <https://store.usgs.gov/assets/MOD/StoreFiles/NGA/1501ANE1403_geo.pdf> | GR-006 |
 | <https://store.usgs.gov/assets/MOD/StoreFiles/NGA/1501ANE1901_geo.pdf> | GR-006 |
