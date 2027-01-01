@@ -966,7 +966,6 @@ int main(int argc, char** argv) {
     };
     report_own_records();
     log_line("Random seed: " + std::to_string(sim.seed()));
-    log_line(std::string("Scenario ready: ") + scenario_json_path.string());
     if (allow_debug_view) log_line("[DEBUG] Server-truth view enabled for joined clients" +
         std::string(allow_remote_debug_view ? " on ANY address" : " on this computer only") + "; not for competitive play");
     update_status(sim, clients);
@@ -1034,7 +1033,14 @@ int main(int argc, char** argv) {
         double told = 0.0;
         if (!journal.resume(resume_arg, sim, computer_players, problem, [&](const Simulation& at) {
                 if (at.sim_time - told >= 1800.0) { told = at.sim_time; log_line("Resuming: game time " + std::to_string(static_cast<int>(told / 60.0)) + " min", told); }
-            })) {
+            }, [&] { return server_lifecycle::requested || input_closed || control.stop(); })) {
+            if (problem == "resume cancelled") {
+                log_line("Server stopped: resume cancelled");
+                enet_host_destroy(server);
+                enet_deinitialize();
+                control.finish(0, "resume cancelled");
+                return 0;
+            }
             log_line("[WARN] Cannot resume: " + problem);
             log_line("Cannot resume " + resume_arg.string() + ": " + problem + ".");
             enet_host_destroy(server);
@@ -1050,9 +1056,10 @@ int main(int argc, char** argv) {
         last_tick_time = std::chrono::steady_clock::now();
         log_line("Game resumed at T+" + std::to_string(static_cast<int>(sim.sim_time)) + " s", sim.sim_time);
     }
+    if (resume_arg.empty()) log_line(std::string("Scenario ready: ") + scenario_json_path.string());
     bool journal_lost = !journal.good();
     // GR-101. Before the start and in a pause nobody's time runs.
-    bool waiting = (network.wait_in_lobby || lobby_arg) && resume_arg.empty();
+    bool waiting = lobby_arg.value_or(network.wait_in_lobby) && resume_arg.empty();
     std::string paused_by;
     bool end_told = sim.outcome && sim.outcome->at_sec < sim.sim_time - 1.0; // GR-112: resumed after they had gone on.
     uint64_t arrivals = 0;
@@ -1104,7 +1111,7 @@ int main(int argc, char** argv) {
         shown_rate = 1;
         reported_progress.clear();
         paused_by.clear();
-        waiting = network.wait_in_lobby || lobby_arg;
+        waiting = lobby_arg.value_or(network.wait_in_lobby);
         end_told = false;
         unit_command.clear();
         next_contact_lineage_report_sec = 15.0;
@@ -1250,6 +1257,7 @@ int main(int argc, char** argv) {
                                 else if (result.result == JoinResultCode::Accepted) {
                                     it->second.side = request.side;
                                     it->second.joined = true;
+                                    lifecycle.had_players = true;
                                     it->second.arrived = ++arrivals;
                                     if (const auto seen = sim.map_effects.find(it->second.side); seen != sim.map_effects.end()) it->second.last_effect = seen->second.last(); // Not what happened before.
                                     name_player(event.peer);

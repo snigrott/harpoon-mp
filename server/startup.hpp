@@ -17,16 +17,17 @@ struct Options {
     Json changes = Json::object();
     std::string bind;
     uint16_t port = 0;
-    bool lobby = false, start_window = false, help = false, version = false, check = false;
-    bool turn_options = false;
+    std::optional<bool> lobby;
+    bool start_window = false, help = false, version = false, check = false;
+    bool turn_options = false, live_option = false;
     bool seed_option = false, rate_option = false, limit_option = false;
 
     bool source_selected() const { return !scenario.empty() || !resume.empty() || hunt.has_value(); }
 };
 inline constexpr const char* USAGE =
-    "Usage: %s [--config=PATH] [--data-root=PATH] [--color=auto|always|never] [--port=NUMBER] [--bind=IPv4] [--lobby]\n"
-    "  [--debug-view | --debug-view-remote] [--computer=on|off] [--style-blue=STYLE] [--style-red=STYLE]\n"
-    "  [--time-limit=GAME_MINUTES] [--turns=GAME_MINUTES [--deadline=MINUTES] [--missed-deadline=standing-orders|wait|computer]]\n"
+    "Usage: %s [--config=PATH] [--data-root=PATH] [--color=auto|always|never] [--port=NUMBER] [--bind=IPv4] [--lobby | --no-lobby]\n"
+    "  [--debug-view | --debug-view-remote | --no-debug-view] [--computer=on|off] [--style-blue=STYLE] [--style-red=STYLE]\n"
+    "  [--time-limit=GAME_MINUTES | --scenario-time-limit] [--live | --turns=GAME_MINUTES [--deadline=MINUTES] [--missed-deadline=standing-orders|wait|computer]]\n"
     "  [--time-rate=1..30] [--seed=NUMBER] [--stop-with-input | --keep-running] [--control-dir=PATH] [--scenario PATH | scenario.json | --random-hunt[=any|convoy|ferry|patrol]]\n"
     "  or: %s --resume=GAME_FILE [other options, but no scenario or seed]\n"
     "  or: %s --start-window | --help | --version\n"
@@ -62,7 +63,8 @@ inline Options parse(const std::vector<std::string>& args) {
         else if (a == "--color=auto" || a == "--color=always" || a == "--color=never") j["console"]["color"] = value(8);
         else if (a == "--debug-view") {
             if (!j.contains("game") || j["game"].value("debug_view", std::string{}) != "remote") j["game"]["debug_view"] = "local";
-        } else if (a == "--debug-view-remote") j["game"]["debug_view"] = "remote";
+        } else if (a == "--no-debug-view") j["game"]["debug_view"] = "off";
+        else if (a == "--debug-view-remote") j["game"]["debug_view"] = "remote";
         else if (a == "--computer=on" || a == "--computer=off") j["game"]["computer"] = a == "--computer=on";
         else if (a.starts_with("--seed=")) {
             uint64_t n = 0;
@@ -95,7 +97,9 @@ inline Options parse(const std::vector<std::string>& args) {
         else if (a == "--keep-running") j["lifecycle"]["stop_with_input"] = false;
         else if (a.starts_with("--control-dir=") && a.size() > 14) o.control_dir = path(value(14));
         else if (a.starts_with("--bind=") && a.size() > 7) o.bind = value(7);
-        else if (a == "--lobby") o.lobby = true;
+        else if (a == "--lobby" || a == "--no-lobby") o.lobby = a == "--lobby";
+        else if (a == "--live") { j["game"]["turns"]["game_min"] = 0; o.live_option = true; }
+        else if (a == "--scenario-time-limit") { j["game"]["time_limit_min"] = 0; o.limit_option = true; }
         else if (a.starts_with("--time-limit=")) {
             j["game"]["time_limit_min"] = minutes(value(13), 1, 100000, "--time-limit"); o.limit_option = true;
         } else if (a.starts_with("--style-blue=")) j["game"]["style_blue"] = value(13);
@@ -127,8 +131,9 @@ inline server_config::Settings apply(const fs::path& root, Json effective, const
     }
     auto s = server_config::read(root, effective);
     if (o.source_selected()) { s.scenario = o.scenario; s.resume = o.resume; s.hunt = o.hunt; }
-    if (!s.resume.empty() && (o.seed_option || o.rate_option || o.limit_option || o.turn_options))
+    if (!s.resume.empty() && (o.seed_option || o.rate_option || o.limit_option || o.turn_options || o.live_option))
         throw std::runtime_error("Cannot resume: a saved game has its own seed, time limit, turns and speed of time");
+    if (o.live_option && o.turn_options) throw std::runtime_error("--live cannot be combined with turn options");
     if (o.turn_options && !s.turns.on()) throw std::runtime_error("--deadline and --missed-deadline need --turns");
     return s;
 }

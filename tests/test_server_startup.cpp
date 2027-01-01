@@ -17,7 +17,7 @@ int main() {
     CHECK(s.seed == std::numeric_limits<uint64_t>::max() && s.computer);
     CHECK(s.time_rate == 30 && s.turns.game_min == 10 && s.turns.deadline_min == 0);
     CHECK(s.color == server_config::Color::Never && s.debug_view == server_config::DebugView::Remote);
-    CHECK(s.stop_with_input && args.port == 28151 && args.lobby && args.bind == "127.0.0.1");
+    CHECK(s.stop_with_input && args.port == 28151 && args.lobby.value_or(false) && args.bind == "127.0.0.1");
     CHECK(args.config == "custom.json" && args.data_root == fs::path("/data"));
     CHECK(!apply(root, config, parse({})).resume.empty());
     rejects([&]{ apply(root, config, parse({"--seed=1"})); });
@@ -25,6 +25,12 @@ int main() {
     rejects([&]{ apply(root, defaults, parse({"--resume=save.hgame","--turns=3"})); });
     CHECK(apply(root, defaults, parse({"--random-hunt"})).hunt == scenario_hunt::Task::Any);
     CHECK(apply(root, defaults, parse({"--random-hunt=convoy"})).hunt == scenario_hunt::Task::Convoy);
+    const auto local = parse({"--no-lobby","--live","--no-debug-view","--scenario-time-limit","--scenario=x.json"});
+    CHECK(local.lobby.has_value() && !*local.lobby);
+    const auto localSettings = apply(root,config,local);
+    CHECK(!localSettings.turns.on() && localSettings.debug_view == server_config::DebugView::Off && localSettings.time_limit_min == 0);
+    rejects([&]{ apply(root, defaults, parse({"--resume=save.hgame","--live"})); });
+    rejects([&]{ apply(root, defaults, parse({"--live","--deadline=5"})); });
     CHECK(apply(root, defaults, parse({"--color=always","--debug-view"})).debug_view == server_config::DebugView::Local);
     CHECK(apply(root, defaults, parse({"--debug-view-remote","--debug-view"})).debug_view == server_config::DebugView::Remote);
     CHECK(parse({"--help"}).help && parse({"--version"}).version && parse({"--start-window"}).start_window);

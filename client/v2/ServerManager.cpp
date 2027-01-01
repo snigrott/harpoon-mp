@@ -1,7 +1,10 @@
 #include "server_settings.hpp" // Before Qt's macros.
 #include "network_settings.hpp"
 #include "settings_changes.hpp"
+#include "start_game.hpp"
+#include "LocalServer.hpp"
 #include "game_strategy.hpp"
+#include "enet_library.hpp"
 #include "ClientSettings.hpp"
 #include "ServerManager.hpp"
 #include <QApplication>
@@ -56,13 +59,7 @@ bool gone(qint64 pid) {
     return ::kill(static_cast<pid_t>(pid),0) < 0 && errno == ESRCH;
 #endif
 }
-QString program() {
-#ifdef Q_OS_WIN
-    return QApplication::applicationDirPath() + "/sim_server.exe";
-#else
-    return QApplication::applicationDirPath() + "/sim_server";
-#endif
-}
+
 }
 struct ServerManager::Settings { Json server, network; bool loaded = false; };
 
@@ -136,7 +133,11 @@ bool ServerManager::check(bool save) {
         if (!settings_->loaded) throw std::runtime_error("Reload valid settings before editing.");
         auto s = document(server_), n = document(network_);
         const auto typed = server_config::read(root_,s);
-        (void)NetworkSettings::read(n);
+        const auto net = NetworkSettings::read(n);
+        ENetAddress address{};
+        const auto bind = start_game::listen_address(net,net.open_to_others);
+        if (enet_address_set_host_ip(&address,bind.c_str()) != 0)
+            throw std::runtime_error("The address to listen on must be an IPv4 address: " + bind);
         if (!n.is_object() || n.size() != settings_->network.size()) throw std::runtime_error("Keep all network settings and do not add unknown keys.");
         for (const auto& [key,value] : n.items()) if (!settings_->network.contains(key)) throw std::runtime_error("Unknown network setting: " + key);
         const auto catalog = game_strategy::Catalog::load(root_);
@@ -167,8 +168,11 @@ void ServerManager::launch() {
     QTemporaryDir folder(pathText(player_folder::of(root_)) + "/server-control-XXXXXX");
     if (!folder.isValid()) { message_->setText("Cannot create a private server control directory."); return; }
     QProcess process;
-    process.setProgram(program());
-    process.setArguments({"--data-root="+pathText(root_), "--keep-running", "--color=never", "--control-dir="+folder.path()});
+    process.setProgram(LocalServer::program());
+    QStringList args;
+    for (const auto& arg : start_game::dedicated_arguments(root_,scenario_files::from_utf8(folder.path().toStdString())))
+        args << QString::fromStdString(arg);
+    process.setArguments(args);
     process.setWorkingDirectory(pathText(root_));
     process.setStandardInputFile(QProcess::nullDevice());
     process.setStandardOutputFile(folder.path()+"/launch.log");
