@@ -155,6 +155,10 @@
       "ship_id": 999000111,
       "name": "Orland",
       "side": "BLUE",
+      "position": {
+        "latitude": 63.6989,
+        "longitude": 9.604
+      },
       "rules_of_engagement": {
         "radar": "active"
       }
@@ -164,6 +168,10 @@
       "ship_id": 999000108,
       "name": "Lossiemouth",
       "side": "BLUE",
+      "position": {
+        "latitude": 57.7053,
+        "longitude": -3.3392
+      },
       "loadout": "hawk",
       "rules_of_engagement": {
         "radar": "active"
@@ -174,6 +182,10 @@
       "ship_id": 999000112,
       "name": "Bodo",
       "side": "RED",
+      "position": {
+        "latitude": 67.2692,
+        "longitude": 14.3653
+      },
       "loadout": "goa",
       "rules_of_engagement": {
         "radar": "active"
@@ -184,6 +196,10 @@
       "ship_id": 999000113,
       "name": "Andoya",
       "side": "RED",
+      "position": {
+        "latitude": 69.2925,
+        "longitude": 16.1442
+      },
       "rules_of_engagement": {
         "radar": "active"
       }
