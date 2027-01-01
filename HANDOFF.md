@@ -22,7 +22,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **ChatGPT — Norway aviation** | Nothing currently claimed; Norway 1940 catalogue and scenario merged in PR #269 | None open | Complete: 76/76 tests passed; depth charges remain ASW engine work |
+| **ChatGPT — Norway aviation** | Norway campaign geographic dispersion, scenario-only follow-up; then Norwegian naval, period sensor and logistics catalogue packages and image audit; no shared engine files | `scenario/norway-geography` | Claimed; data-only, batch validation |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
 | **Mines** | X4 | None open | Stage 1 is merged (#256, GR-113). Stage 2 is next: known fields, sweeping, hunting |
@@ -47,6 +47,20 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 ## What comes next
 
 The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, sonobuoys, infrared, chapter 7. Left from the [plan for 2.7](docs/PLAN_2.7.md): **A2, A9, A11, A12, A13, A15, A24, A25**. A13 changes every air defense battle, so it goes on its own, with W24. The owner says what is first.
+
+## Norway campaign follow-up (owner direction)
+
+| Item | Work package | State |
+|---|---|---|
+| N0 | Geographic dispersion, multi-day original scenario, doctrine, secondary units and objectives | Claimed — ChatGPT Norway |
+| N1 | Norwegian naval class profiles, sourced data and image coverage | Next — claim IDs before editing |
+| N2 | Period WWII sensor catalogue | Queued, after N1 |
+| N3 | Period logistics catalogue | Queued, after N2 |
+| N4 | ASW engine W4/A5 | Separate engine assignment |
+| N5 | WWII aviation W3/A6/A7/A8 | Separate engine assignment |
+| N6 | Scenario playtesting and balance, image/license completeness | After catalogue passes |
+
+Database-only changes are batched for validation; no intermediate builds requested by owner. Do not use unverified or unlicensed historical images. Do not edit other sessions' engine files.
 
 ## What remains to be done
 
