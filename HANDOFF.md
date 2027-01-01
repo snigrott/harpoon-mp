@@ -29,7 +29,6 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | **Mines** | X4, stage 2: known fields, safe passages, sweeping, hunting. Files: `shared/game_mines.hpp`, `mine_settings.hpp`, `shared/sim/mines.cpp`, new files of its own, and small changes in `protocol.hpp`, `snapshot.cpp`, `MainWindow.*` and `TacticalPlotWidget.*` | `mines-2` | Claimed January 1, 2027 at the owner's direction. Stage 1 is merged (#256, GR-113). #283 is merged, so stage 3 is free to follow |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
 | **Rulebook** (Dale's chat on the rulebook) | A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | None open | S4 and S9 are done, A13 is next |
-
 | **ChatGPT — Server modernization** | SM3; startup parser and settings integration | `server-startup` | Preparatory work at owner direction; merge only after SM2 |
 
 **Numbers in use:** rule pages up to GR-126, of which GR-113 is kept for mines. Take GR-127 next, and add a line here before you use a number:
@@ -270,7 +269,7 @@ SM9, a final round of tests, is dropped as an item of its own: each item brings 
 
 | Files | Who has them |
 |---|---|
-| `server/main.cpp` | SM1, SM3 (claimed), SM4 and SM5, one after the other |
+| `server/main.cpp` | SM1, SM3, SM4 and SM5, one after the other |
 | `CMakeLists.txt` | SM8, now that #256 and #259 are merged. Otherwise only the lines for new files |
 | `client/v2/StartWindow.*`, `LocalServer.*`, `client/v2/main.cpp`, `shared/start_game.hpp` | SM7. SM6 agrees with it how a server is started and stopped |
 | `packaging/windows/play.cpp` | SM5 |
