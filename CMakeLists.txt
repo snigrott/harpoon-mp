@@ -571,6 +571,12 @@ if(BUILD_TESTING)
     add_test(NAME server_startup COMMAND test_server_startup)
     harpoon_windows_executable(test_server_startup)
 
+    add_executable(test_server_lifecycle tests/test_server_lifecycle.cpp)
+    target_include_directories(test_server_lifecycle PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/shared)
+    target_link_libraries(test_server_lifecycle PRIVATE nlohmann_json::nlohmann_json)
+    add_test(NAME server_lifecycle COMMAND test_server_lifecycle)
+    harpoon_windows_executable(test_server_lifecycle)
+
     add_executable(test_server_console tests/test_server_console.cpp)
     target_include_directories(test_server_console PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/shared)
     target_link_libraries(test_server_console PRIVATE nlohmann_json::nlohmann_json)

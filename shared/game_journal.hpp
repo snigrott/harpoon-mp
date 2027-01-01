@@ -36,6 +36,7 @@ public:
         return good();
     }
     bool good() const { return out_.is_open() && out_.good(); }
+    bool finish() { if (!good()) return false; out_.close(); return !out_.fail(); }
 
     // Call these with what a player sent, before the simulation gets it.
     void order(Side side, const CommandPacket& packet, const std::string& by = {}) { packet_line("order", side, packet, by); }

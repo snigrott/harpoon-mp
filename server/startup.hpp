@@ -12,7 +12,7 @@ namespace server_startup {
 using server_config::Json;
 namespace fs = std::filesystem;
 struct Options {
-    fs::path data_root, config, scenario, resume;
+    fs::path data_root, config, scenario, resume, control_dir;
     std::optional<scenario_hunt::Task> hunt;
     Json changes = Json::object();
     std::string bind;
@@ -27,7 +27,7 @@ inline constexpr const char* USAGE =
     "Usage: %s [--config=PATH] [--data-root=PATH] [--color=auto|always|never] [--port=NUMBER] [--bind=IPv4] [--lobby]\n"
     "  [--debug-view | --debug-view-remote] [--computer=on|off] [--style-blue=STYLE] [--style-red=STYLE]\n"
     "  [--time-limit=GAME_MINUTES] [--turns=GAME_MINUTES [--deadline=MINUTES] [--missed-deadline=standing-orders|wait|computer]]\n"
-    "  [--time-rate=1..30] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json | --random-hunt[=any|convoy|ferry|patrol]]\n"
+    "  [--time-rate=1..30] [--seed=NUMBER] [--stop-with-input | --keep-running] [--control-dir=PATH] [--scenario PATH | scenario.json | --random-hunt[=any|convoy|ferry|patrol]]\n"
     "  or: %s --resume=GAME_FILE [other options, but no scenario or seed]\n"
     "  or: %s --start-window | --help | --version\n"
     "  or: %s --check-config [--data-root=PATH] [--config=PATH] [other options]\n";
@@ -92,6 +92,8 @@ inline Options parse(const std::vector<std::string>& args) {
                 throw std::runtime_error("--random-hunt is any, convoy, ferry or patrol");
         } else if (a.starts_with("--resume=") && a.size() > 9) o.resume = path(value(9));
         else if (a == "--stop-with-input") j["lifecycle"]["stop_with_input"] = true;
+        else if (a == "--keep-running") j["lifecycle"]["stop_with_input"] = false;
+        else if (a.starts_with("--control-dir=") && a.size() > 14) o.control_dir = path(value(14));
         else if (a.starts_with("--bind=") && a.size() > 7) o.bind = value(7);
         else if (a == "--lobby") o.lobby = true;
         else if (a.starts_with("--time-limit=")) {

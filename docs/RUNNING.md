@@ -178,6 +178,33 @@ For games in turns, `python3 tools/turn_mail.py` sends each side its summary of 
 
 `--stop-with-input` stops the server when its standard input closes. The start window uses it, so that no server is left behind.
 
+### Running a dedicated service
+
+Build without Qt using `cmake -S . -B build-server -DHARPOON_BUILD_CLIENT=OFF` (see the build guide for dependencies), then `cmake --build build-server --target sim_server`. Start the server in the foreground; it does not fork or need a terminal. Ctrl-C (SIGINT) or SIGTERM closes the journal and quits. A successful stop returns 0; invalid settings return 2 and a runtime or journal failure returns 1. The dedicated default leaves the server running when everyone disconnects or a game finishes. In `player/server.json`, set `lifecycle.on_empty` to `"stop"` and `idle_seconds` to the desired wall-clock grace period after the last joined player leaves (a new player cancels it). Set `on_finished` to `"stop"` to stop after announcing the result. Do not set `stop_with_input` for a service; `--keep-running` overrides it.
+
+Example systemd unit (replace the account and absolute paths with your own; the account needs write permission to its player and log folders):
+
+```ini
+[Unit]
+Description=Harpoon MP dedicated server
+After=network.target
+
+[Service]
+Type=simple
+User=harpoon
+WorkingDirectory=/opt/harpoon-mp
+ExecStart=/opt/harpoon-mp/build-server/sim_server --data-root=/opt/harpoon-mp --keep-running
+Restart=on-failure
+TimeoutStopSec=90
+StandardInput=null
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Validate the configuration with `sim_server --data-root=/opt/harpoon-mp --check-config`, install the unit as `harpoon.service`, then use `sudo systemctl daemon-reload`, `sudo systemctl enable --now harpoon`, and `sudo systemctl stop harpoon`. View console output with `journalctl -u harpoon`; the authoritative diagnostic log and saved game remain in their configured folders. Use distinct UDP ports and writable folders for simultaneous instances. Do not resume the same journal in two processes.
+
+
 With no scenario argument, the server loads `scenarios/default.json`. Use `--data-root=/path/to/harpoon-mp` for external scenarios that need project `database/` and `config/` resources.
 
 ## Remote multiplayer
