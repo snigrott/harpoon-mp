@@ -58,7 +58,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR arguments, int) {
     HANDLE read = nullptr, write = nullptr;
     if (!CreatePipe(&read, &write, &inherit, 0)) return fail(L"Cannot create server shutdown pipe.");
     if (!SetHandleInformation(write, HANDLE_FLAG_INHERIT, 0)) return fail(L"Cannot protect server shutdown pipe.");
-    const HANDLE server = start(nullptr, here + L"\\sim_server.exe", L"--bind=127.0.0.1 --stop-with-input", log, read);
+    const HANDLE server = start(nullptr, here + L"\\sim_server.exe", L"--bind=127.0.0.1 --stop-with-input --no-lobby --computer=on --no-debug-view", log, read);
     CloseHandle(read);
     CloseHandle(log);
     if (!server || WaitForSingleObject(server, 3000) != WAIT_TIMEOUT)

@@ -38,7 +38,7 @@ Simple only hides things. No rule changes, units go on doing what their doctrine
 
 The window remembers your choices. It shows how many ships, submarines, aircraft and bases each side has, but not which, and only the briefing of the side you choose.
 
-The server that this window starts ends when you close the game, also after a crash. A server you started yourself is never stopped: if one is already running, the window says so and you can join it. To play another scenario later, use **Game > Load Scenario**.
+New Game defaults to private single-player (loopback only, computer commands the free sides); check Players on other computers can join to host instead. The server that this window starts ends when you close the game, also after a crash. Join a Game only connects, never starts a server. Resume uses the saved scenario, seed, turns and computer policy, with the selected local or host network binding. A server you started yourself is never stopped: if one is already running, the window says so and you can join it. To play another scenario later, use **Game > Load Scenario**.
 
 The server itself needs no display. `--start-window` only opens the client beside it and takes no other options; every other command line starts the server as before, without a window. So does the client when you name a side.
 
@@ -110,7 +110,7 @@ Environment override:
 
 ## Network settings
 
-`config/network.json` has all of them with an explanation. **Do not change it: put what you want different in `player/network.json`**, which updates leave alone. The start window writes your name, the last address and its two check marks there too. For example, for a server:
+`config/network.json` has all of them with an explanation. **Do not change it: put what you want different in `player/network.json`**, which updates leave alone. The start window writes only a changed player name or join address there. Host/private and lobby choices are per-window launch options, not changes to the dedicated settings. For example, for a server:
 
 ```json
 {
@@ -135,7 +135,7 @@ Environment override:
 | `observers_see_everything` | false | NEUTRAL players may switch on God Mode |
 | `join_address`, `player_name` | | For the client |
 
-Server and client read the file when they start. On the server's command line `--port=`, `--bind=` and `--lobby` count more. With a mistake in `player/network.json` the whole file is left out, and the server's log and the start window say what is wrong.
+Server and client read the file when they start. On the server's command line `--port=`, `--bind=`, `--lobby` and `--no-lobby` count more. With a mistake in `player/network.json` the whole file is left out, and the server's log and the start window say what is wrong.
 
 **A server on the internet:** forward the UDP port on the router or firewall to the server's computer and allow it in that computer's firewall (`sudo ufw allow 28150/udp`). A web server such as Apache cannot pass this traffic on. Then for example `./build/sim_server --computer=on --lobby --scenario scenarios/default.json`; players join with the server's public name or address. The server writes both addresses into its log (`PLAYERS JOIN AT …`), and the host sees them in the **Players** panel. A computer in the server's own network should use the first one: many routers do not lead a public address back inside. `0.0.0.0` in the log is not an address to join; it means that the server listens on all of them. Every version must be the same. `./build_and_run.sh --server-only` gets the latest version and builds just the server, without stopping the one that runs; restart it afterwards. The server needs about 150 MB of memory and one processor. Building needs 2 GB, or 4 GB for two files at a time.
 

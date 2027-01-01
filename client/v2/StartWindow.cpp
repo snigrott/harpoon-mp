@@ -46,13 +46,6 @@ constexpr Side SIDES[] = {Side::Blue, Side::Red, Side::Neutral};
 constexpr int AnswerMs = 10000;
 
 QString html(const std::string& text) { return QString::fromStdString(text).toHtmlEscaped().replace("\n", "<br>"); }
-QString serverProgram() {
-#ifdef Q_OS_WIN
-    return QCoreApplication::applicationDirPath() + "/sim_server.exe";
-#else
-    return QCoreApplication::applicationDirPath() + "/sim_server";
-#endif
-}
 QColor colorOf(Side side) {
     const Theme& t = theme::current();
     return side == Side::Blue ? t.listFriendly : side == Side::Red ? t.listHostile : t.listNeutral;
@@ -208,9 +201,7 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
             : QString::fromStdString(start_game::no_answer(tried_.toStdString(), NetworkSettings::split(tried_.toStdString(), network_settings().port).port)));
     });
     connect(&server_, &LocalServer::ready, this, [this] {
-        // Listening on one address only, the server does not hear the usual one.
-        const std::string on = network_settings().listen_on;
-        connectGame(side_, others_->isChecked() && on != "0.0.0.0" ? QString::fromStdString(on) : QStringLiteral("127.0.0.1"));
+        connectGame(side_, localEndpoint_);
     });
     connect(&server_, &LocalServer::failed, this, &StartWindow::giveUp);
     connect(&server_, &LocalServer::progress, this, [this](const QString& to) { if (busy_) status_->setText("Playing the saved game again: " + to + " so far…"); });
@@ -225,8 +216,13 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
     const ClientSettings settings;
     wantedSide_ = readSide(settings.value("start/side", "BLUE").toString());
     computer_->setChecked(settings.value("start/computer", true).toBool());
-    others_->setChecked(network.open_to_others);
-    lobby_->setChecked(network.wait_in_lobby);
+    // A new window defaults to private play; host preferences do not edit
+    // network.json, which is also the administrator's dedicated settings.
+    others_->setChecked(settings.value("start/hostOthers", false).toBool());
+    lobby_->setChecked(settings.value("start/hostLobby", network.wait_in_lobby).toBool());
+    computer_->setEnabled(others_->isChecked());
+    if (!others_->isChecked()) computer_->setChecked(true);
+    lobby_->setEnabled(others_->isChecked());
     debug_->setChecked(settings.value("start/debug", false).toBool());
     turns_->setChecked(settings.value("start/turns", false).toBool());
     for (const auto& [box, key, usual] : {std::tuple{turnLength_, "start/turnLength", 30}, {turnDeadline_, "start/turnDeadline", 5}, {turnMissed_, "start/turnMissed", 0}}) {
@@ -348,6 +344,10 @@ QWidget* StartWindow::buildNewGame() {
     lobby_ = new QCheckBox("Wait in the lobby until I start the game", right);
     lobby_->setToolTip("Time stands still while the players join and choose their sides. You start the game in the Players panel.");
     connect(others_, &QCheckBox::toggled, lobby_, &QWidget::setEnabled);
+    connect(others_, &QCheckBox::toggled, this, [this](bool host) {
+        computer_->setEnabled(host);
+        if (!host) computer_->setChecked(true);
+    });
     debug_ = new QCheckBox("Allow God Mode, a test view that shows everything (Ctrl+Shift+G)", right);
     ownHere_ = new QLabel(right);
     ownHere_->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -486,11 +486,15 @@ void StartWindow::resumeGame() {
     if (database_ && database_->isVisible() && !database_->close()) return;
     side_ = readSide(savedSide_->currentText());
     QStringList arguments;
-    for (const auto& argument : start_game::resume_arguments(game->path, savedOthers_->isChecked(), debug_->isChecked() && !debug_->isHidden(), root_)) arguments << QString::fromStdString(argument);
+    std::string problem;
+    const auto network = network_settings(&problem);
+    if (!problem.empty()) return giveUp(QString::fromStdString(problem));
+    localEndpoint_ = QString::fromStdString(start_game::local_endpoint(network,savedOthers_->isChecked()));
+    for (const auto& argument : start_game::resume_arguments(game->path, savedOthers_->isChecked(), debug_->isChecked() && !debug_->isHidden(), root_,network)) arguments << QString::fromStdString(argument);
     save();
     tried_.clear();
     setBusy("Starting the saved game…");
-    server_.start(serverProgram(), arguments, start_game::RESUMED);
+    server_.start(LocalServer::program(), arguments, start_game::RESUMED);
 }
 
 void StartWindow::deleteSaved() {
@@ -535,6 +539,7 @@ QWidget* StartWindow::buildJoin() {
         field->setPlaceholderText("What other players see");
         field->setMaxLength(static_cast<int>(player_name::MAX_BYTES));
         field->setMinimumWidth(200);
+        connect(field, &QLineEdit::textEdited, this, [this] { nameEdited_ = true; });
         connect(field, &QLineEdit::textChanged, other, [other = other](const QString& text) { if (other->text() != text) other->setText(text); });
     }
     form->addRow("Your name", joinName_);
@@ -550,13 +555,15 @@ QWidget* StartWindow::buildJoin() {
     useOwn_->setToolTip("For a game that runs on this computer.");
     copyJoin_ = new QPushButton("Copy", own);
     copyJoin_->setToolTip("To send it to the players who want to join a game on this computer.");
-    connect(useOwn_, &QPushButton::clicked, this, [this] { setAddress(ownAddress_); });
+    connect(useOwn_, &QPushButton::clicked, this, [this] { joinEdited_ = true; setAddress(ownAddress_); });
     connect(copyJoin_, &QPushButton::clicked, this, [this] { QApplication::clipboard()->setText(ownAddress_); });
     for (QWidget* part : std::initializer_list<QWidget*>{ownJoin_, useOwn_, copyJoin_}) ownRow->addWidget(part);
     form->addRow("This computer", own);
     column->addLayout(form);
     column->addStretch(1);
     connect(host_, &QLineEdit::textChanged, this, [this](const QString& text) { join_->setEnabled(!busy_ && !text.trimmed().isEmpty()); });
+    connect(host_, &QLineEdit::textEdited, this, [this] { joinEdited_ = true; });
+    connect(port_, &QSpinBox::valueChanged, this, [this] { if (port_->hasFocus()) joinEdited_ = true; });
     connect(host_, &QLineEdit::editingFinished, this, [this] { setAddress(host_->text()); });
     connect(host_, &QLineEdit::returnPressed, this, [this] { if (join_->isEnabled()) joinGame(); });
     return page;
@@ -598,7 +605,7 @@ QString StartWindow::address() const {
 }
 
 void StartWindow::openJoin(const QString& address) {
-    if (!address.isEmpty()) setAddress(address);
+    if (!address.isEmpty()) { joinEdited_ = true; setAddress(address); }
     showPage(Join);
 }
 
@@ -727,7 +734,11 @@ void StartWindow::startGame() {
          static_cast<DecisionWindows::Missed>(turnMissed_->currentData().toInt())},
         {styles_[0]->currentData().toString().toStdString(), styles_[1]->currentData().toString().toStdString()}, limit_->currentData().toInt()};
     QStringList arguments;
-    for (const auto& argument : start_game::server_arguments(choice, root_)) arguments << QString::fromStdString(argument);
+    std::string problem;
+    const auto network = network_settings(&problem);
+    if (!problem.empty()) return giveUp(QString::fromStdString(problem));
+    localEndpoint_ = QString::fromStdString(start_game::local_endpoint(network,choice.others));
+    for (const auto& argument : start_game::server_arguments(choice, root_,network)) arguments << QString::fromStdString(argument);
     if (arguments.isEmpty()) {
         readScenarios({});
         return giveUp("This scenario is not there any more. Choose another.");
@@ -735,15 +746,17 @@ void StartWindow::startGame() {
     save();
     tried_.clear();
     setBusy("Starting the game…");
-    server_.start(serverProgram(), arguments);
+    server_.start(LocalServer::program(), arguments);
 }
 
 void StartWindow::joinGame() {
     setAddress(host_->text());
-    const QString host = address();
-    if (busy_ || host.isEmpty()) return;
-    if (NetworkSettings::split(host.toStdString(), 1).host.empty()) return giveUp("This address cannot be right. Write for example 192.168.1.20 or example.org:28150.");
+    if (busy_ || host_->text().trimmed().isEmpty()) return;
+    const auto target = NetworkSettings::split(host_->text().toStdString(),static_cast<uint16_t>(port_->value()));
+    if (target.host.empty() || target.host.find(':') != std::string::npos) return giveUp("This address cannot be right. Write for example 192.168.1.20 or example.org:28150.");
     if (editor_ && editor_->isVisible() && !editor_->close()) return;
+    const QString host = QString::fromStdString(target.host) + ":" + QString::number(target.port);
+    joinEdited_ = true;
     save();
     tried_ = host;
     setBusy("Joining the game on " + host + "…");
@@ -805,7 +818,7 @@ void StartWindow::keep(const char* key, const QVariant& now, const QVariant& usu
     if (settings.contains(key) || now != usual) settings.setValue(key, now);
 }
 
-void StartWindow::save() const {
+void StartWindow::save() {
     ClientSettings settings;
     if (!list_->chosen().isEmpty()) settings.setValue("start/scenario", list_->chosen());
     settings.setValue("start/side", player_side_name(wantedSide_));
@@ -821,12 +834,13 @@ void StartWindow::save() const {
         const NetworkSettings now = network_settings();
         nlohmann::json changes = nlohmann::json::object();
         const auto change = [&](const char* key, const auto& value, const auto& before) { if (value != before) changes[key] = value; };
-        change("player_name", player_name::tidy(name_->text().toStdString()), now.player_name);
-        if (host_->text() != ownName_) change("join_address", address().toStdString(), now.join_address); // Its own is found again next time.
-        change("open_to_others", others_->isChecked(), now.open_to_others);
-        change("wait_in_lobby", others_->isChecked() && lobby_->isChecked(), now.wait_in_lobby);
-        if (!changes.empty()) NetworkSettings::save(client_root(), changes);
+        if (nameEdited_) change("player_name", player_name::tidy(name_->text().toStdString()), now.player_name);
+        if (joinEdited_ && host_->text() != ownName_) change("join_address", address().toStdString(), now.join_address); // Its own is found again next time.
+
+        if (changes.empty() || NetworkSettings::save(client_root(), changes)) { nameEdited_ = false; joinEdited_ = false; }
     }
+    keep("start/hostOthers", others_->isChecked(), false);
+    settings.setValue("start/hostLobby", lobby_->isChecked());
     settings.setValue("start/joinSide", joinSide_->currentText());
     settings.setValue("start/onPage", pages_->currentIndex() == Join ? "join" : "new");
     settings.setValue("start/geometry", saveGeometry());

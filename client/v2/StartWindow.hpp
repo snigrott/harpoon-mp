@@ -65,7 +65,7 @@ private:
     void connectGame(Side side, const QString& host);
     void setBusy(const QString& text); // Empty: not busy.
     void giveUp(const QString& why);
-    void save() const;
+    void save();
     void setSimple(bool simple); // Simple Controls: without the editors and test tools.
 
     enum Page { NewGame, Saved, Join };
@@ -77,6 +77,8 @@ private:
     std::unique_ptr<MainWindow> game_; // Goes before the server.
     QTimer answer_;
     bool busy_{false};
+    bool nameEdited_{false}, joinEdited_{false};
+    QString localEndpoint_; // Exact address and port of the server we launched.
     QString tried_; // The address being joined; empty for the server of this window.
     ScenarioEditor* editor_{nullptr};
     DatabaseEditor* database_{nullptr};
