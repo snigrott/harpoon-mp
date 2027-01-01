@@ -35,6 +35,7 @@ There are no victory conditions yet.
 | `tutorial_2_submarines.json` | A submarine on each side | BLUE to hunt her, then RED to attack the merchants |
 | `tutorial_3_helicopters.json` | A helicopter on each deck | BLUE |
 | `tutorial_4_mines.json` | At night, the harbour is to be closed with mines before the merchants arrive ([Mines](weapons.md#mines)) | RED |
+| `tutorial_5_minesweeping.json` | Mines close the harbour: sweep a lane with a ship and a helicopter, and lead the merchants in ([Sweeping](weapons.md#sweeping-mines)) | BLUE |
 
 The merchants are neutral. The Chinese submarine uses the Kilo record of Project 877 for a Project 636M, Kunming's helicopter the Ka-27's for a Ka-28, and the frigate of the fourth that of an American Oliver Hazard Perry. The crews are as alert as in any other scenario, so you can lose.
 

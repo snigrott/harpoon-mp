@@ -1,0 +1,72 @@
+{
+  "ship_id": 999000307,
+  "name": "Natya I [Project 266M]",
+  "year": 1970,
+  "era": "Cold War",
+  "national_designation": "Project 266M Akvamarin",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Natya-class_minesweeper"
+  },
+  "notes": "Seagoing minesweeper with wire, magnetic and acoustic sweeps (GR-127). ESTIMATED (GR-032): damage points 0.85 x 745^0.667 x 0.9, a Soviet ship. Size, speed and equipment: https://www.kchf.ru/eng/ship/minewarfare/kovrovets.htm and https://www.kchf.ru/eng/ship/minewarfare/zhukov.htm . Both influence sweeps together: the rulebook allows it to fleet minesweepers. She can take seven AMD-1000 mines. Her AK-230 and 25 mm guns and her RBU-1200 have no record yet, so she is unarmed in the game.",
+  "contact_type": "surface",
+  "class_name": "Natya",
+  "hull_number": null,
+  "ship_type": "Minesweeper",
+  "map_symbol": "30120402",
+  "operator_country": "Soviet Union",
+  "characteristics": {
+    "length_m": 61,
+    "beam_m": 10.2,
+    "draft_m": 3,
+    "displacement_standard_t": 745,
+    "displacement_full_t": 800,
+    "crew": 68,
+    "year_commissioned": 1970,
+    "propulsion": {
+      "name": "Diesels",
+      "shaft_count": 2
+    }
+  },
+  "sensors": [
+    {
+      "sensor_id": 1185,
+      "label": "Don-2",
+      "quantity": 2
+    }
+  ],
+  "weapons": [],
+  "mounts": [],
+  "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "estimated"
+    },
+    "game_horizon_category": "corvette",
+    "max_speed_kts": 17,
+    "damage_points": 63,
+    "acoustic_model": {
+      "passive_noise_class": "noisy",
+      "propulsion_type": "diesel",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "By judgement: a diesel ship of the 1970s. No measured signature."
+    },
+    "minelaying": {
+      "capacity": 7,
+      "basis": "published"
+    },
+    "minesweeping": {
+      "gear": [
+        "wire",
+        "magnetic",
+        "acoustic"
+      ],
+      "together": true,
+      "basis": "published"
+    }
+  },
+  "aircraft": []
+}

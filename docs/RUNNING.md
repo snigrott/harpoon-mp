@@ -55,7 +55,7 @@ Everything you make or choose is in the folder `player` in the game's folder:
 | `communications.json` | your changes to how units report to each other ([GR-082](../rules/GR-082-communications.md)) |
 | `torpedoes.json` | your changes to when wires break and what torpedoes hear ([GR-087](../rules/GR-087-torpedo-wires-and-searches.md)) |
 | `weapons.json` | your changes to what heavy seas, friendly ships and land do to weapons ([GR-088](../rules/GR-088-what-keeps-weapons-from-firing.md)) |
-| `mines.json` | your changes to how mines hit, how they are laid and when they work ([GR-113](../rules/GR-113-mines.md)) |
+| `mines.json` | your changes to how mines hit, how they are laid, swept and hunted ([GR-113](../rules/GR-113-mines.md), [GR-127](../rules/GR-127-minesweeping.md)) |
 | `air_combat.json` | your changes to how well air-to-air missiles hit ([GR-090](../rules/GR-090-air-to-air-missiles.md)) |
 | `dogfight.json` | your changes to when pilots fight at close range and when they leave ([GR-094](../rules/GR-094-pilots-at-close-range.md)) |
 | `network.json` | your network settings: port, lobby, name ([Network settings](#network-settings)) |
@@ -88,10 +88,10 @@ On Debian/Linux and macOS, the recommended workflow is `./build_and_run.sh`; on 
 2. Fetches and fast-forward-pulls `version-2.7`; it refuses to run on another branch or a detached HEAD.
 3. Builds server and desktop client, compiling only what changed since the last time.
 4. With `--tests`, builds and runs the regression tests.
-5. Opens the start window. With `--side`, it starts the desktop clients and the server instead; the server remains in foreground for its dashboard.
+5. Opens the start window. With `--side`, it starts the desktop clients and the server instead; the server remains in foreground for its console status.
 6. Stops everything it started when the game, or the foreground server, ends.
 
-The launcher opens the [start window](#start-window), where you choose scenario and side; the server then runs in the background and the session ends when you close the game. To skip the window and play the default scenario with the server's dashboard in the terminal, name a side. The computer commands the others after 20 seconds, unless somebody joins them from another computer:
+The launcher opens the [start window](#start-window), where you choose scenario and side; the server then runs in the background and the session ends when you close the game. To skip the window and play the default scenario with the server's console status in the terminal, name a side. The computer commands the others after 20 seconds, unless somebody joins them from another computer:
 
 | Option | What opens |
 |---|---|
@@ -186,6 +186,6 @@ On the server computer, run `./build/sim_server scenarios/default.json`. On desk
 
 On a Windows host, allow the server through Windows Defender Firewall when prompted, for private networks only. If no prompt appears, run this once in an administrator PowerShell: `New-NetFirewallRule -DisplayName "Harpoon MP server" -Direction Inbound -Protocol UDP -LocalPort 28150 -Profile Private -Action Allow`. Local play needs no rule.
 
-Server logs are written under `logs/`; fatal-signal diagnostics use `logs/harpoon-crash.log`. The foreground server renders its ANSI dashboard in a sufficiently large interactive terminal. Press Ctrl-C to stop the server. Its contact list shows one line per contact ([GR-016](../rules/GR-016-visual-detection-and-identification.md)); periodic traces, per-scan observations and full lineage go to the log file only.
+Server logs default to `logs/`, including emergency `harpoon-crash.log`. The foreground server defaults to a short periodic status line. Choose `console.mode` as `events` for scrolling events or `dashboard` for the ANSI panels in a sufficiently large interactive terminal. Set this and the log format, severity, destination, trace switches and directories in [server settings](SERVER_CONFIG.md). The dashboard shows one line per contact ([GR-016](../rules/GR-016-visual-detection-and-identification.md)); enabled periodic traces, per-scan observations and full lineage go to the log file only. Press Ctrl-C to stop the server.
 
 The desktop client prints nothing to the console. Its diagnostics and side events go to `logs/client-<side>-<time>.log` (`client-start-<time>.log` from the start window), or to the file named by `HARPOON_CLIENT_LOG`.

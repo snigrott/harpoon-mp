@@ -22,15 +22,13 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **ChatGPT — Server modernization** | SM8; headless CMake build only | `server-headless-build` | Claimed December 31, 2026; both merge gates cleared |
-| **ChatGPT — Server modernization** | SM2; versioned Qt-free server configuration | `server-config` | Claimed January 1, 2027 at owner direction; isolated loader work only until SM8 merges |
 | **ChatGPT — Norway 1940** | N1; period Norwegian naval catalogue, linked records, images and scenario data; IDs 999000579–599 reserved | `catalogue/norway-naval-n1` | Claimed January 1, 2027; no shared engine changes; N2/N3 follow N1 |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
-| **Mines** | X4, stage 2: known fields, safe passages, sweeping, hunting. Files: `shared/game_mines.hpp`, `mine_settings.hpp`, `shared/sim/mines.cpp`, new files of its own, and small changes in `protocol.hpp`, `snapshot.cpp`, `MainWindow.*` and `TacticalPlotWidget.*` | `mines-2` | Claimed January 1, 2027 at the owner's direction. Stage 1 is merged (#256, GR-113). #283 is merged, so stage 3 is free to follow |
+| **Mines** | X4 | None open | Stages 1 (GR-113) and 2 (GR-127: known fields, sweeping, hunting) are done. Stage 3 is next: the computer, the editor, special mines |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
 | **Rulebook** (Dale's chat on the rulebook) | A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | None open | S4 and S9 are done, A13 is next |
 
-**Numbers in use:** rule pages up to GR-126, of which GR-113 is kept for mines. Take GR-127 next, and add a line here before you use a number:
+**Numbers in use:** rule pages up to GR-127. Take GR-128 next, and add a line here before you use a number:
 
 | Rule page | Kept for |
 |---|---|
@@ -137,7 +135,7 @@ Detection, classification and identification change only where they break the ga
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| X4 | Mines. Stage 1 is built: fields, laying, hits (GR-113). Left: known fields, sweeping and hunting (stage 2), the computer and the editor (stage 3) | 13 | L | Mines | See [Mines](#mines-x4) |
+| X4 | Mines. Built: fields, laying, hits (GR-113), known fields, sweeping and hunting (GR-127). Left: the computer, the editor and special mines (stage 3) | 13 | L | Mines | See [Mines](#mines-x4) |
 | X5 | Naval gunfire support: spotting, barrages and single targets on land. Bases can be shelled already (GR-069). | 11.4 | M | Rulebook, later |  |
 | X6 | Ports as targets | 11.7 | M |  |  |
 
@@ -240,14 +238,10 @@ Notes in the [plan for 2.7](docs/PLAN_2.7.md).
 
 **Owner direction, December 31, 2026.** One authoritative C++ server, one set of server settings in JSON, and one shared way to start it. Four modes: dedicated without a display (terminal or service), dedicated and managed in a window (the administrator need not play), host and play (private single-player too), and join only. The Qt desktop client remains the only game client. This is infrastructure work, not a change to the rules of the game or the network protocol.
 
-**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is claimed and under way; #256 and #259 are merged. SM2 is claimed at the owner's direction for isolated preparation; it will not merge before SM8. The remaining items are unclaimed. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
+**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is complete (see Done); SM2 is complete (see Done); SM3 is complete (see Done); SM4 is complete (see Done); SM5 is next. SM6 may begin editing work after SM2 merges. The remaining items are unclaimed. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| SM8 | Build the server without Qt, sound and graphics: a CMake option that leaves out the client, the editor, their libraries and their tests, and a check that such a build works. | | S | ChatGPT — Server modernization | Second, so that the shared code of SM2 and later cannot come to need Qt. Branch `server-headless-build`. `CMakeLists.txt` only, in one small commit, after #256 and #259 are merged: both add files there. Ask before adding a build on GitHub. |
-| SM2 | List every server setting there is. Define `server.json` with a version, and one loader for it without Qt: types, checks, saving in one step. | | M | ChatGPT — Server modernization | After SM8; `server-config`. New files; `network_settings.hpp` stays as it is but for small additions. Agree the contract below before SM3 or SM6 starts. |
-| SM3 | `sim_server` reads the settings; move the reading of options out of `main`. Add `--config`, `--help`, `--version` and `--check-config`. All of today's options keep working. | | M | | After SM2; `server-startup`. |
-| SM4 | Short console output instead of the dashboard by default; keep the dashboard and the event view for development. Severity, destination, format, how often the status is shown, and tracing of contacts and network as settings. Game files stay separate. | | M | | After SM3; `server-console`. **The start window reads the server's lines** (`READY`, `RESUMED`, `RESUMING`, `NOT_RESUMED`, `PORT_IN_USE` and `BAD_SCENARIO` in `shared/start_game.hpp`): every output mode must still print them, with a test. O1 is related. |
 | SM5 | Stop cleanly on SIGINT, SIGTERM and when the window that started it asks: finish the game file, right exit code. What to do when nobody is left or the game ends, as a setting. Runs in the foreground, for systemd. | | M | | After SM4; `server-lifecycle`. With the guide for running a server (O3). `packaging/windows/play.cpp` starts the server by itself and kills it at the end: it must stop it cleanly. |
 | SM6 | Server Manager, a window of the Qt client: open, check, edit and save the settings; start, stop and restart its own server; status, players and logs; says which changes need a restart. | | L | | `server-manager`. The editing part can start after SM2; starting and stopping waits for SM5. |
 | SM7 | The same settings and the same way of starting for Host Game, private single-player, resume and Join Game. | | M | | After SM5 and SM6; `server-client-launch`. Reuse `LocalServer` and `start_game.hpp`. |
@@ -270,7 +264,7 @@ SM9, a final round of tests, is dropped as an item of its own: each item brings 
 | Files | Who has them |
 |---|---|
 | `server/main.cpp` | SM1, SM3, SM4 and SM5, one after the other |
-| `CMakeLists.txt` | SM8, now that #256 and #259 are merged. Otherwise only the lines for new files |
+| `CMakeLists.txt` | SM8 is finished; otherwise only the lines for new files |
 | `client/v2/StartWindow.*`, `LocalServer.*`, `client/v2/main.cpp`, `shared/start_game.hpp` | SM7. SM6 agrees with it how a server is started and stopped |
 | `packaging/windows/play.cpp` | SM5 |
 | `client/v2/MainWindow.*` | Free: mines (#256) and weapons (#258) are merged. SM6 and SM7 add only a menu entry |
@@ -304,7 +298,7 @@ Small. Take one along with other work on the same file.
 
 ### Mines (X4)
 
-[docs/PLAN_MINES.md](docs/PLAN_MINES.md) has the rules, the three stages and which files are whose. **Stage 1 is built** ([GR-113](rules/GR-113-mines.md)), with the training scenario `tutorial_4_mines.json`. Its numbers were compared with chapter 13 on December 31, 2026. Another session is on weapons, strikes and air combat: keep to the file split. The rulebook is not in the repository and must not be added.
+[docs/PLAN_MINES.md](docs/PLAN_MINES.md) has the rules, the three stages and which files are whose. **Stages 1 and 2 are built** ([GR-113](rules/GR-113-mines.md), [GR-127](rules/GR-127-minesweeping.md)), with the training scenarios `tutorial_4_mines.json` and `tutorial_5_minesweeping.json`. Their numbers were compared with chapter 13. Nobody has clicked through the menus in a live game yet. Another session is on weapons, strikes and air combat: keep to the file split. The rulebook is not in the repository and must not be added.
 
 The owner's answers to the three questions at the end of the plan. **They replace the plan's defaults** where the two differ:
 
@@ -334,7 +328,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 10 Submarine warfare | 10.1–10.5 | Torpedo attacks, guided and unguided | W7, W28 |
 | 11 Strikes on land targets | First look | Bases with parts, repair and air defenses; missiles, shells and bombs against them (GR-117, GR-118) | X5, X6 |
 | 12 Electronic warfare | First look | Jammers and decoys of ships and submarines | E2, E3 |
-| 13 Mines | 13.1–13.7 | Fields, laying, hits (GR-113) | X4, stages 2 and 3 |
+| 13 Mines | 13.1–13.7 | Fields, laying, hits (GR-113), sweeping and hunting (GR-127) | X4, stage 3 |
 | 14 Damage | First look | Damage, critical hits, fire, flooding, armor, sinking | D1–D5 |
 
 ## To be tried by people
@@ -371,6 +365,14 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 ## Done
 
 ### Server modernization
+
+- **SM4.** Compact periodic status is default; events and interactive dashboard remain selectable, with non-terminal dashboard fallback. Console and diagnostic severity, destination, text/JSON Lines format, status interval, contact and network traces are applied independently; crash reports follow the configured log folder. Game journals remain separate. All six existing start-window readiness/resume/failure lines bypass severity and ANSI styling. Registered console policy test and Linux live smoke tests passed, including real ANSI terminal, redirected output, stderr, JSONL, logging disabled, resume, bad scenario, occupied port and bad save. Windows path/terminal handling updated, not built locally.
+
+- **SM3.** `server/startup.hpp` parses the existing CLI plus `--config`, `--help`, `--version` and `--check-config`; `sim_server` now loads and applies typed settings. CLI launch-source selection overrides the file choice, and saved fields override settings with named log warnings; contradictory CLI options are refused. Configured log and journal directories are honored. Parser tests and Linux live checks passed: help/version, read-only configuration check, malformed override, CLI priority, custom paths, journal creation and resume with saved settings. The emergency crash log remains at the data-root legacy path pending SM4.
+
+- **SM2.** Version 1 server settings contract: `config/server.json`, `config/schemas/server.schema.json`, Qt-free `shared/server_settings.hpp` and [settings inventory](docs/SERVER_CONFIG.md). Strict validation, nested overrides and atomic saving; network file remains separate. Standalone and headless CMake `server_config` tests passed; schema validates shipped defaults. SM3 adopts the loader; SM6 reuses it.
+
+- **SM8.** CMake option `HARPOON_BUILD_CLIENT=OFF` builds the dedicated server (and non-client tests if enabled) without Qt, miniaudio or libwebp; default ON preserves the desktop build. Linux configure, server build, no-display startup/EOF stop and `test_start_game` passed; dynamic linkage has no Qt or media libraries. Work PR: #280 (`server-headless-build`).
 
 - **SM1.** One normalized, absolute game-data root for default scenarios, explicit scenarios, random hunt, saved games, network settings, maps and logs; explicit `--data-root` overrides discovery. CLI paths that exist remain caller-relative; missing relative paths are also tried under the data root. Linux full server build, nine live startup smoke cases and `test_start_game` passed locally. No Qt, protocol, sensor or rule changes; Windows/macOS runtime not tested. Work PR: #267 (`server-paths`). All tests passed again after merging #256, #270, #271 and #272.
 
@@ -525,6 +527,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Dale (rulebook session) | Infrared scanners and cameras of ships (S9, GR-121). |
 | 2026-12-31 | Claude, for Dale (Harpoon sources) | The Fubuki, Akatsuki and Takao have 15% fewer damage points for their aluminum superstructure, as the publisher rates them (GR-026, owner's decision). |
 | 2027-01-01 | Claude, for Dale (Harpoon sources) | Radar maximums for every search radar that has one, and a formula for them from 36 American ship radars. CMO figures for the radars of the A-6E, Tu-22M3, Ka-25 and Ka-27 (GR-020). S14 is new. |
+| 2027-01-01 | Claude, for Lunhoa (mines session) | Mines, stage 2 (X4, GR-127): marks for mines met, safe lanes and passages, sweeping by ships and helicopters, hunting. Avenger, Natya and MH-53E and Kaohsiung airport (catalogue ids 999000306 to 999000309), Tutorial 5. |
 
 - Norway aviation follow-up (PR #269): IDs 999000536–999000578 allocated; unused 579–599 released on merge. Historical period carrier, land and maritime aircraft, facilities, four submarine classes, mine and free bombs added; depth-charge runtime omitted pending ASW engine work. Sources and limitations in [catalogue notes](docs/NORWAY_1940_CATALOG.md). No shared engine code changed.
 

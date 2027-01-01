@@ -95,6 +95,8 @@ inline std::string describe(const CommandPacket& c, const Before& before, const 
     if (c.call_up) return "Come up and report";
     if (c.drop_buoy != BuoyKind::None) return c.drop_buoy == BuoyKind::Active ? "Drop an active sonobuoy" : "Drop a passive sonobuoy";
     if (c.lay_mines) return c.lay_mines == 1 ? "Lay a line of mines" : "Stop laying mines";
+    if (c.mark_mines) return c.mark_mines == 1 ? "Mark a mined area" : c.mark_mines == 2 ? "Mark a safe lane" : "Take away a mark for mines";
+    if (c.sweep_mines) return c.sweep_mines == 1 ? c.sweep_gear == 8 ? "Hunt mines" : "Sweep mines" : "Stop sweeping mines";
     if (c.ask_identity) return "Ask " + (contact.empty() ? std::string("a contact") : contact) + " who it is";
     if (c.set_contact_affiliation) {
         static const char* const names[] = {"unknown", "friendly", "neutral", "hostile"};

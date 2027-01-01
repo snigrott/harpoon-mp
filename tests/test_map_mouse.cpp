@@ -301,6 +301,16 @@ int main(int argc, char** argv) {
         const auto changed = [&](double x, double y) { const QPoint at = plot.rect().center() + QPoint(static_cast<int>(x * 100), static_cast<int>(-y * 100)); return with.pixel(at) != without.pixel(at); };
         CHECK(changed(0.0, 0.1) && changed(1.4, -0.2) && !changed(0.0, 0.5) && !changed(-1.7, 0.0));
         if (const auto file = qEnvironmentVariable("HARPOON_TEST_PICTURE"); !file.isEmpty()) with.save(file);
+        // GR-127: a place to keep out of is hatched; of a lane only the two sides are drawn.
+        SnapshotPacket known{};
+        MineMark danger{-2.5f / 60, 1.0f / 60, -0.5f / 60, 1.0f / 60, 1.0f}; danger.kind = MineMarkKind::Danger; std::snprintf(danger.name, sizeof(danger.name), "Mines met here");
+        MineMark lane{1.0f / 60, -1.5f / 60, 1.0f / 60, 1.5f / 60, 0.4f}; lane.kind = MineMarkKind::Lane; lane.open = lane.begins = 1; lane.passes = 3; std::snprintf(lane.name, sizeof(lane.name), "Lane 2");
+        known.mines = {danger, lane};
+        plot.setWorldState(known, DisplayHistory{});
+        const QImage marked = plot.grab().toImage();
+        const auto inked = [&](double x, double y) { const QPoint at = plot.rect().center() + QPoint(static_cast<int>(x * 100), static_cast<int>(-y * 100)); int n = 0; for (int i = -8; i <= 8; ++i) n += marked.pixel(at + QPoint(i, 0)) != without.pixel(at + QPoint(i, 0)); return n; };
+        CHECK(inked(-1.5, 1.0) > 0 && inked(0.8, 0.0) > 0 && inked(1.2, 0.0) > 0 && inked(1.0, 0.0) == 0);
+        if (const auto file = qEnvironmentVariable("HARPOON_TEST_PICTURE2"); !file.isEmpty()) marked.save(file);
     }
 
     // GR-073: a salvo shows on the map, unless the player has switched that off.

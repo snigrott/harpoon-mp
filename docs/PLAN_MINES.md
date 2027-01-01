@@ -1,6 +1,6 @@
 # Mines: plan and to-do list (X4)
 
-**Written:** 2026-12-31, for whoever builds it. **Status:** stage 1 is built ([GR-113](../rules/GR-113-mines.md)) and compared with the pages. Stages 2 and 3 are not. **Asked for by:** a player who wants a minelaying scenario.
+**Written:** 2026-12-31, for whoever builds it. **Status:** stages 1 ([GR-113](../rules/GR-113-mines.md)) and 2 ([GR-127](../rules/GR-127-minesweeping.md)) are built and compared with the pages. Stage 3 is not. **Asked for by:** a player who wants a minelaying scenario.
 **Rulebook:** Harpoon V chapter 13, pages 13-1 to 13-5 (PDF pages 120 to 124). The PDF is not in the repository: ask Dale. What follows is a summary in our own words; check the numbers against the pages before you use them.
 
 Read [AGENTS.md](../AGENTS.md) first: a branch for each stage, PR into `version-2.7`, merge when all tests pass on your own machine, no force-push.
@@ -85,12 +85,12 @@ Streaming needs 5 knots or less. Mines with two fuzes need both sweeps at once. 
 
 ## Stage 2: known fields, sweeping and hunting (branch `mines-2`, about 1.5 hours)
 
-- [ ] After a hit, a side marks a suspected area on its map. A player can draw one too, and tell his ships to keep out.
-- [ ] Safe passages through own fields.
-- [ ] Sweep gear on ships (record, order to stream and recover, speed limits, width), passes counted by lane, chance lowered.
-- [ ] Minehunting with sonar: slow, one mine at a time.
-- [ ] Helicopter sweeping.
-- [ ] A minesweeper and a minehunter in the catalogue.
+- [x] After a hit, a side marks a suspected area on its map. A player can draw one too, and tell his ships to keep out.
+- [x] Safe passages through own fields.
+- [x] Sweep gear on ships (record, order to stream and recover, speed limits, width), passes counted by lane, chance lowered.
+- [x] Minehunting with sonar: slow, one mine at a time.
+- [x] Helicopter sweeping.
+- [x] A minesweeper and a minehunter in the catalogue.
 
 ## Stage 3: the rest (branch `mines-3`, about 1 hour)
 

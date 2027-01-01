@@ -34,7 +34,7 @@
 #include "game_dogfight.hpp"
 #include "sensors/detectors.hpp"
 #include "game_sonobuoys.hpp"
-#include "game_mines.hpp"
+#include "game_minesweeping.hpp"
 #include "naming.hpp"
 #include "strike_settings.hpp"
 #include "game_jamming.hpp"
@@ -361,6 +361,9 @@ struct Entity {
     std::vector<game_mines::Stock> mines; // GR-113, with the next two.
     game_mines::Layer mine_layer = game_mines::Layer::Other;
     game_mines::Laying laying;
+    uint8_t sweep_fit = 0;         // GR-127: its gear against mines, with the next two.
+    bool sweeps_both = false, mines_reported = false;
+    game_mines::Sweeping sweeping;
     double next_buoy_sec = 0.0, ping_until_sec = -1.0, ping_bearing_deg = 0.0;
     detectors::Fit detectors; // GR-108, GR-109.
     game_dogfight::State dogfight; // GR-094, GR-096.

@@ -14,6 +14,7 @@
 #include "game_weapon_path.hpp"
 #include "game_unmanned.hpp"
 #include "game_low_flight.hpp"
+#include "game_minesweeping.hpp"
 #include "Theme.hpp"
 #include "PanelSection.hpp"
 #include <QRandomGenerator>
@@ -2763,6 +2764,71 @@ void MainWindow::addMineItems(QMenu& menu, const TrackState& unit) {
     }
 }
 
+// GR-127: gear, then how often, then the lane: one there is already, or two clicks for a new one.
+void MainWindow::addSweepItems(QMenu& menu, const TrackState& unit) {
+    if (!unit.sweep_fit) return;
+    const auto id = static_cast<uint32_t>(unit.id);
+    const auto phase = static_cast<game_mines::SweepPhase>(unit.sweep_phase);
+    using game_mines::SweepPhase;
+    if (phase != SweepPhase::None) {
+        const int minutes = std::max(1, qRound(unit.sweep_wait_sec / 60.0f));
+        const QString what = phase == SweepPhase::Going ? QString("Going to the Lane") : phase == SweepPhase::Streaming ? QString("Streaming Gear: %1 min").arg(minutes)
+            : phase == SweepPhase::Neutralizing ? QString("Destroying a Mine: %1 min").arg(minutes) : phase == SweepPhase::Recovering ? QString("Taking In Gear: %1 min").arg(minutes)
+            : phase == SweepPhase::Towing ? QString("Sweep Gear Is Out") : unit.sweep_gear == game_mines::HUNT ? QString("Hunting Mines") : QString("Sweeping: Pass %1 of %2").arg(std::min(unit.sweep_done + 1, int{unit.sweep_passes})).arg(unit.sweep_passes);
+        menu.addAction(what)->setEnabled(false);
+        QAction* stop = menu.addAction(unit.sweep_gear == game_mines::HUNT || phase == SweepPhase::Going ? "Stop Work on Mines" : "Stop Sweeping and Take In Gear");
+        stop->setEnabled(canCommand() && phase != SweepPhase::Recovering);
+        connect(stop, &QAction::triggered, this, [this, id] { CommandPacket command{}; command.sweep_mines = 2; mineLine_ = {id}; sendMineOrder(0, command); mineLine_ = {}; });
+    }
+    QMenu* sweep = menu.addMenu("Sweep or Hunt Mines");
+    sweep->setEnabled(canCommand() && phase != SweepPhase::Streaming && phase != SweepPhase::Recovering);
+    const auto lanes = [this, id](QMenu* into, uint8_t gear, int passes) {
+        connect(into->addAction("New Lane: Click Both Ends…"), &QAction::triggered, this, [this, id, gear, passes] {
+            mineLine_ = {id}; mineLine_.task = MineTask::Sweep; mineLine_.gear = gear; mineLine_.passes = static_cast<uint8_t>(passes);
+            pickMineLine("where the lane begins, a little outside the mines");
+        });
+        for (const auto& mark : snapshot_.mines) {
+            if (mark.kind != MineMarkKind::Lane || QString::fromUtf8(mark.name).startsWith("Passage")) continue;
+            connect(into->addAction(QString("%1 Again").arg(QString::fromUtf8(mark.name))), &QAction::triggered, this, [this, id, gear, passes, mark] { orderSweep(id, gear, passes, mark); });
+        }
+    };
+    for (const auto& [gear, text] : {std::pair{game_mines::WIRE, "Wire Sweep: Moored Mines"}, std::pair{game_mines::MAGNETIC_SWEEP, "Magnetic Sweep"}, std::pair{game_mines::ACOUSTIC_SWEEP, "Acoustic Sweep"},
+                                     std::pair{game_mines::INFLUENCE_SWEEPS, "Magnetic and Acoustic Together"}, std::pair{game_mines::HUNT, "Hunt with Sonar: Every Mine, Slowly"}}) {
+        if (!game_mines::can_tow(unit.sweep_fit, unit.sweeps_both != 0, gear)) continue;
+        QMenu* with = sweep->addMenu(text);
+        if (gear == game_mines::HUNT) { lanes(with, gear, 1); continue; }
+        for (const int passes : {1, 2, 3, 4, 6, 8, 12, 16}) lanes(with->addMenu(passes == 1 ? QString("1 Pass") : QString("%1 Passes").arg(passes)), gear, passes);
+    }
+}
+
+void MainWindow::orderSweep(uint32_t unit, uint8_t gear, int passes, const MineMark& lane) {
+    CommandPacket command{};
+    command.sweep_mines = 1; command.sweep_gear = gear; command.sweep_passes = static_cast<uint8_t>(passes);
+    command.mine_from_lon = lane.from_lon; command.mine_from_lat = lane.from_lat; command.mine_to_lon = lane.to_lon; command.mine_to_lat = lane.to_lat;
+    mineLine_ = {unit};
+    sendMineOrder(0, command);
+    mineLine_ = {};
+}
+
+// What the side marks on its map, for all of its ships.
+void MainWindow::addMineMarkItems(QMenu& menu) {
+    QMenu* marks = menu.addMenu("Mines on the Map");
+    marks->setEnabled(canCommand());
+    for (const auto& [text, task] : {std::pair{"Mark a Mined Area", MineTask::MarkArea}, std::pair{"Mark a Safe Lane", MineTask::MarkLane}}) {
+        QMenu* wide = marks->addMenu(text);
+        for (const double nm : {0.25, 0.5, 1.0, 2.0, 5.0, 10.0})
+            connect(wide->addAction(QString("%1 nm Wide: Click Both Ends…").arg(nm)), &QAction::triggered, this, [this, task = task, nm] {
+                mineLine_ = {controlledId_, 0, static_cast<uint16_t>(std::lround(nm * game_mines::YARDS_IN_NM))}; mineLine_.task = task;
+                pickMineLine("where it begins");
+            });
+    }
+    for (const auto& mark : snapshot_.mines) {
+        if (mark.kind == MineMarkKind::Field || (mark.kind == MineMarkKind::Lane && (!mark.begins || !mark.open))) continue;
+        connect(marks->addAction(mark.kind == MineMarkKind::Danger ? QString("Remove %1 %2").arg(QString::fromUtf8(mark.name)).arg(mark.id) : QString("Close %1").arg(QString::fromUtf8(mark.name))), &QAction::triggered, this,
+            [this, id = mark.id] { CommandPacket command{}; command.mark_mines = 3; command.mine_mark_id = id; mineLine_ = {controlledId_}; sendMineOrder(0, command); mineLine_ = {}; });
+    }
+}
+
 void MainWindow::pickMineLine(const char* what) {
     plot_->setTool(MapTool::PickPoint);
     toolLabel_->setText(QString("CLICK THE MAP: %1. Esc to cancel").arg(what));
@@ -2778,7 +2844,9 @@ void MainWindow::minePointPicked(double lon, double lat) {
     command.mine_from_lon = static_cast<float>(mineLine_.lon); command.mine_from_lat = static_cast<float>(mineLine_.lat);
     command.mine_to_lon = static_cast<float>(lon); command.mine_to_lat = static_cast<float>(lat);
     command.mine_type = mineLine_.type; command.mine_spacing_yd = mineLine_.spacing_yd;
-    sendMineOrder(1, command);
+    if (mineLine_.task == MineTask::Sweep) { command.sweep_mines = 1; command.sweep_gear = mineLine_.gear; command.sweep_passes = mineLine_.passes; }
+    else if (mineLine_.task != MineTask::Lay) command.mark_mines = mineLine_.task == MineTask::MarkArea ? 1 : 2;
+    sendMineOrder(mineLine_.task == MineTask::Lay ? 1 : 0, command);
     mineLine_ = {};
 }
 
@@ -3730,6 +3798,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         QAction* waypoint = menu.addAction("Add Waypoint Here");
         waypoint->setEnabled(canCommand());
         connect(waypoint, &QAction::triggered, this, [this, here] { addWaypoint(here.x(), here.y()); });
+        addMineMarkItems(menu);
         menu.addSeparator();
         connect(menu.addAction("Range / Bearing From Here"), &QAction::triggered, this,
                 [this, here] { plot_->startMeasurement(here); });
@@ -3817,6 +3886,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         chaff->setEnabled(canCommand());
         connect(chaff, &QAction::triggered, this, &MainWindow::deployChaff);
         addMineItems(menu, *track);
+        addSweepItems(menu, *track);
         if (track->has_flight) {
             if (track->has_buoys)
                 for (const auto& [text, kind, left] : {std::tuple{"Drop Passive Sonobuoy (%1 left)", BuoyKind::Passive, track->buoys_passive}, {"Drop Active Sonobuoy (%1 left)", BuoyKind::Active, track->buoys_active}}) {
