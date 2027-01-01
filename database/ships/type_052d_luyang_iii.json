@@ -228,6 +228,7 @@
   "game_attributes": {
     "combat_system": {
       "generation": 5,
+      "automatic": true,
       "basis": "estimated"
     },
     "data_link": {

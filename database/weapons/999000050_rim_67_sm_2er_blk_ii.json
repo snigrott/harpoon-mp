@@ -48,6 +48,8 @@
       "notes": "Inertial midcourse plus semi-active radar homing. Terminal SARH depends on external radar illumination; the missile does not radiate its own radar seeker signal. ESM can detect the illuminating platform/director."
     },
     "radar_signature": "very_small",
+    "surface_to_air_rating": 2.0,
+    "guidance_generation": 2,
     "hit_probability": 0.7,
     "reload_sec": 5,
     "sea_skimmer_capable": false,
@@ -70,5 +72,5 @@
     "radar_size": "very_small",
     "altitude_envelope": "partial sea-skimmer to very high"
   },
-  "notes": "Range and speed: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Biddle sheet. Guidance, hit chance, launch interval and altitude limit are taken from the catalogue's SM-2MR and SM-1MR. Partly able to engage sea-skimmers (GR-025), from the same data sheet. 2026-12-25 damage conversion (GR-026): damage published Harpoon V figure. 2026-12-28 (GR-054): 25 nm against ships."
+  "notes": "Range and speed: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Biddle sheet. Guidance, hit chance, launch interval and altitude limit are taken from the catalogue's SM-2MR and SM-1MR. Partly able to engage sea-skimmers (GR-025), from the same data sheet. 2026-12-25 damage conversion (GR-026): damage published Harpoon V figure. 2026-12-28 (GR-054): 25 nm against ships. 2027-01-01 (GR-127): rating 2.0 and generation from America's Navy, Annex D1, Admiralty Trilogy Group."
 }

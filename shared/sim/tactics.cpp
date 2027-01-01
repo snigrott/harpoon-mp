@@ -66,13 +66,22 @@ public:
         const SideContact& contact = *missile.contact;
         game_air_combat::Target at;
         at.missile = true;
-        at.size = static_cast<int>(RadarSignature::VerySmall);
+        const bool flies = ship_.vertical.domain == OperatingDomain::Air;
+        at.size = static_cast<int>(flies ? RadarSignature::VerySmall : RadarSignature::Small); // Nobody knows yet; those against ships are often larger.
         at.speed_kts = contact.motion_known ? contact.estimated_speed_kts : UNKNOWN_MISSILE_KTS;
-        at.low = contact.height_time_sec >= 0.0 && contact.height_m < game_weapon_employment::SAM_LOW_TARGET_M;
-        return sim_.air_combat.chance({*weapon.payload.air_rating, weapon.payload.guidance_generation, weapon.payload.infrared,
-            Simulation::fighter_radar_generation(ship_), weapon.sea_skimmer_capable ? 0 : weapon.sea_skimmer_partial ? 1 : 2}, at);
+        at.low = contact.height_time_sec >= 0.0 ? contact.height_m < game_weapon_employment::SAM_LOW_TARGET_M : !flies; // Unmeasured, one that comes at ships skims the sea.
+        game_air_combat::Shot shot{*weapon.payload.air_rating, weapon.payload.guidance_generation, weapon.payload.infrared,
+            Simulation::fighter_radar_generation(ship_), weapon.sea_skimmer_capable ? 0 : weapon.sea_skimmer_partial ? 1 : 2};
+        if (!flies) { // GR-127.
+            shot.from_surface = true;
+            shot.combat_generation = weapon.payload.man_aimed ? 0 : ship_.combat_generation;
+            shot.automatic = !weapon.payload.man_aimed && ship_.automatic_combat;
+            shot.range_nm = range_nm(missile);
+            if (contact.motion_known) shot.bearing_shift_deg = Simulation::bearing_shift_deg(ship_, geo::estimated(contact), contact.estimated_heading_deg, contact.estimated_speed_kts);
+        }
+        return sim_.air_combat.chance(shot, at);
     }
-    double least_chance_against_missile() const override { return sim_.air_combat.worth_firing; }
+    double least_chance_against_missile() const override { return ship_.vertical.domain == OperatingDomain::Air ? sim_.air_combat.worth_firing : sim_.air_combat.ship_worth_firing; }
     void fire_gun(WeaponInventoryItem& gun, const Known& target, double range_nm) override { sim_.fire_gun_salvo(ship_, unit(target), gun, range_nm, true); }
     bool launch(WeaponInventoryItem& weapon, const Known& target, Munition kind) override { return sim_.launch_gr017_weapon(ship_, unit(target), weapon, kind, true); }
     bool launch_missile(WeaponInventoryItem& weapon, const Known& target) override { return mechanically_possible(weapon, target) && sim_.launch_single_missile(ship_, unit(target), weapon, true); }

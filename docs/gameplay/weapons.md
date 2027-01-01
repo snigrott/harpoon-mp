@@ -20,6 +20,13 @@ A missile for land can be aimed at a part of a base: a runway, the aircraft shel
 
 A runway that is cut gets shorter, and heavy aircraft are the first that can no longer use it. Crews fill one cut every three hours. Click a base and open Air Operations to see how much of your own runway is left.
 
+## Anti-air missiles of ships
+
+- **How well they hit** depends on the missile, the ship's combat system and the target: fast, small, weaving or sea-skimming ones are harder, and so is one that flies past to another ship. Fire two at each.
+- **A ship needs time** before her first shot at a new aircraft or missile: about a minute for a Perry, several for a ship of the sixties, none for Aegis. So find attackers early, with radar or aircraft far out. An order that comes too early says how many seconds are missing.
+
+The numbers are in [GR-127](../../rules/GR-127-air-defense-of-ships.md).
+
 ## Bombs
 
 Some aircraft can be loaded with bombs. Engage the target from any distance: the aircraft flies there and drops them when it is near enough ([GR-118](../../rules/GR-118-bombs.md)). Set its height first. Low is accurate but dangerous; high is safer. Laser bombs need a view without clouds, and the aircraft has to survive until they land. Satellite bombs hit bases, not moving ships.

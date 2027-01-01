@@ -6002,6 +6002,7 @@ int main() {
         const auto track = [](Simulation& sim, Side side, const Entity& target, FireControlQuality quality) {
             auto& contacts = side == Side::Blue ? sim.blue_contacts : sim.red_contacts;
             auto& contact = contacts[target.id];
+            contact.created_sec = -1.0e4; // Long enough ago for any combat system (GR-127).
             contact.target_id = target.id;
             contact.public_handle = 0x100000000ULL + target.id;
             contact.kind = quality == FireControlQuality::Positional ? ContactKind::PassiveFix : ContactKind::EsmLob;
@@ -6066,7 +6067,7 @@ int main() {
                     [&](const Entity& e) { return e.id == sam_id && e.alive; }); ++i) sim.tick(0.1);
             if (!missile.alive) ++intercepts;
         }
-        check(intercepts > 15 && intercepts < 40); // 70% nominal.
+        check(intercepts > 15 && intercepts < 40); // 60% by its rating.
 
         // GR-020: beyond 15 nm the firing ship needs a working height-finding radar.
         {

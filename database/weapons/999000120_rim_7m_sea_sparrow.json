@@ -8,7 +8,7 @@
     "url": "https://en.wikipedia.org/wiki/RIM-7_Sea_Sparrow"
   },
   "description": "Point-defence missile for the Mk 29 launcher.",
-  "notes": "ESTIMATED (GR-032). Wikipedia (RIM-7 Sea Sparrow): 10 nm, 4,256 km/h, 90 lb warhead, semi-active homing with a Mark 95 illuminator; the M model reaches targets 8 m above the sea, so it is partly able to engage sea-skimmers. PROVISIONAL: minimum range, altitude limit, hit chance and 5 s between launches.",
+  "notes": "ESTIMATED (GR-032). Wikipedia (RIM-7 Sea Sparrow): 10 nm, 4,256 km/h, 90 lb warhead, semi-active homing with a Mark 95 illuminator; the M model reaches targets 8 m above the sea, so it is partly able to engage sea-skimmers. PROVISIONAL: minimum range, altitude limit, hit chance and 5 s between launches. 2027-01-01 (GR-127): rating 2.5 and generation from America's Navy, Annex D1, Admiralty Trilogy Group. Able to engage sea-skimmers, from the same page.",
   "game_attributes": {
     "target_domains": [
       "air"
@@ -46,11 +46,12 @@
       "confidence": "medium",
       "notes": "Receives the energy of the ship's illuminator."
     },
+    "surface_to_air_rating": 2.5,
+    "guidance_generation": 3,
     "hit_probability": 0.7,
     "radar_signature": "very_small",
     "reload_sec": 5,
-    "sea_skimmer_capable": false,
-    "target_altitude_max_m": 15000,
-    "sea_skimmer_partial": true
+    "sea_skimmer_capable": true,
+    "target_altitude_max_m": 15000
   }
 }

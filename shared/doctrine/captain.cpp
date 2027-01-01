@@ -40,14 +40,15 @@ void shoot_down(OwnShip& own) {
     });
     for (const auto& threat : threats) {
         // A ship takes the one that reaches farthest. A fighter takes the one most likely to hit, and only
-        // evades if none has a real chance (GR-090). When it does both, it fires first.
+        // evades if none has a real chance (GR-090). When it does both, it fires first. Neither wastes one on a
+        // missile it will hardly hit, such as one that flies past to another ship (GR-127).
         WeaponInventoryItem* chosen = nullptr;
         double best = 0.0;
         for (auto& weapon : ship.weapon_inventory) {
             if (!weapon.surface_to_air || !own.sam_ready(weapon, threat.missile)) continue;
             const auto chance = own.chance_against_missile(weapon, threat.missile);
             if (chance && *chance < own.least_chance_against_missile()) continue;
-            const double merit = chance ? *chance : weapon.max_range_nm;
+            const double merit = chance && ship.vertical.domain == OperatingDomain::Air ? *chance : weapon.max_range_nm;
             if (!chosen || merit > best) { chosen = &weapon; best = merit; }
         }
         if (chosen && own.launch(*chosen, threat.missile, Munition::Sam)) return;

@@ -587,13 +587,23 @@
           "type": ["integer", "null"],
           "minimum": 1,
           "maximum": 4,
-          "description": "Torpedoes: Harpoon V guidance generation, published or estimated (GR-032). It decides hit_probability, which the engine reads. Air-to-air missiles: generation of the seeker (GR-090)."
+          "description": "Torpedoes: Harpoon V guidance generation, published or estimated (GR-032). It decides hit_probability, which the engine reads. Air-to-air missiles: generation of the seeker (GR-090). Missiles against ships that are guided by command, laser or heat: decides the chance to hit (GR-127)."
         },
         "off_nose_deg": {
           "type": ["number", "null"],
           "exclusiveMinimum": 0,
           "maximum": 180,
           "description": "GR-096: how far to the side of the aircraft's nose its target may be when an air-to-air missile leaves. Omit where only the radar sets the limit."
+        },
+        "surface_to_air_rating": {
+          "type": ["number", "null"],
+          "minimum": -10,
+          "maximum": 10,
+          "description": "GR-127: how well a missile of a ship or base hits aircraft and missiles, published or estimated; each point is worth 10 per cent. With it the engine leaves hit_probability aside, except against ships."
+        },
+        "man_aimed": {
+          "type": "boolean",
+          "description": "GR-127: aimed by eye from the shoulder. It needs no combat system, so it fires at once and gets nothing from one."
         },
         "air_to_air_rating": {
           "type": ["number", "null"],

@@ -47,11 +47,13 @@
       "confidence": "medium",
       "notes": "Steered by commands from the ship."
     },
+    "surface_to_air_rating": 3.0,
+    "guidance_generation": 3,
     "hit_probability": 0.7,
     "radar_signature": "very_small",
     "reload_sec": 5,
     "sea_skimmer_capable": true,
     "target_altitude_max_m": 6000
   },
-  "notes": "ESTIMATED (GR-032). Range 1.5 to 12 km, 850 m/s, 6,000 m and a 15 kg warhead (Wikipedia, Tor). The launch rate is the game default."
+  "notes": "ESTIMATED (GR-032). Range 1.5 to 12 km, 850 m/s, 6,000 m and a 15 kg warhead (Wikipedia, Tor). The launch rate is the game default. 2027-01-01 (GR-127): rating 3.0 and generation 3 ESTIMATED, a newer generation than the Osa-MA-2 at 2.0, made against missiles."
 }

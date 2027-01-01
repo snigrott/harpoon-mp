@@ -216,8 +216,8 @@ void deception() {
     CHECK(rate(2, true) < 0.35 && near(rate(4, true), 0.85, 0.03));
     ship.doctrine.set_self_defense(DoctrinePosture::Hold);
     CHECK(near(rate(2, false), 0.75, 0.03));
-    missile.missile_guidance = MissileGuidance::Direct; // Nothing to deceive.
-    CHECK(rate(1, true) == 1.0);
+    missile.missile_guidance = MissileGuidance::Direct; // Nothing to deceive: only its guidance counts (GR-127).
+    CHECK(near(rate(1, true), 0.80, 0.03));
 
     // One throw for each ship, whatever the tick. A missile that misses flies on, never
     // comes back to the ship it missed, and may take another behind it.

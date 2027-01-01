@@ -109,6 +109,7 @@
           "properties": {
             "generation": {"type": "integer", "minimum": 1, "maximum": 6, "description": "Harpoon V generation of the combat system. Older ones need longer to track a distant target."},
             "wire_torpedoes": {"type": "integer", "minimum": 0, "description": "Wire-guided torpedoes it can control at once, where that differs from its generation (config/fire_control.json)."},
+            "automatic": {"type": "boolean", "description": "GR-127: it can fire at missiles by itself, as Aegis does. Only generations 5 and 6."},
             "basis": {"enum": ["published", "estimated"], "description": "published: the ship's Harpoon V entry or the rulebook. estimated: this project's own (PROVISIONAL)."}
           }
         },

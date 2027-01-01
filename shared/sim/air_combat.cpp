@@ -252,7 +252,7 @@ void Simulation::mind_gunners(Entity& e) {
     }
 }
 
-// ---- GR-090: air-to-air missiles ----
+// ---- GR-090, GR-127: missiles against aircraft and missiles ----
 
 // The best radar that is on and can guide missiles. Zero without one.
 int Simulation::fighter_radar_generation(const Entity& aircraft) {
@@ -266,7 +266,15 @@ int Simulation::fighter_radar_generation(const Entity& aircraft) {
 double Simulation::air_missile_chance(const Entity& missile, const Entity& target) const {
     namespace air = game_air_combat;
     const auto& m = missile.munition;
-    const air::Shot shot{m.air_rating.value_or(0.0), m.guidance_generation, m.infrared, m.radar_generation, m.sea_skimmer_capable ? 0 : m.sea_skimmer_partial ? 1 : 2};
+    air::Shot shot{m.air_rating.value_or(0.0), m.guidance_generation, m.infrared, m.radar_generation, m.sea_skimmer_capable ? 0 : m.sea_skimmer_partial ? 1 : 2};
+    if (m.from_surface) {
+        const Entity* launcher = find_by_id(missile.missile_launcher_id);
+        shot.from_surface = true;
+        shot.combat_generation = m.man_aimed ? 0 : launcher ? launcher->combat_generation : 1;
+        shot.automatic = !m.man_aimed && launcher && launcher->automatic_combat;
+        shot.range_nm = launcher ? distance(*launcher, target) : 0.0;
+        shot.bearing_shift_deg = m.bearing_shift_deg;
+    }
     air::Target at;
     at.missile = target.is_missile;
     at.evades = !target.is_missile && target.evades_missile(sim_time);

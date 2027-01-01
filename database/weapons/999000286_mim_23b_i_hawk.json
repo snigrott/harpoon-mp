@@ -8,7 +8,7 @@
     "url": "https://en.wikipedia.org/wiki/MIM-23_Hawk"
   },
   "description": "Medium-range surface-to-air missile of a land battery.",
-  "notes": "Range about 40 km against high targets and up to 18 km high, Mach 2.4 to 2.7, warhead 74 kg (Wikipedia). ESTIMATED: smallest range, the 70% chance of a hit of every such missile (GR-017), and damage by the formula of GR-026.",
+  "notes": "Range about 40 km against high targets and up to 18 km high, Mach 2.4 to 2.7, warhead 74 kg (Wikipedia). ESTIMATED: smallest range, the 70% chance of a hit of every such missile (GR-017), and damage by the formula of GR-026. 2027-01-01 (GR-127): rating 2.0 and generation 2 ESTIMATED, like the SM-1MR Blk V of its years.",
   "game_attributes": {
     "target_domains": [
       "air"
@@ -43,6 +43,8 @@
       "confidence": "high",
       "notes": "The missile does not transmit."
     },
+    "surface_to_air_rating": 2.0,
+    "guidance_generation": 2,
     "hit_probability": 0.7,
     "reload_sec": 10,
     "sea_skimmer_capable": false,

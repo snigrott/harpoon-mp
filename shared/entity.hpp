@@ -206,6 +206,7 @@ struct Entity {
     std::string contact_type = "surface";
     bool radar_active = false;
     int combat_generation = 4;          // GR-083: 1 to 6, of the combat system.
+    bool automatic_combat = false;      // GR-127: it fires at missiles by itself, as Aegis does.
     int wire_torpedoes = -1;            // How many it can control at once; -1: by its generation.
     struct SonarContact { uint32_t target_id = 0; double last_sec = 0.0, range_nm = 0.0; };
     std::vector<SonarContact> sonar_contacts; // Those its operators follow.

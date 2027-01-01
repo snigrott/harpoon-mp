@@ -29,15 +29,16 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
 | **Mines** | X4 | None open | Stage 1 is merged (#256, GR-113). Stage 2 is next: known fields, sweeping, hunting |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
-| **Rulebook** (Dale's chat on the rulebook) | A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | None open | S4 and S9 are done, A13 is next |
+| **Rulebook** (Dale's chat on the rulebook) | A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | None open | A13, W24 and W27 are done, A12 is next |
 
-**Numbers in use:** rule pages up to GR-124, of which GR-113 is kept for mines. Take GR-127 next, and add a line here before you use a number:
+**Numbers in use:** rule pages up to GR-124, of which GR-113 is kept for mines. Take GR-128 next, and add a line here before you use a number:
 
 | Rule page | Kept for |
 |---|---|
 | GR-113 | Mines |
 | GR-125 | The computer attacks bases |
 | GR-126 | Escorts, patrols and tankers of the computer |
+| GR-127 | Air defense of ships |
 
 **Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; everybody else goes on from `next_id` in `database/id_registry.json`. 999000600 and 999000601 are used (S9); 999000579–999000599 reserved for Norway N1; do not allocate elsewhere until released.
 
@@ -47,7 +48,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 ## What comes next
 
-The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, sonobuoys, infrared, chapter 7. Left from the [plan for 2.7](docs/PLAN_2.7.md): **A2, A9, A11, A12, A13, A15, A24, A25**. A13 changes every air defense battle, so it goes on its own, with W24. The owner says what is first.
+The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, sonobuoys, infrared, chapter 7. Left from the [plan for 2.7](docs/PLAN_2.7.md): **A2, A9, A11, A12, A15, A24, A25**. The owner says what is first.
 
 ## Norway campaign follow-up (owner direction)
 
@@ -76,7 +77,6 @@ Size is a guess: S, M or L. Rule is the section of Harpoon V. An empty **Who** m
 | A2 | Aircraft maneuver and damage ratings | 9.1, 9.2 | M |  | Turning comes from physics (GR-093) |
 | A15 | A Chinese carrier with a ski-jump for the J-15 (GR-057), and its anti-ship load |  |  |  |  |
 | A9 | Heat seekers that need the tail of the target, for older aircraft; missiles that are at their best in a dogfight. Done: not through solid cloud (GR-090); near the nose (GR-096). | 7.4.2, 9.5 | S | Rulebook, later | Needs an older missile in the catalogue |
-| A13 | Missiles of ships against aircraft and missiles by the same table. Changes every air defense battle, so on its own. | 8.1.1 | L | Rulebook, later |  |
 | A11 | Guided bombs and missiles from aircraft hit by seeker generation, target size and countermeasures | 9.6.8 | M |  |  |
 | A12 | Aircraft drop torpedoes at no more than half their full speed. Today only the height counts. | 9.7.1 | S | Rulebook, later |  |
 | A5 | Depth charges from aircraft | 9.7.2 | M |  | Same rules as W4 |
@@ -121,10 +121,8 @@ Detection, classification and identification change only where they break the ga
 | W8 | A submarine that carries the SS-N-21 (the missile has a record, no boat has it) |  |  |  |  |
 | W22 | Anti-ship missiles that are corrected in flight or steered over a two-way link (GR-015) | 7.4.5, 7.4.6 | M |  |  |
 | W23 | Missiles that loiter, and seekers that change their mode by themselves. Only when a weapon in the catalogue does so. | 7.4.8 | S |  |  |
-| W24 | Reaction time of the combat system before the first shot at aircraft and missiles. Older ships are slower. Together with A13. | 6.1, 8.1.1 | M | Rulebook, later |  |
 | W25 | Shoulder-fired missiles, small arms and laser dazzlers against aircraft. | 8.1.2, 8.1.7, 8.1.9 | S | Nobody: on hold | **Deferred** (owner, December 31, 2026) |
 | W26 | Artillery, tanks and infantry that fire at ships. | 8.3.5 to 8.3.7 | M | Rulebook, later | **Wanted** (owner, December 31, 2026), for historic landings such as D-Day and Iwo Jima. Those need X5, W5 and A4 too |
-| W27 | Anti-ship missiles guided by infrared, laser or command can miss, and flares work against them. Today they always hit unless shot down (GR-059). | 8.4.1 | S | Rulebook, later |  |
 | W28 | Submarines launch missiles only at 3 to 10 kt. Today only the depth counts. | 10.3 | S | Rulebook, later |  |
 
 ### Fire control
@@ -329,7 +327,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 5 Detection | Yes | Most | S5–S8, S10–S13 |
 | 6 Combat systems and fire control | Yes | All of it that fits real time: GR-082 to GR-084 | F5 |
 | 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W22, W23 |
-| 8 Surface warfare | First look | Point defense, gunnery, missiles, torpedoes | W3–W6, W24–W27, A13 |
+| 8 Surface warfare | First look | Point defense, gunnery, missiles, torpedoes | W3–W6, W25, W26 |
 | 9 Air warfare | Yes | Evading missiles, missile reach by speed of the launch, own radar of missiles, torpedoes from aircraft, dogfights, gunners (GR-107) | A2, A5, A9, A11, A12, A27 |
 | 10 Submarine warfare | 10.1–10.5 | Torpedo attacks, guided and unguided | W7, W28 |
 | 11 Strikes on land targets | First look | Bases with parts, repair and air defenses; missiles, shells and bombs against them (GR-117, GR-118) | X5, X6 |
@@ -401,6 +399,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 - S3. Infrared cameras and search-and-track sets of aircraft (GR-109)
 - S4. Real land blocks radar, radar warning, radio, sight and seekers (GR-120)
 - S9. Infrared scanners and cameras of ships (GR-121)
+- A13, W24 and W27. Missiles of ships hit by their rating, combat systems need time, steered missiles can miss (GR-127)
 
 ### Weapons and defense
 
@@ -523,6 +522,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Dale (Harpoon sources) | 16 records of ships laid down before 1925 have 15% fewer damage points, as the publisher rates them (GR-026, owner's decision). |
 | 2026-12-31 | Claude, for Dale (rulebook session) | Infrared scanners and cameras of ships (S9, GR-121). |
 | 2026-12-31 | Claude, for Dale (Harpoon sources) | The Fubuki, Akatsuki and Takao have 15% fewer damage points for their aluminum superstructure, as the publisher rates them (GR-026, owner's decision). |
+| 2027-01-01 | Claude, for Dale (rulebook session) | Air defense of ships by rating and reaction time, and steered missiles that can miss (A13, W24, W27, GR-127). Also a crash when a slow missile came at a ship with no gun to bear. |
 
 - Norway aviation follow-up (PR #269): IDs 999000536–999000578 allocated; unused 579–599 released on merge. Historical period carrier, land and maritime aircraft, facilities, four submarine classes, mine and free bombs added; depth-charge runtime omitted pending ASW engine work. Sources and limitations in [catalogue notes](docs/NORWAY_1940_CATALOG.md). No shared engine code changed.
 

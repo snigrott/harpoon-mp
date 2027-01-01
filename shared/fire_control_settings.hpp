@@ -20,8 +20,20 @@ struct Settling {
         return sec_per_nm * std::max(0.0, range_nm - free_nm) * by_generation[static_cast<size_t>(std::clamp(generation, 1, NEWEST_GENERATION) - 1)];
     }
 };
+// GR-127: from the first plot of an aircraft or missile to the first missile fired at it from the surface.
+struct Reaction {
+    std::array<double, NEWEST_GENERATION> normal{}, slowest{}, quickest{};
+    double automatic_sec = 0.0;
+    // luck from 0, the worst, to 1, the best; near the middle most often.
+    double seconds(int generation, bool automatic, double luck) const {
+        const auto i = static_cast<size_t>(std::clamp(generation, 1, NEWEST_GENERATION) - 1);
+        const double off = std::clamp(2.0 * luck - 1.0, -1.0, 1.0), far = std::pow(std::abs(off), 1.5);
+        return std::max(0.0, (automatic ? automatic_sec : normal[i]) + (off < 0.0 ? slowest[i] : -quickest[i]) * far);
+    }
+};
 struct Settings {
     Settling active, passive;
+    Reaction reaction;
     std::array<double, NEWEST_GENERATION> sonar_contacts{64, 64, 64, 64, 64, 64}, wire_torpedoes{4, 4, 4, 4, 4, 4};
     static size_t at(int generation) { return static_cast<size_t>(std::clamp(generation, 1, NEWEST_GENERATION) - 1); }
     int sonar_contacts_of(int generation) const { return static_cast<int>(sonar_contacts[at(generation)]); }
@@ -45,7 +57,19 @@ inline Settings read(const nlohmann::json& file) {
         for (size_t i = 0; i < list.size(); ++i) s.by_generation[i] = number(list[i], "by_generation");
         return s;
     };
-    Settings settings{part("active"), part("passive")};
+    Settings settings{part("active"), part("passive"), {}};
+    if (!file.contains("reaction") || !file.at("reaction").is_object()) throw std::runtime_error("needs \"reaction\"");
+    const auto& reaction = file.at("reaction");
+    const auto seconds = [](const nlohmann::json& value) {
+        if (!value.is_number() || !std::isfinite(value.get<double>()) || value.get<double>() < 0.0) throw std::runtime_error("\"reaction\" needs numbers of zero or more");
+        return value.get<double>();
+    };
+    settings.reaction.automatic_sec = seconds(reaction.value("automatic_sec", nlohmann::json()));
+    for (auto [key, into] : {std::pair{"normal_sec", &settings.reaction.normal}, std::pair{"slowest_sec", &settings.reaction.slowest}, std::pair{"quickest_sec", &settings.reaction.quickest}}) {
+        const auto list = reaction.value(key, nlohmann::json());
+        if (!list.is_array() || list.size() != into->size()) throw std::runtime_error(std::string("\"") + key + "\" needs six numbers");
+        for (size_t i = 0; i < list.size(); ++i) (*into)[i] = seconds(list[i]);
+    }
     for (auto [key, into] : {std::pair{"sonar_contacts", &settings.sonar_contacts}, std::pair{"wire_torpedoes", &settings.wire_torpedoes}}) {
         const auto list = file.value(key, nlohmann::json());
         if (!list.is_array() || list.size() != into->size()) throw std::runtime_error(std::string("\"") + key + "\" needs six numbers");
