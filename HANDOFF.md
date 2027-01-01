@@ -23,7 +23,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | Session | Has | Branch | State |
 |---|---|---|---|
 | **ChatGPT — Server modernization** | SM8; headless CMake build only | `server-headless-build` | Claimed December 31, 2026; both merge gates cleared |
-| **ChatGPT — Norway aviation** | Norway campaign geographic dispersion, scenario-only follow-up; then Norwegian naval, period sensor and logistics catalogue packages and image audit; no shared engine files | `scenario/norway-geography` | Claimed; data-only, batch validation |
+| **ChatGPT — Norway aviation** | Norway campaign geographic dispersion, scenario-only follow-up; then Norwegian naval, period sensor and logistics catalogue packages and image audit; no shared engine files | `scenario/norway-geography` | N0 scenario and images ready for review; N1 source investigation begun; no engine changes |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
 | **Mines** | X4 | None open | Stage 1 is merged (#256, GR-113). Stage 2 is next: known fields, sweeping, hunting |
@@ -53,13 +53,13 @@ The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, so
 
 | Item | Work package | State |
 |---|---|---|
-| N0 | Geographic dispersion, multi-day original scenario, doctrine, secondary units and objectives | Claimed — ChatGPT Norway |
-| N1 | Norwegian naval class profiles, sourced data and image coverage | Next — claim IDs before editing |
+| N0 | Geographic dispersion, multi-day original scenario, doctrine, secondary units and objectives | Scenario and images ready — review PR; runtime validation pending |
+| N1 | Norwegian naval class profiles, sourced data and image coverage | Research begun — Norwegian classes/weapon-fit gaps identified; no IDs allocated; next data PR |
 | N2 | Period WWII sensor catalogue | Queued, after N1 |
 | N3 | Period logistics catalogue | Queued, after N2 |
 | N4 | ASW engine W4/A5 | Separate engine assignment |
 | N5 | WWII aviation W3/A6/A7/A8 | Separate engine assignment |
-| N6 | Scenario playtesting and balance, image/license completeness | After catalogue passes |
+| N6 | Scenario playtesting and balance, image/license completeness | Platform image coverage completed in N0; scenario balance/runtime after catalogue passes |
 
 Database-only changes are batched for validation; no intermediate builds requested by owner. Do not use unverified or unlicensed historical images. Do not edit other sessions' engine files.
 
@@ -522,3 +522,5 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Lunhoa (mines session) | Recorded the owner's decision: merge when all tests pass on your own machine, without waiting for GitHub's check. |
 
 - Norway aviation follow-up (PR #269): IDs 999000536–999000578 allocated; unused 579–599 released on merge. Historical period carrier, land and maritime aircraft, facilities, four submarine classes, mine and free bombs added; depth-charge runtime omitted pending ASW engine work. Sources and limitations in [catalogue notes](docs/NORWAY_1940_CATALOG.md). No shared engine code changed.
+
+- Norway geographic follow-up: 96-hour campaign composite, 76 units, 20 independent missions, German bold and selected British bold/normal. Added credited image assets for all 57 platform profiles in the Norway catalogue, including non-deployed classes; provenance and later variants documented in [image audit](docs/NORWAY_1940_IMAGE_AUDIT.md). N1 research started; no new ID allocated until complete records are ready. Schema and reference validation passed; no intermediate C++ build (owner direction), runtime/CI validation pending.
