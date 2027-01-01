@@ -23,22 +23,20 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | Session | Has | Branch | State |
 |---|---|---|---|
 | **ChatGPT — Server modernization** | SM8; headless CMake build only | `server-headless-build` | Claimed December 31, 2026; both merge gates cleared |
-| **ChatGPT — Norway aviation** | Norway campaign geographic dispersion, scenario-only follow-up; then Norwegian naval, period sensor and logistics catalogue packages and image audit; no shared engine files | `scenario/norway-geography` | Claimed; data-only, batch validation |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
 | **Mines** | X4 | None open | Stage 1 is merged (#256, GR-113). Stage 2 is next: known fields, sweeping, hunting |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
-| **Rulebook** (Dale's chat on the rulebook) | **S9**. Next (#250 and #253 are merged): A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | `ship-infrared` | S4 is done, S9 under way |
+| **Rulebook** (Dale's chat on the rulebook) | A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | None open | S4 and S9 are done, A13 is next |
 
 **Numbers in use:** rule pages up to GR-124, of which GR-113 is kept for mines. Take GR-127 next, and add a line here before you use a number:
 
 | Rule page | Kept for |
 |---|---|
 | GR-113 | Mines |
-| GR-121 | Infrared scanners of ships |
 | GR-125 | The computer attacks bases |
 | GR-126 | Escorts, patrols and tankers of the computer |
 
-**Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; everybody else goes on from `next_id` in `database/id_registry.json`. The rulebook session has 999000600 to 999000609 (S9), so that Norway can go on from 999000579.
+**Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; everybody else goes on from `next_id` in `database/id_registry.json`. 999000600 and 999000601 are used (S9); Norway can go on from 999000579.
 
 **Files of the two new tasks:** the computer's air war has `shared/doctrine/air.cpp`, `commander.*`, `computer_players.*` and new files of its own. The weapons session has `shared/sim/bombs.cpp`, `strikes.cpp`, `air_combat.cpp`, `comms.cpp` and the jammers and decoys.
 
@@ -52,13 +50,13 @@ The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, so
 
 | Item | Work package | State |
 |---|---|---|
-| N0 | Geographic dispersion, multi-day original scenario, doctrine, secondary units and objectives | Claimed — ChatGPT Norway |
-| N1 | Norwegian naval class profiles, sourced data and image coverage | Next — claim IDs before editing |
+| N0 | Geographic dispersion, multi-day original scenario, doctrine, secondary units and objectives | Merged in #281 — 76 units, 96h, 57 images; runtime validation pending |
+| N1 | Norwegian naval class profiles, sourced data and image coverage | Next — research started; weapon-fit gaps identified, claim IDs before editing |
 | N2 | Period WWII sensor catalogue | Queued, after N1 |
 | N3 | Period logistics catalogue | Queued, after N2 |
 | N4 | ASW engine W4/A5 | Separate engine assignment |
 | N5 | WWII aviation W3/A6/A7/A8 | Separate engine assignment |
-| N6 | Scenario playtesting and balance, image/license completeness | After catalogue passes |
+| N6 | Scenario playtesting and balance, image/license completeness | Platform image coverage completed in N0; scenario balance/runtime after catalogue passes |
 
 Database-only changes are batched for validation; no intermediate builds requested by owner. Do not use unverified or unlicensed historical images. Do not edit other sessions' engine files.
 
@@ -95,7 +93,6 @@ Detection, classification and identification change only where they break the ga
 | S6 | Time to stream a towed array | 5.4.2 | S |  |  |
 | S7 | Lasers, wake sensors, starshells, searchlights and smoke (low priority) | 5.6, 5.7.3, 5.8.7 | M |  |  |
 | S8 | Replace calculated radar and sonar ranges with published ones. | 5.2.4, 5.4.6 | L |  | Blocked: we do not have the annexes |
-| S9 | Infrared scanners of ships, which also warn of sea-skimming missiles, and TV cameras. GR-109 is for aircraft only. | 5.5.1, 5.5.4 | M | Rulebook |  |
 | S10 | Aircraft that find the place of a radar by themselves. No such set is in the catalogue yet. | 5.3.1 | M |  |  |
 | S11 | Height limits of airborne radars; over-the-horizon radars. W6 needs the second. | 5.2.5, 5.2.6 | M |  |  |
 | S12 | Sighting targets on land, local squalls, smoke from funnels. X1 needs the first. | 5.8.5, 5.8.6.3, 5.8.11 | S |  |  |
@@ -226,7 +223,7 @@ Notes in the [plan for 2.7](docs/PLAN_2.7.md).
 | G4 | Replace estimates marked PROVISIONAL when published figures turn up |  |  |  |  |
 | G5 | Author and license of 95 pictures in `database/images` |  |  |  |  |
 | G6 | A scenario with the Kalibr ships; the 91R anti-submarine missile |  |  |  |  |
-| G7 | Take 15% off the damage points of ships laid down before 1925, as the publisher does (GR-026): Hood, Renown, Repulse, Warspite, Valiant, Resolution, Rodney, Nagato, Kongo, Conte di Cavour, Nagara, Sendai | 14.1 | S |  | **Owner decides:** it changes the balance of the WWII scenarios |
+| G7 | The publisher counts an aluminum superstructure (−15%) for the Fubuki, Akatsuki and Takao; our records do not. Check it and the other Japanese ships | 14.1 | S |  | Weakens Japan further at Guadalcanal: owner decides |
 
 ### Operation
 
@@ -327,7 +324,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 |---|---|---|---|
 | 2–3 Turn, ships and submarines | Yes | Nearly all | M1–M3 |
 | 4 Aircraft and missile movement | Yes | Most | A6–A8, A26 |
-| 5 Detection | Yes | Most | S5–S13 |
+| 5 Detection | Yes | Most | S5–S8, S10–S13 |
 | 6 Combat systems and fire control | Yes | All of it that fits real time: GR-082 to GR-084 | F5 |
 | 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W22, W23 |
 | 8 Surface warfare | First look | Point defense, gunnery, missiles, torpedoes | W3–W6, W24–W27, A13 |
@@ -401,6 +398,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 - S2. Sonobuoys (GR-110)
 - S3. Infrared cameras and search-and-track sets of aircraft (GR-109)
 - S4. Real land blocks radar, radar warning, radio, sight and seekers (GR-120)
+- S9. Infrared scanners and cameras of ships (GR-121)
 
 ### Weapons and defense
 
@@ -501,6 +499,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 | Date | Who | What |
 |---|---|---|
+| 2026-12-31 | ChatGPT — Norway 1940 | N0 merged in #281: four-day dispersed scenario and 57 credited platform images; N1 research and source list in catalogue notes. All non-build checks passed; CI pending. N0 ownership released. |
 | 2026-12-31 | ChatGPT — Server modernization | SM1 complete in PR #267 (`server-paths`); path discovery and log anchoring confined to `server/main.cpp`. Nine live Linux startup checks passed, including hunt and resume. SM8 remains gated on #256 and #259. |
 | 2026-12-31 | ChatGPT — Norway 1940 | Expanded PR #264 with sourced period surface catalogue and scenario; IDs 999000500–518 and 999000520–535 used; remaining reservation released on merge. No engine changes. |
 | 2026-12-31 | ChatGPT, for the owner | Added the server modernization workstream (SM1–SM9), unclaimed, with dependency gates and file ownership boundaries; no implementation started. |
@@ -517,8 +516,12 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Dale (computer's air war) | The computer attacks and shells bases (GR-125). The mask of the rules of engagement is full now: the next new rule needs wider masks. |
 | 2026-12-31 | Claude, for Dale (computer's air war) | Escorts, patrols and tankers of the computer (GR-126). Fighters now also meet unknown aircraft and have a look at them. |
 | 2026-12-31 | Claude, for Lunhoa (mines session) | Mines, stage 1 (X4, GR-113): six mines, fields in scenarios, laying by ships, submarines and aircraft. The training scenarios moved off Kaohsiung, with three merchants on a shipping lane, and a fourth one for mines. Catalogue ids 999000300 to 999000305. |
-| 2026-12-31 | Claude, for Dale (Harpoon sources) | All ship modifiers of the publisher's Damage Point Summary in the formulas, tested against ten published classes (GR-026). No record changed; G7 is new. |
+| 2026-12-31 | Claude, for Dale (Harpoon sources) | All ship modifiers of the publisher's Damage Point Summary in the formulas, tested against ten published classes (GR-026). No record changed. |
 | 2026-12-31 | Claude, for Lunhoa (mines session) | Recorded the owner's decision: merge when all tests pass on your own machine, without waiting for GitHub's check. |
 | 2026-12-31 | Claude, for Dale (computer's air war) | Scenario *Strike on Andoya, 1989*. The computer's bombers fly high until they are near, so that short-legged ones get there. All three branches of the task are done. |
+| 2026-12-31 | Claude, for Dale (Harpoon sources) | 16 records of ships laid down before 1925 have 15% fewer damage points, as the publisher rates them (GR-026, owner's decision). |
+| 2026-12-31 | Claude, for Dale (rulebook session) | Infrared scanners and cameras of ships (S9, GR-121). |
 
 - Norway aviation follow-up (PR #269): IDs 999000536–999000578 allocated; unused 579–599 released on merge. Historical period carrier, land and maritime aircraft, facilities, four submarine classes, mine and free bombs added; depth-charge runtime omitted pending ASW engine work. Sources and limitations in [catalogue notes](docs/NORWAY_1940_CATALOG.md). No shared engine code changed.
+
+- Norway geographic follow-up: 96-hour campaign composite, 76 units, 20 independent missions, German bold and selected British bold/normal. Added credited image assets for all 57 platform profiles in the Norway catalogue, including non-deployed classes; provenance and later variants documented in [image audit](docs/NORWAY_1940_IMAGE_AUDIT.md). N0 merged in PR #281. N1 research started; no new ID allocated until complete records are ready. Schema and reference validation passed; no intermediate C++ build (owner direction), runtime/CI validation pending.

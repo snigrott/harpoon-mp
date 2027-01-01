@@ -8,7 +8,7 @@
     "original_id": null,
     "url": "https://en.wikipedia.org/wiki/HMS_Resolution_(09)"
   },
-  "notes": "Standard displacement per 1939 fleet table https://pdf.sub.uni-hamburg.de/kitodo/PPN1699277745_19391020AB.pdf ; class gun fit and crew from https://www.uboat.net/allies/warships/class.html?ID=55&navy=HMS ; deep load and dimensions as built are proxies for 1940. Representative magazine quantities and simplified arcs are estimates unless documented; gunnery standard 4; DP from GR-032. Light AA not modeled.",
+  "notes": "Standard displacement per 1939 fleet table https://pdf.sub.uni-hamburg.de/kitodo/PPN1699277745_19391020AB.pdf ; class gun fit and crew from https://www.uboat.net/allies/warships/class.html?ID=55&navy=HMS ; deep load and dimensions as built are proxies for 1940. Representative magazine quantities and simplified arcs are estimates unless documented; gunnery standard 4; DP from GR-032. Light AA not modeled. 15% off for a ship laid down before 1925 (GR-026).",
   "class_name": "Revenge",
   "hull_number": null,
   "ship_type": "Battleship",
@@ -114,11 +114,11 @@
       "deck_cm": 7.6,
       "basis": "estimated",
       "notes": "Representative maximum belt and typical deck from source; simplified whole-ship rating.",
-      "torpedo_protection_dp": 80
+      "torpedo_protection_dp": 70
     },
     "game_horizon_category": "battleship",
     "max_speed_kts": 21.5,
-    "damage_points": 808,
+    "damage_points": 687,
     "in_service_year": 1916,
     "acoustic_model": {
       "passive_noise_class": "loud",

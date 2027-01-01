@@ -16,6 +16,8 @@ Ships run aground on the coastline ([GR-041](../../rules/GR-041-grounding.md)). 
 
 Islands and hills hide a ship from radar, lookouts and missile seekers on the other side, and her radar does not see through them either. From high enough an aircraft looks over them ([GR-120](../../rules/GR-120-land-that-blocks-radar.md)).
 
+**With radar off** some ships still see well. The Type 052D has an infrared scanner that warns of sea-skimming missiles. The cameras of Kirov, Slava (by day) and Arleigh Burke (by night too) name ships that somebody has found already ([GR-121](../../rules/GR-121-scanners-and-cameras-of-ships.md)).
+
 A ship that starts in port with its engines shut down needs time before it can move. Order a speed to begin ([GR-042](../../rules/GR-042-getting-underway.md)).
 
 ## Routes

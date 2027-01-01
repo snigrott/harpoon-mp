@@ -88,7 +88,10 @@
     },
     {
       "record": "ships/hood_1941.json",
-      "standard_t": 43355
+      "standard_t": 43355,
+      "modifiers": [
+        "laid_down_before_1925"
+      ]
     },
     {
       "record": "ships/bismarck_1941.json",
@@ -112,11 +115,17 @@
     },
     {
       "record": "ships/nagato_1941.json",
-      "standard_t": 39130
+      "standard_t": 39130,
+      "modifiers": [
+        "laid_down_before_1925"
+      ]
     },
     {
       "record": "ships/kongo_1942.json",
-      "standard_t": 32156
+      "standard_t": 32156,
+      "modifiers": [
+        "laid_down_before_1925"
+      ]
     },
     {
       "record": "ships/takao_1942.json",
@@ -136,7 +145,10 @@
     },
     {
       "record": "ships/conte_di_cavour_1940.json",
-      "standard_t": 26560
+      "standard_t": 26560,
+      "modifiers": [
+        "laid_down_before_1925"
+      ]
     },
     {
       "record": "ships/atlanta_1942.json",
@@ -190,11 +202,17 @@
     },
     {
       "record": "ships/nagara_1942.json",
-      "standard_t": 5659
+      "standard_t": 5659,
+      "modifiers": [
+        "laid_down_before_1925"
+      ]
     },
     {
       "record": "ships/sendai_1942.json",
-      "standard_t": 5278
+      "standard_t": 5278,
+      "modifiers": [
+        "laid_down_before_1925"
+      ]
     },
     {
       "record": "ships/fubuki_1942.json",
@@ -242,17 +260,26 @@
     },
     {
       "record": "ships/suffolk_1941.json",
-      "standard_t": 9906
+      "standard_t": 9906,
+      "modifiers": [
+        "laid_down_before_1925"
+      ]
     },
     {
       "record": "ships/renown_1940.json",
       "standard_t": 31242,
-      "source": "https://en.wikipedia.org/wiki/HMS_Renown_(1916)"
+      "source": "https://en.wikipedia.org/wiki/HMS_Renown_(1916)",
+      "modifiers": [
+        "laid_down_before_1925"
+      ]
     },
     {
       "record": "ships/suffolk_1940.json",
       "standard_t": 9906,
-      "source": "https://en.wikipedia.org/wiki/HMS_Suffolk_(55)"
+      "source": "https://en.wikipedia.org/wiki/HMS_Suffolk_(55)",
+      "modifiers": [
+        "laid_down_before_1925"
+      ]
     },
     {
       "record": "ships/southampton_1940.json",
@@ -277,7 +304,10 @@
     {
       "record": "ships/warspite_1940.json",
       "standard_t": 31818,
-      "source": "https://en.wikipedia.org/wiki/HMS_Warspite_(03)"
+      "source": "https://en.wikipedia.org/wiki/HMS_Warspite_(03)",
+      "modifiers": [
+        "laid_down_before_1925"
+      ]
     },
     {
       "record": "ships/g_h_class_1940.json",
@@ -308,24 +338,36 @@
       "record": "ships/repulse_1940.json",
       "source": "https://en.wikipedia.org/wiki/HMS_Repulse_(1916)",
       "full_t": 36800,
-      "standard_t": 32200
+      "standard_t": 32200,
+      "modifiers": [
+        "laid_down_before_1925"
+      ]
     },
     {
       "record": "ships/valiant_1940.json",
       "source": "https://www.historyofwar.org/articles/weapons_HMS_Valiant.html",
-      "full_t": 36513
+      "full_t": 36513,
+      "modifiers": [
+        "laid_down_before_1925"
+      ]
     },
     {
       "record": "ships/rodney_1940.json",
       "source": "https://navypedia.org/ships/uk/brit_bb1_nelson.htm",
       "full_t": 41250,
-      "standard_t": 33730
+      "standard_t": 33730,
+      "modifiers": [
+        "laid_down_before_1925"
+      ]
     },
     {
       "record": "ships/resolution_1940.json",
       "source": "https://en.wikipedia.org/wiki/HMS_Resolution_(09)",
       "full_t": 31630,
-      "standard_t": 29150
+      "standard_t": 29150,
+      "modifiers": [
+        "laid_down_before_1925"
+      ]
     },
     {
       "record": "ships/arethusa_1940.json",
@@ -355,13 +397,19 @@
       "record": "ships/glorious_1940.json",
       "standard_t": 22500,
       "full_t": 27400,
-      "source": "https://www.navypedia.org/ships/uk/brit_cv1_courageous.htm"
+      "source": "https://www.navypedia.org/ships/uk/brit_cv1_courageous.htm",
+      "modifiers": [
+        "laid_down_before_1925"
+      ]
     },
     {
       "record": "ships/furious_1940.json",
       "standard_t": 22810,
       "full_t": 26900,
-      "source": "https://navypedia.org/ships/uk/brit_bb1_furious.htm"
+      "source": "https://navypedia.org/ships/uk/brit_bb1_furious.htm",
+      "modifiers": [
+        "laid_down_before_1925"
+      ]
     },
     {
       "record": "ships/type_viib_1940.json",

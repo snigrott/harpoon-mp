@@ -39,7 +39,7 @@ A sensor with another range sees in proportion. An aircraft that is found this w
 
 ## Limitations
 
-- Missiles are not found by their heat, and submarines at periscope depth are not either.
+- Aircraft do not find missiles by their heat; scanners of ships do ([GR-121](GR-121-scanners-and-cameras-of-ships.md)). Also, submarines at periscope depth are not either.
 - The laser that measures the range close by is left out.
 - Of the fighters, only those with a figure in their record have a set. The J-11B, J-15 and Su-35S have none yet.
 - Heat seekers of missiles have rules of their own ([GR-090](GR-090-air-to-air-missiles.md)).

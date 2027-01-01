@@ -14,6 +14,7 @@
   },
   "description": "Visual weapon-director TV camera; component of Bass Tilt [MR-123 Vympal].",
   "game_attributes": {
+    "camera": "daylight",
     "max_range_nm": 40,
     "active": false,
     "passive": true

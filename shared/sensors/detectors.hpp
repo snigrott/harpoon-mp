@@ -1,5 +1,5 @@
 #pragma once
-// GR-108, GR-109: magnetic detectors and infrared sensors of aircraft, and the values that say how far they reach
+// GR-108, GR-109, GR-121: magnetic detectors, infrared sensors and the cameras of ships, and the values that say how far they reach
 // (config/detectors.json). What they find is in magnetic.cpp and infrared.cpp.
 #include "../player_folder.hpp"
 #include <algorithm>
@@ -21,9 +21,11 @@ inline constexpr int MAGNETIC_ID = 1900000001, INFRARED_ID = 1900000002;
 struct Infrared {
     std::string name;
     double range_nm = 0.0;
-    bool camera = true; // All round, and shows a picture. Otherwise a search-and-track set in a fighter's nose.
+    bool camera = true;       // All round, and shows a picture. Otherwise a search-and-track set in a fighter's nose.
+    bool scanner = false;     // GR-121: turns on a ship's mast and warns of whatever is warm, missiles too. Shows no picture.
+    bool needs_a_cue = false; // GR-121: a ship's camera is narrow, and is turned to what the side has found already.
 };
-// What an aircraft carries, from "sensor_fit" in its record.
+// What an aircraft carries, from "sensor_fit" in its record, or a ship among its sensors.
 struct Fit {
     std::string magnetic; // Empty: none.
     std::vector<Infrared> infrared;
@@ -35,6 +37,9 @@ struct Settings {
     double ship_end_on = 0.0, behind_nm = 0.0, ahead = 0.0, afterburner = 0.0, propeller = 0.0, search_range_nm = 0.0, sector_deg = 0.0;
     std::map<std::string, double> rain;
     double range_error = 0.0, named_within = 0.0;
+    // GR-121, of ships.
+    double scanner_range_nm = 0.0, missile_nm = 0.0, supersonic = 0.0, scanner_aircraft = 0.0, scanner_range_error = 0.0;
+    double camera_magnifies = 0.0, camera_daylight_pct = 0.0, camera_low_light_pct = 0.0, camera_names_within = 0.0;
 };
 
 inline Fit read_fit(const nlohmann::json& record) {
@@ -71,7 +76,25 @@ inline Settings read(const nlohmann::json& j) {
     s.search_range_nm = of(i, "for_a_search_range_of_nm", 1.0, 500.0); s.sector_deg = of(i, "search_and_track_deg", 1.0, 180.0);
     for (const char* rain : {"none", "light", "moderate", "heavy", "torrential"}) s.rain[rain] = of(i.at("rain"), rain, 0.0, 1.0);
     s.range_error = of(i, "range_error", 0.0, 1.0); s.named_within = of(i, "ship_named_within", 0.0, 1.0);
+    const auto& scanner = j.at("ship_scanner");
+    s.scanner_range_nm = of(scanner, "for_a_range_of_nm", 1.0, 100.0); s.missile_nm = of(scanner, "missile_nm", 0.0, 100.0);
+    s.supersonic = of(scanner, "supersonic_missile", 1.0, 10.0); s.scanner_aircraft = of(scanner, "aircraft", 0.0, 10.0);
+    s.scanner_range_error = of(scanner, "range_error", 0.0, 1.0);
+    const auto& camera = j.at("ship_camera");
+    s.camera_magnifies = of(camera, "sees_farther", 1.0, 10.0); s.camera_names_within = of(camera, "names_within", 0.0, 1.0);
+    s.camera_daylight_pct = of(camera, "daylight_needs_visibility_pct", 0.0, 100.0); s.camera_low_light_pct = of(camera, "low_light_needs_visibility_pct", 0.0, 100.0);
     return s;
+}
+
+// GR-121: a scanner has the category "infrared", a camera says so in "camera".
+inline void fit_ship(Fit& fit, const nlohmann::json& sensor) {
+    const auto attributes = sensor.value("game_attributes", nlohmann::json::object());
+    const bool scanner = sensor.value("category", std::string{}) == "infrared";
+    if (!scanner && attributes.value("camera", std::string{}) != "infrared") return;
+    const double range = attributes.at("max_range_nm").get<double>();
+    if (!std::isfinite(range) || range <= 0.0) throw std::runtime_error("infrared sensor " + std::to_string(sensor.at("sensor_id").get<int>()) + " needs a range");
+    // Cameras first: they tell more.
+    fit.infrared.insert(scanner ? fit.infrared.end() : fit.infrared.begin(), {sensor.value("name", std::string("Infrared")), range, !scanner, scanner, !scanner});
 }
 
 inline Settings load(const std::filesystem::path& root, std::string& problem) {
@@ -111,6 +134,12 @@ inline double ship_heat_nm(const Settings& s, int size, double off_end_deg) {
 inline double aircraft_heat_nm(const Settings& s, double off_tail_deg, bool jet, bool afterburner) {
     const double behind = 0.5 + 0.5 * std::cos(off_tail_deg * 3.14159265358979323846 / 180.0);
     return s.behind_nm * (s.ahead + (1.0 - s.ahead) * behind) * (jet ? 1.0 : s.propeller) * (afterburner ? s.afterburner : 1.0);
+}
+
+// GR-121. What a scanner of scanner_range_nm finds. Friction warms what flies faster than sound.
+inline double missile_heat_nm(const Settings& s, double speed_kts) {
+    constexpr double SOUND_KTS = 661.5;
+    return s.missile_nm * (speed_kts > SOUND_KTS ? s.supersonic : 1.0);
 }
 
 } // namespace detectors

@@ -58,6 +58,11 @@
       "sensor_id": 999000018,
       "label": "AN/SLQ-32(V)3 ESM",
       "quantity": 1
+    },
+    {
+      "sensor_id": 999000601,
+      "label": "Mk 46 Optical Sight System",
+      "quantity": 1
     }
   ],
   "weapons": [

@@ -2,13 +2,13 @@
   "schema_version": "1.1",
   "scenario": {
     "id": "norwegian_campaign_1940",
-    "title": "Norwegian Campaign, 1940: Northern Waters",
-    "description": "Original counterfactual, campaign-scale encounter inspired by April–June 1940. Participants from different points of the campaign are deliberately combined, including ships not concurrently available; the nominal date, deployment and objectives are fictional, not a specific battle reconstruction. Period-specific surface profiles use sourced facts and Harpoon-MP formula ratings; two generic supply ship profiles remain with radar passive. No full campaign air/land order of battle. See docs/NORWAY_1940_CATALOG.md for sources and remaining gaps. Two Royal Navy carriers with a reduced representative aircraft detachment, not the full historical air groups. Fictional surface encounter shifted east within the Norwegian Sea; two historic land airfields and representative RAF/Luftwaffe detachments are added, not an exact simultaneous roster. Adds representative Norwegian seaplane detachment and emergency strip; remaining aircraft and submarine classes are available in the catalogue, not all deployed."
+    "title": "Norwegian Campaign, 1940: Seas and Airfields",
+    "description": "Original 96-hour campaign-composite sandbox inspired by April–June 1940. The nominal May 30 date is a game clock, not a simultaneous order of battle; units from different phases (including vessels historically lost earlier) coexist. Broad historical theater associations inform stations; precise starting positions, patrol areas, routes and objectives are fictional. Multiple independent naval, convoy, carrier, submarine and aviation sectors replace the single encounter. No dated reinforcements, troop landings or complete historical air groups are simulated. See docs/NORWAY_1940_CATALOG.md."
   },
   "time": {
     "start_time_utc": "1940-05-30T12:00:00Z",
     "elapsed_sec": 0,
-    "duration_min": 360,
+    "duration_min": 5760,
     "tick_sec": null
   },
   "environment": {
@@ -26,25 +26,20 @@
   },
   "map": {
     "coordinate_system": "WGS84",
-    "center_lat": 67.5,
-    "center_lon": 11.5,
+    "center_lat": 63.5,
+    "center_lon": 8,
     "distance_unit": "nm"
   },
   "sides": [
     {
       "id": "BLUE",
       "name": "Allied naval and air forces",
-      "briefing": "Original campaign-composite scenario. Escort both fictional naval supply auxiliaries to the western rendezvous. Renown, Warspite, two light cruisers, Suffolk, Tribal and H-class destroyers provide cover; score at the six-hour limit. The fictional deployment combines participants from the campaign, not a historical simultaneous roster. Repulse, Galatea and Aurora are additional covering forces. Ark Royal and Glorious carry a reduced aviation detachment; use F6 Air Operations to prepare and launch aircraft. RAF fighter detachments at Bardufoss represent Nos. 263 and 46 Squadrons. Respect range and fuel; fighters may be best used for local air defense.",
+      "briefing": "Campaign-composite, 96 simulated hours. Independent northern cover, central escort and patrol, North Sea / Home Fleet reserve, carrier aviation and submarine missions. Deliver Auxiliary A to the northern offshore rendezvous and Auxiliary B to the central offshore rendezvous, protect them, and preserve aviation. Northern surface cover and central cruiser patrol use bold rules; escorts and carriers use normal rules. Operate aircraft via F6. Exact deployments are fictional. Furious is a surface reserve only: free-deck-run launches are not yet supported.",
       "relations": {
         "RED": "hostile"
       },
       "doctrine": {
-        "strategy": "surface_patrol",
-        "point": {
-          "latitude": 67.56,
-          "longitude": 9.75
-        },
-        "radius_nm": 28
+        "strategy": "none"
       },
       "rules_of_engagement": {
         "weapons_air": "free",
@@ -60,16 +55,28 @@
         {
           "type": "reach",
           "units": [
-            9,
+            9
+          ],
+          "place": {
+            "latitude": 67.3,
+            "longitude": 8.5,
+            "radius_nm": 10
+          },
+          "points": 60,
+          "text": "Northern auxiliary reaches its offshore rendezvous"
+        },
+        {
+          "type": "reach",
+          "units": [
             10
           ],
           "place": {
-            "latitude": 67.68,
-            "longitude": 8,
-            "radius_nm": 6
+            "latitude": 62.8,
+            "longitude": 3,
+            "radius_nm": 10
           },
-          "points": 100,
-          "text": "Both naval supply auxiliaries reach the western rendezvous"
+          "points": 60,
+          "text": "Central auxiliary reaches its offshore rendezvous"
         },
         {
           "type": "protect",
@@ -81,31 +88,138 @@
           "text": "Both supply auxiliaries remain afloat"
         },
         {
-          "type": "destroy",
+          "type": "protect",
           "units": [
-            21,
-            22
+            35,
+            36
           ],
-          "count": 1,
-          "points": 60,
-          "text": "Put at least one German capital ship out of action"
+          "points": 40,
+          "text": "Preserve both operational carriers"
+        }
+      ],
+      "play_style": "normal",
+      "missions": [
+        {
+          "name": "Northern battle cover",
+          "strategy": "sea_control",
+          "point": {
+            "latitude": 67.7,
+            "longitude": 9.8
+          },
+          "radius_nm": 65,
+          "rules_of_engagement": {
+            "aggressiveness": "press_the_attack",
+            "withdraw_below": 15
+          }
+        },
+        {
+          "name": "Central cruiser patrol",
+          "strategy": "surface_patrol",
+          "point": {
+            "latitude": 63.8,
+            "longitude": 5.5
+          },
+          "radius_nm": 85,
+          "rules_of_engagement": {
+            "aggressiveness": "press_the_attack",
+            "withdraw_below": 15
+          }
+        },
+        {
+          "name": "Northern convoy escort",
+          "strategy": "defend",
+          "point": {
+            "latitude": 65.8,
+            "longitude": 5.8
+          },
+          "radius_nm": 150
+        },
+        {
+          "name": "Central convoy escort",
+          "strategy": "defend",
+          "point": {
+            "latitude": 62.2,
+            "longitude": 2.5
+          },
+          "radius_nm": 100
+        },
+        {
+          "name": "Home Fleet reserve",
+          "strategy": "surface_patrol",
+          "point": {
+            "latitude": 59.9,
+            "longitude": -1
+          },
+          "radius_nm": 80
+        },
+        {
+          "name": "Carrier aviation",
+          "strategy": "surface_patrol",
+          "point": {
+            "latitude": 65.2,
+            "longitude": 3.3
+          },
+          "radius_nm": 140
+        },
+        {
+          "name": "North air defense",
+          "strategy": "air_defense",
+          "point": {
+            "latitude": 69,
+            "longitude": 18
+          },
+          "radius_nm": 65
+        },
+        {
+          "name": "British submarine patrol",
+          "strategy": "sub_ambush",
+          "point": {
+            "latitude": 61.1,
+            "longitude": 3
+          },
+          "radius_nm": 55,
+          "rules_of_engagement": {
+            "radar": "passive"
+          }
+        },
+        {
+          "name": "Maritime reconnaissance",
+          "strategy": "observe",
+          "point": {
+            "latitude": 61.5,
+            "longitude": 0
+          },
+          "radius_nm": 130
+        },
+        {
+          "name": "Northern supply",
+          "strategy": "transit",
+          "point": {
+            "latitude": 67.3,
+            "longitude": 8.5
+          },
+          "radius_nm": 80
+        },
+        {
+          "name": "Central supply",
+          "strategy": "transit",
+          "point": {
+            "latitude": 62.8,
+            "longitude": 3
+          },
+          "radius_nm": 60
         }
       ]
     },
     {
       "id": "RED",
       "name": "German naval and air forces",
-      "briefing": "Original campaign-composite scenario. Scharnhorst, Gneisenau, Admiral Hipper, two K-class cruisers and five German destroyers contest the naval supply formation. Score for disrupting the supply group, neutralising a major Allied ship and preserving both capital ships. Fictional deployment and date; not a reconstruction. Lützow reinforces the cruiser screen. Værnes provides a representative Luftwaffe detachment of fighters, bombers and Stukas. Use F6 Air Operations; aircraft selection and basing are a campaign composite.",
+      "briefing": "Campaign-composite, 96 simulated hours. Independent northern and central surface patrols, southern coastal patrols, heavy squadron, submarine patrols and geographically separated air detachments. Bold play style applies; aircraft and ships from different phases coexist. Exact deployments are fictional. F6 Air Operations manages aircraft.",
       "relations": {
         "BLUE": "hostile"
       },
       "doctrine": {
-        "strategy": "surface_patrol",
-        "point": {
-          "latitude": 67.55,
-          "longitude": 9.75
-        },
-        "radius_nm": 30
+        "strategy": "none"
       },
       "rules_of_engagement": {
         "weapons_air": "free",
@@ -113,9 +227,7 @@
         "weapons_subsurface": "free",
         "auto_guns": true,
         "radar": "active",
-        "sonar": "passive",
-        "withdraw_below": 25,
-        "aggressiveness": "normal"
+        "sonar": "passive"
       },
       "objectives": [
         {
@@ -125,19 +237,28 @@
             10
           ],
           "count": 1,
-          "points": 80,
-          "text": "Disrupt the military supply formation"
+          "points": 60,
+          "text": "Disrupt at least one supply mission"
         },
         {
           "type": "destroy",
           "units": [
-            1,
-            2,
-            11
+            9,
+            10
+          ],
+          "count": 2,
+          "points": 50,
+          "text": "Disrupt both supply missions"
+        },
+        {
+          "type": "destroy",
+          "units": [
+            35,
+            36
           ],
           "count": 1,
-          "points": 60,
-          "text": "Put Renown, Suffolk or Warspite out of action"
+          "points": 50,
+          "text": "Put an Allied carrier out of action"
         },
         {
           "type": "protect",
@@ -146,7 +267,94 @@
             22
           ],
           "points": 40,
-          "text": "Keep both German capital ships afloat"
+          "text": "Preserve both capital ships"
+        }
+      ],
+      "play_style": "bold",
+      "missions": [
+        {
+          "name": "Northern destroyer patrol",
+          "strategy": "surface_patrol",
+          "point": {
+            "latitude": 67.2,
+            "longitude": 10.6
+          },
+          "radius_nm": 60
+        },
+        {
+          "name": "Central cruiser patrol",
+          "strategy": "sea_control",
+          "point": {
+            "latitude": 63.7,
+            "longitude": 7.5
+          },
+          "radius_nm": 75
+        },
+        {
+          "name": "Southern coastal patrol",
+          "strategy": "surface_patrol",
+          "point": {
+            "latitude": 59.9,
+            "longitude": 3.3
+          },
+          "radius_nm": 85
+        },
+        {
+          "name": "Heavy squadron",
+          "strategy": "sea_control",
+          "point": {
+            "latitude": 57.8,
+            "longitude": 4
+          },
+          "radius_nm": 120
+        },
+        {
+          "name": "Skagerrak patrol",
+          "strategy": "surface_patrol",
+          "point": {
+            "latitude": 57.7,
+            "longitude": 7.6
+          },
+          "radius_nm": 55
+        },
+        {
+          "name": "German submarine patrol",
+          "strategy": "sub_ambush",
+          "point": {
+            "latitude": 63,
+            "longitude": 2.6
+          },
+          "radius_nm": 80,
+          "rules_of_engagement": {
+            "radar": "passive"
+          }
+        },
+        {
+          "name": "Central air detachment",
+          "strategy": "air_defense",
+          "point": {
+            "latitude": 63.5,
+            "longitude": 10.9
+          },
+          "radius_nm": 90
+        },
+        {
+          "name": "Southern air detachment",
+          "strategy": "air_defense",
+          "point": {
+            "latitude": 59,
+            "longitude": 7
+          },
+          "radius_nm": 150
+        },
+        {
+          "name": "Maritime reconnaissance",
+          "strategy": "observe",
+          "point": {
+            "latitude": 59.3,
+            "longitude": 4
+          },
+          "radius_nm": 100
         }
       ]
     }
@@ -158,16 +366,17 @@
       "name": "HMS Renown",
       "side": "BLUE",
       "position": {
-        "latitude": 67.59,
-        "longitude": 10.26
+        "latitude": 66.4,
+        "longitude": 6.3
       },
       "navigation": {
-        "heading_deg": 245,
-        "course_deg": 245,
-        "speed_kts": 21
+        "heading_deg": 60,
+        "course_deg": 60,
+        "speed_kts": 18
       },
       "group": 1,
-      "group_name": "Covering force"
+      "group_name": "Northern heavy cover",
+      "mission": "Northern battle cover"
     },
     {
       "unit_id": 2,
@@ -175,15 +384,17 @@
       "name": "HMS Suffolk",
       "side": "BLUE",
       "position": {
-        "latitude": 67.6,
-        "longitude": 10.32
+        "latitude": 60.1,
+        "longitude": -0.8
       },
       "navigation": {
-        "heading_deg": 245,
-        "course_deg": 245,
-        "speed_kts": 21
+        "heading_deg": 50,
+        "course_deg": 50,
+        "speed_kts": 17
       },
-      "group": 1
+      "group": 8,
+      "group_name": "Home Fleet screen",
+      "mission": "Home Fleet reserve"
     },
     {
       "unit_id": 3,
@@ -191,16 +402,17 @@
       "name": "HMS Sheffield",
       "side": "BLUE",
       "position": {
-        "latitude": 67.63,
-        "longitude": 10.19
+        "latitude": 63.6,
+        "longitude": 5.6
       },
       "navigation": {
-        "heading_deg": 260,
-        "course_deg": 260,
-        "speed_kts": 21
+        "heading_deg": 45,
+        "course_deg": 45,
+        "speed_kts": 20
       },
       "group": 2,
-      "group_name": "Cruiser screen"
+      "group_name": "Central cruiser force",
+      "mission": "Central cruiser patrol"
     },
     {
       "unit_id": 4,
@@ -208,15 +420,17 @@
       "name": "HMS Southampton",
       "side": "BLUE",
       "position": {
-        "latitude": 67.65,
-        "longitude": 10.23
+        "latitude": 63.635,
+        "longitude": 5.675
       },
       "navigation": {
-        "heading_deg": 260,
-        "course_deg": 260,
-        "speed_kts": 21
+        "heading_deg": 45,
+        "course_deg": 45,
+        "speed_kts": 20
       },
-      "group": 2
+      "group": 2,
+      "group_name": "Central cruiser force",
+      "mission": "Central cruiser patrol"
     },
     {
       "unit_id": 5,
@@ -224,16 +438,17 @@
       "name": "HMS Cossack",
       "side": "BLUE",
       "position": {
-        "latitude": 67.65,
-        "longitude": 10.44
+        "latitude": 64.65,
+        "longitude": 3.6
       },
       "navigation": {
-        "heading_deg": 270,
-        "course_deg": 270,
-        "speed_kts": 20
+        "heading_deg": 45,
+        "course_deg": 45,
+        "speed_kts": 14
       },
       "group": 3,
-      "group_name": "Tribal screen"
+      "group_name": "Northern escort",
+      "mission": "Northern convoy escort"
     },
     {
       "unit_id": 6,
@@ -241,15 +456,17 @@
       "name": "HMS Bedouin",
       "side": "BLUE",
       "position": {
-        "latitude": 67.62,
-        "longitude": 10.47
+        "latitude": 64.685,
+        "longitude": 3.675
       },
       "navigation": {
-        "heading_deg": 270,
-        "course_deg": 270,
-        "speed_kts": 20
+        "heading_deg": 45,
+        "course_deg": 45,
+        "speed_kts": 14
       },
-      "group": 3
+      "group": 3,
+      "group_name": "Northern escort",
+      "mission": "Northern convoy escort"
     },
     {
       "unit_id": 7,
@@ -257,15 +474,17 @@
       "name": "HMS Punjabi",
       "side": "BLUE",
       "position": {
-        "latitude": 67.69,
-        "longitude": 10.53
+        "latitude": 61.85,
+        "longitude": 0.4
       },
       "navigation": {
-        "heading_deg": 270,
-        "course_deg": 270,
-        "speed_kts": 20
+        "heading_deg": 65,
+        "course_deg": 65,
+        "speed_kts": 16
       },
-      "group": 3
+      "group": 7,
+      "group_name": "Central escort",
+      "mission": "Central convoy escort"
     },
     {
       "unit_id": 8,
@@ -273,15 +492,17 @@
       "name": "HMS Zulu",
       "side": "BLUE",
       "position": {
-        "latitude": 67.73,
-        "longitude": 10.55
+        "latitude": 61.885,
+        "longitude": 0.475
       },
       "navigation": {
-        "heading_deg": 270,
-        "course_deg": 270,
-        "speed_kts": 20
+        "heading_deg": 65,
+        "course_deg": 65,
+        "speed_kts": 16
       },
-      "group": 3
+      "group": 7,
+      "group_name": "Central escort",
+      "mission": "Central convoy escort"
     },
     {
       "unit_id": 9,
@@ -289,18 +510,18 @@
       "name": "Naval Supply Auxiliary A",
       "side": "BLUE",
       "position": {
-        "latitude": 67.67,
-        "longitude": 10.68
+        "latitude": 64.6,
+        "longitude": 3.4
       },
       "navigation": {
-        "heading_deg": 270,
-        "course_deg": 270,
+        "heading_deg": 45,
+        "course_deg": 45,
         "speed_kts": 12
       },
       "nationality": "United Kingdom",
       "points": 30,
       "group": 4,
-      "group_name": "Supply group",
+      "group_name": "North supply",
       "emcon": {
         "radar": "passive"
       },
@@ -310,17 +531,18 @@
         "weapons_air": "hold",
         "weapons_subsurface": "hold"
       },
+      "mission": "Northern supply",
       "route": [
         {
-          "latitude": 67.67,
-          "longitude": 9.4,
+          "latitude": 65.8,
+          "longitude": 5.5,
           "speed_kts": 12
         },
         {
-          "latitude": 67.67,
-          "longitude": 7.99,
+          "latitude": 67.3,
+          "longitude": 8.5,
           "speed_kts": 12,
-          "hold_min": 360
+          "hold_min": 1440
         }
       ]
     },
@@ -330,17 +552,17 @@
       "name": "Naval Supply Auxiliary B",
       "side": "BLUE",
       "position": {
-        "latitude": 67.7,
-        "longitude": 10.76
+        "latitude": 61.8,
+        "longitude": 0.15
       },
       "navigation": {
-        "heading_deg": 270,
-        "course_deg": 270,
+        "heading_deg": 65,
+        "course_deg": 65,
         "speed_kts": 12
       },
       "nationality": "United Kingdom",
       "points": 30,
-      "group": 4,
+      "group": 9,
       "emcon": {
         "radar": "passive"
       },
@@ -350,17 +572,19 @@
         "weapons_air": "hold",
         "weapons_subsurface": "hold"
       },
+      "group_name": "Central supply",
+      "mission": "Central supply",
       "route": [
         {
-          "latitude": 67.7,
-          "longitude": 9.4,
+          "latitude": 62.3,
+          "longitude": 1.7,
           "speed_kts": 12
         },
         {
-          "latitude": 67.7,
-          "longitude": 8.02,
+          "latitude": 62.8,
+          "longitude": 3,
           "speed_kts": 12,
-          "hold_min": 360
+          "hold_min": 1440
         }
       ]
     },
@@ -370,16 +594,17 @@
       "name": "HMS Warspite",
       "side": "BLUE",
       "position": {
-        "latitude": 67.89,
-        "longitude": 10.31
+        "latitude": 67.9,
+        "longitude": 9
       },
       "navigation": {
-        "heading_deg": 245,
-        "course_deg": 245,
-        "speed_kts": 19
+        "heading_deg": 90,
+        "course_deg": 90,
+        "speed_kts": 17
       },
       "group": 5,
-      "group_name": "Battle squadron"
+      "group_name": "North battle group",
+      "mission": "Northern battle cover"
     },
     {
       "unit_id": 12,
@@ -387,15 +612,17 @@
       "name": "HMS Havock",
       "side": "BLUE",
       "position": {
-        "latitude": 67.84,
-        "longitude": 10.42
+        "latitude": 67.935,
+        "longitude": 9.075
       },
       "navigation": {
-        "heading_deg": 245,
-        "course_deg": 245,
-        "speed_kts": 19
+        "heading_deg": 90,
+        "course_deg": 90,
+        "speed_kts": 17
       },
-      "group": 5
+      "group": 5,
+      "group_name": "North battle group",
+      "mission": "Northern battle cover"
     },
     {
       "unit_id": 13,
@@ -403,15 +630,17 @@
       "name": "HMS Hero",
       "side": "BLUE",
       "position": {
-        "latitude": 67.8,
-        "longitude": 10.48
+        "latitude": 67.97,
+        "longitude": 9.15
       },
       "navigation": {
-        "heading_deg": 245,
-        "course_deg": 245,
-        "speed_kts": 19
+        "heading_deg": 90,
+        "course_deg": 90,
+        "speed_kts": 17
       },
-      "group": 5
+      "group": 5,
+      "group_name": "North battle group",
+      "mission": "Northern battle cover"
     },
     {
       "unit_id": 14,
@@ -419,15 +648,17 @@
       "name": "HMS Hotspur",
       "side": "BLUE",
       "position": {
-        "latitude": 67.76,
-        "longitude": 10.43
+        "latitude": 61.92,
+        "longitude": 0.55
       },
       "navigation": {
-        "heading_deg": 245,
-        "course_deg": 245,
-        "speed_kts": 19
+        "heading_deg": 65,
+        "course_deg": 65,
+        "speed_kts": 16
       },
-      "group": 5
+      "group": 7,
+      "group_name": "Central escort",
+      "mission": "Central convoy escort"
     },
     {
       "unit_id": 21,
@@ -435,16 +666,17 @@
       "name": "Scharnhorst",
       "side": "RED",
       "position": {
-        "latitude": 67.23,
-        "longitude": 9.05
+        "latitude": 57.8,
+        "longitude": 4
       },
       "navigation": {
-        "heading_deg": 35,
-        "course_deg": 35,
-        "speed_kts": 25
+        "heading_deg": 350,
+        "course_deg": 350,
+        "speed_kts": 20
       },
       "group": 1,
-      "group_name": "Heavy squadron"
+      "group_name": "German heavy squadron",
+      "mission": "Heavy squadron"
     },
     {
       "unit_id": 22,
@@ -452,15 +684,17 @@
       "name": "Gneisenau",
       "side": "RED",
       "position": {
-        "latitude": 67.22,
-        "longitude": 9.01
+        "latitude": 57.835,
+        "longitude": 4.075
       },
       "navigation": {
-        "heading_deg": 35,
-        "course_deg": 35,
-        "speed_kts": 25
+        "heading_deg": 350,
+        "course_deg": 350,
+        "speed_kts": 20
       },
-      "group": 1
+      "group": 1,
+      "group_name": "German heavy squadron",
+      "mission": "Heavy squadron"
     },
     {
       "unit_id": 23,
@@ -468,15 +702,17 @@
       "name": "Admiral Hipper",
       "side": "RED",
       "position": {
-        "latitude": 67.25,
-        "longitude": 9.17
+        "latitude": 63.8,
+        "longitude": 7.4
       },
       "navigation": {
-        "heading_deg": 35,
-        "course_deg": 35,
-        "speed_kts": 25
+        "heading_deg": 260,
+        "course_deg": 260,
+        "speed_kts": 18
       },
-      "group": 1
+      "group": 2,
+      "group_name": "Central German patrol",
+      "mission": "Central cruiser patrol"
     },
     {
       "unit_id": 24,
@@ -484,16 +720,17 @@
       "name": "Z2 Georg Thiele",
       "side": "RED",
       "position": {
-        "latitude": 67.13,
-        "longitude": 9.42
+        "latitude": 67.2,
+        "longitude": 10.7
       },
       "navigation": {
-        "heading_deg": 35,
-        "course_deg": 35,
-        "speed_kts": 22
+        "heading_deg": 250,
+        "course_deg": 250,
+        "speed_kts": 18
       },
-      "group": 2,
-      "group_name": "Destroyer squadron"
+      "group": 4,
+      "group_name": "Northern German patrol",
+      "mission": "Northern destroyer patrol"
     },
     {
       "unit_id": 25,
@@ -501,15 +738,17 @@
       "name": "Z5 Paul Jacobi",
       "side": "RED",
       "position": {
-        "latitude": 67.1,
-        "longitude": 9.46
+        "latitude": 63.835,
+        "longitude": 7.475
       },
       "navigation": {
-        "heading_deg": 35,
-        "course_deg": 35,
-        "speed_kts": 22
+        "heading_deg": 260,
+        "course_deg": 260,
+        "speed_kts": 18
       },
-      "group": 2
+      "group": 2,
+      "group_name": "Central German patrol",
+      "mission": "Central cruiser patrol"
     },
     {
       "unit_id": 26,
@@ -517,15 +756,17 @@
       "name": "Z6 Theodor Riedel",
       "side": "RED",
       "position": {
-        "latitude": 67.08,
-        "longitude": 9.5
+        "latitude": 63.87,
+        "longitude": 7.55
       },
       "navigation": {
-        "heading_deg": 35,
-        "course_deg": 35,
-        "speed_kts": 22
+        "heading_deg": 260,
+        "course_deg": 260,
+        "speed_kts": 18
       },
-      "group": 2
+      "group": 2,
+      "group_name": "Central German patrol",
+      "mission": "Central cruiser patrol"
     },
     {
       "unit_id": 27,
@@ -533,15 +774,17 @@
       "name": "Z17 Diether von Roeder",
       "side": "RED",
       "position": {
-        "latitude": 67.06,
-        "longitude": 9.55
+        "latitude": 67.235,
+        "longitude": 10.775
       },
       "navigation": {
-        "heading_deg": 35,
-        "course_deg": 35,
-        "speed_kts": 22
+        "heading_deg": 250,
+        "course_deg": 250,
+        "speed_kts": 18
       },
-      "group": 2
+      "group": 4,
+      "group_name": "Northern German patrol",
+      "mission": "Northern destroyer patrol"
     },
     {
       "unit_id": 28,
@@ -549,15 +792,17 @@
       "name": "Z20 Karl Galster",
       "side": "RED",
       "position": {
-        "latitude": 67.03,
-        "longitude": 9.59
+        "latitude": 60.17,
+        "longitude": 3.1
       },
       "navigation": {
-        "heading_deg": 35,
-        "course_deg": 35,
-        "speed_kts": 22
+        "heading_deg": 270,
+        "course_deg": 270,
+        "speed_kts": 18
       },
-      "group": 2
+      "group": 3,
+      "group_name": "Southern cruiser patrol",
+      "mission": "Southern coastal patrol"
     },
     {
       "unit_id": 29,
@@ -565,16 +810,17 @@
       "name": "Köln",
       "side": "RED",
       "position": {
-        "latitude": 67.15,
-        "longitude": 9.2
+        "latitude": 60.1,
+        "longitude": 2.95
       },
       "navigation": {
-        "heading_deg": 35,
-        "course_deg": 35,
-        "speed_kts": 23
+        "heading_deg": 270,
+        "course_deg": 270,
+        "speed_kts": 18
       },
       "group": 3,
-      "group_name": "Cruiser screen"
+      "group_name": "Southern cruiser patrol",
+      "mission": "Southern coastal patrol"
     },
     {
       "unit_id": 30,
@@ -582,15 +828,17 @@
       "name": "Königsberg",
       "side": "RED",
       "position": {
-        "latitude": 67.12,
-        "longitude": 9.16
+        "latitude": 60.135,
+        "longitude": 3.025
       },
       "navigation": {
-        "heading_deg": 35,
-        "course_deg": 35,
-        "speed_kts": 23
+        "heading_deg": 270,
+        "course_deg": 270,
+        "speed_kts": 18
       },
-      "group": 3
+      "group": 3,
+      "group_name": "Southern cruiser patrol",
+      "mission": "Southern coastal patrol"
     },
     {
       "unit_id": 31,
@@ -598,15 +846,17 @@
       "name": "HMS Repulse",
       "side": "BLUE",
       "position": {
-        "latitude": 67.72,
-        "longitude": 10.33
+        "latitude": 66.435,
+        "longitude": 6.375
       },
       "navigation": {
-        "heading_deg": 245,
-        "course_deg": 245,
-        "speed_kts": 21
+        "heading_deg": 60,
+        "course_deg": 60,
+        "speed_kts": 18
       },
-      "group": 1
+      "group": 1,
+      "group_name": "Northern heavy cover",
+      "mission": "Northern battle cover"
     },
     {
       "unit_id": 32,
@@ -614,15 +864,17 @@
       "name": "HMS Galatea",
       "side": "BLUE",
       "position": {
-        "latitude": 67.68,
-        "longitude": 10.14
+        "latitude": 63.67,
+        "longitude": 5.75
       },
       "navigation": {
-        "heading_deg": 260,
-        "course_deg": 260,
-        "speed_kts": 21
+        "heading_deg": 45,
+        "course_deg": 45,
+        "speed_kts": 20
       },
-      "group": 2
+      "group": 2,
+      "group_name": "Central cruiser force",
+      "mission": "Central cruiser patrol"
     },
     {
       "unit_id": 33,
@@ -630,15 +882,17 @@
       "name": "HMS Aurora",
       "side": "BLUE",
       "position": {
-        "latitude": 67.7,
-        "longitude": 10.07
+        "latitude": 60.135,
+        "longitude": -0.725
       },
       "navigation": {
-        "heading_deg": 260,
-        "course_deg": 260,
-        "speed_kts": 21
+        "heading_deg": 50,
+        "course_deg": 50,
+        "speed_kts": 17
       },
-      "group": 2
+      "group": 8,
+      "group_name": "Home Fleet screen",
+      "mission": "Home Fleet reserve"
     },
     {
       "unit_id": 34,
@@ -646,15 +900,17 @@
       "name": "Lützow",
       "side": "RED",
       "position": {
-        "latitude": 67.19,
-        "longitude": 9.12
+        "latitude": 57.7,
+        "longitude": 7.4
       },
       "navigation": {
-        "heading_deg": 35,
-        "course_deg": 35,
-        "speed_kts": 23
+        "heading_deg": 270,
+        "course_deg": 270,
+        "speed_kts": 16
       },
-      "group": 3
+      "group": 5,
+      "group_name": "Skagerrak cruiser",
+      "mission": "Skagerrak patrol"
     },
     {
       "unit_id": 35,
@@ -662,17 +918,18 @@
       "name": "HMS Ark Royal",
       "side": "BLUE",
       "position": {
-        "latitude": 67.83,
-        "longitude": 8.7
+        "latitude": 62.1,
+        "longitude": -0.3
       },
       "navigation": {
-        "heading_deg": 245,
-        "course_deg": 245,
-        "speed_kts": 20
+        "heading_deg": 40,
+        "course_deg": 40,
+        "speed_kts": 18
       },
       "ready_aircraft": 2,
       "group": 6,
-      "group_name": "Carrier group"
+      "group_name": "Carrier force",
+      "mission": "Carrier aviation"
     },
     {
       "unit_id": 36,
@@ -680,17 +937,18 @@
       "name": "HMS Glorious",
       "side": "BLUE",
       "position": {
-        "latitude": 67.9,
-        "longitude": 8.62
+        "latitude": 62.135,
+        "longitude": -0.225
       },
       "navigation": {
-        "heading_deg": 245,
-        "course_deg": 245,
-        "speed_kts": 20
+        "heading_deg": 40,
+        "course_deg": 40,
+        "speed_kts": 18
       },
       "ready_aircraft": 2,
       "group": 6,
-      "group_name": "Carrier group"
+      "group_name": "Carrier force",
+      "mission": "Carrier aviation"
     },
     {
       "unit_id": 37,
@@ -698,7 +956,8 @@
       "name": "Swordfish 37",
       "side": "BLUE",
       "based_on": 35,
-      "aircraft_status": "ready"
+      "aircraft_status": "ready",
+      "mission": "Carrier aviation"
     },
     {
       "unit_id": 38,
@@ -706,7 +965,8 @@
       "name": "Swordfish 38",
       "side": "BLUE",
       "based_on": 35,
-      "aircraft_status": "ready"
+      "aircraft_status": "ready",
+      "mission": "Carrier aviation"
     },
     {
       "unit_id": 39,
@@ -714,7 +974,8 @@
       "name": "Skua 39",
       "side": "BLUE",
       "based_on": 35,
-      "aircraft_status": "armed"
+      "aircraft_status": "armed",
+      "mission": "Carrier aviation"
     },
     {
       "unit_id": 40,
@@ -722,7 +983,8 @@
       "name": "Skua 40",
       "side": "BLUE",
       "based_on": 35,
-      "aircraft_status": "armed"
+      "aircraft_status": "armed",
+      "mission": "Carrier aviation"
     },
     {
       "unit_id": 41,
@@ -730,7 +992,8 @@
       "name": "Roc 41",
       "side": "BLUE",
       "based_on": 35,
-      "aircraft_status": "parked"
+      "aircraft_status": "parked",
+      "mission": "Carrier aviation"
     },
     {
       "unit_id": 42,
@@ -738,7 +1001,8 @@
       "name": "Walrus 42",
       "side": "BLUE",
       "based_on": 35,
-      "aircraft_status": "parked"
+      "aircraft_status": "parked",
+      "mission": "Carrier aviation"
     },
     {
       "unit_id": 43,
@@ -746,7 +1010,8 @@
       "name": "Sea Gladiator 43",
       "side": "BLUE",
       "based_on": 36,
-      "aircraft_status": "ready"
+      "aircraft_status": "ready",
+      "mission": "Carrier aviation"
     },
     {
       "unit_id": 44,
@@ -754,7 +1019,8 @@
       "name": "Sea Gladiator 44",
       "side": "BLUE",
       "based_on": 36,
-      "aircraft_status": "ready"
+      "aircraft_status": "ready",
+      "mission": "Carrier aviation"
     },
     {
       "unit_id": 45,
@@ -762,7 +1028,8 @@
       "name": "Skua 45",
       "side": "BLUE",
       "based_on": 36,
-      "aircraft_status": "parked"
+      "aircraft_status": "parked",
+      "mission": "Carrier aviation"
     },
     {
       "unit_id": 46,
@@ -770,7 +1037,8 @@
       "name": "Skua 46",
       "side": "BLUE",
       "based_on": 36,
-      "aircraft_status": "parked"
+      "aircraft_status": "parked",
+      "mission": "Carrier aviation"
     },
     {
       "unit_id": 47,
@@ -781,7 +1049,8 @@
       "position": {
         "latitude": 69.05611,
         "longitude": 18.54028
-      }
+      },
+      "mission": "North air defense"
     },
     {
       "unit_id": 48,
@@ -792,7 +1061,8 @@
       "position": {
         "latitude": 63.4575,
         "longitude": 10.92417
-      }
+      },
+      "mission": "Central air detachment"
     },
     {
       "unit_id": 49,
@@ -800,7 +1070,8 @@
       "name": "263 Sqn Gladiator 1",
       "side": "BLUE",
       "based_on": 47,
-      "aircraft_status": "ready"
+      "aircraft_status": "ready",
+      "mission": "North air defense"
     },
     {
       "unit_id": 50,
@@ -808,7 +1079,8 @@
       "name": "263 Sqn Gladiator 2",
       "side": "BLUE",
       "based_on": 47,
-      "aircraft_status": "armed"
+      "aircraft_status": "armed",
+      "mission": "North air defense"
     },
     {
       "unit_id": 51,
@@ -816,7 +1088,8 @@
       "name": "46 Sqn Hurricane 1",
       "side": "BLUE",
       "based_on": 47,
-      "aircraft_status": "ready"
+      "aircraft_status": "ready",
+      "mission": "North air defense"
     },
     {
       "unit_id": 52,
@@ -824,7 +1097,8 @@
       "name": "46 Sqn Hurricane 2",
       "side": "BLUE",
       "based_on": 47,
-      "aircraft_status": "armed"
+      "aircraft_status": "armed",
+      "mission": "North air defense"
     },
     {
       "unit_id": 53,
@@ -832,7 +1106,8 @@
       "name": "Bf 109 E-3 1",
       "side": "RED",
       "based_on": 48,
-      "aircraft_status": "ready"
+      "aircraft_status": "ready",
+      "mission": "Central air detachment"
     },
     {
       "unit_id": 54,
@@ -840,7 +1115,8 @@
       "name": "Bf 109 E-3 2",
       "side": "RED",
       "based_on": 48,
-      "aircraft_status": "armed"
+      "aircraft_status": "armed",
+      "mission": "Central air detachment"
     },
     {
       "unit_id": 55,
@@ -848,7 +1124,8 @@
       "name": "Bf 110 C 1",
       "side": "RED",
       "based_on": 48,
-      "aircraft_status": "ready"
+      "aircraft_status": "ready",
+      "mission": "Central air detachment"
     },
     {
       "unit_id": 56,
@@ -856,7 +1133,8 @@
       "name": "Bf 110 C 2",
       "side": "RED",
       "based_on": 48,
-      "aircraft_status": "armed"
+      "aircraft_status": "armed",
+      "mission": "Central air detachment"
     },
     {
       "unit_id": 57,
@@ -865,7 +1143,8 @@
       "side": "RED",
       "based_on": 48,
       "aircraft_status": "ready",
-      "loadout": "sc50"
+      "loadout": "sc50",
+      "mission": "Central air detachment"
     },
     {
       "unit_id": 58,
@@ -874,7 +1153,8 @@
       "side": "RED",
       "based_on": 48,
       "aircraft_status": "armed",
-      "loadout": "sc50"
+      "loadout": "sc50",
+      "mission": "Central air detachment"
     },
     {
       "unit_id": 59,
@@ -883,7 +1163,8 @@
       "side": "RED",
       "based_on": 48,
       "aircraft_status": "ready",
-      "loadout": "sc50"
+      "loadout": "sc50",
+      "mission": "Central air detachment"
     },
     {
       "unit_id": 60,
@@ -892,7 +1173,8 @@
       "side": "RED",
       "based_on": 48,
       "aircraft_status": "armed",
-      "loadout": "sc50"
+      "loadout": "sc50",
+      "mission": "Central air detachment"
     },
     {
       "unit_id": 61,
@@ -901,7 +1183,8 @@
       "side": "RED",
       "based_on": 48,
       "aircraft_status": "ready",
-      "loadout": "sc50"
+      "loadout": "sc50",
+      "mission": "Central air detachment"
     },
     {
       "unit_id": 62,
@@ -910,7 +1193,8 @@
       "side": "RED",
       "based_on": 48,
       "aircraft_status": "armed",
-      "loadout": "sc50"
+      "loadout": "sc50",
+      "mission": "Central air detachment"
     },
     {
       "unit_id": 63,
@@ -921,7 +1205,8 @@
       "position": {
         "latitude": 67.2764,
         "longitude": 14.4167
-      }
+      },
+      "mission": "North air defense"
     },
     {
       "unit_id": 64,
@@ -932,7 +1217,8 @@
       "position": {
         "latitude": 69.6967,
         "longitude": 19.0278
-      }
+      },
+      "mission": "North air defense"
     },
     {
       "unit_id": 65,
@@ -940,7 +1226,8 @@
       "name": "Norwegian He 115 patrol 1",
       "side": "BLUE",
       "based_on": 64,
-      "aircraft_status": "ready"
+      "aircraft_status": "ready",
+      "mission": "North air defense"
     },
     {
       "unit_id": 66,
@@ -948,7 +1235,274 @@
       "name": "Norwegian He 115 patrol 2",
       "side": "BLUE",
       "based_on": 64,
-      "aircraft_status": "parked"
+      "aircraft_status": "parked",
+      "mission": "North air defense"
+    },
+    {
+      "unit_id": 67,
+      "ship_id": 999000531,
+      "name": "HMS Rodney (reserve)",
+      "side": "BLUE",
+      "position": {
+        "latitude": 60,
+        "longitude": -1
+      },
+      "navigation": {
+        "heading_deg": 50,
+        "course_deg": 50,
+        "speed_kts": 17
+      },
+      "mission": "Home Fleet reserve",
+      "group": 8
+    },
+    {
+      "unit_id": 68,
+      "ship_id": 999000544,
+      "name": "HMS Furious (non-flying reserve)",
+      "side": "BLUE",
+      "position": {
+        "latitude": 61.45,
+        "longitude": -1.2
+      },
+      "navigation": {
+        "heading_deg": 45,
+        "course_deg": 45,
+        "speed_kts": 17
+      },
+      "mission": "Home Fleet reserve",
+      "group": 10,
+      "group_name": "Carrier reserve"
+    },
+    {
+      "unit_id": 69,
+      "ship_id": 999000577,
+      "name": "Royal Navy S-class patrol",
+      "side": "BLUE",
+      "position": {
+        "latitude": 61.1,
+        "longitude": 2.8
+      },
+      "navigation": {
+        "heading_deg": 0,
+        "course_deg": 0,
+        "speed_kts": 3
+      },
+      "mission": "British submarine patrol",
+      "operating_domain": "SUBMERGED",
+      "depth_m": 35,
+      "emcon": {
+        "radar": "passive"
+      },
+      "rules_of_engagement": {
+        "radar": "passive"
+      }
+    },
+    {
+      "unit_id": 70,
+      "ship_id": 999000578,
+      "name": "Royal Navy T-class patrol",
+      "side": "BLUE",
+      "position": {
+        "latitude": 60.6,
+        "longitude": 3.5
+      },
+      "navigation": {
+        "heading_deg": 0,
+        "course_deg": 0,
+        "speed_kts": 3
+      },
+      "mission": "British submarine patrol",
+      "operating_domain": "SUBMERGED",
+      "depth_m": 35,
+      "emcon": {
+        "radar": "passive"
+      },
+      "rules_of_engagement": {
+        "radar": "passive"
+      }
+    },
+    {
+      "unit_id": 71,
+      "ship_id": 999000575,
+      "name": "German Type VIIB patrol",
+      "side": "RED",
+      "position": {
+        "latitude": 63,
+        "longitude": 2.6
+      },
+      "navigation": {
+        "heading_deg": 0,
+        "course_deg": 0,
+        "speed_kts": 3
+      },
+      "mission": "German submarine patrol",
+      "operating_domain": "SUBMERGED",
+      "depth_m": 35,
+      "emcon": {
+        "radar": "passive"
+      },
+      "rules_of_engagement": {
+        "radar": "passive"
+      }
+    },
+    {
+      "unit_id": 72,
+      "ship_id": 999000576,
+      "name": "German Type IXA patrol",
+      "side": "RED",
+      "position": {
+        "latitude": 62.5,
+        "longitude": 1.6
+      },
+      "navigation": {
+        "heading_deg": 0,
+        "course_deg": 0,
+        "speed_kts": 3
+      },
+      "mission": "German submarine patrol",
+      "operating_domain": "SUBMERGED",
+      "depth_m": 35,
+      "emcon": {
+        "radar": "passive"
+      },
+      "rules_of_engagement": {
+        "radar": "passive"
+      }
+    },
+    {
+      "unit_id": 73,
+      "ship_id": 999000554,
+      "name": "Sola (Luftwaffe)",
+      "side": "RED",
+      "nationality": "Norway",
+      "position": {
+        "latitude": 58.8767,
+        "longitude": 5.6378
+      },
+      "mission": "Southern air detachment"
+    },
+    {
+      "unit_id": 74,
+      "ship_id": 999000567,
+      "name": "Fornebu (Luftwaffe)",
+      "side": "RED",
+      "nationality": "Norway",
+      "position": {
+        "latitude": 59.8958,
+        "longitude": 10.6172
+      },
+      "mission": "Southern air detachment"
+    },
+    {
+      "unit_id": 75,
+      "ship_id": 999000568,
+      "name": "Kjevik (Luftwaffe)",
+      "side": "RED",
+      "nationality": "Norway",
+      "position": {
+        "latitude": 58.2042,
+        "longitude": 8.0853
+      },
+      "mission": "Southern air detachment"
+    },
+    {
+      "unit_id": 77,
+      "ship_id": 999000547,
+      "name": "Sola Bf 109",
+      "side": "RED",
+      "based_on": 73,
+      "mission": "Southern air detachment",
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 78,
+      "ship_id": 999000548,
+      "name": "Fornebu Bf 110",
+      "side": "RED",
+      "based_on": 74,
+      "mission": "Southern air detachment",
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 79,
+      "ship_id": 999000547,
+      "name": "Kjevik Bf 109",
+      "side": "RED",
+      "based_on": 75,
+      "mission": "Southern air detachment",
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 80,
+      "ship_id": 999000563,
+      "name": "RAF Hudson maritime reconnaissance",
+      "side": "BLUE",
+      "position": {
+        "latitude": 60.6,
+        "longitude": -0.2
+      },
+      "navigation": {
+        "heading_deg": 45,
+        "course_deg": 45,
+        "speed_kts": 150
+      },
+      "mission": "Maritime reconnaissance",
+      "operating_domain": "AIR",
+      "altitude_m": 1200
+    },
+    {
+      "unit_id": 81,
+      "ship_id": 999000564,
+      "name": "RAF Sunderland maritime reconnaissance",
+      "side": "BLUE",
+      "position": {
+        "latitude": 61.1,
+        "longitude": -1.6
+      },
+      "navigation": {
+        "heading_deg": 60,
+        "course_deg": 60,
+        "speed_kts": 120
+      },
+      "mission": "Maritime reconnaissance",
+      "operating_domain": "AIR",
+      "altitude_m": 1200
+    },
+    {
+      "unit_id": 82,
+      "ship_id": 999000560,
+      "name": "Do 18 maritime reconnaissance",
+      "side": "RED",
+      "position": {
+        "latitude": 59.5,
+        "longitude": 4.3
+      },
+      "navigation": {
+        "heading_deg": 300,
+        "course_deg": 300,
+        "speed_kts": 100
+      },
+      "mission": "Maritime reconnaissance",
+      "operating_domain": "AIR",
+      "altitude_m": 1200
+    },
+    {
+      "unit_id": 83,
+      "ship_id": 999000561,
+      "name": "Fw 200 maritime reconnaissance",
+      "side": "RED",
+      "position": {
+        "latitude": 58.5,
+        "longitude": 3
+      },
+      "navigation": {
+        "heading_deg": 315,
+        "course_deg": 315,
+        "speed_kts": 150
+      },
+      "mission": "Maritime reconnaissance",
+      "operating_domain": "AIR",
+      "altitude_m": 1200
     }
   ]
 }

@@ -4480,7 +4480,7 @@ int main() {
             if (entity.id > 10 && !entity.land_base) continue; // Counts are for the first group; the others came later.
             for (const auto& receiver : entity.esm_receivers) hf_only += !receiver.radar_band;
             for (const auto& sonar : entity.sonars) intercept_receivers += sonar.acoustic_intercept;
-            for (const auto& visual : entity.visual_sensors) optics += !visual.lookout;
+            for (const auto& visual : entity.visual_sensors) optics += !visual.lookout && !visual.needs_a_cue;
         }
         check(hf_only == 1 && intercept_receivers == 2 && optics == 3);
 

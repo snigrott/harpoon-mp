@@ -8,7 +8,7 @@
     "original_id": null,
     "url": "https://www.navypedia.org/ships/uk/brit_cv1_courageous.htm"
   },
-  "notes": "April 1940 air group; displacement per https://www.sas.cglnm.com.ar/public/PAC/166/NavalBalance1940.pdf and class standard per https://www.uboat.net/allies/warships/class.html?ID=98&navy=HMS ; refit catapults and arresting gear per https://en.wikipedia.org/wiki/HMS_Glorious ; no helicopter spots are assigned. Gun quantities and arcs estimates; light AA documented only. DP from GR-032.",
+  "notes": "April 1940 air group; displacement per https://www.sas.cglnm.com.ar/public/PAC/166/NavalBalance1940.pdf and class standard per https://www.uboat.net/allies/warships/class.html?ID=98&navy=HMS ; refit catapults and arresting gear per https://en.wikipedia.org/wiki/HMS_Glorious ; no helicopter spots are assigned. Gun quantities and arcs estimates; light AA documented only. DP from GR-032. 15% off for a ship laid down before 1925 (GR-026).",
   "class_name": "Courageous",
   "hull_number": null,
   "ship_type": "Aircraft Carrier",
@@ -92,11 +92,11 @@
       "deck_cm": 2.5,
       "basis": "estimated",
       "notes": "Representative belt and protective deck; 10% DP underwater protection provisional.",
-      "torpedo_protection_dp": 70
+      "torpedo_protection_dp": 60
     },
     "game_horizon_category": "aircraft_carrier",
     "max_speed_kts": 30,
-    "damage_points": 680,
+    "damage_points": 578,
     "in_service_year": 1930,
     "acoustic_model": {
       "passive_noise_class": "loud",

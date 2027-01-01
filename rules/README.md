@@ -113,6 +113,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-118](GR-118-bombs.md) | Bombs | Implemented; live acceptance pending |
 | [GR-119](GR-119-height-and-wingmen.md) | Height and wingmen in a dogfight | Implemented; live acceptance pending |
 | [GR-120](GR-120-land-that-blocks-radar.md) | Land that blocks radar, radio and sight | Implemented; live acceptance pending |
+| [GR-121](GR-121-scanners-and-cameras-of-ships.md) | Infrared scanners and cameras of ships | Implemented; live acceptance pending |
 | [GR-122](GR-122-low-attacks.md) | Rockets, cluster bombs, retarded bombs and strafing | Implemented; live acceptance pending |
 | [GR-123](GR-123-jamming-and-chaff-lanes.md) | Jamming of radars, chaff lanes and distraction | Implemented; live acceptance pending |
 | [GR-124](GR-124-radio-war.md) | Bearings on radios, jammed radios, orders that wait | Implemented; live acceptance pending |
