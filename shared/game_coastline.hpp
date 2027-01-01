@@ -69,6 +69,36 @@ public:
         return false;
     }
 
+    // Land or sea in one degree by one, in cells from the southwest: is_land for the middle of each, for much less work.
+    void draw(int south, int west, int cells, std::vector<uint8_t>& out) const {
+        const size_t side = static_cast<size_t>(cells);
+        std::vector<uint8_t> turns(side * (side + 1), 0); // Where counting the rings from the east changes sides.
+        const auto middle = [&](int from, int cell) { return from + (cell + 0.5) / cells; };
+        for (const auto& polygon : polygons_) {
+            if (south > polygon.north || south + 1 < polygon.south || west > polygon.east || west + 1 < polygon.west) continue;
+            for (const auto& ring : polygon.rings)
+                for (size_t i = 0, j = ring.size() - 1; i < ring.size(); j = i++) {
+                    const auto& [x1, y1] = ring[i];
+                    const auto& [x2, y2] = ring[j];
+                    const double low = std::min(y1, y2), high = std::max(y1, y2);
+                    if (high < south || low > south + 1 || std::max(x1, x2) < west) continue;
+                    for (int row = std::max(0, static_cast<int>(std::floor((low - south) * cells)) - 1); row < cells && middle(south, row) <= high; ++row) {
+                        const double latitude = middle(south, row);
+                        if ((y1 > latitude) == (y2 > latitude)) continue;
+                        const double shore = x1 + (latitude - y1) * (x2 - x1) / (y2 - y1);
+                        int column = std::clamp(static_cast<int>(std::floor((shore - west) * cells)) - 1, 0, cells);
+                        while (column < cells && middle(west, column) < shore) ++column; // The first cell east of it.
+                        turns[static_cast<size_t>(row) * (side + 1) + static_cast<size_t>(column)] ^= 1;
+                    }
+                }
+        }
+        out.assign(side * side, 0);
+        for (size_t row = 0; row < side; ++row) {
+            uint8_t inside = 0;
+            for (size_t column = side; column-- > 0;) out[row * side + column] = inside ^= turns[row * (side + 1) + column + 1];
+        }
+    }
+
     // How much of a short straight way can be gone before the shore is met, from 0 to 1.
     // Longitudes may run past the date line. Nothing when the way is clear.
     std::optional<double> shore_between(double lat1, double lon1, double lat2, double lon2) const {

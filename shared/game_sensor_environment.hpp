@@ -154,6 +154,7 @@ struct GameDetectionEnvironment {
         return can_use_duct ? std::max(horizon_nm, targeting ? std::max(ducted_horizon_nm, targeting_horizon_nm) : ducted_horizon_nm)
                             : horizon_nm;
     }
+    bool land_between = false;  // GR-120. Then no wave and no sight gets through, whatever else is said here.
     bool target_firing = false; // A launch or gun flash is visible (GR-028).
 };
 

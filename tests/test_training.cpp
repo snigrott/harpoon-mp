@@ -21,6 +21,10 @@ std::shared_ptr<const SeaDepths> depths() {
     static const auto map = [] { auto d = std::make_shared<SeaDepths>(); std::string problem; CHECK(d->load(root / SeaDepths::MAP_FILE, problem)); return d; }();
     return map;
 }
+std::shared_ptr<const LandHeights> heights() {
+    static const auto map = [] { auto h = std::make_shared<LandHeights>(); std::string problem; CHECK(h->load(root / LandHeights::MAP_FILE, problem)); return h; }();
+    return map;
+}
 struct Game {
     Simulation sim;
     ComputerPlayers computer{true};
@@ -29,7 +33,7 @@ struct Game {
         players = {}; players[static_cast<size_t>(player)] = 1;
         sim.use_seed(1); miles::map = {};
         if (!miles::load(sim, (root / "scenarios" / file).string().c_str(), root)) { std::fprintf(stderr, "%s: %s\n", file, sim.load_error.c_str()); std::exit(1); }
-        sim.coastline = coast(); sim.use_sea_depths(depths());
+        sim.coastline = coast(); sim.use_sea_depths(depths()); sim.use_land_heights(heights()); // Land hides ships (GR-120).
     }
     void step(double seconds = 1.0) { computer.update(sim, players); sim.tick(seconds); }
     void until(double minute) { while (sim.sim_time < minute * 60.0) step(); }
