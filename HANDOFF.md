@@ -224,7 +224,6 @@ Notes in the [plan for 2.7](docs/PLAN_2.7.md).
 | G4 | Replace estimates marked PROVISIONAL when published figures turn up |  |  |  |  |
 | G5 | Author and license of 95 pictures in `database/images` |  |  |  |  |
 | G6 | A scenario with the Kalibr ships; the 91R anti-submarine missile |  |  |  |  |
-| G7 | The publisher counts an aluminum superstructure (−15%) for the Fubuki, Akatsuki and Takao; our records do not. Check it and the other Japanese ships | 14.1 | S |  | Weakens Japan further at Guadalcanal: owner decides |
 
 ### Operation
 
@@ -521,6 +520,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Lunhoa (mines session) | Recorded the owner's decision: merge when all tests pass on your own machine, without waiting for GitHub's check. |
 | 2026-12-31 | Claude, for Dale (Harpoon sources) | 16 records of ships laid down before 1925 have 15% fewer damage points, as the publisher rates them (GR-026, owner's decision). |
 | 2026-12-31 | Claude, for Dale (rulebook session) | Infrared scanners and cameras of ships (S9, GR-121). |
+| 2026-12-31 | Claude, for Dale (Harpoon sources) | The Fubuki, Akatsuki and Takao have 15% fewer damage points for their aluminum superstructure, as the publisher rates them (GR-026, owner's decision). |
 
 - Norway aviation follow-up (PR #269): IDs 999000536–999000578 allocated; unused 579–599 released on merge. Historical period carrier, land and maritime aircraft, facilities, four submarine classes, mine and free bombs added; depth-charge runtime omitted pending ASW engine work. Sources and limitations in [catalogue notes](docs/NORWAY_1940_CATALOG.md). No shared engine code changed.
 
