@@ -8,7 +8,7 @@
     "original_id": null,
     "url": "https://en.wikipedia.org/wiki/HMS_Suffolk_(55)"
   },
-  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia articles on the ship and the County class, with damage points by the formula from 9,906 t standard. Her torpedo tubes were taken out in the rebuilding of the 1930s (County class article and uboat.net; the article on the ship still lists them). Her single 4-inch guns are left out: no record fits them. Type 284 is the radar she followed Bismarck with; her air-warning radar is left out. Ammunition for the 8-inch guns is the 130 rounds a gun that NavWeaps gives for the Kent class; for the 4-inch, that of the Sheffield record. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia articles on the ship and the County class, with damage points by the formula from 9,906 t standard. Her torpedo tubes were taken out in the rebuilding of the 1930s (County class article and uboat.net; the article on the ship still lists them). Her single 4-inch guns are left out: no record fits them. Type 284 is the radar she followed Bismarck with; her air-warning radar is left out. Ammunition for the 8-inch guns is the 130 rounds a gun that NavWeaps gives for the Kent class; for the 4-inch, that of the Sheffield record. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship. 15% off for a ship laid down before 1925 (GR-026).",
   "class_name": "County (Kent)",
   "hull_number": null,
   "ship_type": "Heavy Cruiser",
@@ -104,7 +104,7 @@
     },
     "game_horizon_category": "cruiser",
     "max_speed_kts": 31.5,
-    "damage_points": 393,
+    "damage_points": 334,
     "in_service_year": 1928,
     "acoustic_model": {
       "passive_noise_class": "loud",

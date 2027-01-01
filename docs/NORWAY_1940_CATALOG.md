@@ -10,13 +10,13 @@ Follow [SOURCES.md](../SOURCES.md), [DATABASE_FORMULAS.md](DATABASE_FORMULAS.md)
 
 | ID | Profile | Standard t | Calculated DP | Source |
 |---|---|---:|---:|---|
-| 999000500 | Renown [1940] | 31242 | 846 | [specifications](https://en.wikipedia.org/wiki/HMS_Renown_(1916)) |
-| 999000501 | Suffolk [1940] | 9906 | 393 | [specifications](https://en.wikipedia.org/wiki/HMS_Suffolk_(55)) |
+| 999000500 | Renown [1940] | 31242 | 719 | [specifications](https://en.wikipedia.org/wiki/HMS_Renown_(1916)) |
+| 999000501 | Suffolk [1940] | 9906 | 334 | [specifications](https://en.wikipedia.org/wiki/HMS_Suffolk_(55)) |
 | 999000502 | Southampton / Sheffield [1940] | 9246 | 376 | [specifications](https://en.wikipedia.org/wiki/HMS_Sheffield_(C24)) |
 | 999000503 | Tribal [1940] | 1884 | 130 | [specifications](https://en.wikipedia.org/wiki/Tribal-class_destroyer_(1936)) |
 | 999000504 | Scharnhorst / Gneisenau [1940] | 32615 | 871 | [specifications](https://www.navypedia.org/ships/germany/ger_bb_scharnhorst.htm) |
 | 999000505 | Admiral Hipper [1940] | 14050 | 496 | [specifications](https://navypedia.org/ships/germany/ger_cr_hipper.htm) |
-| 999000506 | Warspite [1940] | 31818 | 856 | [specifications](https://en.wikipedia.org/wiki/HMS_Warspite_(03)) |
+| 999000506 | Warspite [1940] | 31818 | 728 | [specifications](https://en.wikipedia.org/wiki/HMS_Warspite_(03)) |
 | 999000507 | G / H class [1940] | 1365 | 105 | [specifications](https://en.wikipedia.org/wiki/G_and_H-class_destroyer) |
 | 999000508 | Type 1934 [1940] | 2259 | 147 | [specifications](https://en.wikipedia.org/wiki/Type_1934_destroyers) |
 | 999000509 | Type 1934A [1940] | 2256 | 147 | [specifications](https://naval-encyclopedia.com/ww2/germany/1934a-type-destroyers.php) |
@@ -89,10 +89,10 @@ Seven new ship profiles and eight mount variants from public ship specifications
 
 | ID | Profile | Standard t | DP | Source |
 |---|---|---:|---:|---|
-| 999000529 | Repulse [1940] | 32200 | 863 | [specification](https://en.wikipedia.org/wiki/HMS_Repulse_(1916)) |
-| 999000530 | Valiant [1940] | 31036 | 842 | [specification](https://www.historyofwar.org/articles/weapons_HMS_Valiant.html) |
-| 999000531 | Rodney [1940] | 33730 | 890 | [specification](https://navypedia.org/ships/uk/brit_bb1_nelson.htm) |
-| 999000532 | Resolution [1940] | 29150 | 808 | [specification](https://en.wikipedia.org/wiki/HMS_Resolution_(09)) |
+| 999000529 | Repulse [1940] | 32200 | 734 | [specification](https://en.wikipedia.org/wiki/HMS_Repulse_(1916)) |
+| 999000530 | Valiant [1940] | 31036 | 716 | [specification](https://www.historyofwar.org/articles/weapons_HMS_Valiant.html) |
+| 999000531 | Rodney [1940] | 33730 | 757 | [specification](https://navypedia.org/ships/uk/brit_bb1_nelson.htm) |
+| 999000532 | Resolution [1940] | 29150 | 687 | [specification](https://en.wikipedia.org/wiki/HMS_Resolution_(09)) |
 | 999000533 | Arethusa / Galatea [1940] | 5220 | 257 | [specification](https://www.navypedia.org/ships/uk/brit_cr_arethusa.htm) |
 | 999000534 | Aurora / Penelope [1940] | 5270 | 258 | [specification](https://www.navypedia.org/ships/uk/brit_cr_arethusa.htm) |
 | 999000535 | Lützow (ex-Deutschland) [1940] | 10600 | 411 | [specification](https://www.navypedia.org/ships/germany/ger_cr_deutschland.htm) |
@@ -151,3 +151,25 @@ Site reference locations, not surveyed 1940 runway endpoints; no modern radar or
 Added Norwegian Gladiator, Fokker C.V-D, DT-2 (catalogue only), He 115N; German He 115 B, Do 18, Fw 200 and Ar 196; RAF Hudson I, Sunderland I and Blenheim IV. All are date-specific game profiles, with uncertain physical and performance quantities marked provisional in the records and `tools/data/norway_1940_aircraft_facts.json`. Bodø, Fornebu, Kjevik and Skattøra are historical facility records; no later expansions. Seaplane facilities use a water-runway proxy. Scenario adds Bodø and Skattøra with two representative Norwegian He 115s; not an exact historical deployment. The remaining catalogue records are selectable without changing the starting roster.
 
 Four early-war submarine profiles (Type VIIB, IXA, British S II and T I), early Mark VIII** torpedo, British Mark XVII contact mine, and SC 250, SC 500 and GP 500 lb bomb profiles use the existing engine schema and formula checker. The existing German EMC mine is reused; its entry was developed separately. Period depth-charge research is retained here, not misclassified as a free bomb or torpedo: [British Mk VII](https://www.navweaps.com/Weapons/WAMBR_ASW.php) was an early-war ship depth charge; [German Wasserbomben](https://navweaps.com/Weapons/WAMGER_ASW.php) were the corresponding family. [RAF armament history](https://www.raf.mod.uk/what-we-do/our-history/air-historical-branch/second-world-war-thematic-studies/armament-vol-i-bombs-and-bombing-equipment/) dates the airborne Mk VIII to November 1940, outside this campaign. Depth charges lack an appropriate playable weapon type and must await the ASW engine work. Submarine tube groups are aggregate, no deck guns or unverified sonar fits, and early aircraft armament is incomplete where evidence is missing. No shared engine code modified.
+
+
+## N0 — geographically dispersed 96-hour scenario
+
+The playable scenario now contains 76 units (44 BLUE, 32 RED), 49 distinct deployed profiles and 20 named missions. Neutral game date May 30 remains a nominal clock. April, May and June deployments are **combined for an original alternate-history game**, not a reconstruction of a real-world attack, a simultaneous order of battle or a simulated calendar of campaign events. Earlier losses and later operations coexist; game waypoints, exact coordinates, patrols and score rules are fictional. The player can choose independent local missions rather than starting one fleet battle.
+
+| Theater | Game roles and broad historical basis |
+|---|---|
+| Northern Norwegian Sea / Vestfjord | Northern British covering forces, Warspite and escorts, German destroyers; northern air defense and Norwegian seaplanes. |
+| Central Norwegian Sea | Separate cruiser patrols and two escorted supply formations; Værnes aviation. The April central campaign and maritime transport informed the design. |
+| North Sea / Home Fleet waters | Reserve warships, carrier group, British maritime reconnaissance and submarine patrols. Rodney and Furious are game reserves, not claimed to be physically there on May 30. |
+| Southern Norway / Skagerrak | German cruiser and heavy-unit patrols, southern air detachments at Sola, Fornebu and Kjevik; independent maritime reconnaissance. |
+
+Sources for the **broad campaign context**, not exact game unit coordinates: [RAF Norway campaign narrative](https://www.raf.mod.uk/what-we-do/our-history/air-historical-branch/second-world-war-campaign-narratives/campaign-in-norway-april-june-1940/), [British Naval Staff campaign history, April phases](https://asp.bibliotekservice.no/kunde/nlm/pdf177.pdf), [May/June phases](https://asp.bibliotekservice.no/kunde/nlm/pdf179.pdf), [House of Lords, War Operations in Norway, May 1940](https://hansard.parliament.uk/lords/1940-05-02/debates/66334148-6229-41d9-9324-7de24ea5d8be/TheWarOperationsInnorway).
+
+RED uses the shipped bold play style; BLUE uses normal with pressing engagement/15% withdrawal overrides in two surface cover missions. Supply units retain hold/passive rules; submarine radar remains passive. Two supply routes have independent objectives, plus carrier preservation. Furious is an independent non-flying reserve: no deck-launch capability is asserted until free-deck-run support exists. Maritime patrol aircraft start airborne as representative detachments, and endurance/recovery behavior over multiple days needs runtime playtesting. No new engine features are claimed; no true elapsed campaign phases, dynamic reinforcements, historical daily weather or land-force objectives exist in this file. Facility and base ownership, aircraft variants and counts are representative, not a precise historical roster.
+
+Image coverage: see [Norway 1940 image audit](NORWAY_1940_IMAGE_AUDIT.md). Images show a platform/class/site or representative variant; do not use them to infer its 1940 fitting. Unknown photographer or uncertain exact identity is documented, not invented.
+
+## N1 — Norwegian naval catalogue research started
+
+Research candidates: Eidsvold/Norge coastal-defense class, Draug class and Sleipner class (Sleipner vs Æger configuration differences), Olav Tryggvason, and period Norwegian minesweepers and submarines. The 1943 [USNI survey](https://www.usni.org/magazines/proceedings/1943/june/norwegian-navy-action), [Naval Balance 1940, Norway tables](https://www.sas.cglnm.com.ar/public/PAC/166/NavalBalance1940.pdf#page=131), and [Norwegian order of battle overview](https://www.thesecondworldwar.org/western-front-1939-1940/the-norwegian-campaign/norwegian-order-of-battle) give a starting reference set. Sources disagree on displacement basis and some fit differences; cross-check original ship particulars and weapon-specific records before formula conversion. In particular, 1940-specific armament, magazine allowance, mounts/arcs, sensors and damage-point inputs must be reconciled; do not silently substitute another nation's gun/torpedo or turn unknowns into asserted measured data. No new catalogue IDs or partial records allocated in N0. Next: source and calculate complete N1 ship and linked equipment entries, obtain credited images, validate cross-references, then proceed N2 (sensors) and N3 (logistics). ASW/aviation engine tickets remain separate from database changes.

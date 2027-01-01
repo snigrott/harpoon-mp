@@ -184,7 +184,7 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
 
 ## Every page used, and by what
 
-Written by `tools/sources.py --write`; do not edit by hand. 571 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
+Written by `tools/sources.py --write`; do not edit by hand. 625 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
 
 <details><summary>en.wikipedia.org (190)</summary>
 
@@ -545,6 +545,61 @@ Written by `tools/sources.py --write`; do not edit by hand. 571 pages. To update
 
 </details>
 
+<details><summary>commons.wikimedia.org (48)</summary>
+
+| Page | Used by |
+|---|---|
+| <https://commons.wikimedia.org/wiki/File:15_Blackburn_Skua,_Bristol_Perseus_(15650612347).jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Blackburn_Roc.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Blenheim_-_RIAT_2015_(19998104414).jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Bod%C3%B8_lufthavn.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-343-0694-21,_Belgien-Frankreich,_Flugzeug_Heinkel_He_111.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-363-2258-11,_Flugzeug_Junkers_Ju_88_(cropped).jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-377-2801-013,_Flugzeug_Messerschmitt_Me_110.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-662-6659-37,_Flugzeug_Messerschmitt_Me_109.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_146-1978-043-02,_Focke-Wulf_Fw_200_C_Condor.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Bundesarchiv_DVM_10_Bild-23-63-24,_Schwerer_Kreuzer_%22Admiral_Hipper%22.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Bundesarchiv_DVM_10_Bild-23-63-25,_Zerst%C3%B6rer_%22Richard_Beitzen%22.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Bundesarchiv_DVM_10_Bild-23-63-35,_Leichter_Kreuzer_der_%22K-Klasse%22.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:C-141B_Starlifter_at_Bardufoss.JPEG> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Dornier_Do_18_ExCC.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Douglas_DT-2_taking_off_from_USS_Langley_(CV-1)_on_2_April_1925_(NH_93180).jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:ENZV_Aerial_2011.JPG> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Fokker_C.V-E_van_de_schweizerischen_Fliegertruppe_2161_027164.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Fornebu_aerial_photo.jpeg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:German_cruiser_Deutschland_in_1935.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Gloster_Gladiator_7985K.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:HMS_Ark_Royal_h79167.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:HMS_Bermuda_aircraft_(cropped).jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:HMS_Furious-15.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:HMS_Galatea_AWM_302395.jpeg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:HMS_Glorious_FL22991.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:HMS_Hasty.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:HMS_Renown_in_1920_(9916489503607636).jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:HMS_Rodney_after_refitting_at_Liverpool.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:HMS_Shark.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:HMS_Triton.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:HMS_Valiant_(1914).jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:HMS_Warspite,_Indian_Ocean_1942.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Hawker_Hurricane_I_%27R4118_UP-W%27_(G-HUPW)_(41455530471).jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Heinkel_He_115_Finland_Air_Force.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Junkers_Ju_87Ds_in_flight_Oct_1943.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:KRS_Approach_RWY04.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Paul_Jakobi.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Photograph_of_the_HMS_Aurora_-_DPLA_-_3f99bee6ea3de0f696b79ef86e62631d.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Renown-7.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Shoreham_Airshow_2013_(9700275620).jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Short_Sunderland_Mk_V_ExCC.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Skatt%C3%B8ra_1940-05-28.png> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:The_Royal_Navy_during_the_Second_World_War_A11792_(cropped).jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:U37_Lorient_1940.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:U_52.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Vaernes2016.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Warnem%C3%BCnde_Handelsschiff_(01)_2006-09-21.JPG> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:Z21_Wilhelm_Heidkamp_-_NH_83980.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+
+</details>
+
 <details><summary>cmano-db.com (46)</summary>
 
 | Page | Used by |
@@ -664,7 +719,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 571 pages. To update
 
 </details>
 
-<details><summary>Other sites (156)</summary>
+<details><summary>Other sites (162)</summary>
 
 | Page | Used by |
 |---|---|
@@ -682,6 +737,8 @@ Written by `tools/sources.py --write`; do not edit by hand. 571 pages. To update
 | <https://armsnet.duckdns.org/equipment/77a2ddca-0d32-4778-f194-08de6e3c1543> | ships/sovremenny_project_956 |
 | <https://www.armyrecognition.com/military-products/navy/weapons-systems/missiles/3m14-biryuza-ss-n-30a> | weapons/999000082_yj_18a, weapons/999000250_kalibr_3m54, weapons/999000251_kalibr_3m14, weapons/999000252_club_3m54e, weapons/999000253_club_3m54e1, weapons/999000254_club_3m14e |
 | <https://asisbiz.com/il2/He-115/He-115.html> | aircraft/999000559_he115b1_1940, tools/data/norway_1940_aircraft_facts.json |
+| <https://asp.bibliotekservice.no/kunde/nlm/pdf177.pdf> | docs/NORWAY_1940_CATALOG.md |
+| <https://asp.bibliotekservice.no/kunde/nlm/pdf179.pdf> | docs/NORWAY_1940_CATALOG.md |
 | <https://www.atr-aircraft.com/wp-content/uploads/2020/07/Factsheets_-_ATR_72-600.pdf> | aircraft/999000283_generic_regional_airliner |
 | <https://ausairpower.net/APA-Backfire.html> | aircraft/999000248_backfire_c |
 | <https://www.avinor.no/globalassets/_konsern/miljo-lokal/miljorapporter/kristiansand-lufthavn-bm-3-2009.pdf> | facilities/kjevik_1940 |
@@ -733,6 +790,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 571 pages. To update
 | <https://www.globalsecurity.org/military/systems/ship/xluuv-specs-2.htm> | sensors/orca_forward_looking_sonar, ships/orca_xluuv |
 | <https://www.globalsecurity.org/wmd/library/news/china/2025/06/china-250610-globaltimes03.htm> | GR-098 |
 | <https://www.govinfo.gov/content/pkg/GOVPUB-D201-PURL-LPS106117/pdf/GOVPUB-D201-PURL-LPS106117.pdf> | aircraft/999000021_ka27pl_helix_a |
+| <https://hansard.parliament.uk/lords/1940-05-02/debates/66334148-6229-41d9-9324-7de24ea5d8be/TheWarOperationsInnorway> | docs/NORWAY_1940_CATALOG.md |
 | <https://harpgamer.com/harpforum/topic/2912-just-getting-started-some-questions/> | GR-034 |
 | <https://hdl.handle.net/10945/36571> | GR-028 |
 | <https://www.historyofwar.org/articles/weapons_HMS_Valiant.html> | docs/NORWAY_1940_CATALOG.md, ships/valiant_1940, tools/data/public_facts.json |
@@ -797,6 +855,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 571 pages. To update
 | <https://rnsubs.co.uk/index.php?PageID=boats%2Fsubs%2Ft-class%2Ftriton.html> | ships/t_class_group1_1940, tools/data/public_facts.json |
 | <https://www.rulespal.com/harpoon-v/rulebook> | GR-001 |
 | <https://www.sas.cglnm.com.ar/public/PAC/166/NavalBalance1940.pdf> | ships/glorious_1940 |
+| <https://www.sas.cglnm.com.ar/public/PAC/166/NavalBalance1940.pdf#page=131> | docs/NORWAY_1940_CATALOG.md |
 | <https://savage.nps.edu/Savage/AircraftHelicopters/SH60SeahawkUnitedStates/SikorskySH60bMissionBrief.pdf> | aircraft/7542_sh60b_seahawk |
 | <https://www.scribd.com/document/265367810/SCS-Dangerous-Waters-Manual-PC> | GR-034 |
 | <https://www.secnav.navy.mil/rda/Pages/Programs/GCCSM.aspx> | GR-005, GR-006 |
@@ -811,11 +870,13 @@ Written by `tools/sources.py --write`; do not edit by hand. 571 pages. To update
 | <https://store.usgs.gov/assets/MOD/StoreFiles/NGA/1501ANE1901_geo.pdf> | GR-006 |
 | <https://subguru.com/DW_missions/DW_Quick_reference.pdf> | GR-034 |
 | <https://www.subsim.com/radioroom/showthread.php?p=2434946> | docs/SCENARIO_TOOLS_REVIEW.md |
+| <https://www.thesecondworldwar.org/western-front-1939-1940/the-norwegian-campaign/norwegian-order-of-battle> | docs/NORWAY_1940_CATALOG.md |
 | <https://www.thinkdefence.co.uk/docs/harpoon-anti-ship-missile/> | GR-036, weapons/1912_rgm_84d_harpoon_ic |
 | <https://toad-design.com/migalley/?p=128> | sensors/slot_back_n019, tools/data/public_facts.json |
 | <https://tpub.com/fcv2/18.htm> | tools/data/public_facts.json |
 | <https://www.twz.com/30057/u-s-warships-have-this-seldom-discussed-but-very-powerful-optical-targeting-system> | sensors/mk_46_optical_sight |
 | <https://www.usna.edu/NAOE/_files/documents/Courses/EN400/EN400_Course_Notes%2C_Summer_2020.pdf> | aircraft/999000022_sh2f_seasprite_usn |
+| <https://www.usni.org/magazines/proceedings/1943/june/norwegian-navy-action> | docs/NORWAY_1940_CATALOG.md |
 | <https://www.usni.org/magazines/proceedings/1991/june/combat-fleets> | ships/udaloy_project_1155 |
 | <https://www.wargamevault.com/product/320161/Harpoon-V-Jumpstart> | aircraft/7542_sh60b_seahawk, ships/belknap_class_biddle_1989, ships/nanuchka_iii_project_1234_1_osa_m, ships/nanuchka_iii_project_1234_1_osa_ma, ships/oliver_hazard_perry_long_hull_1989, weapons/1410_76mm_62_he_pd_burst_4_rnds, weapons/1760_9m33m_osa_m_sa_n_4b_gecko, weapons/1912_rgm_84d_harpoon_ic, weapons/2210_mk46_neartip_mod_5, weapons/999000020_phalanx_blk0_internal, weapons/999000026_ak_630m_burst, weapons/999000027_ak_176_he_burst, weapons/999000031_rim_66e6_sm_1mr_blk_vib, weapons/999000050_rim_67_sm_2er_blk_ii, weapons/999000051_rur_5a_asroc_mk46, weapons/999000052_127mm_54_mk42_burst, weapons/999000053_p_120_malakhit, weapons/999000054_9m33m2_osa_ma |
 | <https://weaponsandwarfare.com/?p=20731> | aircraft/999000232_sunderland_1941, aircraft/999000564_sunderland_i_1940 |
