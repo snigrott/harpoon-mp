@@ -7867,9 +7867,11 @@ int main() {
             check(we::evades_torpedo(20, 5.0, -45, false) && we::evades_torpedo(25, 5.0, 0, true) && we::evades_torpedo(5, 5.0, 60, true));
             const auto hits = [&](bool evade) {
                 int count = 0;
+                Simulation sim; miles::map = {};
+                setup(sim, 685, 593, 2.0);
+                const auto fresh = sim.entities; // Loading it 600 times took twenty seconds.
                 for (int trial = 0; trial < 300; ++trial) {
-                    Simulation sim; miles::map = {};
-                    setup(sim, 685, 593, 2.0);
+                    sim.entities = fresh;
                     sim.sim_time = trial * 7.0;
                     Entity& target = sim.entities[1];
                     target.speed_kts = 24.0; target.ordered_speed_kts.reset();
@@ -8429,6 +8431,7 @@ int main() {
                 if (e.side == Side::Neutral) drawn.insert(e.nationality);
             }
             if (game) continue;
+            miles::only_near(sim, 1);
             bool hidden = false, shown = false;
             for (int i = 0; i < 2400; ++i) {
                 sim.tick(0.1);
@@ -8452,6 +8455,7 @@ int main() {
         const auto scenario = std::filesystem::path(HARPOON_SOURCE_DIR) / "tests/scenarios/norwegian_sea_large.json";
         Simulation sim; miles::map = {};
         check(miles::load(sim, scenario.string().c_str(), std::filesystem::path(HARPOON_SOURCE_DIR)));
+        std::erase_if(sim.entities, [](const Entity& e) { return e.side == Side::Neutral; });
         const auto unit = [&](uint32_t id) -> Entity& {
             return *std::find_if(sim.entities.begin(), sim.entities.end(), [id](const Entity& e) { return e.id == id; });
         };
@@ -8506,6 +8510,7 @@ int main() {
         const auto unit = [&](uint32_t id) -> Entity& {
             return *std::find_if(sim.entities.begin(), sim.entities.end(), [id](const Entity& e) { return e.id == id; });
         };
+        std::erase_if(sim.entities, [](const Entity& e) { return e.id > 10 && e.id != 40 && e.id != 41; }); // The two fights below.
         bool new_jersey = false, slava = false;
         for (int i = 0; i < 6500 && !(new_jersey && slava); ++i) {
             sim.tick(0.1);

@@ -146,7 +146,7 @@ Named as open in a merged pull request or a rule page, but on no list until Dece
 - **Air-to-air combat is one module, civil air traffic another, ships in the lanes a third.** AGENTS.md says which files. Do not mix them.
 - **Rule numbers collide** when several sessions work at once; it happened three times. Before you take one, look at all branches: `for b in $(git branch -r | grep -v HEAD); do git ls-tree --name-only $b rules/; done | sort -u | tail`. GR-100 was the last one used when this was written.
 - **Data that ages:** closed sea areas in `maps/regional/sea_use.json` are those of December 29, 2026; the airways are of 2013 ([SOURCES.md](../SOURCES.md)).
-- The whole test suite takes 6 to 8 minutes; `computer` alone nearly 4, since the default scenario has 36 more merchants.
+- The quick tests take 2 to 4 minutes. The long battles have the label `long` and run at night ([AGENTS.md](../AGENTS.md#how-a-change-gets-in)).
 
 ## 10. Play styles for the computer
 
