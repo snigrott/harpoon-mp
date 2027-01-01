@@ -2170,7 +2170,7 @@ int main() {
     check(palmFrond != nullptr);
     check(palmFrond->surface_search);
     check(std::abs(palmFrond->scan_interval_sec - 3.0) < 1e-9);
-    check(std::abs(palmFrond->surface_detection_nm[0] - 32.0) < 1e-9);
+    check(std::abs(palmFrond->surface_detection_nm[0] - 30.0) < 1e-9);
     check(std::abs(palmFrond->surface_detection_nm[1] - 25.0) < 1e-9);
     // CMO platform 593 lists the MGK-335 Platina hull sonar and Rum Tub ESM.
     check(slava.sonars.size() == 1 && slava.sonars.front().sensor_id == 1362);

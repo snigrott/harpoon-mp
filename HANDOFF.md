@@ -93,7 +93,8 @@ Detection, classification and identification change only where they break the ga
 | S5 | Recognizing ship classes by radar image | 5.2.3 | S |  |  |
 | S6 | Time to stream a towed array | 5.4.2 | S |  |  |
 | S7 | Lasers, wake sensors, starshells, searchlights and smoke (low priority) | 5.6, 5.7.3, 5.8.7 | M |  |  |
-| S8 | Replace calculated radar and sonar ranges with published ones. | 5.2.4, 5.4.6 | L |  | Blocked: we do not have the annexes |
+| S8 | Check calculated radar and sonar ranges of Soviet and Chinese sets against published ones. | 5.2.4, 5.4.6 | L |  | American ship radars are done (GR-020). The rest is blocked: we have only *America's Navy* |
+| S14 | Keep signal range and maximum apart in play: clutter, jamming and weather shorten the signal, then the maximum and the horizon cut it off. The records have `surface_maximum_nm` and `air_maximum_nm`; the ranges must then go beyond them. | 5.2 | M |  | Changes long-range air search and aircraft radars: compare battles before and after |
 | S10 | Aircraft that find the place of a radar by themselves. No such set is in the catalogue yet. | 5.3.1 | M |  |  |
 | S11 | Height limits of airborne radars; over-the-horizon radars. W6 needs the second. | 5.2.5, 5.2.6 | M |  |  |
 | S12 | Sighting targets on land, local squalls, smoke from funnels. X1 needs the first. | 5.8.5, 5.8.6.3, 5.8.11 | S |  |  |
@@ -526,6 +527,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Dale (Harpoon sources) | 16 records of ships laid down before 1925 have 15% fewer damage points, as the publisher rates them (GR-026, owner's decision). |
 | 2026-12-31 | Claude, for Dale (rulebook session) | Infrared scanners and cameras of ships (S9, GR-121). |
 | 2026-12-31 | Claude, for Dale (Harpoon sources) | The Fubuki, Akatsuki and Takao have 15% fewer damage points for their aluminum superstructure, as the publisher rates them (GR-026, owner's decision). |
+| 2027-01-01 | Claude, for Dale (Harpoon sources) | Radar maximums for every search radar that has one, and a formula for them from 36 American ship radars. CMO figures for the radars of the A-6E, Tu-22M3, Ka-25 and Ka-27 (GR-020). S14 is new. |
 | 2027-01-01 | Claude, for Lunhoa (mines session) | Mines, stage 2 (X4, GR-127): marks for mines met, safe lanes and passages, sweeping by ships and helicopters, hunting. Avenger, Natya and MH-53E and Kaohsiung airport (catalogue ids 999000306 to 999000309), Tutorial 5. |
 
 - Norway aviation follow-up (PR #269): IDs 999000536–999000578 allocated; unused 579–599 released on merge. Historical period carrier, land and maritime aircraft, facilities, four submarine classes, mine and free bombs added; depth-charge runtime omitted pending ASW engine work. Sources and limitations in [catalogue notes](docs/NORWAY_1940_CATALOG.md). No shared engine code changed.

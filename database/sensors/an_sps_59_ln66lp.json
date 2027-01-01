@@ -32,6 +32,7 @@
       "small": 18,
       "very_small": 10,
       "stealthy": 5.7
-    }
+    },
+    "surface_maximum_nm": 40
   }
 }

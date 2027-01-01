@@ -755,7 +755,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 635 pages. To update
 | <https://www.canada.ca/en/air-force/services/aircraft/hawker-hurricane.html?wbdisable=true> | aircraft/999000546_hurricane_i_1940, docs/NORWAY_1940_CATALOG.md, tools/data/norway_1940_aircraft_facts.json |
 | <https://www.cia.gov/readingroom/node/2062242> | GR-098 |
 | <https://coast.noaa.gov/arcgis/rest/services/Hosted/DangerZonesRestrictedAreas/FeatureServer/0> | tools/map_import/generate_sea_use.py |
-| <https://command-index.com> | docs/DATABASE_FORMULAS.md, sensors/generic_sonar_flank_array, sensors/orca_forward_looking_sonar, ships/orca_xluuv |
+| <https://command-index.com> | docs/DATABASE_FORMULAS.md, sensors/an_apq_156, sensors/down_beat_pna, sensors/generic_sonar_flank_array, sensors/orca_forward_looking_sonar, sensors/rpb_2k_initsiativa, sensors/rpb_2km_initsiativa, sensors/top_sail_mr_600, ships/orca_xluuv |
 | <https://command.matrixgames.com/?page_id=2697> | GR-034 |
 | <https://command.matrixgames.com/?page_id=2920> | GR-034 |
 | <https://command.matrixgames.com/?page_id=6041> | GR-001 |
@@ -898,7 +898,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 635 pages. To update
 
 </details>
 
-<details><summary>Records without a web page (58)</summary>
+<details><summary>Records without a web page (56)</summary>
 
 Their source is a number in the CMO database, a document in the tables above, or an estimate explained in the record.
 
@@ -934,8 +934,6 @@ Their source is a number in the CMO database, a document in the tables above, or
 | sensors/owl_screech_mr114_internal | its notes |
 | sensors/pechora_1 | its notes |
 | sensors/rdr_1700b | its notes |
-| sensors/rpb_2k_initsiativa | its notes |
-| sensors/rpb_2km_initsiativa | its notes |
 | sensors/rum_tub_mp_404 | CMO 1111 |
 | sensors/sps49v5_ntu_internal | its notes |
 | sensors/titanit_esm | its notes |
