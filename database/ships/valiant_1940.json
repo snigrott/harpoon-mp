@@ -8,7 +8,7 @@
     "original_id": null,
     "url": "https://www.historyofwar.org/articles/weapons_HMS_Valiant.html"
   },
-  "notes": "1939 rebuild. Standard displacement estimated at 85% of published loaded displacement; dimensions based on https://en.wikipedia.org/wiki/HMS_Valiant_(1914). No later light AA or radar. Representative magazine quantities and simplified arcs are estimates unless documented; gunnery standard 4; DP from GR-032. Light AA not modeled.",
+  "notes": "1939 rebuild. Standard displacement estimated at 85% of published loaded displacement; dimensions based on https://en.wikipedia.org/wiki/HMS_Valiant_(1914). No later light AA or radar. Representative magazine quantities and simplified arcs are estimates unless documented; gunnery standard 4; DP from GR-032. Light AA not modeled. 15% off for a ship laid down before 1925 (GR-026).",
   "class_name": "Queen Elizabeth",
   "hull_number": null,
   "ship_type": "Battleship",
@@ -96,11 +96,11 @@
       "deck_cm": 10.8,
       "basis": "estimated",
       "notes": "Representative maximum belt and typical deck from source; simplified whole-ship rating.",
-      "torpedo_protection_dp": 85
+      "torpedo_protection_dp": 70
     },
     "game_horizon_category": "battleship",
     "max_speed_kts": 23.5,
-    "damage_points": 842,
+    "damage_points": 716,
     "in_service_year": 1916,
     "acoustic_model": {
       "passive_noise_class": "loud",

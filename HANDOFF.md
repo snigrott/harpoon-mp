@@ -22,22 +22,22 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
+| **ChatGPT — Server modernization** | SM2; versioned Qt-free server configuration | `server-config` | Claimed January 1, 2027; SM8 gate cleared |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
 | **Mines** | X4 | None open | Stage 1 is merged (#256, GR-113). Stage 2 is next: known fields, sweeping, hunting |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
-| **Rulebook** (Dale's chat on the rulebook) | **S9**. Next (#250 and #253 are merged): A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | `ship-infrared` | S4 is done, S9 under way |
+| **Rulebook** (Dale's chat on the rulebook) | A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | None open | S4 and S9 are done, A13 is next |
 
 **Numbers in use:** rule pages up to GR-124, of which GR-113 is kept for mines. Take GR-127 next, and add a line here before you use a number:
 
 | Rule page | Kept for |
 |---|---|
 | GR-113 | Mines |
-| GR-121 | Infrared scanners of ships |
 | GR-125 | The computer attacks bases |
 | GR-126 | Escorts, patrols and tankers of the computer |
 
-**Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; everybody else goes on from `next_id` in `database/id_registry.json`. The rulebook session has 999000600 to 999000609 (S9), so that Norway can go on from 999000579.
+**Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; everybody else goes on from `next_id` in `database/id_registry.json`. 999000600 and 999000601 are used (S9); Norway can go on from 999000579.
 
 **Files of the two new tasks:** the computer's air war has `shared/doctrine/air.cpp`, `commander.*`, `computer_players.*` and new files of its own. The weapons session has `shared/sim/bombs.cpp`, `strikes.cpp`, `air_combat.cpp`, `comms.cpp` and the jammers and decoys.
 
@@ -94,7 +94,6 @@ Detection, classification and identification change only where they break the ga
 | S6 | Time to stream a towed array | 5.4.2 | S |  |  |
 | S7 | Lasers, wake sensors, starshells, searchlights and smoke (low priority) | 5.6, 5.7.3, 5.8.7 | M |  |  |
 | S8 | Replace calculated radar and sonar ranges with published ones. | 5.2.4, 5.4.6 | L |  | Blocked: we do not have the annexes |
-| S9 | Infrared scanners of ships, which also warn of sea-skimming missiles, and TV cameras. GR-109 is for aircraft only. | 5.5.1, 5.5.4 | M | Rulebook |  |
 | S10 | Aircraft that find the place of a radar by themselves. No such set is in the catalogue yet. | 5.3.1 | M |  |  |
 | S11 | Height limits of airborne radars; over-the-horizon radars. W6 needs the second. | 5.2.5, 5.2.6 | M |  |  |
 | S12 | Sighting targets on land, local squalls, smoke from funnels. X1 needs the first. | 5.8.5, 5.8.6.3, 5.8.11 | S |  |  |
@@ -225,7 +224,6 @@ Notes in the [plan for 2.7](docs/PLAN_2.7.md).
 | G4 | Replace estimates marked PROVISIONAL when published figures turn up |  |  |  |  |
 | G5 | Author and license of 95 pictures in `database/images` |  |  |  |  |
 | G6 | A scenario with the Kalibr ships; the 91R anti-submarine missile |  |  |  |  |
-| G7 | Take 15% off the damage points of ships laid down before 1925, as the publisher does (GR-026): Hood, Renown, Repulse, Warspite, Valiant, Resolution, Rodney, Nagato, Kongo, Conte di Cavour, Nagara, Sendai | 14.1 | S |  | **Owner decides:** it changes the balance of the WWII scenarios |
 
 ### Operation
 
@@ -240,11 +238,11 @@ Notes in the [plan for 2.7](docs/PLAN_2.7.md).
 
 **Owner direction, December 31, 2026.** One authoritative C++ server, one set of server settings in JSON, and one shared way to start it. Four modes: dedicated without a display (terminal or service), dedicated and managed in a window (the administrator need not play), host and play (private single-player too), and join only. The Qt desktop client remains the only game client. This is infrastructure work, not a change to the rules of the game or the network protocol.
 
-**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is complete (see Done); SM2 is next. The remaining items are unclaimed. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
+**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is complete (see Done); SM2 is claimed and under way. The remaining items are unclaimed. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| SM2 | List every server setting there is. Define `server.json` with a version, and one loader for it without Qt: types, checks, saving in one step. | | M | | Next; `server-config`. New files; `network_settings.hpp` stays as it is but for small additions. Agree the contract below before SM3 or SM6 starts. |
+| SM2 | List every server setting there is. Define `server.json` with a version, and one loader for it without Qt: types, checks, saving in one step. | | M | ChatGPT — Server modernization | After SM8; `server-config`. New files; `network_settings.hpp` stays as it is but for small additions. Agree the contract below before SM3 or SM6 starts. |
 | SM3 | `sim_server` reads the settings; move the reading of options out of `main`. Add `--config`, `--help`, `--version` and `--check-config`. All of today's options keep working. | | M | | After SM2; `server-startup`. |
 | SM4 | Short console output instead of the dashboard by default; keep the dashboard and the event view for development. Severity, destination, format, how often the status is shown, and tracing of contacts and network as settings. Game files stay separate. | | M | | After SM3; `server-console`. **The start window reads the server's lines** (`READY`, `RESUMED`, `RESUMING`, `NOT_RESUMED`, `PORT_IN_USE` and `BAD_SCENARIO` in `shared/start_game.hpp`): every output mode must still print them, with a test. O1 is related. |
 | SM5 | Stop cleanly on SIGINT, SIGTERM and when the window that started it asks: finish the game file, right exit code. What to do when nobody is left or the game ends, as a setting. Runs in the foreground, for systemd. | | M | | After SM4; `server-lifecycle`. With the guide for running a server (O3). `packaging/windows/play.cpp` starts the server by itself and kills it at the end: it must stop it cleanly. |
@@ -325,7 +323,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 |---|---|---|---|
 | 2–3 Turn, ships and submarines | Yes | Nearly all | M1–M3 |
 | 4 Aircraft and missile movement | Yes | Most | A6–A8, A26 |
-| 5 Detection | Yes | Most | S5–S13 |
+| 5 Detection | Yes | Most | S5–S8, S10–S13 |
 | 6 Combat systems and fire control | Yes | All of it that fits real time: GR-082 to GR-084 | F5 |
 | 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W22, W23 |
 | 8 Surface warfare | First look | Point defense, gunnery, missiles, torpedoes | W3–W6, W24–W27, A13 |
@@ -371,7 +369,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 ### Server modernization
 
-- **SM8.** CMake option `HARPOON_BUILD_CLIENT=OFF` builds the dedicated server (and non-client tests if enabled) without Qt, miniaudio or libwebp; default ON preserves the desktop build. Linux CMake configure, target inventory (63 non-client tests), server build, no-display startup/EOF stop and `test_start_game` passed; dynamic linkage has no Qt or media libraries. Desktop/default-mode verification is by normal CI; no extra workflow. Work PR: #280 (`server-headless-build`).
+- **SM8.** CMake option `HARPOON_BUILD_CLIENT=OFF` builds the dedicated server (and non-client tests if enabled) without Qt, miniaudio or libwebp; default ON preserves the desktop build. Linux configure, server build, no-display startup/EOF stop and `test_start_game` passed; dynamic linkage has no Qt or media libraries. Work PR: #280 (`server-headless-build`).
 
 - **SM1.** One normalized, absolute game-data root for default scenarios, explicit scenarios, random hunt, saved games, network settings, maps and logs; explicit `--data-root` overrides discovery. CLI paths that exist remain caller-relative; missing relative paths are also tried under the data root. Linux full server build, nine live startup smoke cases and `test_start_game` passed locally. No Qt, protocol, sensor or rule changes; Windows/macOS runtime not tested. Work PR: #267 (`server-paths`). All tests passed again after merging #256, #270, #271 and #272.
 
@@ -401,6 +399,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 - S2. Sonobuoys (GR-110)
 - S3. Infrared cameras and search-and-track sets of aircraft (GR-109)
 - S4. Real land blocks radar, radar warning, radio, sight and seekers (GR-120)
+- S9. Infrared scanners and cameras of ships (GR-121)
 
 ### Weapons and defense
 
@@ -501,7 +500,6 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 | Date | Who | What |
 |---|---|---|
-| 2026-12-31 | ChatGPT — Server modernization | SM8 implemented in PR #280 (`server-headless-build`); CMake headless server verified on Linux without Qt or media libraries. SM2 next after merge. |
 | 2026-12-31 | ChatGPT — Norway 1940 | N0 merged in #281: four-day dispersed scenario and 57 credited platform images; N1 research and source list in catalogue notes. All non-build checks passed; CI pending. N0 ownership released. |
 | 2026-12-31 | ChatGPT — Server modernization | SM1 complete in PR #267 (`server-paths`); path discovery and log anchoring confined to `server/main.cpp`. Nine live Linux startup checks passed, including hunt and resume. SM8 remains gated on #256 and #259. |
 | 2026-12-31 | ChatGPT — Norway 1940 | Expanded PR #264 with sourced period surface catalogue and scenario; IDs 999000500–518 and 999000520–535 used; remaining reservation released on merge. No engine changes. |
@@ -519,8 +517,11 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Dale (computer's air war) | The computer attacks and shells bases (GR-125). The mask of the rules of engagement is full now: the next new rule needs wider masks. |
 | 2026-12-31 | Claude, for Dale (computer's air war) | Escorts, patrols and tankers of the computer (GR-126). Fighters now also meet unknown aircraft and have a look at them. |
 | 2026-12-31 | Claude, for Lunhoa (mines session) | Mines, stage 1 (X4, GR-113): six mines, fields in scenarios, laying by ships, submarines and aircraft. The training scenarios moved off Kaohsiung, with three merchants on a shipping lane, and a fourth one for mines. Catalogue ids 999000300 to 999000305. |
-| 2026-12-31 | Claude, for Dale (Harpoon sources) | All ship modifiers of the publisher's Damage Point Summary in the formulas, tested against ten published classes (GR-026). No record changed; G7 is new. |
+| 2026-12-31 | Claude, for Dale (Harpoon sources) | All ship modifiers of the publisher's Damage Point Summary in the formulas, tested against ten published classes (GR-026). No record changed. |
 | 2026-12-31 | Claude, for Lunhoa (mines session) | Recorded the owner's decision: merge when all tests pass on your own machine, without waiting for GitHub's check. |
+| 2026-12-31 | Claude, for Dale (Harpoon sources) | 16 records of ships laid down before 1925 have 15% fewer damage points, as the publisher rates them (GR-026, owner's decision). |
+| 2026-12-31 | Claude, for Dale (rulebook session) | Infrared scanners and cameras of ships (S9, GR-121). |
+| 2026-12-31 | Claude, for Dale (Harpoon sources) | The Fubuki, Akatsuki and Takao have 15% fewer damage points for their aluminum superstructure, as the publisher rates them (GR-026, owner's decision). |
 
 - Norway aviation follow-up (PR #269): IDs 999000536–999000578 allocated; unused 579–599 released on merge. Historical period carrier, land and maritime aircraft, facilities, four submarine classes, mine and free bombs added; depth-charge runtime omitted pending ASW engine work. Sources and limitations in [catalogue notes](docs/NORWAY_1940_CATALOG.md). No shared engine code changed.
 

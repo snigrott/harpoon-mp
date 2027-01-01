@@ -42,17 +42,17 @@ Cruisers and destroyers, with the damage points at which a ship has lost 25%, 50
 | Gridley [1942] | 1,616 | 117 | 30 / 59 / 88 | Maury |
 | Mahan [1942] | 1,524 | 113 | 29 / 57 / 85 | Cushing, Preston |
 | Porter [1942] | 1,880 | 130 | 33 / 65 / 98 | Clark |
-| Nagara [1942] | 5,659 | 271 | 68 / 136 / 204 | Nagara |
-| Sendai [1942] | 5,278 | 258 | 65 / 129 / 194 | Sendai |
-| Fubuki [1942] | 2,083 | 139 | 35 / 70 / 105 | Hatsuyuki, Shirayuki, Ayanami, Shikinami, Uranami |
-| Akatsuki [1942] | 2,083 | 139 | 35 / 70 / 105 | Akatsuki, Ikazuchi, Inazuma |
+| Nagara [1942] | 5,659 | 230 | 58 / 115 / 173 | Nagara |
+| Sendai [1942] | 5,278 | 220 | 55 / 110 / 165 | Sendai |
+| Fubuki [1942] | 2,083 | 118 | 30 / 59 / 89 | Hatsuyuki, Shirayuki, Ayanami, Shikinami, Uranami |
+| Akatsuki [1942] | 2,083 | 118 | 30 / 59 / 89 | Akatsuki, Ikazuchi, Inazuma |
 | Hatsuharu [1942] | 1,530 | 113 | 29 / 57 / 85 | Yugure |
 | Shiratsuyu [1942] | 1,712 | 122 | 31 / 61 / 92 | Shiratsuyu, Shigure, Harusame, Murasame, Samidare, Yudachi |
 | Asashio [1942] | 2,408 | 153 | 39 / 77 / 115 | Asagumo |
 | Kagero [1942] | 2,032 | 137 | 35 / 69 / 103 | Kagero, Oyashio, Amatsukaze, Yukikaze |
 | Akizuki [1942] | 2,743 | 167 | 42 / 84 / 126 | Teruzuki |
 | Norfolk [1941] | 10,084 | 398 | 100 / 199 / 299 | Norfolk, Dorsetshire |
-| Suffolk [1941] | 9,906 | 393 | 99 / 197 / 295 | Suffolk |
+| Suffolk [1941] | 9,906 | 334 | 84 / 167 / 251 | Suffolk |
 | Sheffield [1941] | 9,246 | 376 | 94 / 188 / 282 | Sheffield |
 | Tribal [1941] | 1,884 | 130 | 33 / 65 / 98 | Cossack, Maori, Mashona, Sikh, Tartar, Zulu |
 | N class [1941] | 1,801 | 126 | 32 / 63 / 95 | Piorun |
@@ -60,7 +60,7 @@ Cruisers and destroyers, with the damage points at which a ship has lost 25%, 50
 They follow the same rules and formulas as later ships:
 
 - **Facts** (displacement, armor, speed, guns, ammunition) are from Wikipedia and NavWeaps, linked in each record.
-- **Damage points** come from standard displacement ([GR-032](GR-032-estimates.md)), except those of the Iowa, Fletcher and Gleaves, which are published.
+- **Damage points** come from standard displacement ([GR-032](GR-032-estimates.md)), except those of the Iowa, Fletcher and Gleaves, which are published. Ships laid down before 1925 have 15% less, and so do the Fubuki, Akatsuki and Takao for their aluminum superstructure ([GR-026](GR-026-damage.md)).
 - **Guns** are rated from shell weight, muzzle velocity, rate of fire and range ([GR-069](GR-069-surface-gunnery.md)). A turret with a different number of barrels is a weapon of its own.
 - **Armor:** the main belt, and the armored decks added together. Where the source gives a span, its middle is used. Destroyers have none.
 
@@ -87,6 +87,22 @@ A gun radar aims the guns only if its bearing was good enough for that.
 - `guadalcanal_first_night_1942`: the night of 13 November 1942. Five American cruisers and eight destroyers against Hiei, Kirishima, Nagara and eleven destroyers, at short range.
 
 In both night battles the place and hour are historical and the positions approximate.
+
+**What the 15% for old ships changed** (GR-026). Computer against computer for an hour, starts moved by up to half a mile, the same
+starts before and after:
+
+| Battle | Games | Before | After |
+|---|---|---|---|
+| Denmark Strait | 40 | Hood sunk in 12%, Bismarck in 75% | 27%, 57% |
+| Guadalcanal, 14–15 November | 40 | Points lost: US 74%, Japan 80% | 73%, 81% |
+| Guadalcanal, 13 November | 28 and 27 | US 97%, Japan 56% | 93%, 66% |
+
+**What the 15% for aluminum changed** (Fubuki, Akatsuki, Takao), measured the same way, later and with newer code:
+
+| Battle | Games | Before | After |
+|---|---|---|---|
+| Guadalcanal, 14–15 November | 40 | Points lost: US 73%, Japan 81% | 69%, 88% |
+| Guadalcanal, 13 November | 40 | US 94%, Japan 67% | 97%, 64% |
 
 ## Provisional values and limits
 

@@ -8,7 +8,7 @@
     "original_id": null,
     "url": "https://navypedia.org/ships/uk/brit_bb1_furious.htm"
   },
-  "notes": "May 1940 group of 24 Swordfish; 22,450 long tons from 1939 fleet table https://deriv.nls.uk/dcn23/1939/7130/193971305.23.pdf converted to metric; full load and dimensions from https://en.wikipedia.org/wiki/HMS_Furious_(47) are prewar conversion proxies; 1939 twin 4-inch fit from https://uboat.net/allies/warships/class.html?ID=97&navy=HMS . Arresting gear order documented at https://www.corporatehistories.org.uk/pdf/MTS-2023.pdf ; no confirmed catapult, so zero; current engine cannot launch conventional aircraft from this deck. Placed as a non-flying surface reserve in the campaign-composite scenario; conventional aircraft launches remain unavailable until free deck run is supported. Gun quantities and arcs estimates; light AA documented only. DP from GR-032.",
+  "notes": "May 1940 group of 24 Swordfish; 22,450 long tons from 1939 fleet table https://deriv.nls.uk/dcn23/1939/7130/193971305.23.pdf converted to metric; full load and dimensions from https://en.wikipedia.org/wiki/HMS_Furious_(47) are prewar conversion proxies; 1939 twin 4-inch fit from https://uboat.net/allies/warships/class.html?ID=97&navy=HMS . Arresting gear order documented at https://www.corporatehistories.org.uk/pdf/MTS-2023.pdf ; no confirmed catapult, so zero; current engine cannot launch conventional aircraft from this deck. Placed as a non-flying surface reserve in the campaign-composite scenario; conventional aircraft launches remain unavailable until free deck run is supported. Gun quantities and arcs estimates; light AA documented only. DP from GR-032. 15% off for a ship laid down before 1925 (GR-026).",
   "class_name": "Furious",
   "hull_number": null,
   "ship_type": "Aircraft Carrier",
@@ -92,11 +92,11 @@
       "deck_cm": 2.5,
       "basis": "estimated",
       "notes": "Representative belt and protective deck; 10% DP underwater protection provisional.",
-      "torpedo_protection_dp": 70
+      "torpedo_protection_dp": 60
     },
     "game_horizon_category": "aircraft_carrier",
     "max_speed_kts": 30,
-    "damage_points": 686,
+    "damage_points": 583,
     "in_service_year": 1925,
     "acoustic_model": {
       "passive_noise_class": "loud",

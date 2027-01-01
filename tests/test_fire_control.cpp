@@ -88,7 +88,7 @@ void directors() {
     own.radars.pop_back();
     own.radars[0].gun_targets[0].last_sec -= 60.0; CHECK(sim.free_gun_director(own, other, 4, 4.0));
 
-    own.radars.clear(); own.sonars.clear(); own.esm_receivers.clear(); own.chaff_count = 0; own.countermeasure_inventory.clear();
+    own.radars.clear(); own.sonars.clear(); own.esm_receivers.clear(); own.detectors.infrared.clear(); own.chaff_count = 0; own.countermeasure_inventory.clear();
     own.optical_director = 1; own.damage.sensors_fitted = Simulation::sensor_count(own);
     CHECK(own.damage.sensors_fitted == 1);
     double secondary = 0.0; std::vector<std::string> report;

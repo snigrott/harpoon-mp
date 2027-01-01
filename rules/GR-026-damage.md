@@ -21,7 +21,11 @@ Ten published classes, nine Soviet and one Russian, test them (`ship_yardsticks`
 
 - **Not tested** against a published ship: titanium, minelayer, multihull, converted merchant, merchant standards, laid down before 1895.
 - **Hovercraft:** the Summary's rule says −30%, but its entry for the Pomornik still has −20%. We follow the rule.
-- **No record changed.** Ships in the catalogue that were laid down before 1925 do not have their −15% yet (G7 in [HANDOFF.md](../HANDOFF.md)).
+- **Aluminum superstructure** (owner's decision, December 31, 2026): the Fubuki, Akatsuki and Takao have the −15%, as in the
+  publisher's list. The other Japanese destroyers there do not, nor do the American ships of the Guadalcanal battles.
+- **Laid down before 1925** (owner's decision, December 31, 2026): 16 records have the −15%: Hood, Furious, Glorious, Renown, Repulse, Warspite,
+  Valiant, Resolution, Rodney, Nagato, Kongo, Conte di Cavour, Nagara, Sendai and Suffolk (1940 and 1941). A rebuilt ship keeps it:
+  the publisher's own entries for Warspite (1937), Renown (1939) and Conte di Cavour (1937) do so too.
 
 | Lost | Top speed left |
 |---|---|

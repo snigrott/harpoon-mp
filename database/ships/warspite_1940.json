@@ -8,7 +8,7 @@
     "original_id": null,
     "url": "https://en.wikipedia.org/wiki/HMS_Warspite_(03)"
   },
-  "notes": "1937 rebuilt configuration: 31,818 t standard; 6-inch casemate magazine 130/gun from NavWeaps; main and 4-inch outfit from existing catalogue conventions. No later radar. Embarked Walrus availability is representative, below published maximum four amphibians. Firing arcs and gunnery standard 4 are provisional game estimates; physical specifications and fit from the cited sources. Damage points computed by GR-032.",
+  "notes": "1937 rebuilt configuration: 31,818 t standard; 6-inch casemate magazine 130/gun from NavWeaps; main and 4-inch outfit from existing catalogue conventions. No later radar. Embarked Walrus availability is representative, below published maximum four amphibians. Firing arcs and gunnery standard 4 are provisional game estimates; physical specifications and fit from the cited sources. Damage points computed by GR-032. 15% off for a ship laid down before 1925 (GR-026).",
   "class_name": "Queen Elizabeth",
   "hull_number": null,
   "ship_type": "Battleship",
@@ -114,11 +114,11 @@
       "deck_cm": 10.3,
       "basis": "estimated",
       "notes": "13-inch belt; midpoint of 79–127 mm rebuilt deck; provisional 10% DP underwater protection.",
-      "torpedo_protection_dp": 85
+      "torpedo_protection_dp": 75
     },
     "game_horizon_category": "battleship",
     "max_speed_kts": 23,
-    "damage_points": 856,
+    "damage_points": 728,
     "in_service_year": 1915,
     "acoustic_model": {
       "passive_noise_class": "loud",

@@ -8,7 +8,7 @@
     "original_id": null,
     "url": "https://en.wikipedia.org/wiki/Sendai-class_cruiser"
   },
-  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 5,278 t standard. Without radar. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 5,278 t standard. Without radar. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship. 15% off for a ship laid down before 1925 (GR-026).",
   "class_name": "Sendai",
   "hull_number": null,
   "ship_type": "Light Cruiser",
@@ -101,7 +101,7 @@
     },
     "game_horizon_category": "cruiser",
     "max_speed_kts": 35.25,
-    "damage_points": 258,
+    "damage_points": 220,
     "in_service_year": 1924,
     "acoustic_model": {
       "passive_noise_class": "loud",

@@ -8,7 +8,7 @@
     "original_id": null,
     "url": "https://en.wikipedia.org/wiki/Takao-class_cruiser"
   },
-  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 11,532 t standard. Standard displacement as built; the rebuilt ships were heavier. Atago is of this class. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 11,532 t standard. Standard displacement as built; the rebuilt ships were heavier. Atago is of this class. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship. 15% off for an aluminum superstructure, as the publisher rates her (GR-026).",
   "class_name": "Takao",
   "hull_number": null,
   "ship_type": "Heavy Cruiser",
@@ -100,7 +100,7 @@
     },
     "game_horizon_category": "cruiser",
     "max_speed_kts": 34.2,
-    "damage_points": 435,
+    "damage_points": 370,
     "in_service_year": 1932,
     "acoustic_model": {
       "passive_noise_class": "loud",
