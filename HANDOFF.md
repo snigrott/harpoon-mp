@@ -22,8 +22,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **ChatGPT — Server modernization** | SM8; headless CMake build only | `server-headless-build` | Claimed December 31, 2026; both merge gates cleared |
-| **ChatGPT — Server modernization** | SM2; versioned Qt-free server configuration | `server-config` | Claimed January 1, 2027 at owner direction; isolated loader work only until SM8 merges |
+| **ChatGPT — Server modernization** | SM2; versioned Qt-free server configuration | `server-config` | Claimed January 1, 2027; SM8 gate cleared |
 | **ChatGPT — Norway 1940** | N1; period Norwegian naval catalogue, linked records, images and scenario data; IDs 999000579–599 reserved | `catalogue/norway-naval-n1` | Claimed January 1, 2027; no shared engine changes; N2/N3 follow N1 |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
 | **Mines** | X4, stage 2: known fields, safe passages, sweeping, hunting. Files: `shared/game_mines.hpp`, `mine_settings.hpp`, `shared/sim/mines.cpp`, new files of its own, and small changes in `protocol.hpp`, `snapshot.cpp`, `MainWindow.*` and `TacticalPlotWidget.*` | `mines-2` | Claimed January 1, 2027 at the owner's direction. Stage 1 is merged (#256, GR-113). #283 is merged, so stage 3 is free to follow |
@@ -240,11 +239,10 @@ Notes in the [plan for 2.7](docs/PLAN_2.7.md).
 
 **Owner direction, December 31, 2026.** One authoritative C++ server, one set of server settings in JSON, and one shared way to start it. Four modes: dedicated without a display (terminal or service), dedicated and managed in a window (the administrator need not play), host and play (private single-player too), and join only. The Qt desktop client remains the only game client. This is infrastructure work, not a change to the rules of the game or the network protocol.
 
-**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is claimed and under way; #256 and #259 are merged. SM2 is claimed at the owner's direction for isolated preparation; it will not merge before SM8. The remaining items are unclaimed. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
+**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is complete (see Done); SM2 is claimed and under way. The remaining items are unclaimed. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| SM8 | Build the server without Qt, sound and graphics: a CMake option that leaves out the client, the editor, their libraries and their tests, and a check that such a build works. | | S | ChatGPT — Server modernization | Second, so that the shared code of SM2 and later cannot come to need Qt. Branch `server-headless-build`. `CMakeLists.txt` only, in one small commit, after #256 and #259 are merged: both add files there. Ask before adding a build on GitHub. |
 | SM2 | List every server setting there is. Define `server.json` with a version, and one loader for it without Qt: types, checks, saving in one step. | | M | ChatGPT — Server modernization | After SM8; `server-config`. New files; `network_settings.hpp` stays as it is but for small additions. Agree the contract below before SM3 or SM6 starts. |
 | SM3 | `sim_server` reads the settings; move the reading of options out of `main`. Add `--config`, `--help`, `--version` and `--check-config`. All of today's options keep working. | | M | ChatGPT — Server modernization | After SM2; `server-startup`. |
 | SM4 | Short console output instead of the dashboard by default; keep the dashboard and the event view for development. Severity, destination, format, how often the status is shown, and tracing of contacts and network as settings. Game files stay separate. | | M | | After SM3; `server-console`. **The start window reads the server's lines** (`READY`, `RESUMED`, `RESUMING`, `NOT_RESUMED`, `PORT_IN_USE` and `BAD_SCENARIO` in `shared/start_game.hpp`): every output mode must still print them, with a test. O1 is related. |
@@ -270,7 +268,7 @@ SM9, a final round of tests, is dropped as an item of its own: each item brings 
 | Files | Who has them |
 |---|---|
 | `server/main.cpp` | SM1, SM3, SM4 and SM5, one after the other |
-| `CMakeLists.txt` | SM8, now that #256 and #259 are merged. Otherwise only the lines for new files |
+| `CMakeLists.txt` | SM8 is finished; otherwise only the lines for new files |
 | `client/v2/StartWindow.*`, `LocalServer.*`, `client/v2/main.cpp`, `shared/start_game.hpp` | SM7. SM6 agrees with it how a server is started and stopped |
 | `packaging/windows/play.cpp` | SM5 |
 | `client/v2/MainWindow.*` | Free: mines (#256) and weapons (#258) are merged. SM6 and SM7 add only a menu entry |
@@ -371,6 +369,8 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 ## Done
 
 ### Server modernization
+
+- **SM8.** CMake option `HARPOON_BUILD_CLIENT=OFF` builds the dedicated server (and non-client tests if enabled) without Qt, miniaudio or libwebp; default ON preserves the desktop build. Linux configure, server build, no-display startup/EOF stop and `test_start_game` passed; dynamic linkage has no Qt or media libraries. Work PR: #280 (`server-headless-build`).
 
 - **SM1.** One normalized, absolute game-data root for default scenarios, explicit scenarios, random hunt, saved games, network settings, maps and logs; explicit `--data-root` overrides discovery. CLI paths that exist remain caller-relative; missing relative paths are also tried under the data root. Linux full server build, nine live startup smoke cases and `test_start_game` passed locally. No Qt, protocol, sensor or rule changes; Windows/macOS runtime not tested. Work PR: #267 (`server-paths`). All tests passed again after merging #256, #270, #271 and #272.
 
