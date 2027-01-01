@@ -9,7 +9,7 @@
   "description": "Generic civilian 9 GHz X-band surface-search and navigation radar for large merchant vessels.",
   "game_attributes": {
     "esm_emission": "navigation",
-    "max_range_nm": 30.7,
+    "max_range_nm": 28.8,
     "active": true,
     "passive": false,
     "radar_generation": 3
@@ -32,17 +32,18 @@
   },
   "derived_attributes": {
     "status": "calculated",
-    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
-    "model_version": "harpoon-mp-radar-v2",
+    "method": "CMO max_detection_range_nm spread over target sizes as in published Harpoon V radars, up to the radar's own maximum (GR-020)",
+    "model_version": "harpoon-mp-radar-v3",
     "reference_size": "medium",
     "surface_detection_range_nm": {
-      "large": 30.7,
+      "large": 28.8,
       "medium": 24.0,
       "small": 13.7,
       "very_small": 7.7,
       "stealthy": 4.3
     },
-    "notes": "Harpoon-MP calculation, not CMO values."
+    "notes": "Harpoon-MP calculation, not CMO values.",
+    "surface_maximum_nm": 28.8
   },
   "notes": "Bespoke generic merchant-radar test profile; no CMO platform or sensor ID is claimed. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third)."
 }

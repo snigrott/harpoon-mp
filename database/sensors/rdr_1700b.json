@@ -23,8 +23,8 @@
   },
   "derived_attributes": {
     "status": "calculated",
-    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
-    "model_version": "harpoon-mp-radar-v2",
+    "method": "CMO max_detection_range_nm spread over target sizes as in published Harpoon V radars, up to the radar's own maximum (GR-020)",
+    "model_version": "harpoon-mp-radar-v3",
     "surface_detection_range_nm": {
       "large": 43.0,
       "medium": 33.6,
@@ -33,6 +33,7 @@
       "stealthy": 6.0
     },
     "notes": "Harpoon-MP calculation, not CMO values.",
-    "reference_size": "large"
+    "reference_size": "large",
+    "surface_maximum_nm": 43.0
   }
 }

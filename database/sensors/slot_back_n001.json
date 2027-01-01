@@ -39,6 +39,7 @@
       "very_small": 22,
       "stealthy": 6.4
     },
-    "notes": "Harpoon-MP calculation, not CMO values."
+    "notes": "Harpoon-MP calculation, not CMO values.",
+    "air_maximum_nm": 76
   }
 }

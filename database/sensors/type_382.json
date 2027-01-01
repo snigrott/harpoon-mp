@@ -33,7 +33,8 @@
       "very_small": 50,
       "stealthy": 15
     },
-    "notes": "Estimates, not published figures."
+    "notes": "Estimates, not published figures.",
+    "air_maximum_nm": 162
   },
   "notes": "ESTIMATED (GR-032). Ranges are the export figures quoted for the Fregat-M2EM, which it resembles."
 }

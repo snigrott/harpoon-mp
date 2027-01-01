@@ -29,7 +29,8 @@
       "small": 150,
       "very_small": 60,
       "stealthy": 18
-    }
+    },
+    "air_maximum_nm": 260
   },
   "notes": "Ranges and generation: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Doyle sheet. The 5 s scan interval is an estimate."
 }
