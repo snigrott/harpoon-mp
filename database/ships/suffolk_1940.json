@@ -8,7 +8,7 @@
     "original_id": null,
     "url": "https://en.wikipedia.org/wiki/HMS_Suffolk_(55)"
   },
-  "notes": "Pre-1941 surface-radar fit: Type 284 removed. Retains source-documented rebuilt configuration, removed torpedo tubes, and single 4-inch mounts remain unrated. Type 79 air warning not modeled. Firing arcs and gunnery standard 4 are provisional game estimates; physical specifications and fit from the cited sources. Damage points computed by GR-032.",
+  "notes": "Pre-1941 surface-radar fit: Type 284 removed. Retains source-documented rebuilt configuration, removed torpedo tubes, and single 4-inch mounts remain unrated. Type 79 air warning not modeled. Firing arcs and gunnery standard 4 are provisional game estimates; physical specifications and fit from the cited sources. Damage points computed by GR-032. 15% off for a ship laid down before 1925 (GR-026).",
   "class_name": "County (Kent)",
   "hull_number": null,
   "ship_type": "Heavy Cruiser",
@@ -99,7 +99,7 @@
     },
     "game_horizon_category": "cruiser",
     "max_speed_kts": 31.5,
-    "damage_points": 393,
+    "damage_points": 334,
     "in_service_year": 1928,
     "acoustic_model": {
       "passive_noise_class": "loud",

@@ -10,13 +10,13 @@ Follow [SOURCES.md](../SOURCES.md), [DATABASE_FORMULAS.md](DATABASE_FORMULAS.md)
 
 | ID | Profile | Standard t | Calculated DP | Source |
 |---|---|---:|---:|---|
-| 999000500 | Renown [1940] | 31242 | 846 | [specifications](https://en.wikipedia.org/wiki/HMS_Renown_(1916)) |
-| 999000501 | Suffolk [1940] | 9906 | 393 | [specifications](https://en.wikipedia.org/wiki/HMS_Suffolk_(55)) |
+| 999000500 | Renown [1940] | 31242 | 719 | [specifications](https://en.wikipedia.org/wiki/HMS_Renown_(1916)) |
+| 999000501 | Suffolk [1940] | 9906 | 334 | [specifications](https://en.wikipedia.org/wiki/HMS_Suffolk_(55)) |
 | 999000502 | Southampton / Sheffield [1940] | 9246 | 376 | [specifications](https://en.wikipedia.org/wiki/HMS_Sheffield_(C24)) |
 | 999000503 | Tribal [1940] | 1884 | 130 | [specifications](https://en.wikipedia.org/wiki/Tribal-class_destroyer_(1936)) |
 | 999000504 | Scharnhorst / Gneisenau [1940] | 32615 | 871 | [specifications](https://www.navypedia.org/ships/germany/ger_bb_scharnhorst.htm) |
 | 999000505 | Admiral Hipper [1940] | 14050 | 496 | [specifications](https://navypedia.org/ships/germany/ger_cr_hipper.htm) |
-| 999000506 | Warspite [1940] | 31818 | 856 | [specifications](https://en.wikipedia.org/wiki/HMS_Warspite_(03)) |
+| 999000506 | Warspite [1940] | 31818 | 728 | [specifications](https://en.wikipedia.org/wiki/HMS_Warspite_(03)) |
 | 999000507 | G / H class [1940] | 1365 | 105 | [specifications](https://en.wikipedia.org/wiki/G_and_H-class_destroyer) |
 | 999000508 | Type 1934 [1940] | 2259 | 147 | [specifications](https://en.wikipedia.org/wiki/Type_1934_destroyers) |
 | 999000509 | Type 1934A [1940] | 2256 | 147 | [specifications](https://naval-encyclopedia.com/ww2/germany/1934a-type-destroyers.php) |
@@ -89,10 +89,10 @@ Seven new ship profiles and eight mount variants from public ship specifications
 
 | ID | Profile | Standard t | DP | Source |
 |---|---|---:|---:|---|
-| 999000529 | Repulse [1940] | 32200 | 863 | [specification](https://en.wikipedia.org/wiki/HMS_Repulse_(1916)) |
-| 999000530 | Valiant [1940] | 31036 | 842 | [specification](https://www.historyofwar.org/articles/weapons_HMS_Valiant.html) |
-| 999000531 | Rodney [1940] | 33730 | 890 | [specification](https://navypedia.org/ships/uk/brit_bb1_nelson.htm) |
-| 999000532 | Resolution [1940] | 29150 | 808 | [specification](https://en.wikipedia.org/wiki/HMS_Resolution_(09)) |
+| 999000529 | Repulse [1940] | 32200 | 734 | [specification](https://en.wikipedia.org/wiki/HMS_Repulse_(1916)) |
+| 999000530 | Valiant [1940] | 31036 | 716 | [specification](https://www.historyofwar.org/articles/weapons_HMS_Valiant.html) |
+| 999000531 | Rodney [1940] | 33730 | 757 | [specification](https://navypedia.org/ships/uk/brit_bb1_nelson.htm) |
+| 999000532 | Resolution [1940] | 29150 | 687 | [specification](https://en.wikipedia.org/wiki/HMS_Resolution_(09)) |
 | 999000533 | Arethusa / Galatea [1940] | 5220 | 257 | [specification](https://www.navypedia.org/ships/uk/brit_cr_arethusa.htm) |
 | 999000534 | Aurora / Penelope [1940] | 5270 | 258 | [specification](https://www.navypedia.org/ships/uk/brit_cr_arethusa.htm) |
 | 999000535 | Lützow (ex-Deutschland) [1940] | 10600 | 411 | [specification](https://www.navypedia.org/ships/germany/ger_cr_deutschland.htm) |

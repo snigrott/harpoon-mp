@@ -8,7 +8,7 @@
     "original_id": null,
     "url": "https://en.wikipedia.org/wiki/HMS_Hood"
   },
-  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 43,355 t standard. 42,670 long tons is her displacement at load, the nearest figure to standard in the article. Speed as in 1941. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 43,355 t standard. 42,670 long tons is her displacement at load, the nearest figure to standard in the article. Speed as in 1941. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship. 15% off for a ship laid down before 1925 (GR-026).",
   "class_name": "Admiral",
   "hull_number": null,
   "ship_type": "Battlecruiser",
@@ -118,13 +118,13 @@
     "armor": {
       "belt_cm": 30.5,
       "deck_cm": 10.1,
-      "torpedo_protection_dp": 105,
+      "torpedo_protection_dp": 90,
       "basis": "estimated",
       "notes": "Belt 12 in; three thin decks added together: 1.75 in, 0.75 in and 1.5 in, thicker over the magazines (https://en.wikipedia.org/wiki/HMS_Hood). PROVISIONAL: torpedo protection, as a share of the damage points; no public damage figure was found."
     },
     "game_horizon_category": "battleship",
     "max_speed_kts": 30,
-    "damage_points": 1053,
+    "damage_points": 895,
     "in_service_year": 1920,
     "acoustic_model": {
       "passive_noise_class": "loud",
