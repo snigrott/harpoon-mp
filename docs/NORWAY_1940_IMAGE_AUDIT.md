@@ -1,0 +1,63 @@
+# Norway 1940 platform image audit
+
+All 57 platform profiles (including 49 deployed profiles and eight catalogue-only profiles) have an image. The six existing credited photos are reused byte-for-byte; the other 51 were downloaded from Wikimedia Commons after checking the file license, resized to fit 640 × 480 and converted to JPEG. Image filename prefixes follow GR-077. Unknown photographer or exact identity/variant remains unknown. A later photograph, restoration, foreign variant, modern facility view or class representative is illustrative, not evidence of the exact 1940 fitting. Copyright/license and source are in `database/images/CREDITS.csv`; matching `.txt` files carry individual identification notes.
+
+| ID | Database profile | Scenario units | Image | Identification | Source |
+|---|---|---:|---|---|---|
+| 999000276 | Generic Coastal Cargo Ship | 2 | `Ship_999000276.jpg` | Generic coaster photo, modern; exact fictional supply auxiliary identity unknown. | [Commons file](https://commons.wikimedia.org/wiki/File:Warnem%C3%BCnde_Handelsschiff_(01)_2006-09-21.JPG) |
+| 999000500 | Renown [1940] | 1 | `Ship_999000500.jpg` | Earlier (1920) view of Renown; 1940 fit differs. | [Commons file](https://commons.wikimedia.org/wiki/File:HMS_Renown_in_1920_(9916489503607636).jpg) |
+| 999000501 | Suffolk [1940] | 1 | `Ship_999000501.jpg` | Suffolk class representative | Repository credits |
+| 999000502 | Southampton / Sheffield [1940] | 2 | `Ship_999000502.jpg` | Sheffield class representative | Repository credits |
+| 999000503 | Tribal [1940] | 4 | `Ship_999000503.jpg` | Cossack / Tribal class representative | Repository credits |
+| 999000504 | Scharnhorst / Gneisenau [1940] | 2 | `Ship_999000504.jpg` | Scharnhorst class representative (later fit) | Repository credits |
+| 999000505 | Admiral Hipper [1940] | 1 | `Ship_999000505.jpg` | Admiral Hipper class/ship photograph; exact date/fit unknown. | [Commons file](https://commons.wikimedia.org/wiki/File:Bundesarchiv_DVM_10_Bild-23-63-24,_Schwerer_Kreuzer_%22Admiral_Hipper%22.jpg) |
+| 999000506 | Warspite [1940] | 1 | `Ship_999000506.jpg` | Warspite photographed in 1942, not exact 1940 fit. | [Commons file](https://commons.wikimedia.org/wiki/File:HMS_Warspite,_Indian_Ocean_1942.jpg) |
+| 999000507 | G / H class [1940] | 3 | `Ship_999000507.jpg` | HMS Hasty class representative; individual hulls and 1940 fittings differ. | [Commons file](https://commons.wikimedia.org/wiki/File:HMS_Hasty.jpg) |
+| 999000508 | Type 1934 [1940] | 1 | `Ship_999000508.jpg` | Richard Beitzen representative of Type 1934. | [Commons file](https://commons.wikimedia.org/wiki/File:Bundesarchiv_DVM_10_Bild-23-63-25,_Zerst%C3%B6rer_%22Richard_Beitzen%22.jpg) |
+| 999000509 | Type 1934A [1940] | 2 | `Ship_999000509.jpg` | Paul Jacobi period identification illustration; photographer unknown. | [Commons file](https://commons.wikimedia.org/wiki/File:Paul_Jakobi.jpg) |
+| 999000510 | Type 1936 [1940] | 2 | `Ship_999000510.jpg` | Wilhelm Heidkamp class representative. | [Commons file](https://commons.wikimedia.org/wiki/File:Z21_Wilhelm_Heidkamp_-_NH_83980.jpg) |
+| 999000518 | Königsberg [1940] | 2 | `Ship_999000518.jpg` | K-class cruiser; exact individual hull/fit unknown. | [Commons file](https://commons.wikimedia.org/wiki/File:Bundesarchiv_DVM_10_Bild-23-63-35,_Leichter_Kreuzer_der_%22K-Klasse%22.jpg) |
+| 999000529 | Repulse [1940] | 1 | `Ship_999000529.jpg` | Repulse and Renown in late 1920s; 1940 fittings differ. | [Commons file](https://commons.wikimedia.org/wiki/File:Renown-7.jpg) |
+| 999000530 | Valiant [1940] | 0 | `Ship_999000530.jpg` | Valiant, earlier view; 1940 fit differs. | [Commons file](https://commons.wikimedia.org/wiki/File:HMS_Valiant_(1914).jpg) |
+| 999000531 | Rodney [1940] | 1 | `Ship_999000531.jpg` | Rodney after refit; exact 1940 fit not represented. | [Commons file](https://commons.wikimedia.org/wiki/File:HMS_Rodney_after_refitting_at_Liverpool.jpg) |
+| 999000532 | Resolution [1940] | 0 | `Ship_999000532.jpg` | Resolution period photograph; date/fit may differ. | [Commons file](https://commons.wikimedia.org/wiki/File:The_Royal_Navy_during_the_Second_World_War_A11792_(cropped).jpg) |
+| 999000533 | Arethusa / Galatea [1940] | 1 | `Ship_999000533.jpg` | Galatea class representative. | [Commons file](https://commons.wikimedia.org/wiki/File:HMS_Galatea_AWM_302395.jpeg) |
+| 999000534 | Aurora / Penelope [1940] | 1 | `Ship_999000534.jpg` | Aurora photograph; exact date or fit unknown. | [Commons file](https://commons.wikimedia.org/wiki/File:Photograph_of_the_HMS_Aurora_-_DPLA_-_3f99bee6ea3de0f696b79ef86e62631d.jpg) |
+| 999000535 | Lützow (ex-Deutschland) [1940] | 1 | `Ship_999000535.jpg` | Deutschland in 1935, before renaming to Lützow. | [Commons file](https://commons.wikimedia.org/wiki/File:German_cruiser_Deutschland_in_1935.jpg) |
+| 999000537 | Swordfish I [1940] | 2 | `Aircraft_999000537.jpg` | Preserved/restored Swordfish at 2013 airshow. | [Commons file](https://commons.wikimedia.org/wiki/File:Shoreham_Airshow_2013_(9700275620).jpg) |
+| 999000538 | Skua II [1940] | 4 | `Aircraft_999000538.jpg` | Period Blackburn Skua image; exact variant/fit unknown. | [Commons file](https://commons.wikimedia.org/wiki/File:15_Blackburn_Skua,_Bristol_Perseus_(15650612347).jpg) |
+| 999000539 | Roc I [1940] | 1 | `Aircraft_999000539.jpg` | Blackburn Roc; photographer unknown if not identified by source. | [Commons file](https://commons.wikimedia.org/wiki/File:Blackburn_Roc.jpg) |
+| 999000540 | Sea Gladiator [1940] | 2 | `Aircraft_999000540.jpg` | Gloster Gladiator family representative, not confirmed Sea Gladiator. | [Commons file](https://commons.wikimedia.org/wiki/File:Gloster_Gladiator_7985K.jpg) |
+| 999000541 | Walrus I [1940] | 1 | `Aircraft_999000541.jpg` | Walrus photograph aboard HMS Bermuda; exact 1940 fit unknown. | [Commons file](https://commons.wikimedia.org/wiki/File:HMS_Bermuda_aircraft_(cropped).jpg) |
+| 999000542 | Ark Royal [1940] | 1 | `Ship_999000542.jpg` | Ark Royal; exact 1940 air group not represented. | [Commons file](https://commons.wikimedia.org/wiki/File:HMS_Ark_Royal_h79167.jpg) |
+| 999000543 | Glorious [1940] | 1 | `Ship_999000543.jpg` | Glorious photo; exact date/fit unknown. | [Commons file](https://commons.wikimedia.org/wiki/File:HMS_Glorious_FL22991.jpg) |
+| 999000544 | Furious [1940] | 1 | `Ship_999000544.jpg` | Furious photo; exact date/fit unknown. | [Commons file](https://commons.wikimedia.org/wiki/File:HMS_Furious-15.jpg) |
+| 999000545 | Gladiator II [1940] | 2 | `Aircraft_999000545.jpg` | Preserved Gladiator; exact Mk II identity unknown. | [Commons file](https://commons.wikimedia.org/wiki/File:Gloster_Gladiator_7985K.jpg) |
+| 999000546 | Hurricane I [1940] | 2 | `Aircraft_999000546.jpg` | Restored Hurricane I; modern flight photograph. | [Commons file](https://commons.wikimedia.org/wiki/File:Hawker_Hurricane_I_%27R4118_UP-W%27_(G-HUPW)_(41455530471).jpg) |
+| 999000547 | Bf 109 E-3 [1940] | 4 | `Aircraft_999000547.jpg` | Bf 109 family photo; exact E-3 variant uncertain. | [Commons file](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-662-6659-37,_Flugzeug_Messerschmitt_Me_109.jpg) |
+| 999000548 | Bf 110 C [1940] | 3 | `Aircraft_999000548.jpg` | Bf 110 family photo; exact C variant/fit uncertain. | [Commons file](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-377-2801-013,_Flugzeug_Messerschmitt_Me_110.jpg) |
+| 999000549 | Ju 88 A-1 [1940] | 2 | `Aircraft_999000549.jpg` | Ju 88 family photo; exact A-1 variant uncertain. | [Commons file](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-363-2258-11,_Flugzeug_Junkers_Ju_88_(cropped).jpg) |
+| 999000550 | He 111 H-3 [1940] | 2 | `Aircraft_999000550.jpg` | He 111 family photo; exact H-3 variant uncertain. | [Commons file](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-343-0694-21,_Belgien-Frankreich,_Flugzeug_Heinkel_He_111.jpg) |
+| 999000551 | Ju 87 R-2 [1940] | 2 | `Aircraft_999000551.jpg` | Ju 87 D aircraft in 1943; family representative only, not R-2. | [Commons file](https://commons.wikimedia.org/wiki/File:Junkers_Ju_87Ds_in_flight_Oct_1943.jpg) |
+| 999000552 | Bardufoss [1940] | 1 | `Facility_999000552.jpg` | Modern Bardufoss flight-line photo; not 1940 facilities. | [Commons file](https://commons.wikimedia.org/wiki/File:C-141B_Starlifter_at_Bardufoss.JPEG) |
+| 999000553 | Værnes [1940] | 1 | `Facility_999000553.jpg` | Modern Værnes aerial view; historical runway layout differs. | [Commons file](https://commons.wikimedia.org/wiki/File:Vaernes2016.jpg) |
+| 999000554 | Sola [1940] | 1 | `Facility_999000554.jpg` | Modern Sola aerial view; historical runway layout differs. | [Commons file](https://commons.wikimedia.org/wiki/File:ENZV_Aerial_2011.JPG) |
+| 999000555 | Gladiator I/II [Norway 1940] | 0 | `Aircraft_999000555.jpg` | Gladiator family photo; Norwegian identity unknown. | [Commons file](https://commons.wikimedia.org/wiki/File:Gloster_Gladiator_7985K.jpg) |
+| 999000556 | Fokker C.V-D [Norway 1940] | 0 | `Aircraft_999000556.jpg` | Swiss Fokker C.V-E; family representative, not Norwegian C.V-D. | [Commons file](https://commons.wikimedia.org/wiki/File:Fokker_C.V-E_van_de_schweizerischen_Fliegertruppe_2161_027164.jpg) |
+| 999000557 | Douglas DT-2 [Norway 1940] | 0 | `Aircraft_999000557.jpg` | US Navy Douglas DT-2 family photograph, not Norwegian service. | [Commons file](https://commons.wikimedia.org/wiki/File:Douglas_DT-2_taking_off_from_USS_Langley_(CV-1)_on_2_April_1925_(NH_93180).jpg) |
+| 999000558 | He 115N [Norway 1940] | 2 | `Aircraft_999000558.jpg` | Finnish He 115; family representative, Norwegian identity unknown. | [Commons file](https://commons.wikimedia.org/wiki/File:Heinkel_He_115_Finland_Air_Force.jpg) |
+| 999000559 | He 115 B-1 [1940] | 0 | `Aircraft_999000559.jpg` | Finnish He 115; exact B-1 variant unknown. | [Commons file](https://commons.wikimedia.org/wiki/File:Heinkel_He_115_Finland_Air_Force.jpg) |
+| 999000560 | Do 18 D-1 [1940] | 1 | `Aircraft_999000560.jpg` | Dornier Do 18 family photo; exact D-1 variant unknown. | [Commons file](https://commons.wikimedia.org/wiki/File:Dornier_Do_18_ExCC.jpg) |
+| 999000561 | Fw 200 C-1 [1940] | 1 | `Aircraft_999000561.jpg` | Fw 200 C family photo; exact C-1 fit unknown. | [Commons file](https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_146-1978-043-02,_Focke-Wulf_Fw_200_C_Condor.jpg) |
+| 999000562 | Ar 196 [1940] | 0 | `Aircraft_999000562.jpg` | Ar 196 family representative | Repository credits |
+| 999000563 | Hudson I [1940] | 1 | `Aircraft_999000563.jpg` | Hudson family (later A-29 variant, not exact Mk I) | Repository credits |
+| 999000564 | Sunderland I [1940] | 1 | `Aircraft_999000564.jpg` | Sunderland Mk V, later variant; family representative only. | [Commons file](https://commons.wikimedia.org/wiki/File:Short_Sunderland_Mk_V_ExCC.jpg) |
+| 999000565 | Blenheim IV [1940] | 0 | `Aircraft_999000565.jpg` | Restored Bristol Blenheim; exact IV variant identity unknown. | [Commons file](https://commons.wikimedia.org/wiki/File:Blenheim_-_RIAT_2015_(19998104414).jpg) |
+| 999000566 | Bodø emergency strip [1940] | 1 | `Facility_999000566.jpg` | Modern Bodø airport site; not 1940 emergency strip configuration. | [Commons file](https://commons.wikimedia.org/wiki/File:Bod%C3%B8_lufthavn.jpg) |
+| 999000567 | Fornebu [1940] | 1 | `Facility_999000567.jpg` | Fornebu aerial site photograph; exact 1940 layout unknown. | [Commons file](https://commons.wikimedia.org/wiki/File:Fornebu_aerial_photo.jpeg) |
+| 999000568 | Kjevik [1940] | 1 | `Facility_999000568.jpg` | Modern Kjevik site view; historical runway layout differs. | [Commons file](https://commons.wikimedia.org/wiki/File:KRS_Approach_RWY04.jpg) |
+| 999000569 | Skattøra seaplane station [1940] | 1 | `Facility_999000569.jpg` | Period Skattøra photograph from May 1940; shows seaplane maintenance. | [Commons file](https://commons.wikimedia.org/wiki/File:Skatt%C3%B8ra_1940-05-28.png) |
+| 999000575 | Type VIIB [1940] | 1 | `Submarine_999000575.jpg` | U-52, Type VIIB; exact date unknown. | [Commons file](https://commons.wikimedia.org/wiki/File:U_52.jpg) |
+| 999000576 | Type IXA [1940] | 1 | `Submarine_999000576.jpg` | U-37 Type IXA, photographed 1940. | [Commons file](https://commons.wikimedia.org/wiki/File:U37_Lorient_1940.jpg) |
+| 999000577 | S class Group II [1940] | 1 | `Submarine_999000577.jpg` | HMS Shark, S-class Group II; exact date unknown. | [Commons file](https://commons.wikimedia.org/wiki/File:HMS_Shark.jpg) |
+| 999000578 | T class Group I [1940] | 1 | `Submarine_999000578.jpg` | HMS Triton, T-class Group I; exact date unknown. | [Commons file](https://commons.wikimedia.org/wiki/File:HMS_Triton.jpg) |
