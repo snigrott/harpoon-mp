@@ -1,0 +1,198 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "tutorial_5_minesweeping",
+    "title": "Tutorial 5: Clearing Mines",
+    "description": "The harbour of Kaohsiung is closed by two lines of mines, and the three merchants of the other tutorials wait outside. Marking a mined area, sweeping a lane with a ship and a helicopter, and leading ships through it. About four hours of game time, nearly all of it at high speed. Play it as BLUE. The operation is invented."
+  },
+  "time": {
+    "start_time_utc": "2026-05-13T00:00:00Z",
+    "duration_min": 600
+  },
+  "environment": {
+    "sea_state": 1,
+    "thermal_layer": "none",
+    "visibility_percent": 100,
+    "game_sensor_environment": {
+      "rain": "none",
+      "terrain_screens": []
+    },
+    "game_surface_horizon_scale_nm": 8.8
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 22.55,
+    "center_lon": 120.2,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "objectives": [
+        {
+          "type": "reach",
+          "units": [
+            11,
+            12,
+            13
+          ],
+          "count": 2,
+          "points": 40,
+          "decides": true,
+          "place": {
+            "latitude": 22.567,
+            "longitude": 120.288,
+            "radius_nm": 0.7
+          },
+          "text": "Bring two of the three merchants into Kaohsiung"
+        }
+      ],
+      "name": "United States Navy",
+      "briefing": "PLACEHOLDER",
+      "relations": {
+        "RED": "hostile",
+        "NEUTRAL": "neutral"
+      },
+      "rules_of_engagement": {
+        "weapons_air": "tight",
+        "weapons_surface": "tight",
+        "weapons_subsurface": "tight",
+        "radar": "active",
+        "sonar": "passive"
+      }
+    },
+    {
+      "id": "RED",
+      "name": "PLA Navy",
+      "briefing": "Nothing to do here: the mines are laid. Play this scenario as BLUE.",
+      "relations": {
+        "BLUE": "hostile",
+        "NEUTRAL": "neutral"
+      },
+      "rules_of_engagement": {
+        "weapons_air": "hold",
+        "weapons_surface": "hold",
+        "weapons_subsurface": "hold"
+      },
+      "minefields": [
+        {
+          "weapon_id": 999000304,
+          "from": {
+            "latitude": 22.6025,
+            "longitude": 120.2579
+          },
+          "to": {
+            "latitude": 22.5241,
+            "longitude": 120.2887
+          },
+          "spacing_yd": 300
+        },
+        {
+          "weapon_id": 999000303,
+          "from": {
+            "latitude": 22.5968,
+            "longitude": 120.2409
+          },
+          "to": {
+            "latitude": 22.5184,
+            "longitude": 120.2717
+          },
+          "spacing_yd": 300
+        }
+      ]
+    },
+    {
+      "id": "NEUTRAL",
+      "name": "Merchants"
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 20,
+      "ship_id": 999000306,
+      "name": "USS Chief",
+      "side": "BLUE",
+      "nationality": "United States",
+      "position": {
+        "latitude": 22.5345,
+        "longitude": 120.2
+      },
+      "navigation": {
+        "course_deg": 70,
+        "heading_deg": 70,
+        "speed_kts": 0
+      }
+    },
+    {
+      "unit_id": 21,
+      "ship_id": 999000308,
+      "name": "Sea Dragon 21",
+      "side": "BLUE",
+      "nationality": "United States",
+      "altitude_m": 60,
+      "position": {
+        "latitude": 22.53,
+        "longitude": 120.19
+      },
+      "navigation": {
+        "course_deg": 70,
+        "heading_deg": 70,
+        "speed_kts": 60
+      }
+    },
+    {
+      "unit_id": 11,
+      "ship_id": 999000275,
+      "name": "Formosa Pearl",
+      "side": "BLUE",
+      "emcon": {
+        "radar": "active"
+      },
+      "position": {
+        "latitude": 22.522,
+        "longitude": 120.16
+      },
+      "navigation": {
+        "course_deg": 70,
+        "heading_deg": 70,
+        "speed_kts": 0
+      }
+    },
+    {
+      "unit_id": 12,
+      "ship_id": 999000001,
+      "name": "Ever Harmony",
+      "side": "BLUE",
+      "emcon": {
+        "radar": "active"
+      },
+      "position": {
+        "latitude": 22.505,
+        "longitude": 120.155
+      },
+      "navigation": {
+        "course_deg": 70,
+        "heading_deg": 70,
+        "speed_kts": 0
+      }
+    },
+    {
+      "unit_id": 13,
+      "ship_id": 999000276,
+      "name": "Penghu Trader",
+      "side": "BLUE",
+      "emcon": {
+        "radar": "active"
+      },
+      "position": {
+        "latitude": 22.488,
+        "longitude": 120.15
+      },
+      "navigation": {
+        "course_deg": 70,
+        "heading_deg": 70,
+        "speed_kts": 0
+      }
+    }
+  ]
+}

@@ -219,6 +219,17 @@
           "type": "boolean",
           "description": "Submarines only: has tanks for a crash dive (GR-037)."
         },
+        "minesweeping": {
+          "type": "object",
+          "description": "GR-127. What it can do against mines. Omit if nothing.",
+          "additionalProperties": false,
+          "required": ["gear", "basis"],
+          "properties": {
+            "gear": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["wire", "magnetic", "acoustic", "hunting"]}, "description": "Sweeps against moored mines and influence mines, and sonar with divers or vehicles to hunt single mines."},
+            "together": {"type": "boolean", "description": "Tows a magnetic and an acoustic sweep at the same time. Mines with both fuzes need that. Default false."},
+            "basis": {"enum": ["published", "estimated"]}
+          }
+        },
         "minelaying": {
           "type": "object",
           "description": "GR-113. How fast it can lay mines, and how many it has room for. A scenario says what it carries.",

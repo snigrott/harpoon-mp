@@ -1,0 +1,75 @@
+{
+  "aircraft_id": 999000308,
+  "name": "MH-53E Sea Dragon",
+  "year": 1986,
+  "era": "Cold War",
+  "category": "helicopter",
+  "map_symbol": "011102002200",
+  "operator_country": "United States",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.history.navy.mil/research/histories/naval-aviation-history/naval-aircraft/current-aircraft-inventory/ch-53d-sea-stallion.html"
+  },
+  "description": "U.S. Navy heavy helicopter that tows sweep gear against mines.",
+  "notes": "Mine countermeasures helicopter (GR-127): Mk 103 wire sweep, Mk 104 acoustic and Mk 105 magnetic gear, one at a time. Weights, speeds, range and ceiling from the Naval History and Heritage Command; climb rate from https://aerocorner.com/aircraft/sikorsky-mh-53e-sea-dragon/ ; gear from https://www.usna.edu/NavalAviation/Helicopters/MH53E_SeaDragon.php . ESTIMATES: damage points, radar size and maneuver rating, by comparison with the SH-3 and larger aircraft; it is three times as heavy. Without a published fuel use its turns come from the maneuver rating. Towing is assumed to burn fuel like slow flight.",
+  "characteristics": {
+    "crew": 3,
+    "length_m": 30.2,
+    "height_m": 8.5,
+    "empty_weight_kg": 16482,
+    "max_takeoff_weight_kg": 33339,
+    "engine_model": "T64-GE-416",
+    "engine_count": 3,
+    "engine_power_shp_each": 4380
+  },
+  "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "estimated"
+    },
+    "max_speed_kts": 170,
+    "max_range_nm": 1120,
+    "max_altitude_ft": 18500,
+    "climb_rate_mps": 12.7,
+    "damage_points": 8,
+    "agility": 1,
+    "role": "mine_countermeasures",
+    "radar_signature": "medium",
+    "minesweeping": {
+      "gear": [
+        "wire",
+        "magnetic",
+        "acoustic"
+      ],
+      "together": false,
+      "basis": "published"
+    },
+    "flight": {
+      "engine": "turboshaft",
+      "size": "medium",
+      "maneuver_rating": 1,
+      "speeds_kts": {
+        "low": {
+          "cruise": 150,
+          "full_military": 170
+        },
+        "medium": {
+          "cruise": 150,
+          "full_military": 170
+        }
+      },
+      "cruise_range_nm": 1120,
+      "data_quality": "estimated"
+    }
+  },
+  "references": [
+    {
+      "title": "Naval History and Heritage Command, CH-53A/D/E Sea Stallion and MH-53E Sea Dragon",
+      "url": "https://www.history.navy.mil/research/histories/naval-aviation-history/naval-aircraft/current-aircraft-inventory/ch-53d-sea-stallion.html"
+    }
+  ],
+  "sensors": [],
+  "weapons": []
+}

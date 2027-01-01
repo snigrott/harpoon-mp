@@ -27,6 +27,7 @@ double Simulation::speed_limit_kts(const Entity& e, bool lookout) const {
     if (e.is_submarine && !e.submerged() && e.surfaced_max_speed_kts > 0.0) limit = std::min(limit, e.surfaced_max_speed_kts);
     if (!e.diesels_running()) limit = game_submarine_battery::limit_kts(e.battery, limit);
     if (lookout && e.lookout_limit_kts > 0.0) limit = std::min(limit, e.lookout_limit_kts);
+    if (e.sweeping.phase != game_mines::SweepPhase::None) limit = std::min(limit, sweep_limit_kts(e)); // GR-127: gear in the water.
     return e.press_on ? limit : std::min(limit, sea_limit_kts(e));
 }
 
@@ -383,7 +384,7 @@ void Simulation::pass_point(Entity& e) {
     e.route.erase(e.route.begin());
     if (!e.route.empty()) return;
     ++e.routes_finished;
-    tell_damage(e, "HELM", "end of the route, holding course");
+    if (e.sweeping.phase == game_mines::SweepPhase::None) tell_damage(e, "HELM", "end of the route, holding course");
 }
 
 // The orders planned for the point just reached. They are the unit's own, so an
@@ -611,9 +612,9 @@ void Simulation::mind_sea_floor(Entity& e, bool under_way) {
 
 // How far a vessel can go this way: to the shore, or for a submerged boat to
 // water it cannot stay submerged in.
-double Simulation::room_nm(const Entity& e, double course_deg, double reach_nm) const {
+double Simulation::room_nm(const Entity& e, double course_deg, double reach_nm, bool mines) const {
     double room = sea_room_nm(e.lon, e.lat, course_deg, reach_nm);
-    if (!minefields.empty()) room = std::min(room, own_field_ahead_nm(e, course_deg, reach_nm)); // GR-113.
+    if (mines && mines_known()) room = std::min(room, own_field_ahead_nm(e, course_deg, reach_nm)); // GR-113, GR-127.
     if (!e.submerged() || sonar_conditions.water_depth_m > 0.0 || !sea_depths) return room;
     for (double nm = 0.5; nm < room; nm += 0.5) {
         const auto water = water_at(geo::ahead(e, course_deg, nm));
@@ -640,7 +641,7 @@ void Simulation::get_underway(Entity& e) {
 
 void Simulation::keep_lookout(Entity& e) {
     namespace ground = game_grounding;
-    if ((!coastline && !sea_depths && minefields.empty()) || !e.handles_as_ship()) return;
+    if ((!coastline && !sea_depths && !mines_known()) || !e.handles_as_ship()) return;
     if (e.aground_until_sec >= 0.0) {
         if (sim_time < e.aground_until_sec) return;
         e.aground_until_sec = -1.0;
@@ -652,23 +653,33 @@ void Simulation::keep_lookout(Entity& e) {
     const bool steers_clear = alone && !e.ramming_id && !e.damage.bridge_out && e.ordered_speed_kts.value_or(e.speed_kts) > 0.0;
     if (!steers_clear) {
         e.lookout_course_deg = -1.0; e.lookout_side = 0; e.lookout_limit_kts = 0.0; e.lookout_backing = false;
+        // A player's ship on a route goes round mines, and through safe lanes, by herself. By hand she goes where she is told.
+        if (!alone && !e.route.empty() && mines_known() && !e.laying.type && !e.ramming_id && !e.damage.bridge_out) {
+            const double wanted = e.ordered_heading_deg.value_or(e.heading_deg);
+            const auto way = course_clear_of_mines(e, wanted);
+            if (way.turns) e.lookout_course_deg = way.course_deg;
+            if (way.turns && !e.mines_reported) tell_damage(e, "HELM", way.in_lane ? "takes the safe lane through the mines" : "keeps clear of mines on its route");
+            e.mines_reported = way.turns;
+            if (way.turns) return;
+        }
         if (alone || e.speed_kts < 1.0) return;
         const double reach = std::max(e.speed_kts * ground::WARNING_SEC / 3600.0, e.submerged() ? 2.0 : 0.0); // It rises from 1 nm.
         const double room = room_nm(e, e.course_made_good_deg(), reach);
         const bool near = room < reach;
         if (near && !e.land_reported)
-            tell_damage(e, "HELM", (!minefields.empty() && own_field_ahead_nm(e, e.course_made_good_deg(), reach) <= room ? "one of our minefields ahead, " : e.submerged() ? "land or shoal water ahead, " : "land ahead, ") + std::to_string(std::max(1, static_cast<int>(std::lround(room / e.speed_kts * 60.0)))) + " min");
+            tell_damage(e, "HELM", (mines_known() && own_field_ahead_nm(e, e.course_made_good_deg(), reach) <= room ? "mines ahead, " : e.submerged() ? "land or shoal water ahead, " : "land ahead, ") + std::to_string(std::max(1, static_cast<int>(std::lround(room / e.speed_kts * 60.0)))) + " min");
         e.land_reported = near;
         return;
     }
-    const double wanted = minefields.empty() ? e.ordered_heading_deg.value_or(e.heading_deg) : course_round_own_fields(e, e.ordered_heading_deg.value_or(e.heading_deg));
+    const auto clear = mines_known() ? course_clear_of_mines(e, e.ordered_heading_deg.value_or(e.heading_deg)) : MineCourse{e.ordered_heading_deg.value_or(e.heading_deg)};
+    const double wanted = clear.course_deg;
     double reach = ground::lookout_nm(e.speed_kts);
     if (!e.route.empty()) // Land beyond the next point does not matter yet.
         reach = std::min(reach, std::max(1.0, geo::distance(e, e.route.front())));
     const double course = ground::clear_course(e.heading_deg, wanted, reach, e.lookout_side,
-        [&](double way, double nm) { return room_nm(e, way, nm); });
+        [&](double way, double nm) { return room_nm(e, way, nm, !clear.in_lane); });
     e.lookout_course_deg = e.lookout_side || course != e.ordered_heading_deg.value_or(e.heading_deg) ? course : -1.0;
-    const double ahead = room_nm(e, e.heading_deg, 3.0);
+    const double ahead = room_nm(e, e.heading_deg, 3.0, !clear.in_lane);
     const double astern = sea_room_nm(e.lon, e.lat, e.heading_deg + 180.0, 0.5);
     const bool must_turn = std::abs(game_ship_handling::turn_between(e.heading_deg, course)) > 10.0;
     e.lookout_backing = !e.is_submarine && must_turn && astern > 0.2 && ahead < (e.lookout_backing ? ground::BACKED_OFF_NM : ground::BACK_OFF_NM);

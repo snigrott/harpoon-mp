@@ -143,7 +143,7 @@ void sailing_through() {
         if (!struck) continue;
         CHECK(told(sim, Side::Blue, "strikes a mine") && !told(sim, Side::Red, "mine"));
         CHECK(at(sim, static_cast<uint32_t>(1 + seed)).struck_sec < 0.0); // It looks for nobody who fired.
-        CHECK(sim.build_snapshot(Side::Blue).mines.empty());              // It still does not know where the field is.
+        for (const auto& mark : sim.build_snapshot(Side::Blue).mines) CHECK(mark.kind == MineMarkKind::Danger); // Where it met one, not where the field is (GR-127).
     }
     CHECK(attacks > 200 && std::abs(static_cast<double>(hits) / attacks - 0.30) < 0.08);
 }

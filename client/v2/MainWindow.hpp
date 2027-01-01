@@ -107,8 +107,12 @@ private:
     void askIdentity(uint64_t targetHandle);
     void dropBuoy(uint32_t aircraft, BuoyKind kind);
     // GR-113.
-    struct MineLine { uint32_t unit = 0, type = 0; uint16_t spacing_yd = 0; bool begun = false; double lon = 0.0, lat = 0.0; };
+    enum class MineTask : uint8_t { Lay, Sweep, MarkArea, MarkLane }; // GR-113, GR-127: what two clicks on the map are for.
+    struct MineLine { uint32_t unit = 0, type = 0; uint16_t spacing_yd = 0; bool begun = false; double lon = 0.0, lat = 0.0; MineTask task = MineTask::Lay; uint8_t gear = 0, passes = 1; };
     void addMineItems(QMenu& menu, const TrackState& unit);
+    void addSweepItems(QMenu& menu, const TrackState& unit);
+    void addMineMarkItems(QMenu& menu);
+    void orderSweep(uint32_t unit, uint8_t gear, int passes, const MineMark& lane);
     void pickMineLine(const char* what);
     void minePointPicked(double lon, double lat);
     void sendMineOrder(uint8_t order, CommandPacket command = {});

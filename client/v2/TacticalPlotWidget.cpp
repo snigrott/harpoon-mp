@@ -1129,6 +1129,19 @@ void TacticalPlotWidget::drawMines(QPainter& p) {
         }
         const QRectF around = box.boundingRect();
         if (!QRectF(rect()).adjusted(-60, -60, 60, 60).intersects(around.adjusted(-1, -1, 1, 1))) continue;
+        if (field.kind != MineMarkKind::Field) { // GR-127: a place to keep out of, hatched, or a lane: its two sides, solid once it is safe.
+            TrackState hostile = own; hostile.solution = ContactSolution::Exact; hostile.affiliation = ContactAffiliation::Hostile;
+            const bool danger = field.kind == MineMarkKind::Danger;
+            const QColor ink = danger ? trackColor(hostile) : color;
+            p.setPen(QPen(ink, 1.3, danger || !field.open ? Qt::DashLine : Qt::SolidLine));
+            p.setBrush(danger ? QBrush(ink, Qt::BDiagPattern) : Qt::NoBrush);
+            if (danger) p.drawPolygon(box);
+            else { p.drawLine(box[0], box[1]); p.drawLine(box[3], box[2]); }
+            if (std::max(around.width(), around.height()) < 24.0 || (!danger && !field.begins)) continue;
+            const QString name = QString::fromUtf8(field.name);
+            p.drawText(QPointF(around.right() + 5.0, around.center().y() + 4.0), danger ? name : name.startsWith("Passage") ? name : name + (field.passes ? QString(": swept %1×").arg(field.passes) : QString()) + (field.open ? "" : ", not safe yet"));
+            continue;
+        }
         QColor shade = color;
         shade.setAlpha(field.left ? 45 : 15);
         p.setBrush(QBrush(shade));

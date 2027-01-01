@@ -142,6 +142,21 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
         std::snprintf(mark.name, sizeof(mark.name), "%s", f.type.name.c_str());
         snap.mines.push_back(mark);
     }
+    for (const auto& a : mine_areas) if ((debug_truth || a.side == viewer_side) && !a.only_unit && snap.mines.size() < MAX_MINE_MARKS) { // GR-127.
+        MineMark mark{static_cast<float>(a.from.lon), static_cast<float>(a.from.lat), static_cast<float>(a.to.lon), static_cast<float>(a.to.lat), static_cast<float>(a.width_nm)};
+        mark.kind = MineMarkKind::Danger; mark.id = a.id;
+        std::snprintf(mark.name, sizeof(mark.name), "%s", a.by_hand ? "Mined area" : "Mines met here");
+        snap.mines.push_back(mark);
+    }
+    for (const auto& lane : mine_lanes) if (debug_truth || lane.side == viewer_side)
+        for (size_t i = 1; i < lane.points.size() && snap.mines.size() < MAX_MINE_MARKS; ++i) {
+            const auto &from = lane.points[i - 1], &to = lane.points[i];
+            MineMark mark{static_cast<float>(from.lon), static_cast<float>(from.lat), static_cast<float>(to.lon), static_cast<float>(to.lat), static_cast<float>(lane.width_nm)};
+            mark.kind = MineMarkKind::Lane; mark.id = lane.id; mark.open = lane.open; mark.begins = i == 1;
+            mark.passes = static_cast<uint8_t>(std::min(255.0, std::floor(lane.total_passes())));
+            std::snprintf(mark.name, sizeof(mark.name), lane.no_mines ? "Passage %u" : "Lane %u", lane.id);
+            snap.mines.push_back(mark);
+        }
 
     const std::string& client_event =
         viewer_side == Side::Blue ? blue_client_event_line :
@@ -493,6 +508,9 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
             t.max_dp = static_cast<int16_t>(friendly ? e.max_dp : 0);
             if (friendly) { // GR-113.
                 t.laying_mines = e.laying.type != 0;
+                t.sweep_fit = e.sweep_fit; t.sweeps_both = e.sweeps_both; t.sweep_phase = static_cast<uint8_t>(e.sweeping.phase); t.sweep_gear = e.sweeping.gear;
+                t.sweep_done = static_cast<uint8_t>(e.sweeping.done); t.sweep_passes = static_cast<uint8_t>(e.sweeping.passes);
+                t.sweep_wait_sec = static_cast<float>(std::max(0.0, e.sweeping.until_sec - sim_time));
                 for (const auto& stock : e.mines) {
                     auto& entry = t.mines[t.mine_kinds++];
                     entry.type = static_cast<uint32_t>(stock.type); entry.count = static_cast<uint16_t>(stock.count);
