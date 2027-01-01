@@ -8,7 +8,7 @@
     "original_id": null,
     "url": "https://en.wikipedia.org/wiki/Fubuki-class_destroyer"
   },
-  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 2,083 t standard. Hatsuyuki, Shirayuki, Ayanami, Shikinami and Uranami, with the displacement and speed after the rebuilding of the 1930s. Without radar. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 2,083 t standard. Hatsuyuki, Shirayuki, Ayanami, Shikinami and Uranami, with the displacement and speed after the rebuilding of the 1930s. Without radar. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship. 15% off for an aluminum superstructure, as the publisher rates her (GR-026).",
   "class_name": "Fubuki",
   "hull_number": null,
   "ship_type": "Destroyer",
@@ -98,7 +98,7 @@
     "gunnery_standard": 4,
     "game_horizon_category": "destroyer",
     "max_speed_kts": 34,
-    "damage_points": 139,
+    "damage_points": 118,
     "in_service_year": 1928,
     "acoustic_model": {
       "passive_noise_class": "loud",
