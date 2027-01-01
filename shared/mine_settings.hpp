@@ -1,6 +1,6 @@
 #pragma once
 // GR-113: reads config/mines.json, what a player changes of it, and the records of mines.
-#include "game_mines.hpp"
+#include "game_minesweeping.hpp"
 #include "player_folder.hpp"
 #include <filesystem>
 #include <fstream>
@@ -57,8 +57,47 @@ inline game_mines::Settings read(const nlohmann::json& j) {
     s.margin_nm = number(j, "own_field_margin_nm", 0.0, 5.0);
     return s;
 }
-inline game_mines::Settings load(const std::filesystem::path& root, std::string& problem) {
+// GR-127.
+inline game_mines::SweepRules read_sweeping(const nlohmann::json& all) {
+    const auto& j = all.at("sweeping");
+    game_mines::SweepRules s;
+    size_t i = 0;
+    for (const char* key : {"wire", "magnetic", "acoustic", "hunting"}) {
+        const auto& g = j.at("gear").at(key);
+        s.gear[i++] = {number(g, "width_yd", 10.0, 5000.0), number(g, "most_kts", 1.0, 40.0), number(g, "stream_min", 0.0, 600.0) * 60.0};
+    }
+    for (const auto& [key, rows] : {std::pair{"moored_left_by_a_pass", &s.moored}, std::pair{"influence_left_by_a_pass", &s.influence}}) {
+        const auto& list = j.at(key);
+        if (!list.is_array() || list.size() != rows->size()) throw std::runtime_error(std::string("sweeping.") + key + " needs a number for each of three generations");
+        for (size_t row = 0; row < rows->size(); ++row) {
+            (*rows)[row] = list[row].get<double>();
+            if (!((*rows)[row] >= 0.0 && (*rows)[row] <= 1.0)) throw std::runtime_error(std::string("sweeping.") + key + " is out of range");
+        }
+    }
+    s.least_left = number(j, "least_left", 0.0, 1.0);
+    s.stream_kts = number(j, "stream_most_kts", 0.1, 30.0); s.wire_turn_sec = number(j, "wire_turn_min", 0.0, 600.0) * 60.0;
+    const auto& air = j.at("helicopter");
+    s.helicopter_kts = number(air, "kts", 1.0, 100.0); s.helicopter_pass = number(air, "pass_counts", 0.01, 1.0); s.helicopter_stream_sec = number(air, "stream_min", 0.0, 600.0) * 60.0;
+    const auto& hours = j.at("hours_for_one_mine");
+    if (!hours.is_array() || hours.size() != 2) throw std::runtime_error("sweeping.hours_for_one_mine needs two numbers");
+    s.least_hunt_sec = hours[0].get<double>() * 3600.0; s.most_hunt_sec = hours[1].get<double>() * 3600.0;
+    if (!(s.least_hunt_sec >= 0.0 && s.least_hunt_sec <= s.most_hunt_sec && s.most_hunt_sec <= 100.0 * 3600.0)) throw std::runtime_error("sweeping.hours_for_one_mine is out of range");
+    s.passage_yd = number(j, "passage_yd", 50.0, 10000.0); s.mark_nm = number(j, "mark_nm", 0.1, 10.0); s.run_up_nm = number(j, "run_up_nm", 0.0, 5.0); s.fight_sec = number(j, "fight_min", 0.0, 600.0) * 60.0;
+    return s;
+}
+inline uint8_t sweep_fit(const nlohmann::json& fit) {
+    uint8_t all = 0;
+    for (const auto& entry : fit.at("gear")) {
+        const auto word = entry.get<std::string>();
+        const uint8_t bit = word == "wire" ? game_mines::WIRE : word == "magnetic" ? game_mines::MAGNETIC_SWEEP : word == "acoustic" ? game_mines::ACOUSTIC_SWEEP : word == "hunting" ? game_mines::HUNT : 0;
+        if (!bit) throw std::runtime_error("unknown kind of sweep gear: " + word);
+        all = static_cast<uint8_t>(all | bit);
+    }
+    return all;
+}
+inline game_mines::Settings load(const std::filesystem::path& root, std::string& problem, game_mines::SweepRules* sweeping = nullptr) {
     problem.clear();
+    const auto take = [&](const nlohmann::json& j) { auto s = read(j); auto more = read_sweeping(j); if (sweeping) *sweeping = std::move(more); return s; };
     const auto parse = [](const std::filesystem::path& file) {
         std::ifstream input(file);
         if (!input) throw std::runtime_error("cannot open " + file.string());
@@ -68,10 +107,10 @@ inline game_mines::Settings load(const std::filesystem::path& root, std::string&
     const auto own = player_folder::of(root) / "mines.json";
     std::error_code error;
     if (std::filesystem::exists(own, error)) {
-        try { auto both = supplied; both.merge_patch(parse(own)); return read(both); }
+        try { auto both = supplied; both.merge_patch(parse(own)); return take(both); }
         catch (const std::exception& e) { problem = e.what(); }
     }
-    return read(supplied);
+    return take(supplied);
 }
 
 // A record of category "mine".

@@ -1,7 +1,7 @@
 # GR-113 — Mines
 
 **Date:** 2026-12-31  
-**Status:** Stage 1 of 3 implemented; live acceptance pending  
+**Status:** Stage 1 of 3 implemented, stage 2 in [GR-127](GR-127-minesweeping.md); live acceptance pending  
 **Source:** Harpoon V chapter 13, with 14.1.2 and 14.1.7 for damage; for American mines Annex G of *America's Navy*. Compared with the pages on December 31, 2026; the errata of July 28, 2026 change none of it. The owner's decisions of December 31, 2026: whoever hits a mine knows that it was one, and the computer does not avoid fields that nobody has found.
 
 ## A field
@@ -79,7 +79,7 @@ Refused, with the reason: none aboard, water too deep or too shallow, land, sea 
 
 ## One's own fields
 
-Mines do not know friend from foe. Units under the computer, units that follow others and sides without a player go round the fields of their own side: they steer for the nearest corner. A player's ship gets a warning, *one of our minefields ahead*, and goes where it is told. Enemy fields are avoided by nobody.
+Mines do not know friend from foe. Units under the computer, units that follow others and sides without a player go round the fields of their own side: they steer for the nearest corner, or through a safe lane. So does a player's ship on a route; steered by hand she gets a warning, *mines ahead*, and goes where she is told. Enemy fields that nobody has found are avoided by nobody ([GR-127](GR-127-minesweeping.md)).
 
 ## On the map
 
@@ -91,7 +91,7 @@ The own side's fields: a shaded box with the type and how many are left; dashed 
 
 ## Limitations
 
-- Stage 2: known and suspected enemy fields, safe passages, sweeping and hunting. Stage 3: the computer lays fields; the Scenario Editor; mines that release a torpedo, mobile, antenna and controlled mines.
+- Stage 3: the computer lays fields; the Scenario Editor; mines that release a torpedo, mobile, antenna and controlled mines.
 - A ship in a fight lays as fast as at other times; the rulebook halves it.
 - Mines are aboard besides the usual load. A submarine does not leave torpedoes ashore for them, and their weight does not slow an aircraft.
 - One order lays one line, moored mines at 5 m. For several lines, order several.

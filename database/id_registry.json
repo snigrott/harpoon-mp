@@ -2150,6 +2150,34 @@
       "purpose": "Mines (GR-113)"
     },
     {
+      "id": 999000306,
+      "entity_type": "ship",
+      "path": "database/ships/999000306_avenger_mcm.json",
+      "name": "Avenger [MCM 1]",
+      "purpose": "Mine countermeasures (GR-127)"
+    },
+    {
+      "id": 999000307,
+      "entity_type": "ship",
+      "path": "database/ships/999000307_natya_project_266m.json",
+      "name": "Natya I [Project 266M]",
+      "purpose": "Mine countermeasures (GR-127)"
+    },
+    {
+      "id": 999000308,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000308_mh_53e_sea_dragon.json",
+      "name": "MH-53E Sea Dragon",
+      "purpose": "Mine countermeasures (GR-127)"
+    },
+    {
+      "id": 999000309,
+      "entity_type": "facility",
+      "path": "database/facilities/999000309_kaohsiung.json",
+      "name": "Kaohsiung",
+      "purpose": "Base for the helicopter of Tutorial 5 (GR-127)"
+    },
+    {
       "id": 999000450,
       "entity_type": "weapon",
       "path": "database/weapons/999000450_s_5.json",

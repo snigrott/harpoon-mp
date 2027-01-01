@@ -1,0 +1,34 @@
+{
+  "facility_id": 999000309,
+  "name": "Kaohsiung",
+  "class_name": "Air Base",
+  "category": "air_base",
+  "map_symbol": "20121301",
+  "operator_country": "Taiwan",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "International airport beside the harbour of Kaohsiung.",
+  "notes": "Position, runway and elevation from SkyVector. Damage points and aircraft capacity as for every base (GR-052). A civil airport: no radar or weapons are asserted.",
+  "location": {
+    "latitude": 22.577,
+    "longitude": 120.3503,
+    "elevation_m": 9
+  },
+  "runways_m": [
+    3150
+  ],
+  "game_attributes": {
+    "damage_points": 300,
+    "aircraft_capacity": 40,
+    "helicopter_spots": 4,
+    "game_horizon_category": "high"
+  },
+  "references": [
+    {
+      "title": "SkyVector, Kaohsiung International Airport (RCKH)",
+      "url": "https://skyvector.com/airport/RCKH/Kaohsiung-International-Airport"
+    }
+  ]
+}
