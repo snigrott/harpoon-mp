@@ -10,7 +10,7 @@
 4. **When you finish,** move the item to **Done** with its rule page and pull request, take your line out of the table below, and add one to **Log**, all in the pull request of the work itself.
 5. No passwords, tokens or private details: the repository is public. Rules belong in `rules/`, plans in `docs/`.
 
-**Do not build twice on GitHub.** Every push to an open pull request and every merge starts a build of all tests.
+**Do not build twice on GitHub.** Every push to an open pull request starts a build of the quick tests.
 
 - Test on your own machine, and push when the work is ready, not after each step.
 - A change to this page alone needs no build: put `[skip ci]` in the message of the commit **and** of the merge. Never do that for code, data, or anything that a test reads.
@@ -530,6 +530,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2027-01-01 | Claude, for Dale (Harpoon sources) | Radar maximums for every search radar that has one, and a formula for them from 36 American ship radars. CMO figures for the radars of the A-6E, Tu-22M3, Ka-25 and Ka-27 (GR-020). S14 is new. |
 | 2027-01-01 | Claude, for Lunhoa (mines session) | Mines, stage 2 (X4, GR-127): marks for mines met, safe lanes and passages, sweeping by ships and helicopters, hunting. Avenger, Natya and MH-53E and Kaohsiung airport (catalogue ids 999000306 to 999000309), Tutorial 5. |
 | 2027-01-01 | Claude, for Dale (Harpoon sources) | A small default scenario, 23 units: on each side two ships with a helicopter, a submarine and a base with five aircraft; three merchants. The old one, 148 units, is `tests/scenarios/norwegian_sea_large.json`, for tests only. |
+| 2027-01-01 | Claude, for Dale (Harpoon sources) | Quick tests and GitHub checks for 3 to 5 minutes a merge: tests about a few ships no longer play the large scenario, six long battles carry the label `long` and run at night, the game and the client are checked side by side, a merge does not test again, and release builds run at night or with the label `full-tests`. |
 
 - Norway aviation follow-up (PR #269): IDs 999000536–999000578 allocated; unused 579–599 released on merge. Historical period carrier, land and maritime aircraft, facilities, four submarine classes, mine and free bombs added; depth-charge runtime omitted pending ASW engine work. Sources and limitations in [catalogue notes](docs/NORWAY_1940_CATALOG.md). No shared engine code changed.
 

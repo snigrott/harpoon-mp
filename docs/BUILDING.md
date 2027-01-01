@@ -134,6 +134,8 @@ QT_QPA_PLATFORM=offscreen ctest --preset dev
 
 This compiles several times faster, into `build-dev/`, but the game runs slower. Play the release build. `QT_QPA_PLATFORM=offscreen` is for Linux without a screen; leave it out elsewhere.
 
+The preset leaves out the long battles, which run at night. `ctest --test-dir build-dev -L long -j4` runs those.
+
 To build and run only what your change touches:
 
 ```sh
@@ -154,7 +156,7 @@ With `ccache` (macOS and Linux), unchanged source is not compiled twice in any b
 
 ## 6. Automatic builds and the installer
 
-`Build and test 2.7` on GitHub runs a **Quick check** for every pull request and merge: the `dev` build on Ubuntu 24.04 with all tests. The Debian 13 release build runs as well when a change touches the server, the protocol, the launchers or the build itself, and at night. **Windows and macOS are built only when somebody starts them by hand.** A passed check does not replace trying the game.
+`Build and test 2.7` on GitHub runs a **Quick check** for every pull request: the `dev` build on Ubuntu 24.04 with the quick tests, the game and the client side by side. After a merge it only compiles. The Debian 13 release build with all tests, the long battles too, runs at night, for a pull request labelled `full-tests`, and by hand. **Windows and macOS are built only when somebody starts them by hand.** A passed check does not replace trying the game.
 
 The [Launchers workflow](https://github.com/snigrott/harpoon-mp/actions/workflows/old-mac.yml), also by hand, runs `build_and_run` itself on fresh Debian, Ubuntu, Linux Mint, macOS and Windows computers, or on those you choose. Use it after a change to the launchers, `CMakeLists.txt` or the packages they install.
 
