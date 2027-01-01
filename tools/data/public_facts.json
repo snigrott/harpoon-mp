@@ -463,6 +463,49 @@
         "submarine"
       ],
       "submerged_range_nm": 80
+    },
+    {
+      "record": "ships/norway_draug_1940.json",
+      "source": "https://www.navypedia.org/ships/norway/no_dd_draug.htm",
+      "full_t": 578,
+      "modifiers": [
+        "laid_down_before_1925"
+      ]
+    },
+    {
+      "record": "ships/norway_sleipner_1940.json",
+      "source": "https://myownonpmirror.com/ships/norway/no_dd_sleipner.html",
+      "standard_t": 597,
+      "full_t": 708,
+      "modifiers": [
+        "aluminum_superstructure"
+      ]
+    },
+    {
+      "record": "ships/norway_odin_1940.json",
+      "source": "https://www.navypedia.org/ships/norway/no_dd_odin.htm",
+      "standard_t": 632,
+      "full_t": 719,
+      "modifiers": [
+        "aluminum_superstructure"
+      ]
+    },
+    {
+      "record": "ships/norway_froya_1940.json",
+      "source": "https://en.wikipedia.org/wiki/HNoMS_Fr%C3%B8ya",
+      "standard_t": 595,
+      "full_t": 760,
+      "modifiers": [
+        "minelayer",
+        "laid_down_before_1925"
+      ]
+    },
+    {
+      "record": "ships/norway_otra_1940.json",
+      "source": "https://naval-encyclopedia.com/ww2/royal-norwegian-navy.php",
+      "standard_t": 320,
+      "full_t": 370,
+      "modifiers": []
     }
   ],
   "ship_yardsticks": [
@@ -2052,6 +2095,33 @@
       "rounds_per_minute": 17.5,
       "max_yd": 19470,
       "source": "https://www.navweaps.com/Weapons/WNGER_88mm-78_skc31.php"
+    },
+    {
+      "record": "weapons/999000579_76mm_40_armstrong_n_single.json",
+      "caliber_mm": 76,
+      "he_kg": 5.67,
+      "rounds_per_minute": 15,
+      "max_yd": 11750,
+      "source": "https://www.navweaps.com/Weapons/WNBR_3-40_mk1.php",
+      "notes": "ESTIMATED GR-069. Norwegian Armstrong N type documented by Navypedia for Draug. The related Elswick Pattern N/12-pounder family data are a game proxy, not verified Norwegian ammunition, performance or mounting data."
+    },
+    {
+      "record": "weapons/999000580_100mm_40_bofors_single.json",
+      "caliber_mm": 100,
+      "he_kg": 19.5,
+      "rounds_per_minute": 13.5,
+      "max_yd": 15190,
+      "source": "https://www.navweaps.com/Weapons/WNNOR_39-40_Bofors.php",
+      "notes": "ESTIMATED GR-069. Documented Bofors projectile and midpoint of published rate; source states range unknown. 7.5 nm extreme band is an explicitly fictional balance proxy for this game (not historical range), encoded as 15190 yd only for formula consistency."
+    },
+    {
+      "record": "weapons/999000581_40mm_56_bofors_single.json",
+      "caliber_mm": 40,
+      "he_kg": 0.9,
+      "rounds_per_minute": 85,
+      "max_yd": 11019,
+      "source": "https://www.navweaps.com/Weapons/WNUS_4cm-56_mk12.php",
+      "notes": "ESTIMATED GR-069. Same game damage-band convention as the existing Bofors family entry, but a single mount and six-round inventory burst. Practical rate/round and range are family proxies, not measured Norwegian installation performance. No missile defense rating."
     }
   ],
   "mines": [

@@ -1,0 +1,106 @@
+{
+  "ship_id": 999000586,
+  "name": "Otra class minesweeper [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://naval-encyclopedia.com/ww2/royal-norwegian-navy.php"
+  },
+  "notes": "Purpose-built minesweeper hull; no sweeping or laying capability asserted before mechanics and verified period equipment are available. All magazine allowances and arcs are game estimates. Generic visual director proxy, no unverified radar or sonar. No unverified torpedo or mine load substituted. Unrated equipment listed below.",
+  "class_name": "Otra class minesweeper",
+  "hull_number": null,
+  "ship_type": "Minesweeper",
+  "map_symbol": "30120200",
+  "operator_country": "Norway",
+  "characteristics": {
+    "year_commissioned": 1939,
+    "displacement_standard_t": 320,
+    "displacement_full_t": 370,
+    "length_m": 52.1,
+    "beam_m": 7,
+    "draft_m": 2,
+    "crew": 25,
+    "propulsion": {
+      "name": "Triple-expansion steam engines",
+      "shaft_count": 2
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII; generic visual fire-control proxy)",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000581,
+      "label": "40 mm/56 Bofors M36 single [6 rnds]",
+      "mounts": 1,
+      "quantity": 100,
+      "firing_arc": "ALL",
+      "firing_arc_status": "estimated"
+    }
+  ],
+  "mounts": [
+    {
+      "label": "1 mount(s): 40 mm/56 Bofors M36 single [6 rnds]",
+      "weapons": [
+        {
+          "weapon_id": 999000581,
+          "label": "40 mm/56 Bofors M36 single [6 rnds]",
+          "quantity": 100
+        }
+      ]
+    },
+    {
+      "label": "Two 20 mm Oerlikon guns",
+      "weapons": [],
+      "notes": "Documented or class-reported equipment; not rated in this game pending verified fits/mechanics."
+    },
+    {
+      "label": "Two 12.7 mm guns",
+      "weapons": [],
+      "notes": "Documented or class-reported equipment; not rated in this game pending verified fits/mechanics."
+    },
+    {
+      "label": "Mechanical sweeping gear and mine capacity",
+      "weapons": [],
+      "notes": "Documented or class-reported equipment; not rated in this game pending verified fits/mechanics."
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 1,
+      "basis": "estimated"
+    },
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "gunnery_standard": 4,
+    "game_horizon_category": "patrol_craft",
+    "max_speed_kts": 13.5,
+    "damage_points": 40,
+    "in_service_year": 1939,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "other",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "Provisional game noise; no measured signature."
+    },
+    "armor": {
+      "belt_cm": 0,
+      "deck_cm": 0,
+      "basis": "estimated",
+      "notes": "Unarmored hull game abstraction."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

@@ -1,0 +1,118 @@
+{
+  "ship_id": 999000583,
+  "name": "Sleipner class (three-gun fit) [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://myownonpmirror.com/ships/norway/no_dd_sleipner.html"
+  },
+  "notes": "Three-gun configuration represented by Æger; sources disagree over lead ship fit, and Gyller carried a different torpedo outfit. Aluminum superstructure modifier applied; maximum speed and displacement follow the cited early-group table. All magazine allowances and arcs are game estimates. Generic visual director proxy, no unverified radar or sonar. No unverified torpedo or mine load substituted. Unrated equipment listed below.",
+  "class_name": "Sleipner class (three-gun fit)",
+  "hull_number": null,
+  "ship_type": "Destroyer",
+  "map_symbol": "30120203",
+  "operator_country": "Norway",
+  "characteristics": {
+    "year_commissioned": 1937,
+    "displacement_standard_t": 597,
+    "displacement_full_t": 708,
+    "length_m": 74.3,
+    "beam_m": 7.8,
+    "draft_m": 2.1,
+    "crew": 75,
+    "propulsion": {
+      "name": "Geared steam turbines",
+      "shaft_count": 2
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII; generic visual fire-control proxy)",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000580,
+      "label": "100 mm/40 Bofors M36 (single)",
+      "mounts": 3,
+      "quantity": 450,
+      "firing_arc": "F/F/A",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000581,
+      "label": "40 mm/56 Bofors M36 single [6 rnds]",
+      "mounts": 1,
+      "quantity": 150,
+      "firing_arc": "ALL",
+      "firing_arc_status": "estimated"
+    }
+  ],
+  "mounts": [
+    {
+      "label": "3 mount(s): 100 mm/40 Bofors M36 (single)",
+      "weapons": [
+        {
+          "weapon_id": 999000580,
+          "label": "100 mm/40 Bofors M36 (single)",
+          "quantity": 450
+        }
+      ]
+    },
+    {
+      "label": "1 mount(s): 40 mm/56 Bofors M36 single [6 rnds]",
+      "weapons": [
+        {
+          "weapon_id": 999000581,
+          "label": "40 mm/56 Bofors M36 single [6 rnds]",
+          "quantity": 150
+        }
+      ]
+    },
+    {
+      "label": "Two 533 mm torpedo tubes (Æger configuration)",
+      "weapons": [],
+      "notes": "Documented or class-reported equipment; not rated in this game pending verified fits/mechanics."
+    },
+    {
+      "label": "12.7 mm AA",
+      "weapons": [],
+      "notes": "Documented or class-reported equipment; not rated in this game pending verified fits/mechanics."
+    },
+    {
+      "label": "Depth-charge equipment and mines",
+      "weapons": [],
+      "notes": "Documented or class-reported equipment; not rated in this game pending verified fits/mechanics."
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 1,
+      "basis": "estimated"
+    },
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "gunnery_standard": 4,
+    "game_horizon_category": "destroyer",
+    "max_speed_kts": 30,
+    "damage_points": 51,
+    "in_service_year": 1937,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "Provisional game noise; no measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

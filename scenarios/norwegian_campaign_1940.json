@@ -3,7 +3,7 @@
   "scenario": {
     "id": "norwegian_campaign_1940",
     "title": "Norwegian Campaign, 1940: Seas and Airfields",
-    "description": "Original 96-hour campaign-composite sandbox inspired by April–June 1940. The nominal May 30 date is a game clock, not a simultaneous order of battle; units from different phases (including vessels historically lost earlier) coexist. Broad historical theater associations inform stations; precise starting positions, patrol areas, routes and objectives are fictional. Multiple independent naval, convoy, carrier, submarine and aviation sectors replace the single encounter. No dated reinforcements, troop landings or complete historical air groups are simulated. See docs/NORWAY_1940_CATALOG.md."
+    "description": "Original 96-hour campaign-composite sandbox inspired by April–June 1940. The nominal May 30 date is a game clock, not a simultaneous order of battle; units from different phases (including vessels historically lost earlier) coexist. Broad historical theater associations inform stations; precise starting positions, patrol areas, routes and objectives are fictional. Multiple independent naval, convoy, carrier, submarine and aviation sectors replace the single encounter. No dated reinforcements, troop landings or complete historical air groups are simulated. See docs/NORWAY_1940_CATALOG.md. Three Norwegian warships added as conditional gun-only game escorts, not historical simultaneous positions; mine, torpedo and ASW loadouts are not yet enabled."
   },
   "time": {
     "start_time_utc": "1940-05-30T12:00:00Z",
@@ -1503,6 +1503,54 @@
       "mission": "Maritime reconnaissance",
       "operating_domain": "AIR",
       "altitude_m": 1200
+    },
+    {
+      "unit_id": 84,
+      "ship_id": 999000582,
+      "name": "HNoMS Draug (escort)",
+      "side": "BLUE",
+      "position": {
+        "latitude": 60.35,
+        "longitude": 0.2
+      },
+      "navigation": {
+        "heading_deg": 40,
+        "course_deg": 40,
+        "speed_kts": 15
+      },
+      "mission": "Home Fleet reserve"
+    },
+    {
+      "unit_id": 85,
+      "ship_id": 999000583,
+      "name": "HNoMS Æger (coastal escort)",
+      "side": "BLUE",
+      "position": {
+        "latitude": 62,
+        "longitude": 1.05
+      },
+      "navigation": {
+        "heading_deg": 45,
+        "course_deg": 45,
+        "speed_kts": 17
+      },
+      "mission": "Central convoy escort"
+    },
+    {
+      "unit_id": 86,
+      "ship_id": 999000585,
+      "name": "HNoMS Frøya (surface escort only)",
+      "side": "BLUE",
+      "position": {
+        "latitude": 64.45,
+        "longitude": 3.05
+      },
+      "navigation": {
+        "heading_deg": 55,
+        "course_deg": 55,
+        "speed_kts": 12
+      },
+      "mission": "Northern convoy escort"
     }
   ]
 }

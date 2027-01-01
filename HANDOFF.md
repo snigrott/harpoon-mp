@@ -24,7 +24,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 |---|---|---|---|
 | **ChatGPT — Server modernization** | SM8; headless CMake build only | `server-headless-build` | Claimed December 31, 2026; both merge gates cleared |
 | **ChatGPT — Server modernization** | SM2; versioned Qt-free server configuration | `server-config` | Claimed January 1, 2027 at owner direction; isolated loader work only until SM8 merges |
-| **ChatGPT — Norway 1940** | N1; period Norwegian naval catalogue, linked records, images and scenario data; IDs 999000579–599 reserved | `catalogue/norway-naval-n1` | Claimed January 1, 2027; no shared engine changes; N2/N3 follow N1 |
+| **ChatGPT — Norway 1940** | N1; period Norwegian naval catalogue, linked records, images and scenario data; IDs 999000579–599 reserved | `catalogue/norway-naval-n1` | First data batch ready; 5 hulls, 3 guns, 5 images; next batch reserves 999000587–599; no shared engine changes |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
 | **Mines** | X4 | None open | Stage 1 is merged (#256, GR-113). Stage 2 is next: known fields, sweeping, hunting |
@@ -39,7 +39,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | GR-125 | The computer attacks bases |
 | GR-126 | Escorts, patrols and tankers of the computer |
 
-**Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; everybody else goes on from `next_id` in `database/id_registry.json`. 999000600 and 999000601 are used (S9); 999000579–999000599 reserved for Norway N1; do not allocate elsewhere until released.
+**Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; everybody else goes on from `next_id` in `database/id_registry.json`. 999000600 and 999000601 are used (S9); 999000579–999000586 allocated by N1 first batch; 999000587–999000599 reserved for N1 follow-up; do not allocate elsewhere until released.
 
 **Files of the two new tasks:** the computer's air war has `shared/doctrine/air.cpp`, `commander.*`, `computer_players.*` and new files of its own. The weapons session has `shared/sim/bombs.cpp`, `strikes.cpp`, `air_combat.cpp`, `comms.cpp` and the jammers and decoys.
 
@@ -53,8 +53,8 @@ The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, so
 
 | Item | Work package | State |
 |---|---|---|
-| N0 | Geographic dispersion, multi-day original scenario, doctrine, secondary units and objectives | Merged in #281 — 76 units, 96h, 57 images; runtime validation pending |
-| N1 | Norwegian naval class profiles, sourced data and image coverage | Claimed — source-backed Norwegian naval catalogue and licensed images; IDs 999000579–599 reserved |
+| N0 | Geographic dispersion, multi-day original scenario, doctrine, secondary units and objectives | Merged in #281; source index, credit filenames and coordinate precision fixed on current base; CI recheck pending |
+| N1 | Norwegian naval class profiles, sourced data and image coverage | First batch ready — five hulls, three linked guns, five images, three scenario escorts. N1 remains open for remaining hulls and documented weapon fits. |
 | N2 | Period WWII sensor catalogue | Queued, after N1 |
 | N3 | Period logistics catalogue | Queued, after N2 |
 | N4 | ASW engine W4/A5 | Separate engine assignment |
@@ -501,7 +501,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 | Date | Who | What |
 |---|---|---|
-| 2026-12-31 | ChatGPT — Norway 1940 | N0 merged in #281: four-day dispersed scenario and 57 credited platform images; N1 research and source list in catalogue notes. All non-build checks passed; CI pending. N0 ownership released. |
+| 2026-12-31 | ChatGPT — Norway 1940 | N0 merged in #281: four-day dispersed scenario and 57 credited platform images; N1 research and source list in catalogue notes. Non-build checks passed; CI later identified three data-format failures, fixed by another session before N1. N0 ownership released. |
 | 2026-12-31 | ChatGPT — Server modernization | SM1 complete in PR #267 (`server-paths`); path discovery and log anchoring confined to `server/main.cpp`. Nine live Linux startup checks passed, including hunt and resume. SM8 remains gated on #256 and #259. |
 | 2026-12-31 | ChatGPT — Norway 1940 | Expanded PR #264 with sourced period surface catalogue and scenario; IDs 999000500–518 and 999000520–535 used; remaining reservation released on merge. No engine changes. |
 | 2026-12-31 | ChatGPT, for the owner | Added the server modernization workstream (SM1–SM9), unclaimed, with dependency gates and file ownership boundaries; no implementation started. |
@@ -527,3 +527,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 - Norway aviation follow-up (PR #269): IDs 999000536–999000578 allocated; unused 579–599 released on merge. Historical period carrier, land and maritime aircraft, facilities, four submarine classes, mine and free bombs added; depth-charge runtime omitted pending ASW engine work. Sources and limitations in [catalogue notes](docs/NORWAY_1940_CATALOG.md). No shared engine code changed.
 
 - Norway geographic follow-up: 96-hour campaign composite, 76 units, 20 independent missions, German bold and selected British bold/normal. Added credited image assets for all 57 platform profiles in the Norway catalogue, including non-deployed classes; provenance and later variants documented in [image audit](docs/NORWAY_1940_IMAGE_AUDIT.md). N0 merged in PR #281. N1 research started; no new ID allocated until complete records are ready. Schema and reference validation passed; no intermediate C++ build (owner direction), runtime/CI validation pending.
+
+- 2027-01-01 Norway N1 first batch: five Norwegian hull profiles, three linked gun ratings, five credited images, 79 scenario units; 11 formula fields checked, all eight JSON schemas passed. Remaining coastal defense ships/minelayer/torpedo boats/submarines and period equipment remain N1; no intermediate C++ build. N2/N3 queued.
+
+- PR #281 quick check returned 74/77: sources (stale generated index), media_cues (quoted CSV filenames), scenario_tools (round-trip coordinate precision). The current base includes the other session's fix (3f01c84); N1 preserves the conventions and regenerates SOURCES.md, with full CI recheck pending.

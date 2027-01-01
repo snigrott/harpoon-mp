@@ -1,0 +1,106 @@
+{
+  "ship_id": 999000585,
+  "name": "Frøya minelayer [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/HNoMS_Fr%C3%B8ya"
+  },
+  "notes": "595 t listed displacement treated as standard-equivalent estimate; USNI survey gives 760 t (used as full proxy). Bofors family attributed by NavWeaps. 1939 refit reported by uboat.net replaced the 76 mm gun; no invented mine type. All magazine allowances and arcs are game estimates. Generic visual director proxy, no unverified radar or sonar. No unverified torpedo or mine load substituted. Unrated equipment listed below.",
+  "class_name": "Frøya minelayer",
+  "hull_number": null,
+  "ship_type": "Minelayer",
+  "map_symbol": "30120200",
+  "operator_country": "Norway",
+  "characteristics": {
+    "year_commissioned": 1918,
+    "displacement_standard_t": 595,
+    "displacement_full_t": 760,
+    "length_m": 75.3,
+    "beam_m": 8.2,
+    "draft_m": 2.8,
+    "crew": 78,
+    "propulsion": {
+      "name": "Triple-expansion steam engines",
+      "shaft_count": 2
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII; generic visual fire-control proxy)",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000580,
+      "label": "100 mm/40 Bofors M36 (single)",
+      "mounts": 4,
+      "quantity": 400,
+      "firing_arc": "F/F/A/A",
+      "firing_arc_status": "estimated"
+    }
+  ],
+  "mounts": [
+    {
+      "label": "4 mount(s): 100 mm/40 Bofors M36 (single)",
+      "weapons": [
+        {
+          "weapon_id": 999000580,
+          "label": "100 mm/40 Bofors M36 (single)",
+          "quantity": 400
+        }
+      ]
+    },
+    {
+      "label": "Two 46 cm torpedo tubes",
+      "weapons": [],
+      "notes": "Documented or class-reported equipment; not rated in this game pending verified fits/mechanics."
+    },
+    {
+      "label": "20 mm anti-aircraft gun",
+      "weapons": [],
+      "notes": "Documented or class-reported equipment; not rated in this game pending verified fits/mechanics."
+    },
+    {
+      "label": "Mine stowage (reports differ, no mine load rated)",
+      "weapons": [],
+      "notes": "Documented or class-reported equipment; not rated in this game pending verified fits/mechanics."
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 1,
+      "basis": "estimated"
+    },
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "gunnery_standard": 4,
+    "game_horizon_category": "corvette",
+    "max_speed_kts": 22,
+    "damage_points": 36,
+    "in_service_year": 1918,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "other",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "Provisional game noise; no measured signature."
+    },
+    "armor": {
+      "belt_cm": 0,
+      "deck_cm": 0,
+      "basis": "estimated",
+      "notes": "Unarmored hull game abstraction."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

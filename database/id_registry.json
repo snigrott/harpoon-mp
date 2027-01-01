@@ -5,7 +5,7 @@
     "last": 999999999
   },
   "allocation_policy": "Sequential, globally unique across ships, sensors, weapons, and other catalogue entities. Never recycle an allocated ID.",
-  "next_id": 999000579,
+  "next_id": 999000587,
   "allocated": [
     {
       "id": 999000000,
@@ -2736,6 +2736,62 @@
       "path": "database/ships/t_class_group1_1940.json",
       "name": "T class Group I [1940]",
       "purpose": "Historical public facts, formula-derived game ratings."
+    },
+    {
+      "id": 999000579,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000579_76mm_40_armstrong_n_single.json",
+      "name": "76 mm/40 Armstrong N (single)",
+      "purpose": "Norway N1: period source and explicitly provisional game rating."
+    },
+    {
+      "id": 999000580,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000580_100mm_40_bofors_single.json",
+      "name": "100 mm/40 Bofors M36 (single)",
+      "purpose": "Norway N1: period source and explicitly provisional game rating."
+    },
+    {
+      "id": 999000581,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000581_40mm_56_bofors_single.json",
+      "name": "40 mm/56 Bofors M36 single [6 rnds]",
+      "purpose": "Norway N1: period source and explicitly provisional game rating."
+    },
+    {
+      "id": 999000582,
+      "entity_type": "ship",
+      "path": "database/ships/norway_draug_1940.json",
+      "name": "Draug class [1940]",
+      "purpose": "Norway N1: period source and explicitly provisional game rating."
+    },
+    {
+      "id": 999000583,
+      "entity_type": "ship",
+      "path": "database/ships/norway_sleipner_1940.json",
+      "name": "Sleipner class (three-gun fit) [1940]",
+      "purpose": "Norway N1: period source and explicitly provisional game rating."
+    },
+    {
+      "id": 999000584,
+      "entity_type": "ship",
+      "path": "database/ships/norway_odin_1940.json",
+      "name": "Odin (Sleipner class, two-gun fit) [1940]",
+      "purpose": "Norway N1: period source and explicitly provisional game rating."
+    },
+    {
+      "id": 999000585,
+      "entity_type": "ship",
+      "path": "database/ships/norway_froya_1940.json",
+      "name": "Frøya minelayer [1940]",
+      "purpose": "Norway N1: period source and explicitly provisional game rating."
+    },
+    {
+      "id": 999000586,
+      "entity_type": "ship",
+      "path": "database/ships/norway_otra_1940.json",
+      "name": "Otra class minesweeper [1940]",
+      "purpose": "Norway N1: period source and explicitly provisional game rating."
     },
     {
       "id": 999000600,

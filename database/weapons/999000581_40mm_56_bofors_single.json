@@ -1,0 +1,62 @@
+{
+  "weapon_id": 999000581,
+  "name": "40 mm/56 Bofors M36 single [6 rnds]",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.navweaps.com/Weapons/WNUS_4cm-56_mk12.php"
+  },
+  "description": "WWII historical naval gun, represented by a game rating.",
+  "notes": "ESTIMATED GR-069. Same game damage-band convention as the existing Bofors family entry, but a single mount and six-round inventory burst. Practical rate/round and range are family proxies, not measured Norwegian installation performance. No missile defense rating.",
+  "game_attributes": {
+    "target_domains": [
+      "air",
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 5.4,
+    "damage_by_range": [
+      {
+        "to_nm": 1.6,
+        "damage_dp": 8
+      },
+      {
+        "to_nm": 3.3,
+        "damage_dp": 7
+      },
+      {
+        "to_nm": 4.4,
+        "damage_dp": 6
+      },
+      {
+        "to_nm": 5.4,
+        "damage_dp": 5
+      }
+    ],
+    "caliber_mm": 40,
+    "role": "gun",
+    "barrels": 1,
+    "rounds_per_salvo": 1,
+    "reload_sec": 4,
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "local_control": true,
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "low",
+      "notes": "Game proxy: local sights or generic visual director; exact platform fire-control installation not asserted."
+    }
+  }
+}
