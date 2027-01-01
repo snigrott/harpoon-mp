@@ -48,10 +48,10 @@ Four A-6E with laser bombs against a base 250 nm away with four Su-27, and six F
 
 | WRA against aircraft | Escort | A-6E lost | F-15C lost | Points left of the base |
 |---|---|---|---|---|
-| Tight | None | 3.1 | 0 | 193 |
-| Tight | Two F-15C | 1.1 | 1.0 | 16 |
-| Free | None | 4.0 | 0 | 296 |
-| Free | Two F-15C | 3.1 | 1.2 | 177 |
+| Tight | None | 3.0 | 0.1 | 188 |
+| Tight | Two F-15C | 0.8 | 1.4 | 10 |
+| Free | None | 4.0 | 0 | 294 |
+| Free | Two F-15C | 3.2 | 1.1 | 216 |
 
 - Two F/A-18E with JDAM reached and destroyed a base 620 nm away with a KC-135R. Without it they stay at home.
 - Six Tomcats kept one aircraft on patrol for all of 4½ hours.
@@ -59,8 +59,13 @@ Four A-6E with laser bombs against a base 250 nm away with four Su-27, and six F
 
 In *Norwegian Sea* Nimitz has a Tomcat on patrol, Backfires get a MiG-31 as escort if one is ready, and Bodo and Lossiemouth send patrols when somebody comes near. The Kiev group is still found after 23 minutes.
 
+## A scenario for it
+
+*Strike on Andoya, 1989* has all of it: bombers, escorts, jamming aircraft and tankers. With the computer on both sides, ten games with other unit numbers gave RED four wins, BLUE three and three draws. A player who gives no orders at all loses from either side.
+
 ## Limitations
 
+- Fighters with guns alone, as in the Second World War, are not used for any of this.
 - Patrols do not ask for a tanker to be launched for them.
 - An escort does not know which fighters are the greater danger; it takes the nearest.
 - Fighters keep the radar orders of their side. With radar on Passive they depend on what others report.

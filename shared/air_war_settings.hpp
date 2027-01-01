@@ -27,10 +27,11 @@ struct Settings {
     std::vector<BasePart> first{BasePart::Radar, BasePart::Shelters, BasePart::Buildings, BasePart::Runway};
     std::vector<BasePart> first_free{BasePart::Runway, BasePart::Shelters, BasePart::Buildings};
     std::vector<BasePart> first_light{BasePart::Shelters, BasePart::Buildings}; // GR-122: what makes no hole in a runway.
+    double free_bomb_counts = 0.25; // Most of them miss.
     double afar_nm = 30.0, look_after_sec = 600.0, flying_seen_nm = 25.0, flying_seen_sec = 3600.0, shoots_nm = 40.0, shoots_sec = 14400.0, runway_again_sec = 10800.0;
     int missiles_from_one_ship = 8;
     int raid_aircraft = 4;
-    double leave_within_min = 15.0, wait_sec = 900.0, bombing_run_nm = 25.0, free_bombs_from_m = 1500.0, light_weapons_from_m = 1000.0, guided_bombs_from_m = 6000.0;
+    double leave_within_min = 15.0, wait_sec = 900.0, bombing_run_nm = 25.0, free_bombs_from_m = 1500.0, light_weapons_from_m = 1000.0, guided_bombs_from_m = 6000.0, cruise_m = 7000.0, descend_nm = 50.0;
     double shell_every_sec = 30.0, shells_kept = 0.5, detour_nm = 15.0, detour_pressing_nm = 40.0, gun_range = 0.8, off_shore_nm = 2.0, enemy_nm = 40.0;
     // GR-126.
     int strikers_for_each_escort = 2, most_escorts = 2, kept_home = 2;
@@ -59,6 +60,7 @@ inline Settings read(const nlohmann::json& file) {
         for (const auto& key : bases.at(name)) list->push_back(part(key.get<std::string>()));
         if (list->empty()) throw std::runtime_error(std::string("\"") + name + "\" names no part");
     }
+    s.free_bomb_counts = number(bases, "free_bomb_counts_percent", 1, 100) / 100.0;
     s.afar_nm = number(bases, "afar_nm", 0, 10000);
     s.missiles_from_one_ship = static_cast<int>(number(bases, "missiles_from_one_ship", 1, 100));
     s.look_after_sec = number(bases, "look_after_min", 0, 100000) * 60.0;
@@ -75,6 +77,8 @@ inline Settings read(const nlohmann::json& file) {
     s.free_bombs_from_m = number(raids, "free_bombs_from_m", 100, 20000);
     s.light_weapons_from_m = number(raids, "light_weapons_from_m", 100, 20000);
     s.guided_bombs_from_m = number(raids, "guided_bombs_from_m", 100, 20000);
+    s.cruise_m = number(raids, "cruise_m", 100, 20000);
+    s.descend_nm = number(raids, "descend_nm", 5, 1000);
     const auto& shelling = file.at("shelling");
     s.shell_every_sec = number(shelling, "every_sec", 1, 100000);
     s.shells_kept = number(shelling, "shells_kept_percent", 0, 100) / 100.0;
