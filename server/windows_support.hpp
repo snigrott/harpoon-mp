@@ -14,6 +14,8 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
+#include <string>
 
 namespace windows_support {
 
@@ -22,24 +24,25 @@ inline int run_and_wait(const char* path, const char* name, const char* argument
     return static_cast<int>(_spawnl(_P_WAIT, path, name, argument, nullptr));
 }
 
-inline bool stdout_is_terminal() { return _isatty(_fileno(stdout)) != 0; }
+inline bool is_terminal(FILE* stream) { return _isatty(_fileno(stream)) != 0; }
+inline HANDLE output_handle(FILE* stream) { return reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(stream))); }
 
 // The dashboard and event colors are ANSI sequences and the log text is UTF-8.
 // Returns false when stdout is a console that cannot show ANSI sequences.
-inline bool prepare_console() {
-    if (!stdout_is_terminal()) return true;
+inline bool prepare_console(FILE* stream) {
+    if (!is_terminal(stream)) return true;
     SetConsoleOutputCP(CP_UTF8);
     // Each unbuffered write is a slow console call. Callers already flush.
-    std::setvbuf(stdout, nullptr, _IOFBF, 64 * 1024);
-    const HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
+    std::setvbuf(stream, nullptr, _IOFBF, 64 * 1024);
+    const HANDLE output = output_handle(stream);
     DWORD mode = 0;
     return GetConsoleMode(output, &mode) &&
            SetConsoleMode(output, mode | ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
 }
 
-inline bool terminal_size(int& rows, int& columns) {
+inline bool terminal_size(FILE* stream, int& rows, int& columns) {
     CONSOLE_SCREEN_BUFFER_INFO info{};
-    if (!GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &info)) return false;
+    if (!GetConsoleScreenBufferInfo(output_handle(stream), &info)) return false;
     rows = info.srWindow.Bottom - info.srWindow.Top + 1;
     columns = info.srWindow.Right - info.srWindow.Left + 1;
     return rows > 0 && columns > 0;
@@ -49,6 +52,8 @@ inline bool terminal_size(int& rows, int& columns) {
 // stack storage are used, and execution is never resumed.
 using CheckpointName = const char* (*)();
 inline CheckpointName crash_checkpoint_text = nullptr;
+inline std::wstring crash_log_storage;
+inline const wchar_t* crash_log_path = nullptr;
 
 inline void crash_write(int fd, const char* text) {
     unsigned int length = 0;
@@ -94,7 +99,7 @@ inline void crash_write_address(int fd, const void* address) {
 
 inline void write_crash_report(const char* kind, unsigned long long code, const void* fault_address) {
     int fd = -1;
-    if (_sopen_s(&fd, "logs/harpoon-crash.log", _O_WRONLY | _O_CREAT | _O_APPEND | _O_BINARY,
+    if (_wsopen_s(&fd, crash_log_path, _O_WRONLY | _O_CREAT | _O_APPEND | _O_BINARY,
                  _SH_DENYNO, _S_IREAD | _S_IWRITE) != 0 || fd < 0)
         return;
     crash_write(fd, "\n=== HARPOON SERVER FATAL ERROR ===\n");
@@ -128,7 +133,9 @@ inline void crash_abort_handler(int signal_number) {
     _exit(128 + signal_number);
 }
 
-inline void install_crash_handlers(CheckpointName checkpoint_text) {
+inline void install_crash_handlers(CheckpointName checkpoint_text, const std::filesystem::path& path) {
+    crash_log_storage = path.native();
+    crash_log_path = crash_log_storage.c_str();
     crash_checkpoint_text = checkpoint_text;
     // Leave enough stack to write the report after a stack overflow.
     ULONG reserve = 32 * 1024;
