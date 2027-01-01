@@ -26,6 +26,7 @@ Pilots fight by themselves at close range, and go back to your orders afterwards
 
 ## Finding ships, aircraft and submarines
 
+- **Hills hide:** fly low behind land and radar, lookouts and missile seekers do not see you, nor you them. From high up you look over the hills ([GR-120](../../rules/GR-120-land-that-blocks-radar.md)).
 - **Infrared:** Orion, May and Seahawk see ships by their heat at night too, and name them close by. Flanker, Fulcrum and Foxhound find aircraft in front of them without radar, farthest from behind. Rain and cloud stop it ([GR-109](../../rules/GR-109-infrared-sensors.md)).
 - **Magnetic detector:** fly over a submarine at about 100 m to learn exactly where it is. It works for some 500 m to each side ([GR-108](../../rules/GR-108-magnetic-detectors.md)).
 

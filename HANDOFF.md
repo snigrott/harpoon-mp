@@ -22,19 +22,18 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **ChatGPT — Norway aviation** | Nothing currently claimed; Norway 1940 catalogue and scenario merged in PR #269 | None open | Complete: 76/76 tests passed; depth charges remain ASW engine work |
+| **ChatGPT — Norway aviation** | Norway campaign geographic dispersion, scenario-only follow-up; then Norwegian naval, period sensor and logistics catalogue packages and image audit; no shared engine files | `scenario/norway-geography` | Claimed; data-only, batch validation |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
 | **Mines** | X4 | None open | Stage 1 is merged (#256, GR-113). Stage 2 is next: known fields, sweeping, hunting |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
-| **Rulebook** (Dale's chat on the rulebook) | **S4**, then **S9**. Next (#250 and #253 are merged): A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | `land-blocks-radar` | S4 under way |
+| **Rulebook** (Dale's chat on the rulebook) | **S9**. Next (#250 and #253 are merged): A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | None open | S4 is done, S9 is next |
 
 **Numbers in use:** rule pages up to GR-124, of which GR-113 is kept for mines. Take GR-127 next, and add a line here before you use a number:
 
 | Rule page | Kept for |
 |---|---|
 | GR-113 | Mines |
-| GR-120 | Land that blocks radar |
 | GR-121 | Infrared scanners of ships |
 | GR-125 | The computer attacks bases |
 | GR-126 | Escorts, patrols and tankers of the computer |
@@ -48,6 +47,20 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 ## What comes next
 
 The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, sonobuoys, infrared, chapter 7. Left from the [plan for 2.7](docs/PLAN_2.7.md): **A2, A9, A11, A12, A13, A15, A24, A25**. A13 changes every air defense battle, so it goes on its own, with W24. The owner says what is first.
+
+## Norway campaign follow-up (owner direction)
+
+| Item | Work package | State |
+|---|---|---|
+| N0 | Geographic dispersion, multi-day original scenario, doctrine, secondary units and objectives | Claimed — ChatGPT Norway |
+| N1 | Norwegian naval class profiles, sourced data and image coverage | Next — claim IDs before editing |
+| N2 | Period WWII sensor catalogue | Queued, after N1 |
+| N3 | Period logistics catalogue | Queued, after N2 |
+| N4 | ASW engine W4/A5 | Separate engine assignment |
+| N5 | WWII aviation W3/A6/A7/A8 | Separate engine assignment |
+| N6 | Scenario playtesting and balance, image/license completeness | After catalogue passes |
+
+Database-only changes are batched for validation; no intermediate builds requested by owner. Do not use unverified or unlicensed historical images. Do not edit other sessions' engine files.
 
 ## What remains to be done
 
@@ -78,7 +91,6 @@ Detection, classification and identification change only where they break the ga
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| S4 | Real land that blocks radar. Today only screens drawn in a scenario do. | 5.2.8 | M | Rulebook | Land heights are in the game already |
 | S5 | Recognizing ship classes by radar image | 5.2.3 | S |  |  |
 | S6 | Time to stream a towed array | 5.4.2 | S |  |  |
 | S7 | Lasers, wake sensors, starshells, searchlights and smoke (low priority) | 5.6, 5.7.3, 5.8.7 | M |  |  |
@@ -87,6 +99,7 @@ Detection, classification and identification change only where they break the ga
 | S10 | Aircraft that find the place of a radar by themselves. No such set is in the catalogue yet. | 5.3.1 | M |  |  |
 | S11 | Height limits of airborne radars; over-the-horizon radars. W6 needs the second. | 5.2.5, 5.2.6 | M |  |  |
 | S12 | Sighting targets on land, local squalls, smoke from funnels. X1 needs the first. | 5.8.5, 5.8.6.3, 5.8.11 | S |  |  |
+| S13 | Sonar hears through islands and headlands on its direct path (found while S4 was built). `LandSight` in `shared/game_land_sight.hpp` knows where land lies. | 5.4 | S |  | Changes submarine play near the coast |
 
 ### Movement
 
@@ -228,7 +241,7 @@ Notes in the [plan for 2.7](docs/PLAN_2.7.md).
 
 **Owner direction, December 31, 2026.** One authoritative C++ server, one set of server settings in JSON, and one shared way to start it. Four modes: dedicated without a display (terminal or service), dedicated and managed in a window (the administrator need not play), host and play (private single-player too), and join only. The Qt desktop client remains the only game client. This is infrastructure work, not a change to the rules of the game or the network protocol.
 
-**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is next and waits for #259 to merge (#256 is merged). The remaining items are unclaimed. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
+**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is next; #256 and #259, which it waited for, are merged. The remaining items are unclaimed. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
@@ -258,7 +271,7 @@ SM9, a final round of tests, is dropped as an item of its own: each item brings 
 | Files | Who has them |
 |---|---|
 | `server/main.cpp` | SM1, SM3, SM4 and SM5, one after the other |
-| `CMakeLists.txt` | SM8 after #256 and #259. Otherwise only the lines for new files |
+| `CMakeLists.txt` | SM8, now that #256 and #259 are merged. Otherwise only the lines for new files |
 | `client/v2/StartWindow.*`, `LocalServer.*`, `client/v2/main.cpp`, `shared/start_game.hpp` | SM7. SM6 agrees with it how a server is started and stopped |
 | `packaging/windows/play.cpp` | SM5 |
 | `client/v2/MainWindow.*` | Free: mines (#256) and weapons (#258) are merged. SM6 and SM7 add only a menu entry |
@@ -314,7 +327,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 |---|---|---|---|
 | 2–3 Turn, ships and submarines | Yes | Nearly all | M1–M3 |
 | 4 Aircraft and missile movement | Yes | Most | A6–A8, A26 |
-| 5 Detection | Yes | Most | S4–S12 |
+| 5 Detection | Yes | Most | S5–S13 |
 | 6 Combat systems and fire control | Yes | All of it that fits real time: GR-082 to GR-084 | F5 |
 | 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W22, W23 |
 | 8 Surface warfare | First look | Point defense, gunnery, missiles, torpedoes | W3–W6, W24–W27, A13 |
@@ -387,6 +400,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 - S1. MAD (GR-108)
 - S2. Sonobuoys (GR-110)
 - S3. Infrared cameras and search-and-track sets of aircraft (GR-109)
+- S4. Real land blocks radar, radar warning, radio, sight and seekers (GR-120)
 
 ### Weapons and defense
 
@@ -495,6 +509,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Dale (rulebook session) | Went through all 14 chapters of the rulebook. Moved the punch list and the table of rule gaps here and deleted `docs/PUNCHLIST_4.5.md`. Added 17 rules that no list had. |
 | 2026-12-31 | Claude, for Dale (weapons session) | Bombs and strikes on bases (GR-117, GR-118). |
 | 2026-12-31 | Claude, for Dale (weapons session) | Height and wingmen in dogfights, shells on the unit's page (GR-119). |
+| 2026-12-31 | Claude, for Dale (rulebook session) | Real land blocks radar, radio and sight (GR-120). |
 | 2026-12-31 | Claude, for Dale (weapons session) | Rockets, cluster bombs, retarded bombs and strafing (GR-122). |
 | 2026-12-31 | Claude, for Dale (weapons session) | Jamming aircraft, chaff lanes, distraction chaff (GR-123). |
 | 2026-12-31 | Claude, for Dale (rulebook session) | Reviewed the server plan and wrote in the owner's decisions: shared network settings, saved games win, order of priority, the build without Qt second, SM9 folded into the others. |

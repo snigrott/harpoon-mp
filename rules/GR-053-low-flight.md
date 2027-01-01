@@ -54,7 +54,7 @@ a band counts. The coastline decides whether an aircraft is over land. Without t
 ## Limitations
 
 - Heights are means: single peaks and masts are higher. The margin of 120 m is there for that.
-- Missiles do not follow the ground, and hills do not hide anything from radar. Detection has not changed.
+- Missiles do not follow the ground. Hills do hide what is behind them: [GR-120](GR-120-land-that-blocks-radar.md).
 - PROVISIONAL: the margins, how far ahead the crew looks, 5 kt for hovering and 40% of cruise speed.
 - No aircraft in the catalogue has terrain-following radar, which would take the risk away.
 

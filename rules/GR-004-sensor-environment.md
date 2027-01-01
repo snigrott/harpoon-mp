@@ -1,6 +1,8 @@
 # GR-004 — Game weather and terrain visibility
 
 > **Changed by [GR-020](GR-020-radar-and-esm-detection.md):** rain is now radar clutter that shortens range by radar generation, and it no longer affects ESM. The radar and ESM columns below are superseded; the visual column is superseded by [GR-021](GR-021-visual-detection.md).
+>
+> **Added by [GR-120](GR-120-land-that-blocks-radar.md):** real land blocks the view as well. The screens below remain, for scenarios that want more.
 
 **Date:** 2026-12-17  
 **Status:** Implemented; live acceptance pending  

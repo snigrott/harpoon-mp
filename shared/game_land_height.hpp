@@ -10,6 +10,7 @@ public:
     bool read(std::vector<char> bytes, std::string& error) { return map_.read(std::move(bytes), error); }
     bool loaded() const { return map_.loaded(); }
     size_t band_count() const { return map_.band_count(); }
+    DepthBand lowest() const { return map_.band(1); } // Of the land.
     // Zero to zero is the sea. Outside the world, and without a map, too.
     DepthBand at(double latitude, double longitude) const {
         const auto number = map_.number_at(latitude, longitude);

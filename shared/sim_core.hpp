@@ -146,6 +146,8 @@ public:
     std::vector<std::pair<uint32_t, uint32_t>> landed; // During this tick: aircraft, host.
     uint32_t next_blue_base_number = 1, next_red_base_number = 1, next_neutral_base_number = 1; // GR-052.
     std::shared_ptr<const LandHeights> land_heights; // Set by the server, as the coastline.
+    mutable std::shared_ptr<LandSight> land_sight;   // Made from both when first needed.
+    mutable std::pair<const void*, const void*> land_sight_of{};
 
     // GR-069: aiming a gun at a ship or a base.
     struct GunAim {
@@ -222,6 +224,7 @@ public:
     void restock(Entity& e);
     void chart_bases();
     void use_land_heights(std::shared_ptr<const LandHeights> map);
+    bool land_between(const Entity& a, const Entity& b) const; // GR-120.
     static std::vector<std::string> load_nationalities(const std::filesystem::path& path);
     static std::filesystem::path project_root_of(const std::filesystem::path& scenario_path);
     bool load_scenario(const char* scenario_json_path, const std::filesystem::path& data_project_root = {});
