@@ -1,4 +1,5 @@
 #include "chat.hpp"
+#include "startup.hpp"
 #include "network_settings.hpp"
 #include "picture_packing.hpp"
 #include "unit_command.hpp"
@@ -517,8 +518,7 @@ static std::string time_stamp() {
     return text.str();
 }
 
-static void init_diagnostic_log(const std::filesystem::path& root) {
-    const auto folder = root / "logs";
+static void init_diagnostic_log(const std::filesystem::path& folder) {
     std::filesystem::create_directories(folder);
     diagnostic_log_path = folder / ("harpoon-server-" + time_stamp() + ".log");
     diagnostic_log.open(diagnostic_log_path, std::ios::out | std::ios::app);
@@ -660,160 +660,39 @@ static int open_start_window(const fs::path& executable) {
     return 1;
 }
 
-static constexpr const char* USAGE = "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--port=NUMBER] [--bind=IPv4] [--lobby] [--debug-view | --debug-view-remote] [--computer=on|off] [--style-blue=STYLE] [--style-red=STYLE] [--time-limit=GAME_MINUTES] [--turns=GAME_MINUTES [--deadline=MINUTES] [--missed-deadline=standing-orders|wait|computer]] [--time-rate=1|2|5|10|30] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json | --random-hunt[=any|convoy|ferry|patrol]]\n"
-    "   or: %s --resume=GAME_FILE [other options, but no scenario or seed]\n"
-    "   or: %s --start-window (choose the scenario and side in a window)\n";
-
 int main(int argc, char** argv) {
-    if (argc == 2 && std::string(argv[1]) == "--start-window") return open_start_window(executable_path(argv[0]));
-    bool stop_with_input = false;
-    std::optional<uint64_t> seed;
-    std::filesystem::path scenario_arg, data_root_arg, resume_arg;
-    double time_limit = 0.0; // GR-112. Minutes; zero: as the scenario says.
-    std::array<std::string, 2> styles; // GR-104: BLUE and RED. Empty: as the scenario says.
-    bool allow_debug_view = false, allow_remote_debug_view = false, computer = true;
-    std::string bind_address; // Without these two, player/network.json and config/network.json say (GR-101).
-    int port_arg = 0;
-    bool lobby_arg = false;
-    DecisionWindows::Options turns; // GR-065.
-    bool turn_options = false;
-    int fixed_rate = 0;
-    std::optional<scenario_hunt::Task> hunt; // GR-097.
-    const auto minutes = [](const std::string& text, double least, double most, double& value) {
-        char* end = nullptr;
-        const double number = std::strtod(text.c_str(), &end);
-        if (text.empty() || *end || !std::isfinite(number) || number < least || number > most) return false;
-        value = number;
-        return true;
-    };
-    for (int i = 1; i < argc; ++i) {
-        const std::string arg = argv[i];
-        if (arg == "--color=auto") color_mode = ColorMode::Auto;
-        else if (arg == "--color=always") color_mode = ColorMode::Always;
-        else if (arg == "--color=never") color_mode = ColorMode::Never;
-        else if (arg == "--debug-view") allow_debug_view = true;
-        else if (arg == "--debug-view-remote") allow_debug_view = allow_remote_debug_view = true;
-        else if (arg == "--computer=on") computer = true;
-        else if (arg == "--computer=off") computer = false;
-        else if (arg.rfind("--seed=", 0) == 0) {
-            uint64_t number = 0;
-            const char* const end = arg.data() + arg.size();
-            const auto parsed = std::from_chars(arg.data() + 7, end, number);
-            if (parsed.ec != std::errc{} || parsed.ptr != end) {
-                std::fprintf(stderr, "--seed needs a whole number from 0 to 18446744073709551615.\n");
-                return 2;
-            }
-            seed = number;
-        }
-        else if (arg.rfind("--turns=", 0) == 0) {
-            if (!minutes(arg.substr(8), DecisionWindows::SHORTEST_SEC / 60.0, DecisionWindows::LONGEST_MIN, turns.game_min)) {
-                std::fprintf(stderr, "--turns needs the length of a turn in minutes of game time, from 3 to 1440.\n");
-                return 2;
-            }
-            turn_options = true;
-        }
-        else if (arg.rfind("--deadline=", 0) == 0) {
-            if (!minutes(arg.substr(11), 0.0, DecisionWindows::LONGEST_DEADLINE_MIN, turns.deadline_min)) {
-                std::fprintf(stderr, "--deadline needs the time to plan in minutes, up to 43200, or 0 for no limit.\n");
-                return 2;
-            }
-            turn_options = true;
-        }
-        else if (arg.rfind("--missed-deadline=", 0) == 0) {
-            if (!DecisionWindows::parse(arg.substr(18), turns.missed)) {
-                std::fprintf(stderr, "--missed-deadline is standing-orders, wait or computer.\n");
-                return 2;
-            }
-            turn_options = true;
-        }
-        else if (arg.rfind("--time-rate=", 0) == 0) {
-            fixed_rate = std::atoi(arg.c_str() + 12);
-            if (!GameClock::valid(fixed_rate) || arg.substr(12) != std::to_string(fixed_rate)) {
-                std::fprintf(stderr, "--time-rate is a whole number from 1 to 30.\n");
-                return 2;
-            }
-        }
-        else if (arg == "--random-hunt") hunt.emplace();
-        else if (arg.rfind("--random-hunt=", 0) == 0) {
-            if (!scenario_hunt::parse(arg.substr(14), hunt.emplace())) {
-                std::fprintf(stderr, "--random-hunt is any, convoy, ferry or patrol.\n");
-                return 2;
-            }
-        }
-        else if (arg.rfind("--resume=", 0) == 0 && arg.size() > 9) resume_arg = arg.substr(9);
-        else if (arg == "--stop-with-input") stop_with_input = true;
-        else if (arg == "--start-window") {
-            std::fprintf(stderr, "--start-window takes no other options: choose them in the window.\n");
-            return 2;
-        }
-        else if (arg.rfind("--bind=", 0) == 0 && arg.size() > 7) bind_address = arg.substr(7);
-        else if (arg == "--lobby") lobby_arg = true;
-        else if (arg.rfind("--time-limit=", 0) == 0) {
-            if (!minutes(arg.substr(13), 1.0, 100000.0, time_limit)) {
-                std::fprintf(stderr, "--time-limit needs the length of the game in minutes of game time, from 1 to 100000.\n");
-                return 2;
-            }
-        }
-        else if (arg.rfind("--style-blue=", 0) == 0) styles[0] = arg.substr(13);
-        else if (arg.rfind("--style-red=", 0) == 0) styles[1] = arg.substr(12);
-        else if (arg.rfind("--port=", 0) == 0) {
-            port_arg = NetworkSettings::split("x:" + arg.substr(7), 0).port;
-            if (!port_arg) {
-                std::fprintf(stderr, "--port needs a number from 1 to 65535.\n");
-                return 2;
-            }
-        }
-        else if (arg == "--scenario" || arg.rfind("--scenario=", 0) == 0) {
-            if (!scenario_arg.empty()) {
-                std::fprintf(stderr, "Specify only one scenario path.\n");
-                return 2;
-            }
-            if (arg == "--scenario") {
-                if (i + 1 >= argc || argv[i + 1][0] == '-' || argv[i + 1][0] == '\0') {
-                    std::fprintf(stderr, "--scenario requires a path.\n");
-                    return 2;
-                }
-                scenario_arg = argv[++i];
-            } else {
-                if (arg.size() == 11) {
-                    std::fprintf(stderr, "--scenario requires a path.\n");
-                    return 2;
-                }
-                scenario_arg = arg.substr(11);
-            }
-        }
-        else if (arg.rfind("--data-root=", 0) == 0 && arg.size() > 12) data_root_arg = arg.substr(12);
-        else if (!arg.empty() && arg[0] == '-') {
-            std::fprintf(stderr, "Unknown option: %s\n", arg.c_str());
-            std::fprintf(stderr, USAGE, argv[0], argv[0], argv[0]);
-            return 2;
-        } else if (scenario_arg.empty()) scenario_arg = arg;
-        else {
-            std::fprintf(stderr, USAGE, argv[0], argv[0], argv[0]);
-            return 2;
-        }
-    }
-
-    if (turn_options && !turns.on()) {
-        std::fprintf(stderr, "--deadline and --missed-deadline need --turns.\n");
+    server_startup::Options options;
+    try { options = server_startup::parse(std::vector<std::string>(argv + 1, argv + argc)); }
+    catch (const std::exception& error) {
+        std::fprintf(stderr, "%s.\n", error.what());
+        std::fprintf(stderr, server_startup::USAGE, argv[0], argv[0], argv[0], argv[0]);
         return 2;
     }
-
-    if (hunt && (!scenario_arg.empty() || !resume_arg.empty())) {
-        std::fprintf(stderr, "--random-hunt makes its own scenario.\n");
-        return 2;
+    if (options.help) {
+        std::printf(server_startup::USAGE, argv[0], argv[0], argv[0], argv[0]);
+        return 0;
     }
-
-    if (!resume_arg.empty()) {
-        const char* conflict = nullptr;
-        if (!scenario_arg.empty() || seed) conflict = "a saved game has its own scenario and seed";
-        else if (time_limit > 0.0) conflict = "a saved game has its own time limit";
-        else if (turn_options || fixed_rate) conflict = "a saved game has its own turns and speed of time";
-        if (conflict) {
-            std::fprintf(stderr, "Cannot resume %s: %s.\n", resume_arg.string().c_str(), conflict);
-            return 2;
-        }
-    }
+    if (options.version) { std::printf("Harpoon MP %s (%s)\n", HARPOON_MP_VERSION, HARPOON_GIT_COMMIT); return 0; }
+    if (options.start_window) return open_start_window(executable_path(argv[0]));
+    server_config::Settings settings{};
+    const auto& stop_with_input = settings.stop_with_input;
+    auto& seed = settings.seed;
+    auto& scenario_arg = settings.scenario;
+    auto& resume_arg = settings.resume;
+    auto& hunt = settings.hunt;
+    auto& time_limit = settings.time_limit_min;
+    auto& computer = settings.computer;
+    auto& turns = settings.turns;
+    auto& fixed_rate = settings.time_rate;
+    std::array<std::string, 2> styles;
+    bool allow_debug_view = false, allow_remote_debug_view = false;
+    std::string bind_address = options.bind;
+    const auto port_arg = options.port;
+    const auto lobby_arg = options.lobby;
+    NetworkSettings network;
+    std::string network_problem;
+    std::vector<std::string> saved_overrides;
+    fs::path config_file;
 
     // One root for every startup mode. An explicit root wins; otherwise an
     // explicitly named scenario may belong to a different complete data tree.
@@ -822,10 +701,10 @@ int main(int argc, char** argv) {
     fs::path scenario_json_path;
     int moved = 0;
     try {
-        if (!data_root_arg.empty()) project_root = absolute_path(data_root_arg);
+        if (!options.data_root.empty()) project_root = absolute_path(options.data_root);
         else {
-            if (!scenario_arg.empty())
-                project_root = data_root_above(absolute_path(scenario_arg).parent_path());
+            if (!options.scenario.empty())
+                project_root = data_root_above(absolute_path(options.scenario).parent_path());
             if (project_root.empty()) project_root = default_data_root(executable_path(argv[0]));
         }
         if (project_root.empty() || !is_data_root(project_root)) {
@@ -837,6 +716,34 @@ int main(int argc, char** argv) {
         // particular an external player folder must keep its original meaning.
         if (!player_folder::elsewhere().empty())
             player_folder::elsewhere() = absolute_path(player_folder::elsewhere());
+        const auto loaded = server_config::load(project_root, options.config);
+        config_file = loaded.file;
+        settings = server_startup::apply(project_root, loaded.effective, options);
+        network = NetworkSettings::load(project_root, network_problem);
+        styles = {settings.style_blue, settings.style_red};
+        allow_debug_view = settings.debug_view != server_config::DebugView::Off;
+        allow_remote_debug_view = settings.debug_view == server_config::DebugView::Remote;
+        switch (settings.color) {
+            case server_config::Color::Auto: color_mode = ColorMode::Auto; break;
+            case server_config::Color::Always: color_mode = ColorMode::Always; break;
+            case server_config::Color::Never: color_mode = ColorMode::Never; break;
+        }
+        if (options.check) {
+            if (!network_problem.empty()) throw std::runtime_error(network_problem);
+            if (settings.resume.empty()) {
+                const auto catalog = game_strategy::Catalog::load(project_root);
+                for (const auto& style : styles)
+                    if (!catalog.style(style)) throw std::runtime_error("unknown play style '" + style + "'");
+            }
+            const auto address_text = bind_address.empty() ? (network.open_to_others ? network.listen_on : "127.0.0.1") : bind_address;
+            if (enet_initialize() != 0) throw std::runtime_error("ENet initialization failed");
+            ENetAddress check_address{};
+            const bool valid_address = enet_address_set_host_ip(&check_address, address_text.c_str()) == 0;
+            enet_deinitialize();
+            if (!valid_address) throw std::runtime_error("The address to listen on must be an IPv4 address: " + address_text);
+            std::printf("Configuration valid: %s (data root %s)\n", config_file.string().c_str(), project_root.string().c_str());
+            return 0;
+        }
         if (!scenario_arg.empty()) scenario_json_path = input_path(scenario_arg, project_root);
         else scenario_json_path = project_root / "scenarios" / "default.json";
         if (!resume_arg.empty()) resume_arg = input_path(resume_arg, project_root);
@@ -875,23 +782,26 @@ int main(int argc, char** argv) {
     if (!resume_arg.empty()) {
         std::string problem;
         if (GameJournal::read_start(resume_arg, start, problem)) {
-            try { if (!start.turns.is_null()) turns = DecisionWindows::load(start.turns); }
-            catch (const std::exception& error) { problem = std::string("its first line is damaged: ") + error.what(); }
-            if (start.time_rate != 0 && !GameClock::valid(start.time_rate)) problem = "its speed of time is not valid";
-            fixed_rate = start.time_rate;
+            try {
+                saved_overrides = server_startup::apply_saved(settings, start.scenario, start.seed, start.computer, start.turns, start.time_rate);
+                styles = {settings.style_blue, settings.style_red};
+            } catch (const std::exception& error) { problem = std::string("its first line is damaged: ") + error.what(); }
         }
         if (!problem.empty()) {
             std::fprintf(stderr, "Cannot resume %s: %s.\n", resume_arg.string().c_str(), problem.c_str());
             return 2;
         }
-        computer = start.computer;
         scenario_json_path = project_root / "scenarios" / start.scenario_file; // For its name; the file has the scenario.
     }
 
 #ifdef _WIN32
     terminal_ansi_supported = windows_support::prepare_console();
 #endif
-    try { init_diagnostic_log(project_root); }
+    try {
+        // Fatal handlers retain the legacy emergency path until lifecycle work.
+        fs::create_directories(project_root / "logs");
+        init_diagnostic_log(settings.logs);
+    }
     catch (const std::exception& error) {
         std::fprintf(stderr, "Cannot prepare server logs: %s\n", error.what());
         return 2;
@@ -912,21 +822,14 @@ int main(int argc, char** argv) {
     log_line("Authoritative diagnostic log: " + diagnostic_log_path.string() +
              " | live window: " + std::to_string(static_cast<int>(LIVE_LOG_WINDOW_SEC / 60.0)) + " minutes");
     log_line("Data root: " + project_root.string());
+    log_line("Server settings: " + config_file.string());
+    for (const auto& key : saved_overrides) log_line("[WARN] Saved game overrides setting " + key);
+    if (!network_problem.empty()) log_line("[WARN] " + network_problem);
     if (moved) log_line("Moved " + std::to_string(moved) + " files to " + player_folder::of(project_root).string());
 
     if (enet_initialize() != 0) {
         std::fprintf(stderr, "ENet initialization failed.\n");
         return 1;
-    }
-    NetworkSettings network;
-    try {
-        std::string problem;
-        network = NetworkSettings::load(project_root, problem);
-        if (!problem.empty()) log_line("[WARN] " + problem);
-    } catch (const std::exception& error) {
-        std::fprintf(stderr, "config/network.json cannot be used: %s\n", error.what());
-        enet_deinitialize();
-        return 2;
     }
     if (bind_address.empty()) bind_address = network.open_to_others ? network.listen_on : "127.0.0.1";
     listening_port = static_cast<uint16_t>(port_arg ? port_arg : network.port);
@@ -1070,7 +973,7 @@ int main(int argc, char** argv) {
         GameJournal::Start now{scenario_file, std::string(HARPOON_MP_VERSION) + " " + HARPOON_GIT_COMMIT, {}, sim.seed(), computer,
             turns.on() ? DecisionWindows::save(turns) : nlohmann::json(), fixed_rate};
         std::error_code failed;
-        const auto games = player_folder::games(project_root);
+        const auto& games = settings.games;
         std::filesystem::create_directories(games, failed);
         const std::string name = "harpoon-game-" + time_stamp();
         auto path = games / (name + ".hgame");

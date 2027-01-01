@@ -9,10 +9,10 @@ the JSON Schema is `config/schemas/server.schema.json` (version 1).
 1. Shipped defaults (complete, mandatory).
 2. `player/server.json` (optional partial override, honoring `HARPOON_PLAYER_FOLDER`), or the explicit `--config` file instead (required when named).
 3. Command-line choices for a particular launch.
-4. Saved game values for fields held by the journal. SM3 logs settings overridden
+4. Saved game values for fields held by the journal. The server logs settings overridden
    by a saved game and preserves the existing refusal of contradictory CLI options.
 
-The loader implements the first two layers. SM3 applies the last two. Relative
+The shared loader implements the first two layers; the server startup parser applies the last two. Relative
 file values and explicit config filenames are resolved against the data root.
 The existing caller-relative CLI scenario fallback is a separate SM1 behavior.
 No network settings are copied here: port, bind address, lobby, player limits,
@@ -35,8 +35,7 @@ snapshot cadence and other network options remain in the shared
 | lifecycle.stop_with_input, on_empty, idle_seconds, on_finished | `--stop-with-input`; continue or stop when empty (after the configured idle interval) or finished |
 | Startup-only: `--data-root`, `--start-window`, `--config`, `--help`, `--version`, `--check-config` | Not persisted: discovery, launch mode and administrative commands |
 
-SM4 implements the console and diagnostic choices; SM5 implements lifecycle
-policies. Until then those configuration fields are defined but not active.
+The configured log and journal paths, colour and stop-with-input are active at startup. SM4 implements the remaining console and diagnostic choices; SM5 implements the remaining lifecycle policies. Until then those additional fields are defined but not active. The emergency fatal-crash log remains at the legacy data-root logs path until the diagnostic work.
 The default status interval is 10 seconds; idle timeout zero means no delay
 when the stop-when-empty policy is chosen. Logging remains enabled and contact
 tracing on, as before. Debug view remains disabled.
@@ -52,4 +51,17 @@ Unknown and duplicate keys, wrong types, out-of-range values, incompatible
 launch sources and unsupported schema versions raise an error. No malformed
 file is silently ignored or overwritten. The manager should display the error
 and preserve the user's original file. The loader validates settings, not
-scenario/database availability; launch-time checks remain in SM3.
+scenario/database availability; launch-time checks are separate.
+
+## Checking configuration without starting a game
+
+```sh
+./build/sim_server --help
+./build/sim_server --version
+./build/sim_server --data-root=/srv/harpoon --config=admin/server.json --check-config
+```
+
+The check validates the settings and effective network configuration, including
+the listening address and play styles for a new game. It does not bind a port,
+migrate files, generate a hunt, open a journal, create logs, or replay a save.
+A nonzero exit reports invalid settings.
