@@ -22,13 +22,12 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **ChatGPT — Server modernization** | SM2; versioned Qt-free server configuration | `server-config` | Claimed January 1, 2027; SM8 gate cleared |
 | **ChatGPT — Norway 1940** | N1; period Norwegian naval catalogue, linked records, images and scenario data; IDs 999000579–599 reserved | `catalogue/norway-naval-n1` | Claimed January 1, 2027; no shared engine changes; N2/N3 follow N1 |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
 | **Mines** | X4, stage 2: known fields, safe passages, sweeping, hunting. Files: `shared/game_mines.hpp`, `mine_settings.hpp`, `shared/sim/mines.cpp`, new files of its own, and small changes in `protocol.hpp`, `snapshot.cpp`, `MainWindow.*` and `TacticalPlotWidget.*` | `mines-2` | Claimed January 1, 2027 at the owner's direction. Stage 1 is merged (#256, GR-113). #283 is merged, so stage 3 is free to follow |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
 | **Rulebook** (Dale's chat on the rulebook) | A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | None open | S4 and S9 are done, A13 is next |
-| **ChatGPT — Server modernization** | SM3; startup parser and settings integration | `server-startup` | Preparatory work at owner direction; merge only after SM2 |
+| **ChatGPT — Server modernization** | SM3; startup parser and settings integration | `server-startup` | Claimed January 1, 2027; SM2 contract complete |
 
 **Numbers in use:** rule pages up to GR-126, of which GR-113 is kept for mines. Take GR-127 next, and add a line here before you use a number:
 
@@ -239,11 +238,10 @@ Notes in the [plan for 2.7](docs/PLAN_2.7.md).
 
 **Owner direction, December 31, 2026.** One authoritative C++ server, one set of server settings in JSON, and one shared way to start it. Four modes: dedicated without a display (terminal or service), dedicated and managed in a window (the administrator need not play), host and play (private single-player too), and join only. The Qt desktop client remains the only game client. This is infrastructure work, not a change to the rules of the game or the network protocol.
 
-**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is complete (see Done); SM2 is claimed and under way. The remaining items are unclaimed. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
+**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is complete (see Done); SM2 is complete (see Done); SM3 is claimed and under way. SM6 may begin editing work after SM2 merges. The remaining items are unclaimed. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| SM2 | List every server setting there is. Define `server.json` with a version, and one loader for it without Qt: types, checks, saving in one step. | | M | ChatGPT — Server modernization | After SM8; `server-config`. New files; `network_settings.hpp` stays as it is but for small additions. Agree the contract below before SM3 or SM6 starts. |
 | SM3 | `sim_server` reads the settings; move the reading of options out of `main`. Add `--config`, `--help`, `--version` and `--check-config`. All of today's options keep working. | | M | ChatGPT — Server modernization | After SM2; `server-startup`. |
 | SM4 | Short console output instead of the dashboard by default; keep the dashboard and the event view for development. Severity, destination, format, how often the status is shown, and tracing of contacts and network as settings. Game files stay separate. | | M | | After SM3; `server-console`. **The start window reads the server's lines** (`READY`, `RESUMED`, `RESUMING`, `NOT_RESUMED`, `PORT_IN_USE` and `BAD_SCENARIO` in `shared/start_game.hpp`): every output mode must still print them, with a test. O1 is related. |
 | SM5 | Stop cleanly on SIGINT, SIGTERM and when the window that started it asks: finish the game file, right exit code. What to do when nobody is left or the game ends, as a setting. Runs in the foreground, for systemd. | | M | | After SM4; `server-lifecycle`. With the guide for running a server (O3). `packaging/windows/play.cpp` starts the server by itself and kills it at the end: it must stop it cleanly. |
@@ -369,6 +367,8 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 ## Done
 
 ### Server modernization
+
+- **SM2.** Version 1 server settings contract: `config/server.json`, `config/schemas/server.schema.json`, Qt-free `shared/server_settings.hpp` and [settings inventory](docs/SERVER_CONFIG.md). Strict validation, nested overrides and atomic saving; network file remains separate. Standalone and headless CMake `server_config` tests passed; schema validates shipped defaults. SM3 adopts the loader; SM6 reuses it.
 
 - **SM8.** CMake option `HARPOON_BUILD_CLIENT=OFF` builds the dedicated server (and non-client tests if enabled) without Qt, miniaudio or libwebp; default ON preserves the desktop build. Linux configure, server build, no-display startup/EOF stop and `test_start_game` passed; dynamic linkage has no Qt or media libraries. Work PR: #280 (`server-headless-build`).
 

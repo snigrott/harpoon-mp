@@ -548,6 +548,13 @@ if(BUILD_TESTING)
     target_link_libraries(test_start_game PRIVATE sim_core)
     add_test(NAME start_game COMMAND test_start_game)
 
+    add_executable(test_server_config tests/test_server_config.cpp)
+    target_include_directories(test_server_config PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/shared)
+    target_link_libraries(test_server_config PRIVATE nlohmann_json::nlohmann_json)
+    target_compile_definitions(test_server_config PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME server_config COMMAND test_server_config)
+    harpoon_windows_executable(test_server_config)
+
     if(HARPOON_BUILD_CLIENT)
     add_executable(test_play_view tests/test_play_view.cpp client/v2/PlayView.hpp)
     target_include_directories(test_play_view PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
