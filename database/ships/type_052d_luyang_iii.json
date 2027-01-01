@@ -78,6 +78,11 @@
       "sensor_id": 999000071,
       "label": "H/SJG-206",
       "quantity": 1
+    },
+    {
+      "sensor_id": 999000600,
+      "label": "IR-17",
+      "quantity": 1
     }
   ],
   "weapons": [

@@ -52,7 +52,8 @@ void Simulation::sight_conditions(const Entity& observer, const Entity& target, 
     result.visibility_percent = visibility;
 
     const auto* known = contact_for(observer.side, target.id);
-    if (known && sim_time - known->last_evidence_sec <= 60.0) result.sight_bonus += 0.20; // Cued.
+    result.side_holds = known && sim_time - known->last_evidence_sec <= 60.0;
+    if (result.side_holds) result.sight_bonus += 0.20; // Cued.
     if (from_air && observer.maritime_patrol) result.sight_bonus += 0.20;
     if (!to_air && !at_periscope_depth) {
         const bool small = target.visual_size() >= 4;
@@ -119,11 +120,27 @@ void post_lookout(Entity& ent) {
     ent.visual_sensors.push_back(lookout);
 }
 
-void fit(Entity& ent, const nlohmann::json& sensor) {
+void fit(Entity& ent, const nlohmann::json& sensor, const detectors::Settings& settings) {
     const auto ga = sensor.value("game_attributes", nlohmann::json::object());
     const int sensor_id = sensor.at("sensor_id").get<int>();
     const double range = optional_number(ga, "max_range_nm", 0.0);
-    // Only general visual search; director cameras need a cue.
+    // GR-121: the television cameras of ships.
+    if (const std::string camera = ga.value("camera", std::string{}); camera == "daylight" || camera == "low_light") {
+        if (!std::isfinite(range) || range <= 0.0) throw std::runtime_error("camera " + std::to_string(sensor_id) + " needs a range");
+        VisualSensorRuntime tv{};
+        tv.sensor_id = sensor_id;
+        tv.lookout = false;
+        tv.needs_a_cue = true;
+        tv.night_vision = camera == "low_light";
+        tv.max_range_nm = range;
+        tv.magnifies = settings.camera_magnifies;
+        tv.names_within = settings.camera_names_within;
+        tv.needs_visibility_pct = tv.night_vision ? settings.camera_low_light_pct : settings.camera_daylight_pct;
+        std::snprintf(tv.name, sizeof(tv.name), "%s", sensor.value("name", std::string("Camera")).c_str());
+        ent.visual_sensors.push_back(tv);
+        return;
+    }
+    // Only general visual search.
     const auto source = sensor.value("source_parameters", nlohmann::json::object());
     const auto capabilities = source.value("capabilities", nlohmann::json::array());
     if (std::find(capabilities.begin(), capabilities.end(), "visual_search") != capabilities.end()) {

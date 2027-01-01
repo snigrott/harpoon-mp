@@ -2736,6 +2736,20 @@
       "path": "database/ships/t_class_group1_1940.json",
       "name": "T class Group I [1940]",
       "purpose": "Historical public facts, formula-derived game ratings."
+    },
+    {
+      "id": 999000600,
+      "entity_type": "sensor",
+      "path": "database/sensors/ir_17.json",
+      "name": "IR-17",
+      "purpose": "Infrared sensors of ships (GR-121)."
+    },
+    {
+      "id": 999000601,
+      "entity_type": "sensor",
+      "path": "database/sensors/mk_46_optical_sight.json",
+      "name": "Mk 46 Optical Sight System",
+      "purpose": "Infrared sensors of ships (GR-121)."
     }
   ]
 }

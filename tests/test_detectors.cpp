@@ -1,4 +1,4 @@
-// GR-108 and GR-109: magnetic detectors and infrared sensors.
+// GR-108, GR-109 and GR-121: magnetic detectors, infrared sensors, and the scanners and cameras of ships.
 #include "miles.hpp"
 #include "computer_players.hpp"
 #include "sensors/detectors.hpp"
@@ -10,7 +10,7 @@
 namespace {
 using Json = nlohmann::json;
 constexpr const char* root = HARPOON_SOURCE_DIR;
-constexpr int ORION = 149, FLANKER = 2156, EAGLE = 4674, SLAVA = 593;
+constexpr int ORION = 149, FLANKER = 2156, EAGLE = 4674, SLAVA = 593, LUYANG = 999000092, BURKE = 999000244;
 
 detectors::Settings settings() { std::string problem; auto s = detectors::load(root, problem); CHECK(problem.empty()); return s; }
 
@@ -22,10 +22,10 @@ Json ship(int id, int record, const char* side, double x, double y, double headi
     return {{"unit_id", id}, {"ship_id", record}, {"name", std::string(side) + std::to_string(id)}, {"side", side}, {"position", {{"x_nm", x}, {"y_nm", y}}},
         {"navigation", {{"course_deg", heading}, {"heading_deg", heading}, {"speed_kts", kts}}}};
 }
-void load(Simulation& sim, Json units, const char* rain = "none") {
+void load(Simulation& sim, Json units, const char* rain = "none", const char* start = "2026-12-09T23:00:00Z") {
     miles::map = {};
     const Json rules{{"weapons_air", "hold"}, {"weapons_surface", "hold"}, {"weapons_subsurface", "hold"}, {"radar", "passive"}};
-    const Json file{{"schema_version", "1.1"}, {"time", {{"start_time_utc", "2026-12-09T23:00:00Z"}}}, // Night, and a new moon.
+    const Json file{{"schema_version", "1.1"}, {"time", {{"start_time_utc", start}}}, // Night, and a new moon.
         {"environment", {{"sea_state", 1}, {"game_sensor_environment", {{"rain", rain}}}}}, {"units", std::move(units)}, {"sides", Json::array({
         {{"id", "BLUE"}, {"relations", {{"RED", "hostile"}}}, {"rules_of_engagement", rules}}, {{"id", "RED"}, {"relations", {{"BLUE", "hostile"}}}, {"rules_of_engagement", rules}}})}};
     if (!miles::load_json(sim, file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
@@ -93,11 +93,64 @@ void heat() {
     };
     CHECK(follows(0) && !follows(90));
 }
+
+// GR-121: what a destroyer with radar off notices of a missile that comes in at 5 m.
+bool warned(bool scanner, double nm, double kts, const char* rain = "none") {
+    Simulation sim;
+    load(sim, Json::array({ship(1, LUYANG, "BLUE", 0, 0, 0, 15), ship(2, SLAVA, "RED", 60, 0, 270, 15)}), rain);
+    auto& own = at(sim, 1);
+    CHECK(own.detectors.infrared.size() == 1 && own.detectors.infrared.front().scanner);
+    if (!scanner) own.detectors.infrared.clear();
+    own.esm_receivers.clear(); own.sonars.clear();
+    Entity missile{};
+    missile.id = 77; missile.side = Side::Red; missile.is_missile = true; missile.heading_deg = 270.0; missile.speed_kts = kts;
+    missile.vertical.domain = OperatingDomain::Air; missile.vertical.altitude_m = 5.0; missile.radar_signature = RadarSignature::VerySmall;
+    const auto place = geo::ahead(geo::place(own), 90.0, nm);
+    missile.lon = place.lon; missile.lat = place.lat;
+    sim.entities.push_back(missile);
+    sim.tick(1.0);
+    return sim.blue_contacts.count(77) != 0;
+}
+void scanners() {
+    CHECK(warned(true, 3.5, 550) && !warned(false, 3.5, 550));         // At night the lookouts see nothing of it.
+    CHECK(!warned(true, 7, 550) && warned(true, 7, 1600));             // A fast one is hotter.
+    CHECK(!warned(true, 7, 1600, "heavy") && !warned(true, 13, 1600)); // Rain, and too far.
+}
+
+void cameras() {
+    const auto named = [](int record, double nm, bool held, const char* start) {
+        Simulation sim;
+        load(sim, Json::array({ship(1, record, "BLUE", 0, 0, 0, 15), ship(2, SLAVA, "RED", nm, 0, 0, 15)}), "none", start);
+        auto& own = at(sim, 1);
+        own.esm_receivers.clear(); own.sonars.clear();
+        at(sim, 2).esm_receivers.clear(); at(sim, 2).sonars.clear();
+        std::erase_if(own.visual_sensors, [](const auto& eyes) { return eyes.lookout; }); // Only the camera looks.
+        own.detectors.infrared.empty() ? void() : own.visual_sensors.push_back({});       // It looks as often as the crew.
+        if (held) { sim.tick(1.0); auto& c = sim.blue_contacts[2]; c.target_id = 2; c.last_evidence_sec = sim.sim_time; c.platform_identified = false; }
+        for (int i = 0; i < 30; ++i) { sim.tick(1.0); if (held && sim.blue_contacts.count(2)) sim.blue_contacts.at(2).last_evidence_sec = sim.sim_time; }
+        const auto c = sim.blue_contacts.find(2);
+        return c != sim.blue_contacts.end() && c->second.platform_identified;
+    };
+    constexpr const char* NIGHT = "2026-12-09T23:00:00Z", *DAY = "2026-12-09T12:00:00Z";
+    CHECK(!named(SLAVA, 9, false, DAY)); // It does not search.
+    CHECK(named(SLAVA, 9, true, DAY) && !named(SLAVA, 9, true, NIGHT)); // Television by daylight,
+    CHECK(named(BURKE, 5, true, NIGHT) && named(BURKE, 5, true, DAY));  // heat at any hour.
+}
+
+void damage() {
+    Simulation sim;
+    load(sim, Json::array({ship(1, SLAVA, "RED", 0, 0, 0, 15), ship(2, BURKE, "BLUE", 30, 0, 0, 15)}));
+    const auto& slava = at(sim, 1); const auto& burke = at(sim, 2);
+    CHECK(Simulation::has_cameras(slava) && !Simulation::has_cameras(burke) && burke.detectors.infrared.size() == 1);
+}
 } // namespace
 
 int main() {
     formulas();
     steel();
     heat();
+    scanners();
+    cameras();
+    damage();
     std::puts("GR-108, GR-109 detectors: ok");
 }

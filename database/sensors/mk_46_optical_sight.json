@@ -1,0 +1,21 @@
+{
+  "sensor_id": 999000601,
+  "name": "Mk 46 Optical Sight System",
+  "category": "electro_optical",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.twz.com/30057/u-s-warships-have-this-seldom-discussed-but-very-powerful-optical-targeting-system"
+  },
+  "description": "Day and thermal camera above the bridge",
+  "game_attributes": {
+    "camera": "infrared",
+    "max_range_nm": 20,
+    "active": false,
+    "passive": true
+  },
+  "source_parameters": {
+    "scan_interval_sec": 10,
+    "notes": "No range was found in public. PROVISIONAL: 20 nm, a judgement; the size of the target and the weather usually decide (GR-121). It can aim the 5-inch gun too, which is not modelled."
+  }
+}

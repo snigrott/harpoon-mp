@@ -473,7 +473,7 @@ public:
     void mind_buoys();
     void hear_through_buoys(Side side, const Entity& target, const std::vector<ActiveSonarEmitter>& emissions, game_sensor_evidence::FreshObservations& fresh);
     void feel_for_steel(const Entity& aircraft, const Entity& target, double range_nm, game_sensor_detection::PairDetections& detected); // GR-108.
-    void look_for_heat(const Entity& aircraft, const Entity& target, double range_nm, const GameDetectionEnvironment& environment, game_sensor_detection::PairDetections& detected) const; // GR-109.
+    void look_for_heat(const Entity& observer, const Entity& target, double range_nm, const GameDetectionEnvironment& environment, game_sensor_detection::PairDetections& detected) const; // GR-109.
     void run_calls();
     // GR-099, sim/civil_flights.cpp.
     bool awaits_departure(const Entity& e, const nlohmann::json& unit);
@@ -710,6 +710,7 @@ public:
     void roll_critical_hits(Entity& tgt, double damage, const game_critical_hits::Source& source);
     static int sensor_count(const Entity& e);
     static bool has_decoys(const Entity& e);
+    static bool has_cameras(const Entity& e); // GR-121.
     static void sensors_changed(Entity& e);
     static void weapons_changed(Entity& e);
     void start_casualty(Entity& e, bool fire, double percent, bool at_once, double& secondary_dp,

@@ -1069,7 +1069,7 @@ void process(Side viewer_side, const char* side_label,
             } else if (contact.kind == ContactKind::VisualSighting && prepared.visual) {
                 const auto& sighting = *prepared.visual;
                 const char* platform_name = "UNKNOWN PLATFORM";
-                const char* sensor_name = "Lookout";
+                const char* sensor_name = sighting.sensor_id == detectors::INFRARED_ID ? "Infrared" : "Lookout";
                 for (const auto& entity : entities) {
                     if (entity.id != sighting.observer_id) continue;
                     platform_name = entity.name;
