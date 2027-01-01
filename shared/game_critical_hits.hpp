@@ -29,6 +29,8 @@ struct Source {
     bool contact_fuze = false;      // Torpedoes. Others explode below the keel.
     double from_bow_deg = 90.0;
     bool stern_hit = false;
+    int hull_penetration_pct = -1;  // Of a submarine, where the weapon has its own (mines, GR-113), and
+    int rise_pct = 50;              // the chance that she still comes up to abandon ship.
     double flooding = 1.0;          // Share of the flooding that a torpedo always causes.
 };
 

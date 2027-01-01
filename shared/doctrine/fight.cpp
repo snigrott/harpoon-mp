@@ -43,7 +43,7 @@ void ComputerCommander::pace_fire(const TrackState& unit, Unit& memory) {
     const WeaponState* missile = nullptr; const WeaponState* longest = nullptr;
     for (size_t i = 0; i < unit.weapon_count; ++i) {
         const auto& w = unit.weapons[i];
-        if (!(w.weapon_type == 4 || (w.weapon_type == 1 && w.weapon_id <= 1))) continue;
+        if (!(w.weapon_type == 4 || (w.weapon_type == 1 && w.weapon_id <= 1)) || (w.land & LAND_ONLY)) continue;
         const int spent = memory.salvo_start.try_emplace(w.weapon_id, w.ammo).first->second - w.ammo;
         fired += spent;
         if (spent > 0 && w.speed_kts > 0.0f) slowest = slowest > 0.0 ? std::min<double>(slowest, w.speed_kts) : w.speed_kts;

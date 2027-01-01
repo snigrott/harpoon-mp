@@ -106,6 +106,12 @@ private:
                      EmconMode sensorMode = EmconMode::Passive);
     void askIdentity(uint64_t targetHandle);
     void dropBuoy(uint32_t aircraft, BuoyKind kind);
+    // GR-113.
+    struct MineLine { uint32_t unit = 0, type = 0; uint16_t spacing_yd = 0; bool begun = false; double lon = 0.0, lat = 0.0; };
+    void addMineItems(QMenu& menu, const TrackState& unit);
+    void pickMineLine(const char* what);
+    void minePointPicked(double lon, double lat);
+    void sendMineOrder(uint8_t order, CommandPacket command = {});
     void setContactAffiliation(uint64_t targetHandle, ContactAffiliation affiliation);
     void handleSnapshot(const SnapshotPacket& snapshot);
     void toggleDebugView();
@@ -275,6 +281,7 @@ private:
     bool areaDraft_{false};
     uint8_t draftMission_{0};
     Strategy draftOrders_{};
+    MineLine mineLine_;        // The line of mines being drawn. Unit 0: none.
     int picking_{-1};          // The point of the doctrine being picked on the map.
     std::optional<Side> nextSide_; // To change to once the requested scenario has started.
     QString scenarioFile_, scenarioTitle_, scenarioDescription_, briefing_;
@@ -365,6 +372,8 @@ private:
     QCheckBox* wire_{nullptr};
     QCheckBox* snorkel_{nullptr};
     QCheckBox* linkJammer_{nullptr};
+    QCheckBox* radarJammer_{nullptr}; // GR-123.
+    QCheckBox* chaffLane_{nullptr};
     std::vector<QWidget*> elevationRows_{};
     bool elevationIsDepth_{false};
     double elevationUnitsPerMetre_{1.0}; // Aircraft altitude is shown in feet (GR-009).

@@ -63,6 +63,8 @@ template<class Json> void convert(Json& root, bool rounded) {
         for (auto& side : root["sides"]) {
             if (!side.is_object()) continue;
             if (side.contains("doctrine")) orders(side["doctrine"]);
+            if (side.contains("minefields") && side["minefields"].is_array()) for (auto& field : side["minefields"])
+                if (field.is_object()) for (const char* key : {"from", "to"}) if (field.contains(key)) to_degrees(field[key], chart, rounded);
             if (side.contains("missions") && side["missions"].is_array()) for (auto& mission : side["missions"]) orders(mission);
         }
     if (!root.contains("environment") || !root["environment"].is_object()) return;

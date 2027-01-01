@@ -419,7 +419,7 @@ void update_esm_state(Side viewer_side, const char* side_label, SideContact& con
                       const Entity& target, uint8_t current_count,
                       const ContactDesignationCatalog& contact_designators, Log& log_side_sensor_event) {
     const uint8_t previous_count = contact.esm_live_bearing_count;
-    contact.observed_radar_active = current_count != 0;
+    contact.observed_radar_active = current_count != 0 && std::string_view(contact.emitter.data()) != "Radio"; // GR-124.
     if (previous_count == current_count) return;
     contact.esm_live_bearing_count = current_count;
     // A held radar solution must not retain a temporary quality uplift
@@ -723,9 +723,9 @@ void process(Side viewer_side, const char* side_label,
             contact.esm_sensor2_id=esm_sensor2_id;
             contact.esm_receiver1_id=hold_prior_fix ? prior->second.esm_receiver1_id : fix.first.receiver_sensor_id;
             contact.esm_receiver2_id=hold_prior_fix ? prior->second.esm_receiver2_id : fix.second.receiver_sensor_id;
-            contact.observed_radar_active=true;
+            contact.observed_radar_active = !fix.first.radio || (esm_count >= 2 && !fix.second.radio); // GR-124.
             for (const auto* source : {&fix.first, &fix.second})
-                if (source->emitter[0]) { contact.emitter = source->emitter; break; }
+                if (source->emitter[0] && (!source->radio || !contact.emitter[0])) { contact.emitter = source->emitter; break; }
             if (esm_count >= 2) {
                 contact.bearing2_deg=br2; contact.bearing2_origin_lon=bx2;
                 contact.bearing2_origin_lat=by2;

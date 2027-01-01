@@ -101,6 +101,7 @@ struct ActiveEmitter {
     bool weapon_radar = false; // Seekers and directors controlling a weapon are always heard.
     std::string name;
     bool missile_seeker = false;
+    bool radio = false; // GR-124: a report, not a radar.
 };
 
 // One successful, sensor-specific radar observation. Server-side only; the
@@ -238,6 +239,14 @@ void prepare(Platform& platform, bool electromagnetic_exposed, double now_sec, E
             platform.link_jammer.fitted && platform.link_jammer.on)
             emissions[platform.id].push_back({platform.id, 0,
                 game_esm::Emission::Standard, false, "Noise jammer"});
+    if constexpr (requires { platform.radar_jammer; }) // GR-123.
+        if (platform.alive && platform.radar_jammer.fitted() && platform.radar_jammer.on && !platform.damage.power_out && electromagnetic_exposed)
+            emissions[platform.id].push_back({platform.id, 0,
+                game_esm::Emission::Standard, false, "Noise jammer"});
+    if constexpr (requires { platform.radio_until_sec; }) // GR-124.
+        if (platform.alive && platform.radio_until_sec >= now_sec && !platform.damage.power_out && electromagnetic_exposed)
+            emissions[platform.id].push_back({platform.id, 0,
+                game_esm::Emission::Standard, false, "Radio", false, true});
     // GR-085: a ship's own jammer, while it works against a missile.
     if constexpr (requires { platform.jamming; })
         if (platform.alive && platform.jamming && !platform.damage.power_out && electromagnetic_exposed)
@@ -294,6 +303,10 @@ inline Reach reach_in(const RadarSensorRuntime& radar, size_t signature, bool ai
     } else {
         envelope *= surface_clutter;
     }
+    // GR-123.
+    if (environment.jamming_noise > 0.0)
+        envelope *= std::pow(1.0 + environment.jamming_noise * std::pow(environment.noise_per_generation, std::max(radar.generation, 1) - 3), -0.25);
+    if (environment.chaff_between) envelope *= airborne_target && radar.generation >= environment.sees_through_chaff_from ? environment.through_chaff_share : 0.0;
     reach.envelope_nm = environment.radar_range(envelope * environment.radar_terrain);
     reach.horizon_nm = environment.radar_horizon(
         (radar.surface_search || radar.low_altitude_search) &&

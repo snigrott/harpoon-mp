@@ -1,0 +1,105 @@
+{
+  "aircraft_id": 999000562,
+  "name": "Ar 196 [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "category": "fixed_wing",
+  "role": "maritime_patrol",
+  "map_symbol": "01110110",
+  "operator_country": "Germany",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Arado_Ar_196"
+  },
+  "description": "Floatplane that German warships launched by catapult to scout.",
+  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. Cruise speed was not found: three quarters of the top speed is taken. Bombs are a loadout (GR-122). No runway is given, so it flies from any ship with room for it, one every three minutes (GR-076). 2026-12-30 flight performance (GR-100): Wing, power and guns from Wikipedia. Estimates: fuel weight, load limit, load, fuel use and the height of the top speed. Of its guns the two 20 mm cannon in the wings are fitted; the fixed machine gun is left out. 2026-12-31 (GR-107): the MG 81Z of the observer, with 2,000 rounds. 1940 fit: Early 1940 profile, visual only. Later defensive MG 81Z and MG FF/M armament omitted because fit not established. Forward and rear guns omitted pending early fit confirmation.",
+  "characteristics": {
+    "crew": 2,
+    "length_m": 11,
+    "wingspan_m": 12.4,
+    "height_m": 4.45,
+    "empty_weight_kg": 2990,
+    "max_takeoff_weight_kg": 3720,
+    "engine_model": "BMW 132W",
+    "engine_count": 1,
+    "fuel_kg": 430
+  },
+  "game_attributes": {
+    "bombsight": "ballistic",
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "max_speed_kts": 179,
+    "max_range_nm": 583,
+    "climb_rate_mps": 6,
+    "max_altitude_ft": 23000,
+    "damage_points": 3,
+    "agility": 2,
+    "radar_signature": "small",
+    "role": "reconnaissance",
+    "flight": {
+      "engine": "propeller",
+      "size": "small",
+      "maneuver_rating": 2,
+      "speeds_kts": {
+        "low": {
+          "cruise": 134,
+          "full_military": 179
+        }
+      },
+      "cruise_range_nm": 583,
+      "minimum_speed_kts": 60,
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 28.4,
+        "max_load_factor_g": 5,
+        "load_kg": 250,
+        "power_each_kw": 782,
+        "fuel_g_per_kwh": 310,
+        "top_speed_at_m": 1000,
+        "full_power_to_m": 1000,
+        "estimated": [
+          "fuel_kg",
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kwh",
+          "top_speed_at_m",
+          "full_power_to_m"
+        ]
+      }
+    }
+  },
+  "references": [
+    {
+      "title": "Wikipedia, Arado Ar 196",
+      "url": "https://en.wikipedia.org/wiki/Arado_Ar_196"
+    },
+    {
+      "title": "Wikipedia, MG 81 machine gun",
+      "url": "https://en.wikipedia.org/wiki/MG_81_machine_gun"
+    },
+    {
+      "title": "en.wikipedia.org",
+      "url": "https://en.wikipedia.org/wiki/Arado_Ar_196"
+    }
+  ],
+  "sensors": [],
+  "weapons": [],
+  "loadouts": [
+    {
+      "id": "sc50",
+      "name": "Bombs: 2 SC 50",
+      "notes": "Representative load.",
+      "weapons": [
+        {
+          "weapon_id": 999000451,
+          "label": "SC 50",
+          "quantity": 2
+        }
+      ]
+    }
+  ]
+}

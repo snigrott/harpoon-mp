@@ -95,6 +95,58 @@ void bombs() {
       CHECK(sim->entities[0].length_m == 271 && sim->entities[0].dp < sim->entities[0].max_dp); }
 }
 
+// GR-122: retarded and cluster bombs, rockets, and the gun.
+void low_attacks() {
+    std::string problem;
+    const auto s = strikes::load(root, problem);
+    using strikes::BombKind;
+    CHECK(s.drop_m(BombKind::Retarded, 100, 200) < 0.6 * s.drop_m(BombKind::Free, 100, 200) && s.drop_m(BombKind::Gun, 100, 200) == s.strafing.reach_m);
+    CHECK(s.chance(BasePart::Radar, 60, s.covers_m) > 2.0 * s.chance(BasePart::Radar, 60) && !strikes::cuts_runways(BombKind::Cluster));
+    struct Result { std::unique_ptr<Simulation> sim; int left = 0; };
+    const auto raid = [](int plane_id, const char* loadout, double height, Json target, bool gun = false, uint32_t id = 2) {
+        Json plane = unit(id, plane_id, "BLUE", 0, loadout && plane_id == INTRUDER ? -12 : -7); // The others find a ship by eye.
+        plane["altitude_m"] = height; plane["navigation"] = {{"heading_deg", 20.0}, {"speed_kts", plane_id == 999000231 ? 150.0 : 420.0}}; plane["rules_of_engagement"] = {{"radar", "active"}};
+        if (loadout) plane["loadout"] = loadout;
+        auto sim = std::make_unique<Simulation>();
+        load(*sim, Json::array({std::move(target), plane}));
+        for (auto& w : sim->entities[0].weapon_inventory) w.quantity = 0; // This is about the attack, not about defense.
+        for (int i = 0; i < 40; ++i) sim->tick(1.0);
+        Entity& pilot = sim->entities[1];
+        CommandPacket order{}; order.controlled_id = id; order.fire_missile = 1; order.target_contact_handle = sim->blue_contacts.at(1).public_handle; order.weapon_slot = STRAFING_WEAPON_ID;
+        const auto view = sim->build_snapshot(Side::Blue);
+        if (!gun) for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == id) order.weapon_slot = view.tracks[i].weapons[0].weapon_id;
+        const int all = gun ? 1 : pilot.weapon_inventory.front().quantity;
+        for (int i = 0; i < all; ++i) sim->queue_command(Side::Blue, order);
+        sim->tick(1.0);
+        CHECK(sim->entities[1].bomb_run.count == all && sim->entities[1].bomb_run.strafes == gun);
+        double lowest = 1e9;
+        for (int i = 0; i < 900 && (sim->entities[1].bomb_run.active() || !sim->falling_bombs.empty()); ++i) { sim->tick(1.0); lowest = std::min(lowest, *sim->entities[1].vertical.altitude_m); }
+        CHECK(!sim->entities[1].bomb_run.active() && (!gun || lowest < 1500.0));
+        const double ordered = sim->entities[1].vertical.ordered_elevation_m.value_or(height);
+        CHECK(std::abs(ordered - height) < 1.0); // Back up afterwards.
+        const int left = gun ? sim->entities[1].dogfight.rounds : sim->entities[1].weapon_inventory.front().quantity;
+        return Result{std::move(sim), left};
+    };
+    const auto sensors = [](const Entity& e) { return e.radars.size() + e.sonars.size() + e.esm_receivers.size() + e.weapon_inventory.size(); };
+    const Json base = unit(1, KINLOSS, "RED", 0, 0);
+    { const auto r = raid(INTRUDER, "snakeye", 60, base); CHECK(r.left == 0 && r.sim->entities[0].field.cuts() == 0 && r.sim->entities[0].dp < r.sim->entities[0].max_dp); }
+    { const auto r = raid(INTRUDER, "rockeye", 60, base); CHECK(r.left == 12); }     // Too low to open.
+    { const auto r = raid(INTRUDER, "zuni", 4000, base); CHECK(r.left == 0 && r.sim->entities[0].dp < r.sim->entities[0].max_dp); }
+    // At a ship: bomblets and the gun break what is on deck, and leave the hull alone.
+    int broken = 0, strafed = 0;
+    for (uint32_t id = 2; id < 12; ++id) {
+        const auto r = raid(INTRUDER, "rockeye", 1500, unit(1, 999000090, "RED", 0, 0), false, id);
+        Simulation fresh; load(fresh, Json::array({unit(1, 999000090, "RED", 0, 0)}));
+        broken += sensors(r.sim->entities[0]) < sensors(fresh.entities[0]);
+        const auto g = raid(999000272, nullptr, 3000, unit(1, 999000090, "RED", 0, 0), true, id);
+        CHECK(g.left > 0 && g.left < g.sim->entities[1].dogfight.gun.rounds);
+        strafed += g.sim->entities[0].damage.sensors_lost > 0 || g.sim->entities[0].damage.bridge_out || sensors(g.sim->entities[0]) < sensors(fresh.entities[0]);
+    }
+    std::printf("something broken: by cluster bombs %d of 10, by the gun %d of 10\n", broken, strafed);
+    CHECK(broken > 5 && strafed > 0 && strafed < 10);
+    { const auto r = raid(999000231, "sc50", 800, unit(1, 999000090, "RED", 0, 0)); CHECK(r.left == 0); } // 1941.
+}
+
 // X3: a battery at a base fires at what comes near by itself.
 void defences() {
     Json raid = unit(2, INTRUDER, "BLUE", 0, -30);
@@ -111,4 +163,4 @@ void defences() {
 }
 }
 
-int main() { numbers(); parts(); bombs(); defences(); std::puts("GR-117 strikes: ok"); }
+int main() { numbers(); parts(); bombs(); low_attacks(); defences(); std::puts("GR-117 strikes: ok"); }

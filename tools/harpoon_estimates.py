@@ -29,8 +29,15 @@ SIZES = ("large", "medium", "small", "very_small", "stealthy")
 # Range against each target size, as a share of the range against a medium one (GR-020).
 RADAR_SPREAD = {"surface": (1.28, 1.0, 0.57, 0.32, 0.18), "air": (1.2, 1.0, 0.713, 0.287, 0.085)}
 
-SHIP_MODIFIERS = {"merchant": -0.50, "supertanker": -0.75, "submarine": -0.50,
-                  "aluminum_superstructure": -0.15, "soviet": -0.10}
+# From the publisher's Damage Point Summary (GR-026). Added together, never below -0.75.
+SHIP_MODIFIERS = {
+    "merchant": -0.50, "supertanker": -0.75, "converted_merchant": -0.35,
+    "mercantile_standard": -0.25, "mercantile_standard_1990": -0.15,  # Warships laid down before 1990, and from then on.
+    "submarine": -0.50, "amphibious": -0.25, "auxiliary": -0.25, "minelayer": -0.25, "multihull": -0.25, "air_cushion": -0.30,
+    "aluminum_superstructure": -0.15, "aluminum_hull": -0.25,  # The second is for hull and superstructure: not both.
+    "wood": -0.35, "grp": -0.10, "titanium": 0.15,
+    "laid_down_before_1925": -0.15, "laid_down_before_1895": -0.25,  # One of the two, and never for wooden ships.
+    "soviet": -0.10}
 
 # Strength of the explosive compared with TNT, chosen to fit published torpedo damage.
 EXPLOSIVES = {"tnt": 1.0, "hbx3": 1.35, "soviet": 1.45, "torpex": 1.5, "pbxn103": 1.8}
@@ -225,6 +232,8 @@ def expected(kind, fact):
             out.update({"game_attributes.armor_piercing.damage_dp": gun_damage(fact["ap_kg"], rate, fact["ap_type"]),
                         "game_attributes.armor_piercing.belt_cm": belt, "game_attributes.armor_piercing.deck_cm": deck})
         return out
+    if kind == "mines":  # As torpedoes, but the same for submarines (GR-113).
+        return {"game_attributes.damage_dp": torpedo_damage(fact["charge_kg"], fact["explosive"], fact["fuze"])[0]}
     if kind == "torpedoes":
         if fact.get("straight"):  # No seeker (GR-072). Settings: yards and knots, slowest first.
             if len(fact["settings"]) == 1:
@@ -268,6 +277,14 @@ def check(facts_path, database):
     count = wrong = 0
     for kind, entries in facts.items():
         if kind == "about":
+            continue
+        if kind == "ship_yardsticks":  # Published ships without a record: they test the formula and its modifiers.
+            for fact in entries:
+                estimate = ship_estimate(fact)
+                count += 1
+                if estimate != fact["published"]:
+                    wrong += 1
+                    print(f"{fact['class']}: the formula gives {estimate}, published {fact['published']}")
             continue
         for fact in entries:
             if fact.get("published"):

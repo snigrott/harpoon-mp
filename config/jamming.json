@@ -1,0 +1,16 @@
+{
+  "_comment": "GR-123: jamming of search radars and lanes of chaff. Read when a game is loaded. To change something, put only that in player/jamming.json. All values are estimates.",
+  "radar_noise": {
+    "_comment": "The record of a jammer says from where it halves the range of a third-generation radar that looks elsewhere (halves_at_nm). Straight at the jammer it is this many times as strong. Each radar generation lets in this share of the noise of the one before.",
+    "main_lobe_deg": 4, "main_lobe_times": 400, "per_generation": 0.5,
+    "computer_jams_within_nm": 200
+  },
+  "chaff_lane": {
+    "minutes": 30, "sinks_mps": 3, "thick_m": 1500,
+    "doppler_generation": 4, "doppler_share": 0.5
+  },
+  "distraction": {
+    "_comment": "Chaff that a ship fires away from herself against a missile that has not locked on yet.",
+    "fires_within_nm": 25, "stays_sec": 360, "works_within_nm": 10, "share": 0.5, "per_generation": 0.75
+  }
+}

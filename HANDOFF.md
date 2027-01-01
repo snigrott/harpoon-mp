@@ -14,7 +14,7 @@
 
 - Test on your own machine, and push when the work is ready, not after each step.
 - A change to this page alone needs no build: put `[skip ci]` in the message of the commit **and** of the merge. Never do that for code, data, or anything that a test reads.
-- Merge `origin/version-2.7` into your branch once, just before the merge.
+- Merge `origin/version-2.7` into your branch once, just before the merge. Then run **all** tests on your own machine, and merge when they pass. Do not wait for GitHub's check, but look at it afterwards and mend what it finds ([AGENTS.md](AGENTS.md#how-a-change-gets-in)).
 
 ## Who is building what
 
@@ -22,21 +22,19 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **Weapons** (Dale's chat "Version 2.7 fixes") | A4, then E1, then E4. Asked for by the owner | `air-weapons`, `air-jamming`, `radio-war` | A4 under way |
+| **ChatGPT — Norway aviation** | Nothing currently claimed; Norway 1940 catalogue and scenario merged in PR #269 | None open | Complete: 76/76 tests passed; depth charges remain ASW engine work |
+| **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
 | **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
-| **Mines** | X4, stage 1. The owner says go (December 31, 2026) | `mines-1`, not there yet | Free to start: nothing blocks it |
+| **Mines** | X4 | None open | Stage 1 is merged (#256, GR-113). Stage 2 is next: known fields, sweeping, hunting |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
 | **Rulebook** (Dale's chat on the rulebook) | **S9**. Next (#250 and #253 are merged): A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | None open | S4 is done, S9 is next |
 
-**Numbers in use:** rule pages up to GR-120, of which GR-113 is kept for mines. Take GR-127 next, and add a line here before you use a number:
+**Numbers in use:** rule pages up to GR-124, of which GR-113 is kept for mines. Take GR-127 next, and add a line here before you use a number:
 
 | Rule page | Kept for |
 |---|---|
 | GR-113 | Mines |
 | GR-121 | Infrared scanners of ships |
-| GR-122 | Rockets, cluster bombs, retarded bombs and strafing |
-| GR-123 | Jamming and chaff from aircraft |
-| GR-124 | Radio jamming and bearings on radios |
 | GR-125 | The computer attacks bases |
 | GR-126 | Escorts, patrols and tankers of the computer |
 
@@ -48,7 +46,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 ## What comes next
 
-The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, sonobuoys, infrared, chapter 7. Left from the [plan for 2.7](docs/PLAN_2.7.md): **A2, A4, A9, A11, A12, A13, A15, A24, A25** and **E4**. A13 changes every air defense battle, so it goes on its own, with W24. The owner says what is first.
+The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, sonobuoys, infrared, chapter 7. Left from the [plan for 2.7](docs/PLAN_2.7.md): **A2, A9, A11, A12, A13, A15, A24, A25**. A13 changes every air defense battle, so it goes on its own, with W24. The owner says what is first.
 
 ## What remains to be done
 
@@ -66,7 +64,6 @@ Size is a guess: S, M or L. Rule is the section of Harpoon V. An empty **Who** m
 | A13 | Missiles of ships against aircraft and missiles by the same table. Changes every air defense battle, so on its own. | 8.1.1 | L | Rulebook, later |  |
 | A11 | Guided bombs and missiles from aircraft hit by seeker generation, target size and countermeasures | 9.6.8 | M |  |  |
 | A12 | Aircraft drop torpedoes at no more than half their full speed. Today only the height counts. | 9.7.1 | S | Rulebook, later |  |
-| A4 | Rockets, cluster bombs, retarded bombs and strafing. Bombs are built (GR-118). | 9.6 | M | Weapons | For landings |
 | A5 | Depth charges from aircraft | 9.7.2 | M |  | Same rules as W4 |
 | A6 | Weight of weapons and its effect on range (needs weapon weights); choosing the load before a flight | 4.7.5, 9.1 | L |  | Needs weapon weights in the records |
 | A7 | Moving parked aircraft on deck, lifts; seaplanes landing on the water (floatplanes use any ship with room, GR-076) | 4.6.1, 4.6.3–4.6.6 | M |  |  |
@@ -126,7 +123,7 @@ Detection, classification and identification change only where they break the ga
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| X4 | Mines: laying, fields, sweeping, damage | 13 | L | Mines | Three stages, see [Mines](#mines-x4) |
+| X4 | Mines. Stage 1 is built: fields, laying, hits (GR-113). Left: known fields, sweeping and hunting (stage 2), the computer and the editor (stage 3) | 13 | L | Mines | See [Mines](#mines-x4) |
 | X5 | Naval gunfire support: spotting, barrages and single targets on land. Bases can be shelled already (GR-069). | 11.4 | M | Rulebook, later |  |
 | X6 | Ports as targets | 11.7 | M |  |  |
 
@@ -134,10 +131,8 @@ Detection, classification and identification change only where they break the ga
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| E1 | Jamming and chaff from aircraft; long-range chaff | 12.1–12.3 | L | Weapons | Jammers and chaff of ships against missiles are built |
 | E2 | Floating, towed and flying decoys; towed torpedo decoys for Soviet and Chinese ships (no public source found) | 12.4, 12.7 | M |  | Towed decoys against torpedoes are built |
 | E3 | Noise jamming against sonar and mobile submarine decoys | 5.4.6.5, 12.5, 12.6.2 | M |  | Decoys against torpedoes are built |
-| E4 | Communications, second step: jamming of ship links, bearings on whoever transmits, held orders for a unit that is cut off (GR-082) |  |  | Weapons |  |
 
 ### Damage
 
@@ -153,15 +148,13 @@ Detection, classification and identification change only where they break the ga
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| C1 | Use tankers, refuel helicopters from ships, launch patrols, and give strikes an escort. Strikes and interceptions are built (GR-086). |  |  | Computer's air war |  |
-| C2 | Shell bases |  |  | Computer's air war |  |
 | C3 | Battle lines, shared targets and screens |  |  |  |  |
 | C4 | Keep clear of friendly ships, above all a slowed leader in a column |  |  |  |  |
 | C5 | Escorts under the computer that choose their own stations. Stations, the Formation Editor and its proposed screens for players are built (GR-089). |  |  |  |  |
 | C6 | Manage a diesel submarine's battery and snorkel |  |  |  |  |
 | C7 | Close to a range at which ships get a clear shot. In `russia_china.json` they may never fire. |  |  |  |  |
 | C8 | Avoid firing near neutrals and giving away a silent ship by gunfire |  |  |  |  |
-| C9 | Strikes on a list of targets, missions with patrols by turns (players can order them, GR-092), start times for missions |  |  | Computer's air war: strikes |  |
+| C9 | Missions with patrols by turns (players can order them, GR-092), a list of targets given by a player or scenario, start times for missions. The computer chooses bases to attack by itself (GR-125) |  |  |  |  |
 | C10 | Paths for missiles that the computer or automatic fire launches (GR-047) |  |  |  |  |
 | C11 | Use groups, for example to attack together (GR-098) |  |  |  |  |
 
@@ -219,6 +212,7 @@ Notes in the [plan for 2.7](docs/PLAN_2.7.md).
 | G4 | Replace estimates marked PROVISIONAL when published figures turn up |  |  |  |  |
 | G5 | Author and license of 95 pictures in `database/images` |  |  |  |  |
 | G6 | A scenario with the Kalibr ships; the 91R anti-submarine missile |  |  |  |  |
+| G7 | Take 15% off the damage points of ships laid down before 1925, as the publisher does (GR-026): Hood, Renown, Repulse, Warspite, Valiant, Resolution, Rodney, Nagato, Kongo, Conte di Cavour, Nagara, Sendai | 14.1 | S |  | **Owner decides:** it changes the balance of the WWII scenarios |
 
 ### Operation
 
@@ -229,31 +223,58 @@ Notes in the [plan for 2.7](docs/PLAN_2.7.md).
 | O3 | Guide for running a server: ports, logs, backups |  |  |  |  |
 | O4 | Windows: the installer works again; build with Visual Studio too, and decide how often it is checked |  |  |  |  |
 
-### Server modernization (SM1–SM9)
+### Server modernization (SM1–SM8)
 
-**Owner direction, December 31, 2026.** One authoritative C++ server, one versioned JSON server configuration, and one shared launch/configuration implementation. Support four modes: dedicated headless (terminal or service), dedicated GUI-managed (administrator need not play), host-and-play (including private single-player), and client-only (join an existing server). The Qt desktop client remains the only game client. This is infrastructure work, not a change to simulation rules or the wire protocol.
+**Owner direction, December 31, 2026.** One authoritative C++ server, one set of server settings in JSON, and one shared way to start it. Four modes: dedicated without a display (terminal or service), dedicated and managed in a window (the administrator need not play), host and play (private single-player too), and join only. The Qt desktop client remains the only game client. This is infrastructure work, not a change to the rules of the game or the network protocol.
 
-**Status:** proposed tasks, all unclaimed; no implementation started. Review the boundaries below and claim each item in this page before creating implementation commits. The owner has approved the architecture, not a second server or a separate single-player engine.
+**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is next; #256 and #259, which it waited for, are merged. The remaining items are unclaimed. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| SM1 | Fix executable, data-root and default-scenario discovery. Normalize paths before taking parents; honor explicit data root; work from build, repository, installed and unrelated working directories. Include random hunt and resume paths. | | S | | Start here; branch `server-paths`. Regression: `cd build && ./sim_server` currently checks `build/./scenarios/default.json` and `build/scenarios/default.json`, never the repository scenarios. |
-| SM2 | Inventory every existing server setting and define the versioned `server.json` schema, common typed Qt-free loader, validation, serialization, atomic save and migration from existing files. Preserve client-only preferences separately. | | M | | After SM1; `server-config`. Agree the config contract before GUI or startup integration. |
-| SM3 | Make `sim_server` read the common config; move startup parsing out of main. Provide config selection, help, version and check-config; retain existing CLI compatibility during migration, with explicit overrides documented. | | M | | After SM2; `server-startup`. No change to gameplay, scenario rules or protocol. |
-| SM4 | Replace the default ANSI dashboard with optional concise console output; retain dashboard and event modes for development. Add configurable severity, destination, format, status interval and contact/network tracing. Keep game journals separate and preserve stable GUI readiness/error reporting. | | M | | After SM3; `server-console`. O1 load metrics related, not independently reimplement logging. |
-| SM5 | Server lifecycle and Linux service support: graceful SIGINT/SIGTERM and GUI-owned stop, journal flush, correct exit status, configurable behavior when empty/game ends, service-friendly foreground process. Dedicated servers stay alive when clients leave. | | M | | After SM4; `server-lifecycle`. No daemon fork; systemd owns service lifecycle. |
-| SM6 | Shared graphical Server Manager in the existing Qt client: open/validate/edit/save all server JSON fields, start/stop/restart own server, view status, players and logs; distinguish restart-required settings. | | L | | After SM2; `server-manager`. UI can be developed against the config interface in parallel, but process control integration waits for SM3–SM5. |
-| SM7 | Integrate the same config/launcher into Host Game, private single-player, saved-game resume and Join Game. Standalone server GUI uses the same manager; join-only never spawns a server. | | M | | After SM5 and SM6; `server-client-launch`. Reuse `LocalServer` and `start_game.hpp`; preserve GUI child lifecycle and local-only bind. |
-| SM8 | Truly headless build: configure/build the server without Qt, audio, graphics or desktop dependencies; update shell/Windows launchers as appropriate, CI and installation/service guide. | | M | | After SM7 unless the CMake owner explicitly coordinates an earlier split; `server-headless-build`. O3 guide included; O4 Windows checks follow the owner's current CI policy. |
-| SM9 | Integration/acceptance: compare headless and GUI runs with same config, seed and orders; test all four modes, saved-game recovery, independent instances, invalid/missing config and paths, clean shutdown, configuration round trips and no GUI dependencies in the headless build. | | M | | After SM1–SM8; `server-acceptance`. Document results and remaining operational limits. |
+| SM8 | Build the server without Qt, sound and graphics: a CMake option that leaves out the client, the editor, their libraries and their tests, and a check that such a build works. | | S | | Second, so that the shared code of SM2 and later cannot come to need Qt. Branch `server-headless-build`. `CMakeLists.txt` only, in one small commit, after #256 and #259 are merged: both add files there. Ask before adding a build on GitHub. |
+| SM2 | List every server setting there is. Define `server.json` with a version, and one loader for it without Qt: types, checks, saving in one step. | | M | | After SM8; `server-config`. New files; `network_settings.hpp` stays as it is but for small additions. Agree the contract below before SM3 or SM6 starts. |
+| SM3 | `sim_server` reads the settings; move the reading of options out of `main`. Add `--config`, `--help`, `--version` and `--check-config`. All of today's options keep working. | | M | | After SM2; `server-startup`. |
+| SM4 | Short console output instead of the dashboard by default; keep the dashboard and the event view for development. Severity, destination, format, how often the status is shown, and tracing of contacts and network as settings. Game files stay separate. | | M | | After SM3; `server-console`. **The start window reads the server's lines** (`READY`, `RESUMED`, `RESUMING`, `NOT_RESUMED`, `PORT_IN_USE` and `BAD_SCENARIO` in `shared/start_game.hpp`): every output mode must still print them, with a test. O1 is related. |
+| SM5 | Stop cleanly on SIGINT, SIGTERM and when the window that started it asks: finish the game file, right exit code. What to do when nobody is left or the game ends, as a setting. Runs in the foreground, for systemd. | | M | | After SM4; `server-lifecycle`. With the guide for running a server (O3). `packaging/windows/play.cpp` starts the server by itself and kills it at the end: it must stop it cleanly. |
+| SM6 | Server Manager, a window of the Qt client: open, check, edit and save the settings; start, stop and restart its own server; status, players and logs; says which changes need a restart. | | L | | `server-manager`. The editing part can start after SM2; starting and stopping waits for SM5. |
+| SM7 | The same settings and the same way of starting for Host Game, private single-player, resume and Join Game. | | M | | After SM5 and SM6; `server-client-launch`. Reuse `LocalServer` and `start_game.hpp`. |
 
-**Configuration contract to agree in SM2:** shipped defaults in `config/server.json`, persistent local administrator settings in `player/server.json` (or explicit external config), schema in `config/schemas/server.schema.json`. All server settings live in the common JSON model: version/name; paths and writable storage; bind/port/connection limits/public address/lobby/host/observer options; scenario or saved game, computer players, play styles, random hunt, seed, time rate/limit and turn/deadline policies; console, logging/tracing and lifecycle. Reuse existing network/turn/settings types where possible; do not maintain separate defaults or validators in Qt. Keep scenario definitions, doctrine and simulation-rule data in their own existing files. Resolve relative paths against a documented root, not the process working directory. Preserve existing behavior unless a change is approved; do not silently discard settings, overwrite a damaged file, or overwrite the saved dedicated configuration when creating a temporary hosting session. The GUI saves the same file the terminal reads; validate and save atomically, and report when a change requires restart.
+SM9, a final round of tests, is dropped as an item of its own: each item brings the tests for what it changes, and SM7, the last one, goes through [Done when](#server-done-when).
 
-**Required launching behavior:** a player can still self-host a private game with one click, starting the same `sim_server` in the background on loopback and letting the computer control unoccupied sides. Such a GUI-owned server ends gracefully when its owning game/client closes. Host multiplayer uses the same launcher but permits remote connections when selected. Dedicated headless and GUI-managed servers have independent lifetimes; closing or disconnecting a game client must not stop them. A client joining a server never starts one locally. Administrative GUI is a frontend to the same server executable, not a second sim engine; `sim_server --gui` may delegate to it when installed. Service mode must not require DISPLAY, Qt, a TTY or stdin to stay open. Leave remote authentication/administration and side passwords (P1, on hold) outside this work unless explicitly authorized by the owner; ordinary clients must not see private config, full journals or server truth.
+**Decided by the owner**
 
-**Do not step on other sessions.** SM1, SM3, SM4 and SM5 own successive changes to `server/main.cpp`; those tasks must merge one at a time. SM2 owns the new shared config/schema and changes to `shared/network_settings.hpp` and `shared/player_folder.hpp`; coordinate with SM1/SM3 and do not change GUI launch behavior in SM2. SM6 owns new Server Manager UI files; SM7 owns integration in `client/v2/StartWindow.*`, `LocalServer.*`, client entry point and `shared/start_game.hpp`; coordinate their process-control interface before editing the same files. SM8 owns the build/launcher changes; any earlier CMake edits needed for new files/tests must be small and coordinated with the active mines/weapons/other build-file owners. SM9 owns final cross-mode tests and documentation reconciliation. O1 and O3 remain existing tracking items; coordinate their claim before related work. Each item gets its own branch/worktree and claim with session/branch/status in **Who is building what**; re-read the latest handoff and branch/PR list before touching shared files or merging, and merge the dependency first. Do not claim rule numbers, catalogue IDs, gameplay, doctrine, sensors or protocol files for this work. Do not start parallel edits to an owned file without agreeing the split with its owner.
+1. **Client and server share one file of network settings.** That stays `config/network.json` with `player/network.json`: port, address to listen on, lobby, host, number of players, join address, player name. `server.json` does not repeat any of them, so there is never a second port. The Server Manager edits both files.
+2. **What counts, from least to most:** the shipped `config/` files; the player's `player/` files; options on the command line; and, for what it holds itself, a saved game.
+3. **A saved game wins.** It has its own scenario with play styles and time limit, seed, turns, speed of time and computer players. Where the settings files say something else, the server uses the saved game and says so in the log; it does not refuse to resume. Options on the command line that contradict a saved game are refused with a reason, as most of them are today.
+4. **The build without Qt comes early** (SM8).
 
-**Done when:** one config round-trips unchanged through GUI and headless loaders, all four operating modes work with a single server binary, private self-hosting remains one-click and loopback-only, a dedicated server runs and stops cleanly without a display, deterministic game results and existing saved-game behavior are preserved, and the relevant automated regressions and documentation are current.
+**Settings, to agree in SM2:** `config/server.json` with what is shipped, `player/server.json` with what the administrator changed, or the file named by `--config` in its place; the schema in `config/schemas/server.schema.json`. It holds the version, folders to write to, scenario or saved game, computer players, play styles, random hunt, seed, speed of time and time limit, turns and deadlines, console, logs and tracing, and what happens when nobody is left. Use the types that exist for network, turns and settings; no second set of defaults or checks in Qt. Scenarios, doctrine and the numbers of the rules stay in their own files. Relative paths count from the data folder, not from the working folder. Never drop a setting silently or write over a file with a mistake in it. A game started from the client passes its choices as options, as today, and leaves the saved settings of a dedicated server alone.
+
+**How it must start and stop:** one click still starts a private game: the same `sim_server`, on this computer only, with the computer playing the sides that are free. A server that a window started ends cleanly with that window. Dedicated servers live on when clients leave or the manager's window closes. Joining never starts a server. A service needs no display, Qt, terminal or open input. Remote administration and side passwords (P1, on hold) are not part of this. Ordinary clients must not see private settings, full logs or the truth of the server.
+
+**Beside the other sessions**
+
+| Files | Who has them |
+|---|---|
+| `server/main.cpp` | SM1, SM3, SM4 and SM5, one after the other |
+| `CMakeLists.txt` | SM8, now that #256 and #259 are merged. Otherwise only the lines for new files |
+| `client/v2/StartWindow.*`, `LocalServer.*`, `client/v2/main.cpp`, `shared/start_game.hpp` | SM7. SM6 agrees with it how a server is started and stopped |
+| `packaging/windows/play.cpp` | SM5 |
+| `client/v2/MainWindow.*` | Free: mines (#256) and weapons (#258) are merged. SM6 and SM7 add only a menu entry |
+| `docs/RUNNING.md` | Free: mines (#256) are merged. Each SM item changes its own part |
+| `.github/workflows/build.yml`, `old-mac.yml` | They start the server and wait for it. Whoever changes what they rely on changes them too, without extra builds |
+| `shared/sim/`, `shared/doctrine/`, `shared/sensors/`, `shared/protocol.hpp` | Not for this work. It takes no rule numbers or catalogue ids either |
+
+Each item gets a branch of its own. Look at this page and the open pull requests again before touching a shared file and before merging.
+
+#### Server: done when
+
+- The settings survive a round trip through the Server Manager and the server without change.
+- All four modes work with one server program, and a private game is still one click and closed to others.
+- A dedicated server builds without Qt, and starts and stops cleanly without a display.
+- Bad or missing settings and paths give a clear message; two servers can run side by side.
+- Old saved games resume. The same scenario and orders give the same event log with and without a window. (Another seed is no test: it changes names and contact numbers, not the dice.)
+- The handbook and `docs/RUNNING.md` are up to date.
 
 ### Left over from finished items
 
@@ -263,13 +284,14 @@ Small. Take one along with other work on the same file.
 - **Magnetic detectors** (S1, GR-108): titanium hulls count as steel.
 - **Infrared** (S3, GR-109): the sets of the J-11B, J-15 and Su-35S need a source.
 - **Damaged aircraft** (A20, GR-107): whether a big one may survive a small missile.
-- **Bases** (X1 to X3, GR-117, GR-118): the computer does not attack them, and destroyed radars and batteries are not replaced.
+- **Bases** (X1 to X3, GR-117, GR-118): destroyed radars and batteries are not replaced.
+- **The computer and bases** (C2, GR-125): anti-radiation missiles against the radar of a base, bombers that fly in low, which base matters most.
 
 ## Notes on work that is open
 
 ### Mines (X4)
 
-[docs/PLAN_MINES.md](docs/PLAN_MINES.md) has the rules, the three stages and which files are whose. Stage 1 goes on branch `mines-1`; no such branch was on GitHub on 2026-12-31. Another session is on weapons, strikes and air combat: keep to the file split. The rulebook is not in the repository and must not be added.
+[docs/PLAN_MINES.md](docs/PLAN_MINES.md) has the rules, the three stages and which files are whose. **Stage 1 is built** ([GR-113](rules/GR-113-mines.md)), with the training scenario `tutorial_4_mines.json`. Its numbers were compared with chapter 13 on December 31, 2026. Another session is on weapons, strikes and air combat: keep to the file split. The rulebook is not in the repository and must not be added.
 
 The owner's answers to the three questions at the end of the plan. **They replace the plan's defaults** where the two differ:
 
@@ -295,11 +317,11 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 6 Combat systems and fire control | Yes | All of it that fits real time: GR-082 to GR-084 | F5 |
 | 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W22, W23 |
 | 8 Surface warfare | First look | Point defense, gunnery, missiles, torpedoes | W3–W6, W24–W27, A13 |
-| 9 Air warfare | Yes | Evading missiles, missile reach by speed of the launch, own radar of missiles, torpedoes from aircraft, dogfights, gunners (GR-107) | A2, A4, A5, A9, A11, A12, A27 |
+| 9 Air warfare | Yes | Evading missiles, missile reach by speed of the launch, own radar of missiles, torpedoes from aircraft, dogfights, gunners (GR-107) | A2, A5, A9, A11, A12, A27 |
 | 10 Submarine warfare | 10.1–10.5 | Torpedo attacks, guided and unguided | W7, W28 |
 | 11 Strikes on land targets | First look | Bases with parts, repair and air defenses; missiles, shells and bombs against them (GR-117, GR-118) | X5, X6 |
-| 12 Electronic warfare | First look | Jammers and decoys of ships and submarines | E1–E3 |
-| 13 Mines | First look | Nothing | X4 |
+| 12 Electronic warfare | First look | Jammers and decoys of ships and submarines | E2, E3 |
+| 13 Mines | 13.1–13.7 | Fields, laying, hits (GR-113) | X4, stages 2 and 3 |
 | 14 Damage | First look | Damage, critical hits, fire, flooding, armor, sinking | D1–D5 |
 
 ## To be tried by people
@@ -335,10 +357,21 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 ## Done
 
+### Server modernization
+
+- **SM1.** One normalized, absolute game-data root for default scenarios, explicit scenarios, random hunt, saved games, network settings, maps and logs; explicit `--data-root` overrides discovery. CLI paths that exist remain caller-relative; missing relative paths are also tried under the data root. Linux full server build, nine live startup smoke cases and `test_start_game` passed locally. No Qt, protocol, sensor or rule changes; Windows/macOS runtime not tested. Work PR: #267 (`server-paths`). All tests passed again after merging #256, #270, #271 and #272.
+
+### Scenarios and catalogue
+
+- Norway 1940 surface scenario expansion (PR #264): 19 source-backed period ship profiles, 15 gun variants and early Seetakt; 28 units, schema and new formula-field checks passed. Additional carriers, aircraft, submarines and Norwegian vessels remain research work, not claimed. See [catalogue notes](docs/NORWAY_1940_CATALOG.md).
+
 ### Aircraft and air combat
 
 - A16. Aircraft turn, slow down and burn fuel by their own wing, thrust, weight and g limit (GR-093). First step to A1.
 - A17. Turn and fuel data for every aircraft, propellers and helicopters included (GR-100); what is still estimated is in the [list](docs/AIRCRAFT_DATA_GAPS.md)
+- E4. Bearings on radios, jammed radios, and orders that wait for a unit that is cut off (GR-124)
+- E1. Aircraft that jam radars and lay chaff, and chaff that distracts missiles (12.1 to 12.3, GR-123)
+- A4. Bombs (GR-118), and rockets, cluster bombs, retarded bombs and strafing (GR-122)
 - A21 to A23. Climbs and dives in a dogfight, wingmen, and shells left on the unit's page (GR-119)
 - A19. Turrets and tail guns: Sunderland, Hudson, Walrus, Ar 196, Tu-22M3 (GR-107)
 - A20. A damaged aircraft slows down, turns worse and goes home (GR-107)
@@ -388,6 +421,8 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 ### Computer players and doctrine
 
+- C1. Escorts, air patrols, tankers, jamming aircraft with a strike, and helicopters that take fuel from ships (GR-126)
+- C2, and the strikes of C9. The computer attacks bases with bombs, missiles and guns, by a rule of engagement of its own (GR-125)
 - C12. Play styles tied to doctrine: normal (default), sneaky, bold, conservative, with default rules for each side. Set by the scenario, changeable by the host, shown to everybody (GR-104)
 - K1. A ship whose missiles do not reach stays with her group (GR-075)
 - K2 and K3. After an attack from out of sight: aircraft launched to search, a search that widens (GR-030; [plan](docs/PLAN_2.7.md))
@@ -452,6 +487,8 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 | Date | Who | What |
 |---|---|---|
+| 2026-12-31 | ChatGPT — Server modernization | SM1 complete in PR #267 (`server-paths`); path discovery and log anchoring confined to `server/main.cpp`. Nine live Linux startup checks passed, including hunt and resume. SM8 remains gated on #256 and #259. |
+| 2026-12-31 | ChatGPT — Norway 1940 | Expanded PR #264 with sourced period surface catalogue and scenario; IDs 999000500–518 and 999000520–535 used; remaining reservation released on merge. No engine changes. |
 | 2026-12-31 | ChatGPT, for the owner | Added the server modernization workstream (SM1–SM9), unclaimed, with dependency gates and file ownership boundaries; no implementation started. |
 | 2026-12-31 | Claude, for Lunhoa | Battle sounds and contact pictures (GR-077), with separate CIWS, Standard, Harpoon and Tomahawk sounds, went into 2.6 and are in 2.7. Added this page. |
 | 2026-12-31 | Claude, for Lunhoa | Recorded the owner's decisions on mines. |
@@ -459,3 +496,14 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Dale (weapons session) | Bombs and strikes on bases (GR-117, GR-118). |
 | 2026-12-31 | Claude, for Dale (weapons session) | Height and wingmen in dogfights, shells on the unit's page (GR-119). |
 | 2026-12-31 | Claude, for Dale (rulebook session) | Real land blocks radar, radio and sight (GR-120). |
+| 2026-12-31 | Claude, for Dale (weapons session) | Rockets, cluster bombs, retarded bombs and strafing (GR-122). |
+| 2026-12-31 | Claude, for Dale (weapons session) | Jamming aircraft, chaff lanes, distraction chaff (GR-123). |
+| 2026-12-31 | Claude, for Dale (rulebook session) | Reviewed the server plan and wrote in the owner's decisions: shared network settings, saved games win, order of priority, the build without Qt second, SM9 folded into the others. |
+| 2026-12-31 | Claude, for Dale (weapons session) | Radio: bearings, jamming, orders that wait (GR-124). |
+| 2026-12-31 | Claude, for Dale (computer's air war) | The computer attacks and shells bases (GR-125). The mask of the rules of engagement is full now: the next new rule needs wider masks. |
+| 2026-12-31 | Claude, for Dale (computer's air war) | Escorts, patrols and tankers of the computer (GR-126). Fighters now also meet unknown aircraft and have a look at them. |
+| 2026-12-31 | Claude, for Lunhoa (mines session) | Mines, stage 1 (X4, GR-113): six mines, fields in scenarios, laying by ships, submarines and aircraft. The training scenarios moved off Kaohsiung, with three merchants on a shipping lane, and a fourth one for mines. Catalogue ids 999000300 to 999000305. |
+| 2026-12-31 | Claude, for Dale (Harpoon sources) | All ship modifiers of the publisher's Damage Point Summary in the formulas, tested against ten published classes (GR-026). No record changed; G7 is new. |
+| 2026-12-31 | Claude, for Lunhoa (mines session) | Recorded the owner's decision: merge when all tests pass on your own machine, without waiting for GitHub's check. |
+
+- Norway aviation follow-up (PR #269): IDs 999000536–999000578 allocated; unused 579–599 released on merge. Historical period carrier, land and maritime aircraft, facilities, four submarine classes, mine and free bombs added; depth-charge runtime omitted pending ASW engine work. Sources and limitations in [catalogue notes](docs/NORWAY_1940_CATALOG.md). No shared engine code changed.

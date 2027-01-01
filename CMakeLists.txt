@@ -72,6 +72,7 @@ add_library(sim_core STATIC
     shared/sim/seekers.cpp
     shared/sim/strikes.cpp
     shared/sim/bombs.cpp
+    shared/sim/jamming.cpp
     shared/sim/movement.cpp
     shared/sim/flight.cpp
     shared/sim/civil_flights.cpp
@@ -87,9 +88,12 @@ add_library(sim_core STATIC
     shared/sensors/magnetic.cpp
     shared/sensors/infrared.cpp
     shared/sensors/sonobuoys.cpp
+    shared/sim/mines.cpp
     shared/doctrine/commander.cpp
     shared/doctrine/captain.cpp
     shared/doctrine/air.cpp
+    shared/doctrine/air_support.cpp
+    shared/doctrine/bases.cpp
     shared/doctrine/dogfight.cpp
     shared/doctrine/survive.cpp
     shared/doctrine/fight.cpp
@@ -390,6 +394,16 @@ if(BUILD_TESTING)
     target_link_libraries(test_sonobuoys PRIVATE sim_core)
     target_compile_definitions(test_sonobuoys PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME sonobuoys COMMAND test_sonobuoys)
+
+    add_executable(test_mines tests/test_mines.cpp)
+    target_link_libraries(test_mines PRIVATE sim_core)
+    target_compile_definitions(test_mines PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME mines COMMAND test_mines)
+
+    add_executable(test_training tests/test_training.cpp)
+    target_link_libraries(test_training PRIVATE sim_core)
+    target_compile_definitions(test_training PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME training COMMAND test_training)
     add_executable(test_hailing tests/test_hailing.cpp)
     target_link_libraries(test_hailing PRIVATE sim_core)
     target_compile_definitions(test_hailing PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
@@ -427,6 +441,14 @@ if(BUILD_TESTING)
     target_link_libraries(test_strikes PRIVATE sim_core)
     target_compile_definitions(test_strikes PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME strikes COMMAND test_strikes)
+    add_executable(test_air_war tests/test_air_war.cpp)
+    target_link_libraries(test_air_war PRIVATE sim_core)
+    target_compile_definitions(test_air_war PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME air_war COMMAND test_air_war)
+    add_executable(test_jamming tests/test_jamming.cpp)
+    target_link_libraries(test_jamming PRIVATE sim_core)
+    target_compile_definitions(test_jamming PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME jamming COMMAND test_jamming)
     add_executable(test_victory tests/test_victory.cpp)
     target_link_libraries(test_victory PRIVATE sim_core)
     target_compile_definitions(test_victory PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

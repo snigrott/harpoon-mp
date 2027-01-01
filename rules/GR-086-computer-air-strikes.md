@@ -21,7 +21,7 @@ Every 30 seconds the computer looks at each of its bases and carriers. **It uses
 | For one target | At most 4 | At most 2 |
 | Rules of engagement of the base | Surface weapons not on Hold | Air weapons not on Hold |
 
-Aircraft that can leave within 45 minutes are used, the readiest first. None is launched into a sea that could cost it.
+Since December 31, 2026 fighters also meet unknown aircraft ([GR-126](GR-126-escorts-patrols-tankers.md)). Aircraft that can leave within 45 minutes are used, the readiest first. None is launched into a sea that could cost it.
 
 ## What they do
 
@@ -39,7 +39,7 @@ has reported her. The regiments of the Northern Fleet flew from Olenya and Lakht
 ## Limitations
 
 - PROVISIONAL: all numbers above, and most ratings of the Backfire, its missile and its radar. The records say which.
-- No escort, no patrols by fighters, no tankers, no strikes on bases, and no search by aircraft launched for it.
+- Escorts, patrols and tankers are in [GR-126](GR-126-escorts-patrols-tankers.md), strikes on bases in [GR-125](GR-125-computer-attacks-bases.md).
 - Aircraft of one raid fly each by itself and do not fire together.
 - The Forgers of Kiev stay aboard: their AS-7 reaches 5 nm.
 

@@ -48,6 +48,18 @@ void Simulation::describe_flight(const Entity& e, TrackState& t) const {
     t.afterburner_kts = static_cast<float>(band.afterburner > 0.0 ? std::min(top, band.afterburner) : 0.0);
 }
 
+// GR-125: what an order to fire at a base would do with it. Seekers for ships and for radars do not find one.
+uint8_t Simulation::for_land(const WeaponInventoryItem& item) {
+    if (item.bomb != strikes::BombKind::None) return LAND_CAN;
+    if (!game_weapon_employment::lists(item.target_domains, "land")) return 0;
+    if (item.category == WeaponInventoryCategory::Missile) {
+        const auto seeker = game_missile_guidance::seeker_from_catalogue(item.catalogue_attributes, item.max_range_nm);
+        if (seeker.passive_radar || game_missile_guidance::has_modelled_seeker(seeker)) return 0;
+    } else if (item.category != WeaponInventoryCategory::Gun) return 0;
+    const bool only = std::all_of(item.target_domains.begin(), item.target_domains.end(), [](const std::string& domain) { return domain == "land"; });
+    return static_cast<uint8_t>(LAND_CAN | (only ? LAND_ONLY : 0) | (item.catalogue_attributes.value("nuclear", false) ? LAND_NUCLEAR : 0));
+}
+
 void Simulation::describe_aboard(Side side, SnapshotPacket& snap) const {
     for (const auto& s : aboard) {
         if (s.unit.side != side || snap.aircraft.size() >= MAX_AIRCRAFT_ABOARD) continue;
@@ -65,11 +77,21 @@ void Simulation::describe_aboard(Side side, SnapshotPacket& snap) const {
         a.rotary = s.unit.flight.spec.rotary() ? 1 : 0;
         a.minutes = static_cast<float>(s.work.minutes_left(sim_time, s.unit.load, s.unit.flight.spec));
         for (const auto& weapon : s.unit.weapon_inventory) {
+            if (weapon.bomb != strikes::BombKind::None && weapon.quantity > 0) { // GR-125.
+                a.bombs = static_cast<uint8_t>(std::min(255, a.bombs + weapon.quantity));
+                if (!strikes::aimed_by_pilot(weapon.bomb)) a.guided_bombs = static_cast<uint8_t>(std::min(255, a.guided_bombs + weapon.quantity));
+                if (!strikes::cuts_runways(weapon.bomb)) a.light_bombs = static_cast<uint8_t>(std::min(255, a.light_bombs + weapon.quantity));
+                continue;
+            }
             if (weapon.category != WeaponInventoryCategory::Missile || !weapon.supported_by_current_employment_model || weapon.quantity <= 0) continue;
             const auto reach = static_cast<float>(weapon.max_range_nm);
+            if (const uint8_t land = for_land(weapon); land && !(land & LAND_NUCLEAR)) a.land_nm = std::max(a.land_nm, reach);
             if (weapon.surface_to_air) a.intercept_nm = std::max(a.intercept_nm, reach);
             else if (game_weapon_employment::lists(weapon.target_domains, "surface")) a.strike_nm = std::max(a.strike_nm, reach);
         }
+        a.radar = s.unit.radars.empty() ? 0 : 1;
+        a.jammer = s.unit.radar_jammer.fitted() ? 1 : 0;
+        a.takes_fuel = s.unit.flight.spec.takes_fuel; a.gives_fuel = s.unit.flight.gear;
         a.radius_nm = static_cast<float>(0.4 * s.unit.flight.spec.range_nm); // PROVISIONAL: out, back and something to spare.
         if (host) {
             a.waits_for_wind = s.work.status == game_air_operations::Status::Launching && game_air_operations::needs_wind(host->host.way_up(s.unit.flight.spec)) &&
@@ -113,6 +135,13 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
     for (const auto& b : buoys) if (debug_truth || b.side == viewer_side) // GR-110.
         snap.buoys.push_back({static_cast<float>(b.lon), static_cast<float>(b.lat), b.type.kind, static_cast<uint8_t>(b.heard_by != 0),
             static_cast<uint8_t>(b.contact_sec >= 0.0 && sim_time - b.contact_sec <= 60.0), static_cast<float>((b.until_sec - sim_time) / 60.0)});
+    for (const auto& f : minefields) if ((debug_truth || f.side == viewer_side) && f.mines_laid() > 0) { // GR-113.
+        MineMark mark{static_cast<float>(f.from.lon), static_cast<float>(f.from.lat), static_cast<float>(f.to.lon), static_cast<float>(f.to.lat), static_cast<float>(f.depth_nm()),
+            static_cast<uint16_t>(std::min(65535, f.mines_laid())), static_cast<uint16_t>(std::min(65535, f.mines_left())), static_cast<uint8_t>(f.lines()),
+            static_cast<uint8_t>(game_mines::armed(mine_rules, f, f.to, water_depth_m(f.to.lon, f.to.lat), sim_time)), {}};
+        std::snprintf(mark.name, sizeof(mark.name), "%s", f.type.name.c_str());
+        snap.mines.push_back(mark);
+    }
 
     const std::string& client_event =
         viewer_side == Side::Blue ? blue_client_event_line :
@@ -334,7 +363,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 t.routes_finished = e.routes_finished;
                 describe_flight(e, t);
                 t.computer_commanded = e.computer_commanded ? 1 : 0;
-                t.radio = e.land_base || e.is_missile ? RadioState::Reports : !hears_broadcasts(e) ? RadioState::CutOff : !radio_works(e) ? RadioState::Wire :
+                t.radio = e.land_base || e.is_missile ? RadioState::Reports : e.radio_drowned ? RadioState::Jammed : !hears_broadcasts(e) ? RadioState::CutOff : !radio_works(e) ? RadioState::Wire :
                     e.doctrine[DoctrineField::Radio] == static_cast<uint8_t>(EmconMode::Passive) ? RadioState::Silent : RadioState::Reports;
                 t.follow_nm = static_cast<float>(e.follow_nm);
                 t.station = e.station; t.station_deg = static_cast<float>(e.station_deg);
@@ -353,6 +382,10 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 t.can_call_up = !e.unmanned.fitted || !can_call_up(e) ? 0 : e.unmanned.coming_up ? 2 : 1;
                 t.navigation_lost = e.unmanned.lost ? 1 : 0;
                 t.link_jammer = !e.link_jammer.fitted ? 0 : e.link_jammer.on ? 2 : 1;
+                t.orders_waiting = static_cast<uint8_t>(std::min<long>(255, std::count_if(held_orders.begin(), held_orders.end(), [&](const auto& held) { return held.unit_id == e.id; })));
+                t.radar_jammer = !e.radar_jammer.fitted() ? 0 : e.radar_jammer.on ? 2 : 1; // GR-123.
+                t.chaff_lane = e.chaff_dispenser.full_nm <= 0.0 ? 0 : e.chaff_dispenser.on ? 2 : 1;
+                t.chaff_left_nm = static_cast<float>(e.chaff_dispenser.left_nm);
                 t.take_over_min = static_cast<float>(e.unmanned.direct_at_sec >= 0.0 ? std::max(1.0, (e.unmanned.direct_at_sec - sim_time) / 60.0) : 0.0);
                 if (e.unmanned.waiting) { // Show the order that is waiting, not the one it replaces.
                     t.ordered_heading_deg = e.unmanned.waiting->target_heading_deg;
@@ -458,6 +491,15 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
             if (!friendly && persisted_contact) describe_threat(viewer_side, *persisted_contact, t);
             t.dp = static_cast<int16_t>(friendly ? e.dogfight.shell_damage > 0.0 && e.alive ? std::max(1, static_cast<int>(std::ceil(e.dp - e.dogfight.shell_damage))) : e.dp : 0);
             t.max_dp = static_cast<int16_t>(friendly ? e.max_dp : 0);
+            if (friendly) { // GR-113.
+                t.laying_mines = e.laying.type != 0;
+                for (const auto& stock : e.mines) {
+                    auto& entry = t.mines[t.mine_kinds++];
+                    entry.type = static_cast<uint32_t>(stock.type); entry.count = static_cast<uint16_t>(stock.count);
+                    entry.least_yd = static_cast<uint16_t>(e.vertical.domain == OperatingDomain::Air ? mine_rules.air_least_yd : mine_rules.least_yd(mine_types.at(stock.type)));
+                    std::snprintf(entry.name, sizeof(entry.name), "%s", mine_types.at(stock.type).name.c_str());
+                }
+            }
             if (friendly && e.buoys.fitted()) {
                 t.has_buoys = 1;
                 t.buoys_passive = static_cast<uint8_t>(std::min(255, e.buoys.left(BuoyKind::Passive)));
@@ -487,11 +529,13 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                     state.nominal_range_nm = debug_truth ? positive(ring.nominal_nm) : 0.0f;
                     state.range_requires_emission = range_requires_emission ? 1 : 0;
                 };
+                const double noise = jammers_on.empty() ? 0.0 : radar_noise(e, std::nullopt); // GR-123.
                 for (const auto& radar : e.radars) {
                     add_sensor_state(radar.sensor_id, SensorFamily::Radar,
                         radar.mode_overridden ? radar.operating_mode : e.emcon_mode,
                         radar.mode_overridden ? radar.active_emitting : e.radar_active,
                         !e.radar_damaged, radar.name, radar_ring(e, radar), true);
+                    if (noise > 0.0 && t.sensor_count > 0) t.sensors[t.sensor_count - 1].range_left = static_cast<uint8_t>(std::clamp<long>(std::lround(100.0 * game_jamming::range_left(jamming_rules, noise, radar.generation)), 1, 100));
                 }
                 for (const auto& sonar : e.sonars) {
                     const bool use_active_range = sonar.active_capable && sonar.active_emitting;
@@ -558,7 +602,8 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                     w.ready = supported ? 1 : 0;
                     w.bearing_only_launch = supported && item.bearing_only_launch ? 1 : 0;
                     w.path_points = supported ? item.path_points : 0;
-                    w.bomb = item.bomb == strikes::BombKind::None ? 0 : 1;
+                    w.bomb = static_cast<uint8_t>(item.bomb);
+                    if (supported) w.land = for_land(item);
                     if (item.payload.straight) { // GR-072: one launch empties one mount.
                         for (const auto& mount : item.arcs) {
                             w.spread = static_cast<uint8_t>(std::max<int>(w.spread, mount.tubes));
@@ -614,18 +659,20 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                     t.weapons[t.weapon_count++] = w;
                 }
                 // GR-096, GR-107. After everything that can be ordered to fire, so that no number of those changes.
-                const auto add_gun = [&](const game_air_gun::Gun& gun, int rounds) {
+                const auto add_gun = [&](const game_air_gun::Gun& gun, int rounds, bool pilots) {
                     if (gun.rounds <= 0 || t.weapon_count >= MAX_TRACK_WEAPONS || next_inventory_id == 255) return;
                     WeaponState w{};
-                    w.weapon_id = next_inventory_id++;
+                    w.weapon_id = pilots ? STRAFING_WEAPON_ID : next_inventory_id++;
                     w.weapon_type = 6;
+                    w.bomb = pilots ? 1 : 0;
+                    w.ready = pilots && rounds > 0 ? 1 : 0;
                     w.ammo = static_cast<uint32_t>(std::max(rounds, 0));
                     w.max_ammo = static_cast<uint32_t>(gun.rounds);
                     std::snprintf(w.name, sizeof(w.name), "%s", gun.name.c_str());
                     t.weapons[t.weapon_count++] = w;
                 };
-                add_gun(e.dogfight.gun, e.dogfight.rounds);
-                for (const auto& mount : e.dogfight.mounts) add_gun(mount.gun, mount.rounds);
+                add_gun(e.dogfight.gun, e.dogfight.rounds, true);
+                for (const auto& mount : e.dogfight.mounts) add_gun(mount.gun, mount.rounds, false);
             }
             t.doctrine = friendly ? e.doctrine : Doctrine{};
             t.doctrine_own = friendly ? e.doctrine_own : 0;
@@ -646,6 +693,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
 GameDetectionEnvironment Simulation::ring_environment(const Entity& observer, const Entity& target) const {
     auto result = evaluate_detection_environment(observer, target);
     result.radar_terrain = result.esm_terrain = 1.0;
+    result.jamming_noise = 0.0; result.chaff_between = false; // The sensor list says how much is left.
     result.land_clutter = result.radar_size_step = 0;
     result.relative_bearing_deg = 0.0;
     return result;

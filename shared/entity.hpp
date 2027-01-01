@@ -34,8 +34,10 @@
 #include "game_dogfight.hpp"
 #include "sensors/detectors.hpp"
 #include "game_sonobuoys.hpp"
+#include "game_mines.hpp"
 #include "naming.hpp"
 #include "strike_settings.hpp"
+#include "game_jamming.hpp"
 #include "game_torpedo_tubes.hpp"
 #include "order_log.hpp"
 #include "player_log.hpp"
@@ -288,6 +290,11 @@ struct Entity {
     double underway_at_sec = -1.0;    // Engines ready; negative before the order.
     game_unmanned::State unmanned;    // GR-043.
     game_unmanned::Jammer link_jammer;
+    game_jamming::RadarJammer radar_jammer; // GR-123.
+    game_jamming::Dispenser chaff_dispenser;
+    bool radio_drowned = false;        // GR-124: a jammer near by, heard louder than its friends.
+    double radio_until_sec = -1.0;     // Its last report is on the air until then.
+    double next_jammer_sec = 0.0, lures_ready_sec = -1.0;
     double acoustic_signal_until_sec = -1.0; // Calling an underwater vehicle.
     bool vehicle_waits() const { return unmanned.fitted && unmanned.control() != game_unmanned::Control::Direct; }
     // Harpoon V 3.2.1: a submerged boat needs a mast for radio.
@@ -320,7 +327,7 @@ struct Entity {
     bool land_base = false;           // GR-052.
     strikes::Field field;             // GR-117.
     // GR-118: it flies to the target and drops them.
-    struct BombRun { uint32_t target_id = 0; int weapon_id = 0, count = 0; BasePart part = BasePart::Automatic; bool active() const { return count > 0; } } bomb_run;
+    struct BombRun { uint32_t target_id = 0; int weapon_id = 0, count = 0; BasePart part = BasePart::Automatic; bool strafes = false; std::optional<double> height_before_m; bool goes_round = false; bool active() const { return count > 0; } } bomb_run;
     strikes::Bombsight bombsight = strikes::Bombsight::Computing;
     double length_m = 0.0, beam_m = 0.0;   // Ships.
     BasePart aim_part = BasePart::Automatic; // Missiles: which part of a base.
@@ -351,6 +358,9 @@ struct Entity {
     std::string tactical; // GR-111: its callsign on the nets of its side.
     naming::UnitType unit_type = naming::UnitType::Unknown;
     game_sonobuoys::Rack buoys; // GR-110.
+    std::vector<game_mines::Stock> mines; // GR-113, with the next two.
+    game_mines::Layer mine_layer = game_mines::Layer::Other;
+    game_mines::Laying laying;
     double next_buoy_sec = 0.0, ping_until_sec = -1.0, ping_bearing_deg = 0.0;
     detectors::Fit detectors; // GR-108, GR-109.
     game_dogfight::State dogfight; // GR-094, GR-096.

@@ -61,6 +61,15 @@ GameDetectionEnvironment Simulation::evaluate_detection_environment(
         result.visual_group = 1 + result.radar_size_step;
     }
     radar_conditions(observer, target, horizon, result);
+    if (!jammers_on.empty() && !observer.radars.empty()) { // GR-123.
+        result.jamming_noise = radar_noise(observer, geo::bearing(observer, target));
+        result.noise_per_generation = jamming_rules.per_generation;
+    }
+    if (!chaff_lanes.empty()) {
+        result.chaff_between = chaff_between(observer, target);
+        result.sees_through_chaff_from = jamming_rules.doppler_generation;
+        result.through_chaff_share = jamming_rules.doppler_share;
+    }
     sonar_conditions_between(observer, target, result);
     // Farther off than any wave bends round the Earth, nobody needs to look for hills.
     const double nm = distance(observer, target);
@@ -169,5 +178,6 @@ void Simulation::evaluate_sensors() {
     apply_side_knowledge(Side::Neutral, shared.at(Side::Neutral).knowledge, neutral_contacts);
     chart_bases();
     exchange_reports();
+    deliver_held_orders();
     trace_contact_reports(shared);
 }

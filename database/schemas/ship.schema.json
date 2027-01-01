@@ -219,6 +219,17 @@
           "type": "boolean",
           "description": "Submarines only: has tanks for a crash dive (GR-037)."
         },
+        "minelaying": {
+          "type": "object",
+          "description": "GR-113. How fast it can lay mines, and how many it has room for. A scenario says what it carries.",
+          "additionalProperties": false,
+          "required": ["basis"],
+          "properties": {
+            "layer": {"enum": ["minelayer", "rails", "converted", "other"], "description": "Surface ships. Default other."},
+            "capacity": {"type": "integer", "minimum": 1, "description": "Omit when not known."},
+            "basis": {"enum": ["published", "estimated"]}
+          }
+        },
         "wire_antenna": {
           "type": "object",
           "description": "Submarines only (GR-082). A floating wire that hears broadcasts below periscope depth and cannot send. Omit for boats without one.",

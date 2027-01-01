@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 103;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 108;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 // Name: calls the unit's group by name; without one, the server suggests another.
@@ -120,7 +120,7 @@ enum class WeaponControlStatus : uint8_t {
 #pragma pack(push, 1)
 // The typical target a range ring is measured against (GR-023).
 enum class RangeBasis : uint8_t { None = 0, Ship = 1, Aircraft = 2, Submarine = 3 };
-struct SensorState { uint32_t sensor_id = 0; SensorFamily family = SensorFamily::None; EmconMode mode = EmconMode::Passive; uint8_t emitting = 0; uint8_t controllable = 0; char name[48]{}; float range_nm = 0.0f; uint8_t range_requires_emission = 0; RangeBasis range_basis = RangeBasis::None; float nominal_range_nm = 0.0f; /* Catalogue range; truth view only. */ };
+struct SensorState { uint32_t sensor_id = 0; SensorFamily family = SensorFamily::None; EmconMode mode = EmconMode::Passive; uint8_t emitting = 0; uint8_t controllable = 0; char name[48]{}; float range_nm = 0.0f; uint8_t range_requires_emission = 0; RangeBasis range_basis = RangeBasis::None; uint8_t range_left = 100; /* GR-123: per cent, when jammed. */ float nominal_range_nm = 0.0f; /* Catalogue range; truth view only. */ };
 
 inline constexpr int JAMMER_ROW_ID = 0x7FFFFFFE; // GR-085: a ship has one jammer; it stands for no sensor record.
 
@@ -146,14 +146,15 @@ inline EmconDisplayMode summarize_ship_emcon(const SensorState* sensors, size_t 
 enum class DoctrineField : uint8_t {
     WeaponsAir, WeaponsSurface, WeaponsSubsurface, SelfDefense, AutoChaff, AutoPointDefense, RadarWhenAttacked,
     ReturnFire, Evade, ChaffReserve, AutoGuns, UncertainTargets, MissileReserve, RoundsMissile, RoundsAir, RoundsSurface,
-    RoundsSubsurface, RangeAir, RangeSurface, RangeSubsurface, Radar, Sonar, Radio, RadioInterval, UrgentReports, WithdrawBelow, Aggressiveness, AnswerCalls, AskContacts, Transponder, HideAmongMerchants, Count
+    RoundsSubsurface, RangeAir, RangeSurface, RangeSubsurface, Radar, Sonar, Radio, RadioInterval, UrgentReports, WithdrawBelow, Aggressiveness, AnswerCalls, AskContacts, Transponder, HideAmongMerchants, AttackBases, Count
 };
 inline constexpr size_t DOCTRINE_FIELDS = static_cast<size_t>(DoctrineField::Count);
+static_assert(DOCTRINE_FIELDS <= 32, "One bit for each: a further rule needs wider masks wherever doctrine_bit is used.");
 constexpr uint32_t doctrine_bit(DoctrineField field) { return 1u << static_cast<unsigned>(field); }
 
 struct Doctrine {
     // Weapons start on Hold so that opening fire stays deliberate.
-    uint8_t value[DOCTRINE_FIELDS]{0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 85, 85, 85, 1, 1, 2, 3, 1, 40, 0, 0, 1, 1, 0};
+    uint8_t value[DOCTRINE_FIELDS]{0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 85, 85, 85, 1, 1, 2, 3, 1, 40, 0, 0, 1, 1, 0, 0};
     bool operator==(const Doctrine&) const = default;
     uint8_t& operator[](DoctrineField field) { return value[static_cast<size_t>(field)]; }
     uint8_t operator[](DoctrineField field) const { return value[static_cast<size_t>(field)]; }
@@ -384,7 +385,7 @@ struct WeaponPath {
 enum class WeaponLimit : uint8_t { None = 0, FireControlRadar = 1, HeightRadar = 2, TooDeep = 3, Submerged = 4, TooHigh = 5, Damaged = 6 };
 struct WeaponState {
     uint8_t weapon_id;       // Stable per-platform inventory index
-    uint8_t weapon_type;     // 1 = missile, 2 = gun, 3 = inventory-only, 4 = torpedo, 5 = defensive store, 6 = gun that the crew of an aircraft fires by itself
+    uint8_t weapon_type;     // 1 = missile, 2 = gun, 3 = inventory-only, 4 = torpedo, 5 = defensive store, 6 = gun of an aircraft: fired by the crew itself, and at ships and bases when bomb is set
     uint32_t ammo;           // Rounds left. Like max_ammo below, the real number: neither is capped.
     uint8_t ready;
     uint32_t max_ammo;
@@ -408,9 +409,12 @@ struct WeaponState {
     uint8_t in_tubes = 0;            // GR-114: it leaves through a torpedo tube.
     uint8_t tubes_loaded = 0;        // Tubes that hold it.
     float tube_ready_sec = 0.0f;     // Until the next one is in; zero when none is being loaded.
-    uint8_t bomb = 0;                // GR-118: the aircraft flies to the target to drop it, from any distance.
+    uint8_t bomb = 0;                // GR-118: the aircraft flies to the target to drop it, from any distance. For weapon_type 1 a strikes::BombKind.
+    uint8_t land = 0;                // GR-125: whether it can be fired at a base, by order. Bits below.
 };
 
+inline constexpr uint8_t LAND_CAN = 1, LAND_ONLY = 2, LAND_NUCLEAR = 4; // WeaponState::land.
+constexpr uint8_t STRAFING_WEAPON_ID = 254; // GR-122: the gun that the pilot aims, ordered at a ship or base.
 constexpr uint8_t MAX_TRACK_WEAPONS = 64;
 
 // GR-114. By WeaponState.weapon_id, 255 for none.
@@ -474,9 +478,15 @@ struct CommandPacket {
     uint8_t set_path = 0;
     uint32_t torpedo_id = 0; // GR-040: own torpedo on its wire. Such an order does nothing else.
     SwitchOrder link_jammer_order = SwitchOrder::Preserve; // GR-043.
+    SwitchOrder jam_radars = SwitchOrder::Preserve, lay_chaff = SwitchOrder::Preserve; // GR-123. Such an order does nothing else.
     SwitchOrder press_on_order = SwitchOrder::Preserve; // GR-033: faster than the sea allows, at the risk of damage.
     uint8_t call_up = 0; // GR-043: signal a submerged vehicle to come up and report. Such an order does nothing else.
     uint8_t ask_identity = 0; // GR-102: ask target_contact_handle by radio who it is. Such an order does nothing else.
+    // GR-113. 1: lay mine_type (a catalogue number) from one place to the other. 2: stop. Such an order does nothing else.
+    uint8_t lay_mines = 0;
+    uint32_t mine_type = 0;
+    uint16_t mine_spacing_yd = 0;
+    float mine_from_lon = 0.0f, mine_from_lat = 0.0f, mine_to_lon = 0.0f, mine_to_lat = 0.0f;
     BuoyKind drop_buoy = BuoyKind::None; // GR-110: here and now. Such an order does nothing else.
     uint8_t ram = 0; // GR-039: steer to hit target_contact_handle. A new course or route ends it.
     // GR-045. Keep a distance from these own units (Entity.id) or contacts (handle);
@@ -524,11 +534,15 @@ enum class InboundThreat : uint8_t {
 };
 
 // GR-082. Silent: hears everything, says nothing. CutOff: neither. Wire: hears by its wire antenna, cannot send.
-enum class RadioState : uint8_t { Reports = 0, Silent = 1, CutOff = 2, Wire = 3 };
+enum class RadioState : uint8_t { Reports = 0, Silent = 1, CutOff = 2, Wire = 3, Jammed = 4 };
 // Control: a drone or guided weapon and the unit that controls it. Broken: it was one. Net: two units in contact.
 enum class LinkLine : uint8_t { None = 0, Control = 1, Broken = 2, Net = 3 };
 
 enum class SeekerState : uint8_t { Silent = 0, Searching = 1, Locked = 2 };
+
+// GR-113. Mines of one type aboard an own unit.
+inline constexpr size_t MAX_MINE_KINDS = 4;
+struct MinesAboard { uint32_t type = 0; uint16_t count = 0, least_yd = 0; char name[24]{}; };
 
 struct TrackState {
     uint64_t id; // Own units: Entity.id. Non-friendly contacts: opaque side-scoped handle.
@@ -609,6 +623,9 @@ struct TrackState {
     uint8_t link_jammed = 0;
     uint8_t navigation_lost = 0;   // Neither link nor satellite navigation.
     uint8_t link_jammer = 0;       // 0 not fitted, 1 off, 2 on.
+    uint8_t radar_jammer = 0, chaff_lane = 0; // GR-123: the same. Own units only.
+    float chaff_left_nm = 0.0f;
+    uint8_t orders_waiting = 0; // GR-124: until it hears again. Own units only.
     uint8_t joined = 0;          // 1 held by a ship that struck it, 2 it struck and must back off.
     uint8_t routes_finished = 0; // Counts up when the last point is reached; wraps round.
     uint8_t route_loop = 0;
@@ -724,6 +741,8 @@ struct TrackState {
     uint32_t doctrine_own = 0;  // Settings made for this unit; the rest follow its mission, then its side.
     uint8_t mission = 0;        // Own units only.
     uint8_t has_buoys = 0, buoys_passive = 0, buoys_active = 0; // GR-110. Own aircraft.
+    uint8_t mine_kinds = 0, laying_mines = 0; // GR-113. Own units.
+    MinesAboard mines[MAX_MINE_KINDS]{};
     uint8_t group = 0;          // GR-098. Own units only; zero without one.
     char group_name[24]{};
     char label[32];
@@ -781,6 +800,20 @@ struct BuoyMark {
 };
 #pragma pack(pop)
 
+// GR-113. A minefield of the viewer's own side: a box of this depth around the line between two places.
+inline constexpr size_t MAX_MINE_MARKS = 256;
+#pragma pack(push, 1)
+struct MineMark {
+    float from_lon = 0.0f, from_lat = 0.0f, to_lon = 0.0f, to_lat = 0.0f;
+    float depth_nm = 0.0f;
+    uint16_t laid = 0, left = 0;
+    uint8_t lines = 1;
+    uint8_t armed = 0; // All of them.
+    char name[24]{};
+};
+#pragma pack(pop)
+static_assert(std::is_trivially_copyable_v<MineMark>);
+
 // GR-050. One of the viewer's own aircraft on deck or on the ground.
 inline constexpr size_t MAX_AIRCRAFT_ABOARD = 512;
 struct AircraftAboard {
@@ -797,6 +830,10 @@ struct AircraftAboard {
     float minutes = 0.0f;     // Until ready; while ready, until it stands down.
     // GR-086. Reach of its missiles against ships and against aircraft, zero without any, and how far out it can work.
     float strike_nm = 0.0f, intercept_nm = 0.0f, radius_nm = 0.0f;
+    float land_nm = 0.0f;     // GR-125: reach of its missiles against bases, zero without any,
+    uint8_t bombs = 0, guided_bombs = 0, light_bombs = 0; // and its bombs and rockets, how many of them are guided, and how many cut no runway.
+    uint8_t radar = 0, jammer = 0; // GR-126: it finds others by itself; it jams radars (GR-123).
+    uint8_t takes_fuel = 0, gives_fuel = 0; // GR-126: game_flight::Gear, in the air.
     PatrolState patrol; // GR-092.
     double minutes_to_launch() const { return status >= 4 ? 0.0 : minutes; } // game_air_operations::Status::Ready.
 };
@@ -818,7 +855,8 @@ struct SnapshotWireHeader {
     uint8_t mission_count = 0; // Mission records after the tracks.
     uint16_t aircraft_count = 0; // AircraftAboard records after those.
     uint16_t sunk_count = 0;     // SunkMarker records after those.
-    uint16_t buoy_count = 0;     // BuoyMark records at the end.
+    uint16_t buoy_count = 0;     // BuoyMark records after those.
+    uint16_t mine_count = 0;     // MineMark records at the end.
     uint16_t game = 0; // Counts scenarios started by this server; matches GameInfo.
     uint8_t time_rate = 1, time_rate_wanted = 1; // GR-034: now, and asked for by the viewer's side.
     TurnPhase turn = TurnPhase::Live; // GR-065, and the rest of these.
@@ -870,6 +908,7 @@ struct SnapshotPacket : SnapshotWireHeader {
     std::vector<AircraftAboard> aircraft; // GR-050: the same.
     std::vector<SunkMarker> sunk; // GR-079: own losses, and enemies seen to go down.
     std::vector<BuoyMark> buoys; // GR-110: the viewer's own side's.
+    std::vector<MineMark> mines; // GR-113: the same.
     // The orders a mission number stands for: the side's own for 0, or one that is gone.
     const Strategy& orders_of(uint8_t mission) const {
         for (const auto& m : missions) if (m.id == mission) return m.orders;
@@ -931,7 +970,7 @@ inline std::vector<uint8_t> encode_snapshot(const SnapshotPacket& snapshot,
         PacketType expected = PacketType::WorldSnapshot) {
     if (snapshot.track_count > MAX_SNAPSHOT_TRACKS ||
         snapshot.track_count > snapshot.tracks.size() ||
-        snapshot.total_visible_tracks < snapshot.track_count || snapshot.missions.size() > MAX_MISSIONS || snapshot.aircraft.size() > MAX_AIRCRAFT_ABOARD || snapshot.sunk.size() > MAX_SUNK_MARKERS || snapshot.buoys.size() > MAX_BUOY_MARKS ||
+        snapshot.total_visible_tracks < snapshot.track_count || snapshot.missions.size() > MAX_MISSIONS || snapshot.aircraft.size() > MAX_AIRCRAFT_ABOARD || snapshot.sunk.size() > MAX_SUNK_MARKERS || snapshot.buoys.size() > MAX_BUOY_MARKS || snapshot.mines.size() > MAX_MINE_MARKS ||
         !std::isfinite(snapshot.sim_time_sec) || snapshot.sim_time_sec < 0 ||
         !std::isfinite(snapshot.map_center_lat) || snapshot.map_center_lat < -90.0 || snapshot.map_center_lat > 90.0 ||
         !std::isfinite(snapshot.map_center_lon) || snapshot.map_center_lon < -180.0 || snapshot.map_center_lon > 180.0 ||
@@ -944,18 +983,21 @@ inline std::vector<uint8_t> encode_snapshot(const SnapshotPacket& snapshot,
     const size_t aircraft = snapshot.aircraft.size() * sizeof(AircraftAboard);
     const size_t sunk = snapshot.sunk.size() * sizeof(SunkMarker);
     const size_t buoys = snapshot.buoys.size() * sizeof(BuoyMark);
-    std::vector<uint8_t> bytes(sizeof(SnapshotWireHeader) + payload + missions + aircraft + sunk + buoys);
+    const size_t mines = snapshot.mines.size() * sizeof(MineMark);
+    std::vector<uint8_t> bytes(sizeof(SnapshotWireHeader) + payload + missions + aircraft + sunk + buoys + mines);
     SnapshotWireHeader header = snapshot;
     header.mission_count = static_cast<uint8_t>(snapshot.missions.size());
     header.aircraft_count = static_cast<uint16_t>(snapshot.aircraft.size());
     header.sunk_count = static_cast<uint16_t>(snapshot.sunk.size());
     header.buoy_count = static_cast<uint16_t>(snapshot.buoys.size());
+    header.mine_count = static_cast<uint16_t>(snapshot.mines.size());
     std::memcpy(bytes.data(), &header, sizeof(header));
     if (payload) std::memcpy(bytes.data() + sizeof(SnapshotWireHeader), snapshot.tracks.data(), payload);
     if (missions) std::memcpy(bytes.data() + sizeof(SnapshotWireHeader) + payload, snapshot.missions.data(), missions);
     if (aircraft) std::memcpy(bytes.data() + sizeof(SnapshotWireHeader) + payload + missions, snapshot.aircraft.data(), aircraft);
-    if (sunk) std::memcpy(bytes.data() + bytes.size() - buoys - sunk, snapshot.sunk.data(), sunk);
-    if (buoys) std::memcpy(bytes.data() + bytes.size() - buoys, snapshot.buoys.data(), buoys);
+    if (sunk) std::memcpy(bytes.data() + bytes.size() - mines - buoys - sunk, snapshot.sunk.data(), sunk);
+    if (buoys) std::memcpy(bytes.data() + bytes.size() - mines - buoys, snapshot.buoys.data(), buoys);
+    if (mines) std::memcpy(bytes.data() + bytes.size() - mines, snapshot.mines.data(), mines);
     return bytes;
 }
 inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& output,
@@ -969,9 +1011,9 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
         !std::isfinite(header.sim_time_sec) || header.sim_time_sec < 0 || !std::isfinite(header.turn_left_sec) || !std::isfinite(header.turn_end_sec) ||
         !std::isfinite(header.map_center_lat) || header.map_center_lat < -90.0 || header.map_center_lat > 90.0 ||
         !std::isfinite(header.map_center_lon) || header.map_center_lon < -180.0 || header.map_center_lon > 180.0 ||
-        header.mission_count > MAX_MISSIONS || header.aircraft_count > MAX_AIRCRAFT_ABOARD || header.sunk_count > MAX_SUNK_MARKERS || header.buoy_count > MAX_BUOY_MARKS ||
+        header.mission_count > MAX_MISSIONS || header.aircraft_count > MAX_AIRCRAFT_ABOARD || header.sunk_count > MAX_SUNK_MARKERS || header.buoy_count > MAX_BUOY_MARKS || header.mine_count > MAX_MINE_MARKS ||
         length != sizeof(header) + header.track_count * sizeof(TrackState) + header.mission_count * sizeof(Mission) +
-            header.aircraft_count * sizeof(AircraftAboard) + header.sunk_count * sizeof(SunkMarker) + header.buoy_count * sizeof(BuoyMark)) return false;
+            header.aircraft_count * sizeof(AircraftAboard) + header.sunk_count * sizeof(SunkMarker) + header.buoy_count * sizeof(BuoyMark) + header.mine_count * sizeof(MineMark)) return false;
     SnapshotPacket decoded;
     static_cast<SnapshotWireHeader&>(decoded) = header;
     decoded.tracks.resize(header.track_count);
@@ -985,9 +1027,15 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
         header.track_count * sizeof(TrackState) + header.mission_count * sizeof(Mission), header.aircraft_count * sizeof(AircraftAboard));
     decoded.sunk.resize(header.sunk_count);
     if (header.sunk_count) std::memcpy(decoded.sunk.data(), static_cast<const uint8_t*>(data) + length -
-        header.buoy_count * sizeof(BuoyMark) - header.sunk_count * sizeof(SunkMarker), header.sunk_count * sizeof(SunkMarker));
+        header.mine_count * sizeof(MineMark) - header.buoy_count * sizeof(BuoyMark) - header.sunk_count * sizeof(SunkMarker), header.sunk_count * sizeof(SunkMarker));
     decoded.buoys.resize(header.buoy_count);
-    if (header.buoy_count) std::memcpy(decoded.buoys.data(), static_cast<const uint8_t*>(data) + length - header.buoy_count * sizeof(BuoyMark), header.buoy_count * sizeof(BuoyMark));
+    if (header.buoy_count) std::memcpy(decoded.buoys.data(), static_cast<const uint8_t*>(data) + length - header.mine_count * sizeof(MineMark) - header.buoy_count * sizeof(BuoyMark), header.buoy_count * sizeof(BuoyMark));
+    decoded.mines.resize(header.mine_count);
+    if (header.mine_count) std::memcpy(decoded.mines.data(), static_cast<const uint8_t*>(data) + length - header.mine_count * sizeof(MineMark), header.mine_count * sizeof(MineMark));
+    for (auto& field : decoded.mines) {
+        if (!std::isfinite(field.from_lon) || !std::isfinite(field.from_lat) || !std::isfinite(field.to_lon) || !std::isfinite(field.to_lat) || !std::isfinite(field.depth_nm)) return false;
+        field.name[sizeof(field.name) - 1] = '\0';
+    }
     for (const auto& buoy : decoded.buoys) if (!std::isfinite(buoy.lon) || !std::isfinite(buoy.lat)) return false;
     for (auto& marker : decoded.sunk) {
         if (!std::isfinite(marker.lon) || !std::isfinite(marker.lat)) return false;
@@ -1014,6 +1062,8 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
         track.alt_weapon_name[sizeof(track.alt_weapon_name) - 1] = '\0';
         for (auto& sensor : track.sensors) sensor.name[sizeof(sensor.name) - 1] = '\0';
         for (auto& weapon : track.weapons) weapon.name[sizeof(weapon.name) - 1] = '\0';
+        if (track.mine_kinds > MAX_MINE_KINDS) track.mine_kinds = MAX_MINE_KINDS;
+        for (auto& mine : track.mines) mine.name[sizeof(mine.name) - 1] = '\0';
     }
     if (expected == PacketType::DebugTruthSnapshot && !snapshot_is_debug_truth(decoded)) return false;
     output = std::move(decoded);

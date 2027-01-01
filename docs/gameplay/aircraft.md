@@ -37,6 +37,10 @@ Pilots fight by themselves at close range, and go back to your orders afterwards
 3. A filled buoy hears something. Two American ones give a position; most Soviet ones only tell that something is near.
 4. For an attack, drop an active one close by. It gives the position at once, and the submarine hears it.
 
+## Jamming
+
+An EA-6B, EA-18G or Tu-16P can hide a raid ([GR-123](../../rules/GR-123-jamming-and-chaff-lanes.md)). Switch on **Jam radars** on its page and keep it in line with the raid, as the ship sees it. It works to the side too, but less. The enemy hears it and knows its direction. **Lay chaff** leaves a lane that radars do not see through; fly behind it. When your own radar is jammed, the sensor list shows what is left of its range.
+
 ## Refuelling
 
 **Refuelling from a ship:** right-click a Seahawk, Seasprite or Sea King and choose **Refuel From**. It flies beside the ship for 15 minutes and is full, even at a ship it cannot land on ([GR-055](../../rules/GR-055-refuelling-from-ships.md)).

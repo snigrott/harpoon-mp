@@ -2827,6 +2827,8 @@ int main() {
     to_north(esmTwo.lat) = 10.0;
     Entity emitter{};
     emitter.id = 13;
+    emitter.doctrine.value[static_cast<size_t>(DoctrineField::Radio)] = static_cast<uint8_t>(EmconMode::Passive); // This is about radars; reports are heard too (GR-124).
+    emitter.doctrine_own |= doctrine_bit(DoctrineField::Radio);
     emitter.side = Side::Red;
     emitter.alive = true;
     emitter.emcon_mode = EmconMode::Active;
@@ -4136,6 +4138,7 @@ int main() {
         listener.sonars = {array};
         Entity target{};
         target.id = 9986; target.side = Side::Red; to_east(target.lon) = 15.0;
+        target.doctrine.value[static_cast<size_t>(DoctrineField::Radio)] = static_cast<uint8_t>(EmconMode::Passive); target.doctrine_own |= doctrine_bit(DoctrineField::Radio); // GR-124.
         target.emcon_mode = EmconMode::Active;
         target.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Loud;
         sonar_only.entities = {listener, target};

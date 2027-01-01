@@ -1,0 +1,67 @@
+{
+  "_comment": "How the computer makes war from the air and on bases (GR-125, GR-126). Read when a game is loaded. To change something, put only that in player/air_war.json. Whether it attacks bases at all is the rule of engagement attack_bases.",
+  "bases": {
+    "_comment": "enough: so many of its own weapons are sent at a part of a base before it takes the next. first: the parts in turn, when the base neither shoots nor has aircraft flying. Free-falling bombs are for the large ones. Light weapons are retarded and cluster bombs and rockets, which make no hole in a runway.",
+    "enough": { "runway": 6, "shelters": 8, "buildings": 12, "defences": 6, "radar": 2 },
+    "first": ["radar", "shelters", "buildings", "runway"],
+    "first_with_free_bombs": ["runway", "shelters", "buildings"],
+    "first_with_light_weapons": ["shelters", "buildings"],
+    "afar_nm": 30,
+    "missiles_from_one_ship": 8,
+    "look_after_min": 10,
+    "flying_seen_nm": 25,
+    "flying_seen_min": 60,
+    "shoots_nm": 40,
+    "shoots_min": 240,
+    "runway_again_min": 180
+  },
+  "raids": {
+    "_comment": "Aircraft that attack a base together. Those that can leave within leave_within_min of the first go with it, and it waits so long for them in the air.",
+    "aircraft": 4,
+    "leave_within_min": 15,
+    "wait_min": 15,
+    "bombing_run_nm": 25,
+    "free_bombs_from_m": 1500,
+    "light_weapons_from_m": 1000,
+    "guided_bombs_from_m": 6000
+  },
+  "shelling": {
+    "_comment": "Ships that fire their guns at a base. A ship goes out of its way for it by detour_nm at most, not nearer to the shore than off_shore_nm, and not with a known enemy within enemy_nm.",
+    "every_sec": 30,
+    "shells_kept_percent": 50,
+    "detour_nm": 15,
+    "detour_pressing_nm": 40,
+    "range_percent": 80,
+    "off_shore_nm": 2,
+    "enemy_nm": 40
+  },
+  "escorts": {
+    "_comment": "Fighters that go with a strike: one for so many strikers, while enough others stay at home. They fly ahead_nm in front of it, turn to hostile aircraft within turn_to_nm, and do not follow it over the base. An aircraft that jams radars flies jammer_behind_nm behind it.",
+    "strikers_for_each": 2,
+    "most": 2,
+    "fighters_kept_home": 2,
+    "ahead_nm": 8,
+    "higher_m": 1000,
+    "turn_to_nm": 50,
+    "stay_off_base_nm": 35,
+    "jammer_behind_nm": 10,
+    "jammer_off_target_nm": 60
+  },
+  "patrols": {
+    "_comment": "Fighters that take turns over a carrier, or over a base that had hostile aircraft within threat_nm in the last threat_min. Half of the fighters there take part. An unknown aircraft counts within unknown_within_nm; one that comes nearer is met.",
+    "fighters_for_two_up": 8,
+    "place_nm": 40,
+    "turn_to_nm": 80,
+    "threat_nm": 250,
+    "threat_min": 120,
+    "unknown_within_nm": 150
+  },
+  "fuel": {
+    "_comment": "A strike out of reach meets a tanker after this part of its radius, but not nearer to the target than meet_off_target_nm. Aircraft on patrol, and helicopters, take fuel from what is near.",
+    "meet_after_percent_of_radius": 75,
+    "meet_off_target_nm": 120,
+    "wait_at_tanker_min": 45,
+    "patrol_to_tanker_nm": 60,
+    "helicopter_to_ship_nm": 20
+  }
+}

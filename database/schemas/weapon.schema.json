@@ -24,7 +24,8 @@
         "missile",
         "torpedo",
         "gun",
-        "countermeasure"
+        "countermeasure",
+        "mine"
       ],
       "description": "Physical weapon class is gun, missile, or torpedo. Countermeasures remain catalogue records but are stored in the separate defensive-stores inventory; ASW is represented by role/target_domains, not a category. ASW rockets are temporarily classified as missiles until a dedicated rocket category and employment model are introduced."
     },
@@ -100,6 +101,19 @@
             ]
           },
           "uniqueItems": true
+        },
+        "mine": {
+          "type": "object",
+          "description": "GR-113. Records of category mine only, which need it. damage_dp is the full damage.",
+          "additionalProperties": false,
+          "required": ["fuzes", "moored", "generation", "max_water_m", "laid_by"],
+          "properties": {
+            "fuzes": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["contact", "magnetic", "acoustic", "pressure"]}, "description": "What sets it off. Several work together. A contact mine has no other."},
+            "moored": {"type": "boolean", "description": "Hangs on a cable. The others lie on the bottom."},
+            "generation": {"type": "integer", "minimum": 1, "maximum": 4, "description": "Newer ones are harder to sweep. Not used yet."},
+            "max_water_m": {"type": "number", "exclusiveMinimum": 0, "description": "The deepest water it works in."},
+            "laid_by": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["ship", "submarine", "aircraft"]}}
+          }
         },
         "min_range_nm": {
           "type": [
@@ -206,9 +220,17 @@
           "maximum": 4,
           "description": "GR-064. Decoys against torpedoes only: their Harpoon V generation."
         },
+        "distraction": {
+          "type": "boolean",
+          "description": "GR-123. Chaff that can burst away from the ship to distract missiles."
+        },
         "bomb": {
-          "enum": ["free", "laser", "satellite"],
-          "description": "GR-118. Dropped by an aircraft that flies to the target."
+          "enum": ["free", "laser", "satellite", "retarded", "cluster", "rocket"],
+          "description": "GR-118, GR-122. Dropped by an aircraft that flies to the target."
+        },
+        "nuclear": {
+          "type": "boolean",
+          "description": "GR-125. A nuclear warhead. The computer never fires it."
         },
         "cep_m": {
           "type": "number",

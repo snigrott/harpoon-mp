@@ -14,7 +14,7 @@
     "url": "https://en.wikipedia.org/wiki/Yakovlev_Yak-38"
   },
   "description": "Soviet Navy vertical take-off attack aircraft.",
-  "notes": "Wikipedia: weights, engines, 1,050 km/h, 1,300 km, 11,000 m, 75 m/s, two Kh-23 and R-60M missiles. It has no radar, and none of the sources names a warning receiver. Estimates: maneuver rating, damage points, cruise speed, speeds above low level and a practical climb rate. The gun pods, bombs and rockets are not modelled. 2026-12-30 flight performance (GR-100): Wing and thrust from Wikipedia, fuel from Aerocorner. Only the main engine pushes it along. Estimates: load limit, load, stall speed, and fuel use, as for other Soviet engines without afterburner.",
+  "notes": "Wikipedia: weights, engines, 1,050 km/h, 1,300 km, 11,000 m, 75 m/s, two Kh-23 and R-60M missiles. It has no radar, and none of the sources names a warning receiver. Estimates: maneuver rating, damage points, cruise speed, speeds above low level and a practical climb rate. The gun pods are not modelled; bombs and rockets are loadouts (GR-122). 2026-12-30 flight performance (GR-100): Wing and thrust from Wikipedia, fuel from Aerocorner. Only the main engine pushes it along. Estimates: load limit, load, stall speed, and fuel use, as for other Soviet engines without afterburner.",
   "characteristics": {
     "crew": 1,
     "length_m": 16.37,
@@ -31,6 +31,7 @@
     "fuel_kg": 2300
   },
   "game_attributes": {
+    "bombsight": "computing",
     "data_link": {
       "type": "voice",
       "name": "Voice and teletype",
@@ -108,6 +109,24 @@
       "label": "AA-8 Aphid [R-60M]",
       "quantity": 2,
       "notes": "Representative load."
+    }
+  ],
+  "loadouts": [
+    {
+      "id": "fab250",
+      "name": "Bombs: 2 FAB-250",
+      "notes": "Representative load.",
+      "weapons": [
+        { "weapon_id": 999000290, "label": "FAB-250M-62", "quantity": 2 }
+      ]
+    },
+    {
+      "id": "s5",
+      "name": "Rockets: 64 S-5",
+      "notes": "Representative load.",
+      "weapons": [
+        { "weapon_id": 999000450, "label": "S-5 rocket", "quantity": 64 }
+      ]
     }
   ]
 }

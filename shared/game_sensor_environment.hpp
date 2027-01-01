@@ -127,6 +127,11 @@ struct GameDetectionEnvironment {
     game_sonar::Conditions sonar;                    // GR-022.
     // GR-020 radar and ESM.
     int rain_clutter = 0;
+    double jamming_noise = 0.0; // GR-123: as a third-generation radar would have it.
+    double noise_per_generation = 1.0;
+    bool chaff_between = false;
+    int sees_through_chaff_from = 4; // Radar generation, for what flies.
+    double through_chaff_share = 0.5;
     int land_clutter = 0;
     double ducted_horizon_nm = 0.0; // Zero when this observer cannot use a duct.
     double targeting_horizon_nm = 0.0; // The same for a missile targeting complex.

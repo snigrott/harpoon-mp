@@ -1,0 +1,98 @@
+{
+  "ship_id": 999000575,
+  "name": "Type VIIB [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "class_name": "Type VIIB [1940]",
+  "ship_type": "Diesel-Electric Attack Submarine",
+  "map_symbol": "351101000802",
+  "operator_country": "Germany",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.uboat.net/types/viib.htm"
+  },
+  "notes": "Historical class specifications; Representative 1940 class. GR-032 DP formula uses submerged displacement with submarine modifier; GR-037 battery uses half quoted submerged range. Acoustic class and tube reload abstraction provisional. Deck gun and period acoustic sensor omitted pending verified profiles; generic optical periscope only.",
+  "characteristics": {
+    "year_commissioned": 1940,
+    "length_m": 66.5,
+    "beam_m": 6.2,
+    "draft_m": 4.74,
+    "displacement_standard_t": 753,
+    "displacement_full_t": 857,
+    "crew": 46,
+    "propulsion": {
+      "name": "Diesel-electric",
+      "shaft_count": 2
+    }
+  },
+  "sensors": [
+    {
+      "sensor_id": 5843,
+      "label": "Generic optical periscope",
+      "quantity": 1,
+      "notes": "Generic visual equipment proxy."
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000225,
+      "label": "G7a",
+      "quantity": 14,
+      "firing_arc": "ALL",
+      "firing_arc_status": "estimated",
+      "mounts": 1,
+      "notes": "Aggregate historical tubes; per-mount size supplied for GR-072 runtime. Individual bearing and external reload limitations not represented.",
+      "tubes": 5
+    }
+  ],
+  "torpedo_tubes": {
+    "groups": [
+      {
+        "count": 5,
+        "weapons": [
+          999000225
+        ]
+      }
+    ],
+    "reloaded_at_once": 2,
+    "notes": "Aggregate historical count; external tube reload limitations not modelled."
+  },
+  "mounts": [
+    {
+      "label": "Torpedo tubes",
+      "quantity": 5,
+      "capacity": 1,
+      "weapons": [
+        {
+          "weapon_id": 999000225,
+          "label": "G7a",
+          "quantity": 14
+        }
+      ]
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 1,
+      "basis": "estimated"
+    },
+    "damage_points": 38,
+    "max_depth_m": 220,
+    "max_speed_kts": 8,
+    "surfaced_max_speed_kts": 17.9,
+    "battery": {
+      "charge_units": 45
+    },
+    "acoustic_model": {
+      "passive_noise_class": "quiet",
+      "propulsion_type": "diesel_electric",
+      "anechoic_coating": false,
+      "data_quality": "estimated",
+      "notes": "Early diesel-electric provisional underwater noise."
+    },
+    "game_horizon_category": "low"
+  },
+  "aircraft": [],
+  "contact_type": "subsurface"
+}

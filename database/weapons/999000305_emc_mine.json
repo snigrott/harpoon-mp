@@ -1,0 +1,31 @@
+{
+  "weapon_id": 999000305,
+  "name": "EMC mine",
+  "category": "mine",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.navweaps.com/Weapons/WAMGER_Mines.php"
+  },
+  "description": "German moored contact mine of the Second World War.",
+  "notes": "ESTIMATED (GR-032, GR-113): damage by the formula for torpedoes, from the charge. Charge 300 kg, 500 m of water and the layers from NavWeaps. The explosive is not given and is rated as TNT, ESTIMATED.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "subsurface"
+    ],
+    "damage_dp": 81,
+    "mine": {
+      "fuzes": [
+        "contact"
+      ],
+      "moored": true,
+      "generation": 1,
+      "max_water_m": 500,
+      "laid_by": [
+        "ship",
+        "submarine"
+      ]
+    }
+  }
+}

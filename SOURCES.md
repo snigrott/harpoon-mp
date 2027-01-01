@@ -64,7 +64,7 @@ copyright; free to download does not mean public domain.
 |---|---|---|---|
 | *Harpoon V Jumpstart*, 1 March 2026 | [Wargame Vault, free](https://www.wargamevault.com/product/320161/Harpoon-V-Jumpstart) | Repeated material must cite it | Data for four ships, the SH-60B and their equipment |
 | *Harpoon V Jumpstart*, 1 June 2021 | Superseded edition of the above | Same | One radar the new edition omits: SPS-49(V)5 |
-| *Admiralty Trilogy 2012 Standard Damage Point Summary*, 17 February 2015, by Larry Bond and Andy Doty | [Publisher, free PDF (June 2014 edition)](https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf) | None stated | Damage formula, modifiers and eleven ship entries, below |
+| *Admiralty Trilogy 2012 Standard Damage Point Summary*, 17 February 2015, by Larry Bond and Andy Doty | [Publisher, free PDF (June 2014 edition)](https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf) | None stated | Damage formula, modifiers and the ship entries below; ten more, in `tools/data/public_facts.json`, test the formula |
 | *Harpoon V Expanded Critical Hit Tables*, 1 March 2026 | [Publisher, free PDF](https://www.admiraltytrilogy.com/cic/Harpoon/H5_Expanded_Critical_Hit_Tables_20260301.pdf) | Reproduction must credit the Admiralty Trilogy Group | Critical hit tables and effects in [GR-027](rules/GR-027-critical-hits.md) |
 | *Harpoon V* errata: [June 2021 printing](https://www.admiraltytrilogy.com/cic/Harpoon/H5_June2021printingErrata_frozen20231001.pdf), [December 2025 printing](https://www.admiraltytrilogy.com/cic/Harpoon/Hpn%20V%201%20Dec%202025%20Printing%20Errata%2028%20Jul%2026.pdf), 28 July 2026 | Publisher, free PDFs | None stated | Corrections in [GR-025](rules/GR-025-publisher-corrections.md) |
 | [Russia's Navy errata](https://www.admiraltytrilogy.com/cic/Harpoon/H5_Russias_Navy_Errata_20260810.pdf), 10 August 2026 | Publisher, free PDF | None stated | AK-130 anti-air strength; Osa ratings |
@@ -104,6 +104,7 @@ Modifiers add up to no less than −75%:
 | Submarines | −50% |
 | Aluminum superstructure | −15% |
 | Soviet surface ships, 1956–1989 | −10% |
+| Others: type, material, age | See [Database formulas](docs/DATABASE_FORMULAS.md#ships) |
 
 Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
 
@@ -183,9 +184,9 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
 
 ## Every page used, and by what
 
-Written by `tools/sources.py --write`; do not edit by hand. 450 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
+Written by `tools/sources.py --write`; do not edit by hand. 569 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
 
-<details><summary>en.wikipedia.org (162)</summary>
+<details><summary>en.wikipedia.org (190)</summary>
 
 | Page | Used by |
 |---|---|
@@ -203,27 +204,34 @@ Written by `tools/sources.py --write`; do not edit by hand. 450 pages. To update
 | <https://en.wikipedia.org/wiki/Aerial_refueling> | GR-056, aircraft/999000117_kc135r_stratotanker |
 | <https://en.wikipedia.org/wiki/Akizuki-class_destroyer_(1942)> | ships/akizuki_1942 |
 | <https://en.wikipedia.org/wiki/Andøya_Air_Station> | facilities/andoya |
-| <https://en.wikipedia.org/wiki/Arado_Ar_196> | aircraft/999000231_ar_196 |
+| <https://en.wikipedia.org/wiki/Arado_Ar_196> | aircraft/999000231_ar_196, aircraft/999000562_ar196_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://en.wikipedia.org/wiki/Arleigh_Burke-class_destroyer> | sensors/an_sqs_53c, ships/arleigh_burke_flight_i |
 | <https://en.wikipedia.org/wiki/Asashio-class_destroyer> | ships/asashio_1942 |
 | <https://en.wikipedia.org/wiki/Atlanta-class_cruiser> | ships/atlanta_1942 |
+| <https://en.wikipedia.org/wiki/Bardufoss_Air_Station> | facilities/bardufoss_1940 |
 | <https://en.wikipedia.org/wiki/Benham-class_destroyer> | ships/benham_1942 |
 | <https://en.wikipedia.org/wiki/Benson-class_destroyer> | ships/benson_1942 |
 | <https://en.wikipedia.org/wiki/Bergen_Airport,_Flesland> | facilities/bergen_flesland |
 | <https://en.wikipedia.org/wiki/Bismarck-class_battleship> | ships/bismarck_1941, ships/tirpitz_1942 |
+| <https://en.wikipedia.org/wiki/Blackburn_Roc> | aircraft/999000539_roc_i_1940, tools/data/norway_1940_aircraft_facts.json |
+| <https://en.wikipedia.org/wiki/Blackburn_Skua> | aircraft/999000538_skua_ii_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://en.wikipedia.org/wiki/Bodø_Main_Air_Station> | facilities/bodo |
+| <https://en.wikipedia.org/wiki/Boeing_EA-18G_Growler> | aircraft/999000454_ea_18g_growler |
 | <https://en.wikipedia.org/wiki/Boeing_F/A-18E/F_Super_Hornet> | aircraft/999000272_fa_18e_super_hornet, sensors/an_alr_67_v3 |
 | <https://en.wikipedia.org/wiki/Boeing_KC-135_Stratotanker> | GR-056, aircraft/999000117_kc135r_stratotanker |
-| <https://en.wikipedia.org/wiki/Bristol_Pegasus> | aircraft/999000230_walrus, aircraft/999000232_sunderland_1941 |
+| <https://en.wikipedia.org/wiki/Bristol_Pegasus> | aircraft/999000230_walrus, aircraft/999000232_sunderland_1941, aircraft/999000541_walrus_1940, aircraft/999000564_sunderland_i_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://en.wikipedia.org/wiki/Buk_missile_system> | weapons/999000075_9m38m1_uragan |
 | <https://en.wikipedia.org/wiki/Buyan-class_corvette> | sensors/pozitiv_m, ships/buyan_m_project_21631 |
+| <https://en.wikipedia.org/wiki/CBU-100_Cluster_Bomb> | weapons/999000296_mk_20_rockeye |
 | <https://en.wikipedia.org/wiki/Conte_di_Cavour-class_battleship> | ships/conte_di_cavour_1940 |
+| <https://en.wikipedia.org/wiki/Douglas_DT> | aircraft/999000557_douglas_dt2_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://en.wikipedia.org/wiki/Dunkerque-class_battleship> | ships/dunkerque_1939 |
 | <https://en.wikipedia.org/wiki/FAB-250> | weapons/999000290_fab_250_m62 |
 | <https://en.wikipedia.org/wiki/FAB-500> | weapons/999000291_fab_500_m62 |
 | <https://en.wikipedia.org/wiki/Fletcher-class_destroyer> | ships/fletcher_1942 |
 | <https://en.wikipedia.org/wiki/Fubuki-class_destroyer> | ships/fubuki_1942 |
 | <https://en.wikipedia.org/wiki/GBU-12_Paveway_II> | weapons/999000292_gbu_12 |
+| <https://en.wikipedia.org/wiki/G_and_H-class_destroyer> | docs/NORWAY_1940_CATALOG.md, ships/g_h_class_1940, tools/data/public_facts.json |
 | <https://en.wikipedia.org/wiki/General_Electric_T58> | aircraft/7_sh_3h_sea_king, aircraft/999000022_sh2f_seasprite_usn |
 | <https://en.wikipedia.org/wiki/General_Electric_T700> | aircraft/7542_sh60b_seahawk |
 | <https://en.wikipedia.org/wiki/German_cruiser_Prinz_Eugen> | ships/prinz_eugen_1941 |
@@ -232,14 +240,23 @@ Written by `tools/sources.py --write`; do not edit by hand. 450 pages. To update
 | <https://en.wikipedia.org/wiki/Grumman_A-6_Intruder> | aircraft/999000125_a_6e_intruder, sensors/an_alr_67, sensors/an_apq_156 |
 | <https://en.wikipedia.org/wiki/Grumman_F-14_Tomcat> | aircraft/10_f_14a_tomcat |
 | <https://en.wikipedia.org/wiki/H/PJ-45_130mm_naval_gun> | weapons/999000086_h_pj_45 |
+| <https://en.wikipedia.org/wiki/HMS_Furious_(47)> | ships/furious_1940 |
+| <https://en.wikipedia.org/wiki/HMS_Glorious> | ships/glorious_1940 |
 | <https://en.wikipedia.org/wiki/HMS_Hood> | ships/hood_1941 |
 | <https://en.wikipedia.org/wiki/HMS_Norfolk_(78)> | ships/norfolk_1941 |
-| <https://en.wikipedia.org/wiki/HMS_Sheffield_(C24)> | ships/sheffield_1941 |
-| <https://en.wikipedia.org/wiki/HMS_Suffolk_(55)> | ships/suffolk_1941 |
+| <https://en.wikipedia.org/wiki/HMS_Renown_(1916)> | docs/NORWAY_1940_CATALOG.md, ships/renown_1940, tools/data/public_facts.json |
+| <https://en.wikipedia.org/wiki/HMS_Repulse_(1916)> | docs/NORWAY_1940_CATALOG.md, ships/repulse_1940, tools/data/public_facts.json |
+| <https://en.wikipedia.org/wiki/HMS_Resolution_(09)> | docs/NORWAY_1940_CATALOG.md, ships/resolution_1940, tools/data/public_facts.json |
+| <https://en.wikipedia.org/wiki/HMS_Sealion_%2872S%29> | ships/s_class_group2_1940, tools/data/public_facts.json |
+| <https://en.wikipedia.org/wiki/HMS_Sheffield_(C24)> | docs/NORWAY_1940_CATALOG.md, ships/sheffield_1941, ships/southampton_1940, tools/data/public_facts.json |
+| <https://en.wikipedia.org/wiki/HMS_Suffolk_(55)> | docs/NORWAY_1940_CATALOG.md, ships/suffolk_1940, ships/suffolk_1941, tools/data/public_facts.json |
+| <https://en.wikipedia.org/wiki/HMS_Valiant_(1914)> | ships/valiant_1940 |
+| <https://en.wikipedia.org/wiki/HMS_Warspite_(03)> | docs/NORWAY_1940_CATALOG.md, ships/warspite_1940, tools/data/public_facts.json |
 | <https://en.wikipedia.org/wiki/HQ-10> | tools/data/public_facts.json, weapons/999000080_hhq_10 |
 | <https://en.wikipedia.org/wiki/HQ-16> | weapons/999000078_hhq_16 |
 | <https://en.wikipedia.org/wiki/HQ-9> | tools/data/public_facts.json, weapons/999000079_hhq_9b |
 | <https://en.wikipedia.org/wiki/Hatsuharu-class_destroyer> | ships/hatsuharu_1942 |
+| <https://en.wikipedia.org/wiki/Heinkel_He_115> | aircraft/999000558_he115n_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://en.wikipedia.org/wiki/Ilyushin_Il-38> | aircraft/5_may |
 | <https://en.wikipedia.org/wiki/Iowa-class_battleship> | GR-036, ships/iowa_class_1943, ships/iowa_class_1984 |
 | <https://en.wikipedia.org/wiki/Irbis-E> | sensors/irbis_e_n035, tools/data/public_facts.json |
@@ -264,14 +281,14 @@ Written by `tools/sources.py --write`; do not edit by hand. 450 pages. To update
 | <https://en.wikipedia.org/wiki/List_of_NATO_reporting_names_for_equipment> | sensors/front_dome_mr_90 |
 | <https://en.wikipedia.org/wiki/List_of_World_War_II_British_naval_radar> | sensors/type_284_radar |
 | <https://en.wikipedia.org/wiki/Littorio-class_battleship> | ships/littorio_1940 |
-| <https://en.wikipedia.org/wiki/Lockheed_Hudson> | aircraft/999000233_hudson_1941 |
+| <https://en.wikipedia.org/wiki/Lockheed_Hudson> | aircraft/999000233_hudson_1941, aircraft/999000563_hudson_i_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://en.wikipedia.org/wiki/Lockheed_P-3_Orion> | aircraft/149_p_3c_orion |
 | <https://en.wikipedia.org/wiki/Los_Angeles-class_submarine> | GR-035 |
 | <https://en.wikipedia.org/wiki/M-11_Shtorm> | sensors/head_lights_4r60, tools/data/public_facts.json, weapons/999000121_v611m_shtorm_m |
-| <https://en.wikipedia.org/wiki/MG_81_machine_gun> | aircraft/999000231_ar_196 |
+| <https://en.wikipedia.org/wiki/MG_81_machine_gun> | aircraft/999000231_ar_196, aircraft/999000562_ar196_1940 |
 | <https://en.wikipedia.org/wiki/MIM-23_Hawk> | weapons/999000286_mim_23b_i_hawk |
 | <https://en.wikipedia.org/wiki/Mahan-class_destroyer> | ships/mahan_1942 |
-| <https://en.wikipedia.org/wiki/Mark_82_bomb> | weapons/999000288_mk_82 |
+| <https://en.wikipedia.org/wiki/Mark_82_bomb> | weapons/999000288_mk_82, weapons/999000295_mk_82_snakeye |
 | <https://en.wikipedia.org/wiki/Mark_84_bomb> | weapons/999000289_mk_84 |
 | <https://en.wikipedia.org/wiki/McDonnell_Douglas_F-15_Eagle> | aircraft/4674_f_15c_eagle |
 | <https://en.wikipedia.org/wiki/Mech_radar> | sensors/slot_back_n001, tools/data/public_facts.json |
@@ -286,6 +303,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 450 pages. To update
 | <https://en.wikipedia.org/wiki/New_Orleans-class_cruiser> | ships/new_orleans_1942 |
 | <https://en.wikipedia.org/wiki/Nimitz-class_aircraft_carrier> | ships/nimitz_class_nimitz_1987 |
 | <https://en.wikipedia.org/wiki/North_Carolina-class_battleship> | ships/north_carolina_1942 |
+| <https://en.wikipedia.org/wiki/Northrop_Grumman_EA-6B_Prowler> | aircraft/999000453_ea_6b_prowler |
 | <https://en.wikipedia.org/wiki/Northrop_Grumman_MQ-4C_Triton> | aircraft/999000098_mq4c_triton, sensors/an_zpy_3 |
 | <https://en.wikipedia.org/wiki/Northrop_Grumman_MQ-8_Fire_Scout> | aircraft/999000096_mq8b_fire_scout, sensors/brite_star_ii |
 | <https://en.wikipedia.org/wiki/Northrop_Grumman_RQ-4_Global_Hawk> | aircraft/999000098_mq4c_triton |
@@ -297,22 +315,26 @@ Written by `tools/sources.py --write`; do not edit by hand. 450 pages. To update
 | <https://en.wikipedia.org/wiki/R-77> | weapons/999000263_r_77_1_adder |
 | <https://en.wikipedia.org/wiki/RAF_Kinloss> | facilities/kinloss |
 | <https://en.wikipedia.org/wiki/RAF_Lossiemouth> | facilities/lossiemouth |
+| <https://en.wikipedia.org/wiki/RBK-500> | weapons/999000297_rbk_500 |
 | <https://en.wikipedia.org/wiki/RBU-1000> | weapons/999000077_rgb_10_salvo |
 | <https://en.wikipedia.org/wiki/RIM-7_Sea_Sparrow> | sensors/mk95_nssm, weapons/999000120_rim_7m_sea_sparrow |
 | <https://en.wikipedia.org/wiki/RK-55> | weapons/1115_ss_n_21a_sampson_s_10_granat_nuclear |
 | <https://en.wikipedia.org/wiki/RUM-139_VL-ASROC> | weapons/999000243_rum_139_vla |
 | <https://en.wikipedia.org/wiki/Richelieu-class_battleship> | ships/richelieu_1940 |
 | <https://en.wikipedia.org/wiki/S-125_Neva/Pechora> | weapons/999000287_sa_3b_goa |
+| <https://en.wikipedia.org/wiki/S-5_rocket> | weapons/999000450_s_5 |
+| <https://en.wikipedia.org/wiki/S-8_(rocket)> | weapons/999000299_s_8 |
+| <https://en.wikipedia.org/wiki/SC50_bomb> | weapons/999000451_sc_50 |
 | <https://en.wikipedia.org/wiki/SK_radar> | sensors/sk_radar_wwii |
 | <https://en.wikipedia.org/wiki/Scharnhorst-class_battleship> | ships/scharnhorst_1943 |
-| <https://en.wikipedia.org/wiki/Seetakt> | sensors/fumo_23_seetakt |
+| <https://en.wikipedia.org/wiki/Seetakt> | docs/NORWAY_1940_CATALOG.md, sensors/fumo_22_seetakt, sensors/fumo_23_seetakt, tools/data/public_facts.json |
 | <https://en.wikipedia.org/wiki/Sendai-class_cruiser> | ships/sendai_1942 |
 | <https://en.wikipedia.org/wiki/Severomorsk-1> | facilities/severomorsk_1 |
 | <https://en.wikipedia.org/wiki/Shenyang_J-11> | aircraft/999000270_j_11b, sensors/j_11b_warning_receiver, sensors/type_1493, tools/data/public_facts.json |
 | <https://en.wikipedia.org/wiki/Shenyang_J-15> | aircraft/999000271_j_15 |
 | <https://en.wikipedia.org/wiki/Shiratsuyu-class_destroyer> | ships/shiratsuyu_1942 |
 | <https://en.wikipedia.org/wiki/Shonguy> | facilities/shonguy |
-| <https://en.wikipedia.org/wiki/Short_Sunderland> | aircraft/999000232_sunderland_1941 |
+| <https://en.wikipedia.org/wiki/Short_Sunderland> | aircraft/999000232_sunderland_1941, aircraft/999000564_sunderland_i_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://en.wikipedia.org/wiki/Sikorsky_SH-3_Sea_King> | aircraft/7_sh_3h_sea_king |
 | <https://en.wikipedia.org/wiki/Sikorsky_SH-60_Seahawk> | aircraft/7542_sh60b_seahawk |
 | <https://en.wikipedia.org/wiki/Sims-class_destroyer> | ships/sims_1942 |
@@ -320,18 +342,23 @@ Written by `tools/sources.py --write`; do not edit by hand. 450 pages. To update
 | <https://en.wikipedia.org/wiki/South_Dakota-class_battleship_(1939)> | ships/south_dakota_1942 |
 | <https://en.wikipedia.org/wiki/Soviet_frigate_Doblestnyy> | sensors/mr_310_angara, ships/krivak_i_project_1135 |
 | <https://en.wikipedia.org/wiki/Sovremenny-class_destroyer> | GR-036, ships/sovremenny_project_956 |
+| <https://en.wikipedia.org/wiki/Stavanger_Airport> | facilities/sola_1940 |
 | <https://en.wikipedia.org/wiki/Stornoway_Airport> | facilities/stornoway |
 | <https://en.wikipedia.org/wiki/Sukhoi_Su-27> | aircraft/2156_flanker_b |
 | <https://en.wikipedia.org/wiki/Sukhoi_Su-35> | aircraft/999000273_su_35s, sensors/l_150_pastel |
-| <https://en.wikipedia.org/wiki/Supermarine_Walrus> | aircraft/999000230_walrus |
+| <https://en.wikipedia.org/wiki/Supermarine_Walrus> | aircraft/999000230_walrus, aircraft/999000541_walrus_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://en.wikipedia.org/wiki/Takao-class_cruiser> | ships/takao_1942 |
 | <https://en.wikipedia.org/wiki/Thrust-specific_fuel_consumption> | aircraft/999000098_mq4c_triton, aircraft/999000117_kc135r_stratotanker, aircraft/999000281_generic_airliner, aircraft/999000282_generic_wide_body_airliner |
 | <https://en.wikipedia.org/wiki/Tomahawk_missile> | weapons/999000234_rgm_109b_tasm, weapons/999000235_rgm_109c_tlam_c |
 | <https://en.wikipedia.org/wiki/Tor_missile_system> | sensors/cross_sword_3r95, weapons/999000074_9m330_kinzhal |
-| <https://en.wikipedia.org/wiki/Tribal-class_destroyer_(1936)> | ships/tribal_1941 |
+| <https://en.wikipedia.org/wiki/Tribal-class_destroyer_(1936)> | docs/NORWAY_1940_CATALOG.md, ships/tribal_1940, ships/tribal_1941, tools/data/public_facts.json |
+| <https://en.wikipedia.org/wiki/Trondheim_Airport> | facilities/vaernes_1940 |
+| <https://en.wikipedia.org/wiki/Tupolev_Tu-16> | aircraft/999000455_badger_j |
 | <https://en.wikipedia.org/wiki/Tupolev_Tu-22M> | aircraft/999000248_backfire_c, sensors/down_beat_pna |
 | <https://en.wikipedia.org/wiki/Type_052D_destroyer> | GR-036, sensors/nrj_6a, sensors/sjd_9, sensors/sjg_311, ships/type_052d_luyang_iii |
 | <https://en.wikipedia.org/wiki/Type_054A_frigate> | GR-036, sensors/h_sjg_206, sensors/hz_100, sensors/rm_1290, ships/type_054a_jiangkai_ii, weapons/999000084_yu_8, weapons/999000088_type_726_chaff |
+| <https://en.wikipedia.org/wiki/Type_1934_destroyers> | docs/NORWAY_1940_CATALOG.md, ships/type_1934_1940, tools/data/public_facts.json |
+| <https://en.wikipedia.org/wiki/Type_1936_destroyers> | docs/NORWAY_1940_CATALOG.md, ships/type_1936_1940, tools/data/public_facts.json |
 | <https://en.wikipedia.org/wiki/Type_205_submarine> | GR-037 |
 | <https://en.wikipedia.org/wiki/Type_209_submarine> | GR-037 |
 | <https://en.wikipedia.org/wiki/Type_344_radar> | sensors/type_344 |
@@ -341,6 +368,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 450 pages. To update
 | <https://en.wikipedia.org/wiki/Type_382_radar> | sensors/type_382 |
 | <https://en.wikipedia.org/wiki/Type_53_torpedo> | weapons/999000094_53_65k |
 | <https://en.wikipedia.org/wiki/Type_730_CIWS> | weapons/999000087_type_730 |
+| <https://en.wikipedia.org/wiki/Type_IXA_submarine> | ships/type_ixa_1940, tools/data/public_facts.json |
 | <https://en.wikipedia.org/wiki/USS_Helena_(CL-50)> | ships/helena_1942 |
 | <https://en.wikipedia.org/wiki/Udaloy-class_destroyer> | sensors/top_plate_fregat_ma, ships/udaloy_project_1155 |
 | <https://en.wikipedia.org/wiki/Vágar_Airport> | facilities/vagar |
@@ -350,6 +378,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 450 pages. To update
 | <https://en.wikipedia.org/wiki/Yamato-class_battleship> | ships/yamato_1942 |
 | <https://en.wikipedia.org/wiki/Yu-7_torpedo> | weapons/999000083_yu_7 |
 | <https://en.wikipedia.org/wiki/Zaslon> | sensors/flash_dance, tools/data/public_facts.json |
+| <https://en.wikipedia.org/wiki/Zuni_(rocket)> | weapons/999000298_zuni |
 | <https://en.wikipedia.org/wiki/Ørland_Main_Air_Station> | facilities/orland |
 
 </details>
@@ -435,7 +464,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 450 pages. To update
 
 </details>
 
-<details><summary>navweaps.com (50)</summary>
+<details><summary>navweaps.com (74)</summary>
 
 | Page | Used by |
 |---|---|
@@ -488,6 +517,30 @@ Written by `tools/sources.py --write`; do not edit by hand. 450 pages. To update
 | <http://www.navweaps.com/Weapons/WTJAP_PreWWII.php> | weapons/999000220_type_90_torpedo, weapons/999000221_8th_year_type_torpedo |
 | <http://www.navweaps.com/Weapons/WTJAP_WWII.php> | weapons/999000219_type_93_torpedo |
 | <http://www.navweaps.com/Weapons/WTUS_WWII.php> | weapons/999000218_mk15_torpedo |
+| <https://navweaps.com/Weapons/WAMGER_ASW.php> | docs/NORWAY_1940_CATALOG.md |
+| <https://navweaps.com/Weapons/WAMRussian_Mines.php> | weapons/999000302_amd_2_500, weapons/999000303_m_08_mine |
+| <https://navweaps.com/Weapons/WNGER_Radar.php> | docs/NORWAY_1940_CATALOG.md, sensors/fumo_22_seetakt |
+| <https://navweaps.com/Weapons/WNNOR_83-44_EOC.php> | docs/NORWAY_1940_CATALOG.md |
+| <https://www.navweaps.com/Weapons/WAMBR_ASW.php> | docs/NORWAY_1940_CATALOG.md |
+| <https://www.navweaps.com/Weapons/WAMBR_Mines.php> | weapons/999000573_mk_xvii_mine |
+| <https://www.navweaps.com/Weapons/WAMGER_Mines.php> | weapons/999000305_emc_mine |
+| <https://www.navweaps.com/Weapons/WAMUS_Mines.php> | weapons/999000300_mk_52_mod_5, weapons/999000301_mk_6_mine |
+| <https://www.navweaps.com/Weapons/WNBR_16-45_mk1.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000523_16in_45_mk1_triple |
+| <https://www.navweaps.com/Weapons/WNBR_4-45_mk5.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000522_4in_45_mk5_single |
+| <https://www.navweaps.com/Weapons/WNBR_4-45_mk9.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000521_4in_45_mk9_triple |
+| <https://www.navweaps.com/Weapons/WNBR_45-45_mk1.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000511_4_5in_45_mk1_3 |
+| <https://www.navweaps.com/Weapons/WNBR_47-40_mk8.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000525_4_7in_40_mk8_single |
+| <https://www.navweaps.com/Weapons/WNBR_47-45_mk9.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000512_4_7in_45_mk9_single |
+| <https://www.navweaps.com/Weapons/WNBR_6-45_mk12.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000514_6in_45_mk12_single |
+| <https://www.navweaps.com/Weapons/WNBR_6-50_mk22.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000524_6in_50_mk22_twin |
+| <https://www.navweaps.com/Weapons/WNBR_6-50_mk23.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000526_6in_50_mk23_twin |
+| <https://www.navweaps.com/Weapons/WNGER_11-52_skc28.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000527_28cm_52_skc28_triple |
+| <https://www.navweaps.com/Weapons/WNGER_5-45_skc34.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000513_12_7cm_45_skc34 |
+| <https://www.navweaps.com/Weapons/WNGER_59-55_skc28.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000517_15cm_55_skc28_single |
+| <https://www.navweaps.com/Weapons/WNGER_59-60_skc25.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000515_15cm_60_skc25 |
+| <https://www.navweaps.com/Weapons/WNGER_88mm-76_skc32.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000516_8_8cm_76_skc32 |
+| <https://www.navweaps.com/Weapons/WNGER_88mm-78_skc31.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000528_8_8cm_78_skc31_twin |
+| <https://www.navweaps.com/Weapons/WTBR_WWII.php> | tools/data/public_facts.json, weapons/999000536_mark_xii_air_torpedo, weapons/999000574_mark_viii_early |
 | <https://www.navweaps.com/Weapons/WTRussian_post-WWII.php> | weapons/999000038_vtt_1_strizh |
 
 </details>
@@ -545,6 +598,25 @@ Written by `tools/sources.py --write`; do not edit by hand. 450 pages. To update
 
 </details>
 
+<details><summary>navypedia.org (12)</summary>
+
+| Page | Used by |
+|---|---|
+| <https://navypedia.org/ships/germany/ger_cr_hipper.htm> | docs/NORWAY_1940_CATALOG.md, ships/admiral_hipper_1940, tools/data/public_facts.json |
+| <https://navypedia.org/ships/russia/ru_es_grad_sviyazhsk.htm> | ships/buyan_m_project_21631 |
+| <https://navypedia.org/ships/uk/brit_bb1_furious.htm> | docs/NORWAY_1940_CATALOG.md, ships/furious_1940, tools/data/public_facts.json |
+| <https://navypedia.org/ships/uk/brit_bb1_nelson.htm> | docs/NORWAY_1940_CATALOG.md, ships/rodney_1940, tools/data/public_facts.json |
+| <https://www.navypedia.org/ships/germany/ger_bb_scharnhorst.htm> | docs/NORWAY_1940_CATALOG.md, ships/scharnhorst_1940, tools/data/public_facts.json |
+| <https://www.navypedia.org/ships/germany/ger_cr_deutschland.htm> | docs/NORWAY_1940_CATALOG.md, ships/lutzow_1940, tools/data/public_facts.json |
+| <https://www.navypedia.org/ships/germany/ger_cr_konigsberg.htm> | docs/NORWAY_1940_CATALOG.md, ships/konigsberg_1940, tools/data/public_facts.json |
+| <https://www.navypedia.org/ships/russia/ru_cv_kiev.htm> | tools/data/public_facts.json |
+| <https://www.navypedia.org/ships/uk/brit_cr_arethusa.htm> | docs/NORWAY_1940_CATALOG.md, ships/arethusa_1940, ships/aurora_1940, tools/data/public_facts.json |
+| <https://www.navypedia.org/ships/uk/brit_cv1_ark_royal.htm> | docs/NORWAY_1940_CATALOG.md, ships/ark_royal_1940, tools/data/public_facts.json |
+| <https://www.navypedia.org/ships/uk/brit_cv1_courageous.htm> | docs/NORWAY_1940_CATALOG.md, ships/glorious_1940, tools/data/public_facts.json |
+| <https://www.navypedia.org/ships/usa/us_bb_iowa.htm> | ships/iowa_class_1943 |
+
+</details>
+
 <details><summary>github.com (6)</summary>
 
 | Page | Used by |
@@ -570,42 +642,91 @@ Written by `tools/sources.py --write`; do not edit by hand. 450 pages. To update
 
 </details>
 
-<details><summary>Other sites (107)</summary>
+<details><summary>uboat.net (4)</summary>
 
 | Page | Used by |
 |---|---|
+| <https://uboat.net/allies/warships/class.html?ID=97&navy=HMS> | ships/furious_1940 |
+| <https://www.uboat.net/allies/warships/class.html?ID=55&navy=HMS> | ships/resolution_1940 |
+| <https://www.uboat.net/allies/warships/class.html?ID=98&navy=HMS> | ships/glorious_1940 |
+| <https://www.uboat.net/types/viib.htm> | ships/type_viib_1940, tools/data/public_facts.json |
+
+</details>
+
+<details><summary>warbirdsresourcegroup.org (4)</summary>
+
+| Page | Used by |
+|---|---|
+| <https://www.warbirdsresourcegroup.org/AARG/swordfish.html> | aircraft/999000537_swordfish_i_1940, tools/data/norway_1940_aircraft_facts.json |
+| <https://www.warbirdsresourcegroup.org/LRG/luftwaffe_dornier_do18.html> | aircraft/999000560_do18d1_1940, tools/data/norway_1940_aircraft_facts.json |
+| <https://www.warbirdsresourcegroup.org/LRG/luftwaffe_messerschmitt_bf110_specifications_bf110c-4.html> | aircraft/999000548_bf110c_1940, tools/data/norway_1940_aircraft_facts.json |
+| <https://www.warbirdsresourcegroup.org/LRG/luftwaffe_ordnance_sc500.html> | tools/data/public_facts.json, weapons/999000571_sc500 |
+
+</details>
+
+<details><summary>Other sites (154)</summary>
+
+| Page | Used by |
+|---|---|
+| <https://www.33squadronassociation.co.uk/documents/GlosterGladiator.pdf> | aircraft/999000545_gladiator_ii_1940, aircraft/999000555_norwegian_gladiator_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://admiraltytrilogy.com/simplot.php> | GR-005 |
-| <https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf> | ships/improved_los_angeles_class, ships/iowa_class_1984, ships/kiev_project_1143, ships/kilo_project_877, ships/kirov_project_1144_orlan, ships/krivak_i_project_1135, ships/nimitz_class_nimitz_1987, ships/oliver_hazard_perry_ffg7, ships/slava_project_1164_atlant, ships/sovremenny_project_956, ships/type_052d_luyang_iii, ships/type_054a_jiangkai_ii, ships/udaloy_project_1155, ships/victor_iii_project_671rtmk, ships/victor_iii_project_671rtmk_granat |
+| <https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf> | ships/improved_los_angeles_class, ships/iowa_class_1984, ships/kiev_project_1143, ships/kilo_project_877, ships/kirov_project_1144_orlan, ships/krivak_i_project_1135, ships/nimitz_class_nimitz_1987, ships/oliver_hazard_perry_ffg7, ships/slava_project_1164_atlant, ships/sovremenny_project_956, ships/type_052d_luyang_iii, ships/type_054a_jiangkai_ii, ships/udaloy_project_1155, ships/victor_iii_project_671rtmk, ships/victor_iii_project_671rtmk_granat, tools/data/public_facts.json |
+| <https://aeropedia.com.au/content/messerschmitt-bf-110/> | aircraft/999000548_bf110c_1940, docs/NORWAY_1940_CATALOG.md, tools/data/norway_1940_aircraft_facts.json |
 | <https://aerospaceweb.org/aircraft/fighter/f18ef> | aircraft/999000272_fa_18e_super_hornet |
 | <https://www.aerospaceweb.org/aircraft/bomber/tu22m/> | aircraft/999000248_backfire_c |
 | <https://www.af.mil/News/Article-Display/Article/104516/rq-4-global-hawk/> | aircraft/999000098_mq4c_triton |
+| <https://airpages.ru/eng/lw/ju87r.shtml> | aircraft/999000551_ju87r2_1940, docs/NORWAY_1940_CATALOG.md, tools/data/norway_1940_aircraft_facts.json |
+| <https://airpages.ru/eng/uk/glad.shtml> | aircraft/999000540_sea_gladiator_1940, aircraft/999000545_gladiator_ii_1940, aircraft/999000555_norwegian_gladiator_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://airwing.midway.org/acft/SH2.html> | aircraft/999000022_sh2f_seasprite_usn |
+| <http://www.andrewerickson.com/wp-content/uploads/2017/09/China-Maritime-Study-3_Chinese-Mine-Warfare_Erickson-Goldstein-Murray_200906.pdf> | weapons/999000304_c_1_1000 |
+| <https://armsnet.duckdns.org/equipment/77a2ddca-0d32-4778-f194-08de6e3c1543> | ships/sovremenny_project_956 |
 | <https://www.armyrecognition.com/military-products/navy/weapons-systems/missiles/3m14-biryuza-ss-n-30a> | weapons/999000082_yj_18a, weapons/999000250_kalibr_3m54, weapons/999000251_kalibr_3m14, weapons/999000252_club_3m54e, weapons/999000253_club_3m54e1, weapons/999000254_club_3m14e |
+| <https://asisbiz.com/il2/He-115/He-115.html> | aircraft/999000559_he115b1_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://www.atr-aircraft.com/wp-content/uploads/2020/07/Factsheets_-_ATR_72-600.pdf> | aircraft/999000283_generic_regional_airliner |
 | <https://ausairpower.net/APA-Backfire.html> | aircraft/999000248_backfire_c |
+| <https://www.avinor.no/globalassets/_konsern/miljo-lokal/miljorapporter/kristiansand-lufthavn-bm-3-2009.pdf> | facilities/kjevik_1940 |
+| <https://www.baesystems.com/heritage/page/gloster-gladiator> | aircraft/999000540_sea_gladiator_1940, tools/data/norway_1940_aircraft_facts.json |
+| <https://www.baesystems.com/heritage/page/hawker-hurricane> | aircraft/999000546_hurricane_i_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://www.boeing.com/resources/boeingdotcom/features/innovation-quarterly/2023/10/IQ_2023_XLUUV_space_to_sea.pdf> | sensors/orca_forward_looking_sonar |
+| <https://bombercommandmuseum.ca/bristol-blenheim-mk-iv/> | aircraft/999000565_blenheim_iv_1940, tools/data/norway_1940_aircraft_facts.json |
+| <https://www.britishaircraft.co.uk/aircraft/blackburn/roc/302/> | aircraft/999000539_roc_i_1940, tools/data/norway_1940_aircraft_facts.json |
+| <https://www.britishaircraft.co.uk/aircraft/bristol/blenheim/38/> | aircraft/999000565_blenheim_iv_1940, tools/data/norway_1940_aircraft_facts.json |
+| <https://www.britishaircraft.co.uk/aircraft/fairey/swordfish/68/> | aircraft/999000537_swordfish_i_1940, tools/data/norway_1940_aircraft_facts.json |
+| <https://www.canada.ca/en/air-force/services/aircraft/hawker-hurricane.html?wbdisable=true> | aircraft/999000546_hurricane_i_1940, docs/NORWAY_1940_CATALOG.md, tools/data/norway_1940_aircraft_facts.json |
 | <https://www.cia.gov/readingroom/node/2062242> | GR-098 |
 | <https://coast.noaa.gov/arcgis/rest/services/Hosted/DangerZonesRestrictedAreas/FeatureServer/0> | tools/map_import/generate_sea_use.py |
 | <https://command-index.com> | docs/DATABASE_FORMULAS.md, sensors/generic_sonar_flank_array, sensors/orca_forward_looking_sonar, ships/orca_xluuv |
 | <https://command.matrixgames.com/?page_id=2697> | GR-034 |
 | <https://command.matrixgames.com/?page_id=2920> | GR-034 |
 | <https://command.matrixgames.com/?page_id=6041> | GR-001 |
+| <https://www.corporatehistories.org.uk/pdf/MTS-2023.pdf> | ships/furious_1940 |
 | <https://data.norge.no/nlod/en> | GR-091 |
 | <https://www.defensemedianetwork.com/stories/chinas-eagle-strike-eight-anti-ship-cruise-missiles-the-yj-83-c803-and-the-family-tree/> | GR-036, weapons/999000081_yj_83 |
+| <https://deriv.nls.uk/dcn23/1939/7130/193971305.23.pdf> | ships/furious_1940 |
 | <https://designation-systems.net/dusrm/m-109.html> | weapons/999000234_rgm_109b_tasm, weapons/999000235_rgm_109c_tlam_c |
 | <https://dic.academic.ru/dic.nsf/ruwiki/58271> | aircraft/5_may |
+| <https://digital-commons.usnwc.edu/cgi/viewcontent.cgi?article=1429&context=nwc-review> | weapons/999000304_c_1_1000 |
+| <https://dingeraviation.net/skuaroc/blackburn_roc.htm> | aircraft/999000539_roc_i_1940, tools/data/norway_1940_aircraft_facts.json |
+| <https://dingeraviation.net/skuaroc/blackburn_skua.htm> | aircraft/999000538_skua_ii_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://discmaster.textfiles.com/file/22568/GAMBLERCD29B.BIN/DATA.Z/WSCENEDT.HLP/WSCENEDT.pdf> | docs/SCENARIO_TOOLS_REVIEW.md |
 | <https://discmaster.textfiles.com/view/22568/GAMBLERCD29B.BIN/README.TXT> | GR-034 |
 | <https://doi.org/10.25921/fd45-gt74> | GR-046 |
 | <https://www.dvidshub.net/image/9209945/sailors-and-aircrew-attached-light-helicopter-anti-submarine-squadron-47-conduct-hot-flight-refueling-sh-60b> | GR-055 |
 | <https://encdirect.noaa.gov/theme_layers/data/shipping_lanes/shippinglanes.zip> | tools/map_import/generate_sea_use.py |
 | <https://engineering.purdue.edu/~propulsi/propulsion/jets/tprops/t56.html> | aircraft/149_p_3c_orion |
+| <https://erenow.org/ww/narrow-margin-battle-britain-rise-air-power-1930-1940/21.php> | aircraft/999000545_gladiator_ii_1940, aircraft/999000549_ju88a1_1940, aircraft/999000550_he111h3_1940, aircraft/999000555_norwegian_gladiator_1940, aircraft/999000561_fw200c1_1940, docs/NORWAY_1940_CATALOG.md, tools/data/norway_1940_aircraft_facts.json |
+| <https://erfgoed.utrecht.nl/fileadmin/uploads/documenten/zz-erfgoed/publicaties/rapporten-archeologie/BrA28_Een_Duits_vliegtuiggraf_lowres_1_.pdf> | aircraft/999000549_ju88a1_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://www.esd.whs.mil/Portals/54/Documents/FOID/Reading%20Room/Joint_Staff/17-FR-1608_CJCSM_3150.29E.pdf> | GR-111 |
 | <https://esp.fsvts.gov.ru/catalog/1113.en.html> | weapons/999000250_kalibr_3m54, weapons/999000251_kalibr_3m14, weapons/999000252_club_3m54e, weapons/999000253_club_3m54e1, weapons/999000254_club_3m14e |
 | <https://everyspec.com/MIL-SPECS/MIL-SPECS-MIL-O/MIL-O-89102_13076/> | GR-006 |
 | <https://everyspec.com/MIL-SPECS/MIL-SPECS-MIL-T/MIL-T-89101_26055/> | GR-006 |
+| <https://www.forgottenairfields.com/airfield-fornebu-371.html> | facilities/fornebu_1940 |
+| <https://www.forgottenairfields.com/airfield-skatteora-1148.html> | facilities/skattora_1940 |
 | <https://forum.dcs.world/topic/38611-russian-radio-callsigns> | GR-098 |
 | <https://ftp.matrixgames.com/pub/CommandModernOperations/CMO%20manual%20EBOOK.pdf> | GR-005, GR-028, GR-029, docs/SCENARIO_TOOLS_REVIEW.md |
+| <https://www.generalstaff.org/NAF/Pt_I_1939-1940/940geal.pdf> | aircraft/999000547_bf109e_1940, aircraft/999000548_bf110c_1940, aircraft/999000550_he111h3_1940, aircraft/999000551_ju87r2_1940, docs/NORWAY_1940_CATALOG.md, facilities/sola_1940, facilities/vaernes_1940, tools/data/norway_1940_aircraft_facts.json |
+| <https://www.generalstaff.org/WW2/Hist_UK/RoyalAirForceMedicalServicesVol3.pdf> | docs/NORWAY_1940_CATALOG.md |
+| <https://german-navy.de/kriegsmarine/ships/lightcruiser/konigsberg/tech.html> | ships/konigsberg_1940 |
 | <https://gitlab.com/flightgear/fgdata/-/raw/next/Navaids/awy.dat.gz> | tools/map_import/generate_airways.py |
 | <https://www.globalmilitary.net/aircraft/fa-18ef-super-hornet> | aircraft/999000272_fa_18e_super_hornet |
 | <https://www.globalsecurity.org/military/systems/ship/systems/an-sps-49-variants.htm> | ships/oliver_hazard_perry_ffg7 |
@@ -614,10 +735,14 @@ Written by `tools/sources.py --write`; do not edit by hand. 450 pages. To update
 | <https://www.govinfo.gov/content/pkg/GOVPUB-D201-PURL-LPS106117/pdf/GOVPUB-D201-PURL-LPS106117.pdf> | aircraft/999000021_ka27pl_helix_a |
 | <https://harpgamer.com/harpforum/topic/2912-just-getting-started-some-questions/> | GR-034 |
 | <https://hdl.handle.net/10945/36571> | GR-028 |
-| <https://www.historyofwar.org/articles/weapons_short_sunderland_I.html> | aircraft/999000232_sunderland_1941 |
+| <https://www.historyofwar.org/articles/weapons_HMS_Valiant.html> | docs/NORWAY_1940_CATALOG.md, ships/valiant_1940, tools/data/public_facts.json |
+| <https://www.historyofwar.org/articles/weapons_short_sunderland_I.html> | aircraft/999000232_sunderland_1941, aircraft/999000564_sunderland_i_1940, tools/data/norway_1940_aircraft_facts.json |
+| <https://ibccdigitalarchive.lincoln.ac.uk/aircraft> | aircraft/999000537_swordfish_i_1940, tools/data/norway_1940_aircraft_facts.json |
+| <https://www.ibiblio.org/hyperwar/NHC/NewPDFs/USSR/USSR%20Battle%20Damage%20to%20Surface%20Ships%20WWII.pdf> | ships/repulse_1940 |
 | <https://iho-ohi.github.io/S-102-Product-Specification/documents/2.2.0/document.pdf> | GR-006 |
 | <https://informationtechniciantraining.tpub.com/14226/css/Radiotelephone-Call-Signs-50.htm> | GR-111 |
 | <https://irp.fas.org/doddir/usaf/33-217.htm> | GR-111 |
+| <https://www.jaermuseet.no/flyhistorisk/wp-content/uploads/sites/4/2015/09/Heinkel_He_115.pdf> | aircraft/999000558_he115n_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://www.janes.com/osint-insights/defence-news/planaf-j-15-fighters-seen-operating-from-lingshui-airbase-in-south-china-sea> | facilities/lingshui |
 | <https://www.jcs.mil/Portals/36/Documents/Doctrine/Other_Pubs/ms_2525c.pdf> | GR-005 |
 | <https://www.jcs.mil/Portals/36/Documents/Doctrine/Other_Pubs/ms_2525d.pdf> | GR-005 |
@@ -627,6 +752,9 @@ Written by `tools/sources.py --write`; do not edit by hand. 450 pages. To update
 | <https://kystdatahuset.kystverket.no/ws/api/ais/> | tools/ais/shipping_traffic.py |
 | <https://kystdatahuset.kystverket.no/ws/swagger/index.html> | GR-091 |
 | <https://legacy.iho.int/iho_pubs/standard/S-52/S-52%20Edition%206.1.1%20-%20June%202015.pdf> | GR-006 |
+| <https://www.luftfahrtmuseum-hannover.de/index.php/en/museum/modell-of-the-month/model-of-the-month-april-2018-messerschmitt-bf-109> | aircraft/999000547_bf109e_1940, docs/NORWAY_1940_CATALOG.md, tools/data/norway_1940_aircraft_facts.json |
+| <https://www.luftfartsmuseum.no/militaere-fly/fokker-cvd> | aircraft/999000556_fokker_cvd_1940, tools/data/norway_1940_aircraft_facts.json |
+| <https://www.luftfartsmuseum.no/militaere-fly/gloster-gladiator> | aircraft/999000555_norwegian_gladiator_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://man.fas.org/dod-101/sys/ac/p-3.htm> | tools/data/public_facts.json |
 | <https://man.fas.org/dod-101/sys/ship/bb-61.htm> | ships/iowa_class_1984 |
 | <https://maps.lib.utexas.edu/maps/onc/> | GR-006 |
@@ -642,34 +770,42 @@ Written by `tools/sources.py --write`; do not edit by hand. 450 pages. To update
 | <https://msi.nga.mil/api/publications/download?key=16693975%2FSFH00000%2FBowditch_Vol_1_LoRes.pdf&type=view> | GR-007 |
 | <https://naciscdn.org/naturalearth/10m/physical/ne_10m_land.zip> | maps/README.md |
 | <https://nationalinterest.org/blog/buzz/us-navys-orca-drone-traveled-1000-miles-last-month-ps-081826> | ships/orca_xluuv |
+| <https://www.nature.com/articles/143592c0> | ships/ark_royal_1940 |
 | <https://www.navair.navy.mil/product/MQ-4C> | aircraft/999000098_mq4c_triton |
+| <https://naval-encyclopedia.com/ww2/germany/1934a-type-destroyers.php> | docs/NORWAY_1940_CATALOG.md, ships/type_1934a_1940, tools/data/public_facts.json |
+| <https://www.naval-history.net/xDKWW2-4004-13APR01.htm> | docs/NORWAY_1940_CATALOG.md |
 | <https://www.navalgazing.net/Fire-Control-Part-2> | tools/data/public_facts.json |
 | <https://www.navy.mil/Resources/Fact-Files/Display-FactFiles/Article/2160446/mq-8b-fire-scout/> | aircraft/999000096_mq8b_fire_scout |
 | <https://www.navy.mil/Resources/Fact-Files/Display-FactFiles/Article/2167975/ansps-67v-radar-set/> | tools/data/public_facts.json |
-| <https://navypedia.org/ships/russia/ru_es_grad_sviyazhsk.htm> | ships/buyan_m_project_21631 |
-| <https://www.navypedia.org/ships/russia/ru_cv_kiev.htm> | tools/data/public_facts.json |
-| <https://www.navypedia.org/ships/usa/us_bb_iowa.htm> | ships/iowa_class_1943 |
+| <https://navyhistory.au/hms-renown-battle-cruiser-1916-1948/2/> | docs/NORWAY_1940_CATALOG.md, ships/renown_1940 |
 | <https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/60s_surface_elev_gtif/ETOPO_2022_v1_60s_N90W180_surface.tif> | maps/README.md |
+| <https://nsip-documents.planninginspectorate.gov.uk/published-documents/TR010029-000214-TR010029_M25_j28_6.3_Environmental_Statement_Appendix_10.5_UXO_risk_map.pdf> | tools/data/public_facts.json, weapons/999000570_sc250 |
 | <https://nuke.fas.org/guide/russia/bomber/as-4.htm> | aircraft/999000248_backfire_c, weapons/999000247_kh_22m |
 | <https://opendatacommons.org/licenses/odbl/1-0/> | maps/README.md, tools/map_import/generate_air_use.py |
 | <https://ows.emodnet-humanactivities.eu/wfs?SERVICE=WFS&VERSION=1.1.0&request=GetFeature> | tools/map_import/generate_sea_use.py |
+| <https://pdf.sub.uni-hamburg.de/kitodo/PPN1699277745_19391020AB.pdf> | ships/resolution_1940 |
 | <https://www.postgis.net/docs/ST_DistanceSphere.html> | GR-007 |
 | <https://qantas.com/au/en/qantas-experience/onboard/seat-maps/boeing-737-800.html> | aircraft/999000281_generic_airliner |
 | <https://quicksearch.dla.mil/qsDocDetails.aspx?ident_number=110830> | GR-006 |
 | <https://quicksearch.dla.mil/qsDocDetails.aspx?ident_number=114823> | GR-006 |
 | <https://quicksearch.dla.mil/qsDocDetails.aspx?ident_number=72144> | GR-006 |
 | <https://www.radartutorial.eu/19.kartei/07.naval/karte046.en.html> | tools/data/public_facts.json |
+| <https://www.raf.mod.uk/what-we-do/our-history/air-historical-branch/second-world-war-campaign-narratives/campaign-in-norway-april-june-1940/> | aircraft/999000545_gladiator_ii_1940, aircraft/999000546_hurricane_i_1940, aircraft/999000549_ju88a1_1940, aircraft/999000550_he111h3_1940, aircraft/999000555_norwegian_gladiator_1940, docs/NORWAY_1940_CATALOG.md, facilities/bardufoss_1940, facilities/sola_1940, facilities/vaernes_1940, tools/data/norway_1940_aircraft_facts.json |
+| <https://www.raf.mod.uk/what-we-do/our-history/air-historical-branch/second-world-war-thematic-studies/armament-vol-i-bombs-and-bombing-equipment/> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000572_gp500 |
 | <https://rdl.train.army.mil/catalog-ws/view/100.ATSC/2EDCB9CF-4F63-4DF8-BB47-FBC499B281E6-1335955960302/report.pdf> | GR-006 |
+| <https://rnsubs.co.uk/index.php?PageID=boats%2Fsubs%2Ft-class%2Ftriton.html> | ships/t_class_group1_1940, tools/data/public_facts.json |
 | <https://www.rulespal.com/harpoon-v/rulebook> | GR-001 |
+| <https://www.sas.cglnm.com.ar/public/PAC/166/NavalBalance1940.pdf> | ships/glorious_1940 |
 | <https://savage.nps.edu/Savage/AircraftHelicopters/SH60SeahawkUnitedStates/SikorskySH60bMissionBrief.pdf> | aircraft/7542_sh60b_seahawk |
 | <https://www.scribd.com/document/265367810/SCS-Dangerous-Waters-Manual-PC> | GR-034 |
 | <https://www.secnav.navy.mil/rda/Pages/Programs/GCCSM.aspx> | GR-005, GR-006 |
-| <https://www.secretprojects.co.uk/threads/hudson-mk-v-defensive-armaments.45331> | aircraft/999000233_hudson_1941 |
+| <https://www.secretprojects.co.uk/threads/hudson-mk-v-defensive-armaments.45331> | aircraft/999000233_hudson_1941, aircraft/999000563_hudson_i_1940 |
 | <https://www.secretprojects.co.uk/threads/soviet-russian-radar-system-designations-list.42443/> | tools/data/public_facts.json |
 | <https://services.kystverket.no/wfs.ashx?service=WFS&version=1.1.0&request=GetFeature> | tools/map_import/generate_sea_use.py |
 | <https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Special_Use_Airspace> | tools/map_import/generate_sea_use.py |
 | <https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3086120/manuals/OPMANUAL.PDF> | GR-005 |
 | <https://skybrary.aero/aircraft/b738> | aircraft/999000281_generic_airliner |
+| <https://www.solahistorielag.no/k-ullestad-olsen-sola-flyplass-sin-far/> | facilities/sola_1940 |
 | <https://store.usgs.gov/assets/MOD/StoreFiles/NGA/1501ANE1403_geo.pdf> | GR-006 |
 | <https://store.usgs.gov/assets/MOD/StoreFiles/NGA/1501ANE1901_geo.pdf> | GR-006 |
 | <https://subguru.com/DW_missions/DW_Quick_reference.pdf> | GR-034 |
@@ -678,9 +814,14 @@ Written by `tools/sources.py --write`; do not edit by hand. 450 pages. To update
 | <https://toad-design.com/migalley/?p=128> | sensors/slot_back_n019, tools/data/public_facts.json |
 | <https://tpub.com/fcv2/18.htm> | tools/data/public_facts.json |
 | <https://www.usna.edu/NAOE/_files/documents/Courses/EN400/EN400_Course_Notes%2C_Summer_2020.pdf> | aircraft/999000022_sh2f_seasprite_usn |
+| <https://www.usni.org/magazines/proceedings/1991/june/combat-fleets> | ships/udaloy_project_1155 |
 | <https://www.wargamevault.com/product/320161/Harpoon-V-Jumpstart> | aircraft/7542_sh60b_seahawk, ships/belknap_class_biddle_1989, ships/nanuchka_iii_project_1234_1_osa_m, ships/nanuchka_iii_project_1234_1_osa_ma, ships/oliver_hazard_perry_long_hull_1989, weapons/1410_76mm_62_he_pd_burst_4_rnds, weapons/1760_9m33m_osa_m_sa_n_4b_gecko, weapons/1912_rgm_84d_harpoon_ic, weapons/2210_mk46_neartip_mod_5, weapons/999000020_phalanx_blk0_internal, weapons/999000026_ak_630m_burst, weapons/999000027_ak_176_he_burst, weapons/999000031_rim_66e6_sm_1mr_blk_vib, weapons/999000050_rim_67_sm_2er_blk_ii, weapons/999000051_rur_5a_asroc_mk46, weapons/999000052_127mm_54_mk42_burst, weapons/999000053_p_120_malakhit, weapons/999000054_9m33m2_osa_ma |
-| <https://weaponsandwarfare.com/?p=20731> | aircraft/999000232_sunderland_1941 |
+| <https://weaponsandwarfare.com/?p=20731> | aircraft/999000232_sunderland_1941, aircraft/999000564_sunderland_i_1940 |
+| <https://weaponsandwarfare.com/?p=24987> | weapons/999000452_gp_250_lb |
 | <https://weaponsystems.net/system/1288-Kamov%2BKa-27PL> | aircraft/999000021_ka27pl_helix_a |
+| <https://www.wehrmacht-history.com/kriegsmarine/light-cruisers/koenigsberg-light-cruiser.html> | ships/konigsberg_1940 |
+| <https://ww2.dk/Airfields%20-%20Norway.pdf> | facilities/bardufoss_1940, facilities/vaernes_1940 |
+| <https://www.ww2.dk/Airfields%20-%20Norway.pdf> | facilities/bodo_1940, facilities/fornebu_1940, facilities/kjevik_1940, facilities/skattora_1940 |
 
 </details>
 

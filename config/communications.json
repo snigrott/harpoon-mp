@@ -12,6 +12,11 @@
   "bearings_cross_sec": 15,
   "link_cue_sec": 60,
   "wire_antenna_stream_sec": 180,
+  "heard_by_others": {
+    "_comment": "GR-124: how long a report is on the air for receivers of the other side, and whether each kind of link gives a bearing at all.",
+    "on_air_sec": 25,
+    "voice": true, "slow": true, "near_real_time": true, "real_time": false
+  },
   "lamp_range_kyd": {
     "_comment": "Thousands of yards at which a signal lamp is read, by visibility in per cent. Between two rows the lower one counts by night; by day the range is in proportion.",
     "day": [[100, 16.0], [90, 14.4], [80, 12.8], [70, 11.2], [60, 9.6], [50, 8.0], [40, 6.4], [30, 4.8], [20, 3.2], [10, 1.6], [5, 0.8], [2, 0.3]],

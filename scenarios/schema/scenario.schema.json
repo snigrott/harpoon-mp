@@ -87,6 +87,7 @@
         "answer_calls": { "enum": ["tell_the_truth", "stay_silent", "lie"], "description": "What a military unit does that is asked by radio who it is (GR-102). It lies only until somebody has fired between the two sides. Civilians always tell the truth." },
         "transponder": { "enum": ["on", "off_in_a_fight", "off"], "description": "Whether a unit tells others who it is by transponder: IFF for aircraft, AIS for ships (GR-103). What it sends is the truth, or a lie if answer_calls says so. Neutrals always send." },
         "hide_among_merchants": { "type": "boolean", "description": "The computer may take surface ships through a shipping lane, among the merchants (GR-097)." },
+        "attack_bases": { "enum": ["never", "from_afar", "with_care", "press_home"], "description": "Whether units under the computer attack hostile bases (GR-125). Weapons against ships on Hold forbid it as well." },
         "ask_contacts": { "type": "boolean", "description": "Units under the computer ask unknown aircraft and ships who they are (GR-102)." },
         "ask_aircraft": { "type": "boolean", "description": "The older name of ask_contacts." },
         "withdraw_below": { "type": "integer", "minimum": 0, "maximum": 100, "multipleOf": 5, "description": "Percent of hull points left at which a ship withdraws; 0 is never." },
@@ -228,6 +229,25 @@
           "id": { "enum": ["BLUE", "RED", "NEUTRAL"] },
           "name": { "type": "string" },
           "briefing": { "type": "string", "description": "Shown to a player of this side." },
+          "minefields": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "GR-113. Fields of this side that are there at the start: parallel lines of mines between two places.",
+            "items": {
+              "type": "object",
+              "required": ["weapon_id", "from", "to", "spacing_yd"],
+              "additionalProperties": false,
+              "properties": {
+                "weapon_id": { "type": "integer", "description": "A record of category mine." },
+                "from": { "$ref": "#/$defs/point" },
+                "to": { "$ref": "#/$defs/point" },
+                "lines": { "type": "integer", "minimum": 1, "maximum": 20, "description": "Default 1." },
+                "spacing_yd": { "type": "number", "minimum": 50, "maximum": 2000, "description": "Between the mines of a line. At least 75 for influence mines." },
+                "line_gap_yd": { "type": "number", "minimum": 200, "maximum": 5000, "description": "Between the lines. Default in config/mines.json." },
+                "case_depth_m": { "type": "number", "minimum": 0, "description": "How deep moored mines hang. More than 25 m is for submarines only. Default in config/mines.json." }
+              }
+            }
+          },
           "satellite_links": { "type": "integer", "minimum": 0, "description": "GR-043. How many unmanned vehicles of this side can use a satellite link at a time. Default no limit." },
           "doctrine": { "$ref": "#/$defs/doctrine" },
           "play_style": { "type": "string", "pattern": "^[a-z0-9_]{1,23}$", "description": "How BLUE or RED plays (GR-104): normal, sneaky, bold, conservative, or one of the player's own. Omitted: normal. Rules of engagement given here count more." },
@@ -240,7 +260,7 @@
               "required": ["type", "units"],
               "additionalProperties": false,
               "properties": {
-                "type": { "enum": ["destroy", "protect", "reach"], "description": "destroy: units of the other side. protect: own units that must be left at the end. reach: own units that must come to the place." },
+                "type": { "enum": ["destroy", "protect", "reach"], "description": "destroy: units of the other side. protect: own or neutral units that must be left at the end. reach: own or neutral units that must come to the place." },
                 "units": { "type": "array", "minItems": 1, "items": { "type": "integer" }, "description": "Their unit_id." },
                 "count": { "type": "integer", "minimum": 1, "description": "How many of them it takes. Default all." },
                 "place": { "type": "object", "required": ["latitude", "longitude", "radius_nm"], "additionalProperties": false,
@@ -883,6 +903,20 @@
                 }
               }
             ]
+          },
+          "mines": {
+            "type": "array",
+            "maxItems": 4,
+            "description": "GR-113. Mines on board, for its side to lay.",
+            "items": {
+              "type": "object",
+              "required": ["weapon_id", "count"],
+              "additionalProperties": false,
+              "properties": {
+                "weapon_id": { "type": "integer", "description": "A record of category mine that this kind of unit can lay." },
+                "count": { "type": "integer", "minimum": 1, "maximum": 1000 }
+              }
+            }
           },
           "controller_id": {
             "type": "integer",

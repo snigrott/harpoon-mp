@@ -1,0 +1,122 @@
+{
+  "aircraft_id": 999000548,
+  "name": "Bf 110 C [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "category": "fixed_wing",
+  "role": "fighter",
+  "map_symbol": "01110104",
+  "operator_country": "Germany",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://aeropedia.com.au/content/messerschmitt-bf-110/"
+  },
+  "description": "Bf 110 C, representative 1940 land-based aviation profile.",
+  "notes": "Early C-series composite; performance DB 601A profile, dimensions and weights C-4. Fuel volume converted at 0.72 kg/L. Fixed cannon pair only; rear gun represented. GR-049: DP, agility, signature, maneuver, runway and minimum speed are provisional ratings. GR-100: physical wing, mass, shaft power; fuel, load, g limit, consumption, full-power height estimated. Cruise/climb provisional where not sourced. No radar.",
+  "characteristics": {
+    "crew": 2,
+    "length_m": 12.1,
+    "wingspan_m": 16.25,
+    "height_m": 3.5,
+    "empty_weight_kg": 4500,
+    "max_takeoff_weight_kg": 7000,
+    "engine_model": "Daimler-Benz DB 601A",
+    "engine_count": 2,
+    "fuel_kg": 915
+  },
+  "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice radio",
+      "basis": "published"
+    },
+    "max_speed_kts": 292,
+    "max_range_nm": 591,
+    "climb_rate_mps": 11,
+    "max_altitude_ft": 32800,
+    "damage_points": 6,
+    "agility": 2,
+    "radar_signature": "medium",
+    "role": "fighter",
+    "flight": {
+      "engine": "propeller",
+      "size": "medium",
+      "maneuver_rating": 2.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 228,
+          "full_military": 292
+        }
+      },
+      "cruise_range_nm": 591,
+      "minimum_speed_kts": 84,
+      "runway_m": 800,
+      "data_quality": "estimated",
+      "performance": {
+        "wing_area_m2": 38.37,
+        "max_load_factor_g": 5,
+        "load_kg": 550,
+        "power_each_kw": 821,
+        "fuel_g_per_kwh": 315,
+        "top_speed_at_m": 6000,
+        "full_power_to_m": 6000,
+        "estimated": [
+          "fuel_kg",
+          "max_load_factor_g",
+          "load_kg",
+          "fuel_g_per_kwh",
+          "full_power_to_m"
+        ]
+      }
+    },
+    "gun": {
+      "name": "2 MG FF 20 mm",
+      "rounds": 120,
+      "rounds_per_minute": 1040,
+      "muzzle_velocity_mps": 585,
+      "shell_g": 117,
+      "estimated": [
+        "rounds",
+        "rounds_per_minute",
+        "muzzle_velocity_mps",
+        "shell_g"
+      ]
+    },
+    "gun_mounts": [
+      {
+        "name": "Rear MG 15 7.92 mm",
+        "rounds": 750,
+        "rounds_per_minute": 1000,
+        "muzzle_velocity_mps": 755,
+        "shell_g": 11.5,
+        "estimated": [
+          "rounds",
+          "rounds_per_minute",
+          "muzzle_velocity_mps",
+          "shell_g",
+          "arc_deg"
+        ],
+        "aimed": "hand",
+        "faces_deg": 180,
+        "arc_deg": 80
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "aeropedia.com.au",
+      "url": "https://aeropedia.com.au/content/messerschmitt-bf-110/"
+    },
+    {
+      "title": "www.warbirdsresourcegroup.org",
+      "url": "https://www.warbirdsresourcegroup.org/LRG/luftwaffe_messerschmitt_bf110_specifications_bf110c-4.html"
+    },
+    {
+      "title": "www.generalstaff.org",
+      "url": "https://www.generalstaff.org/NAF/Pt_I_1939-1940/940geal.pdf"
+    }
+  ],
+  "sensors": [],
+  "weapons": []
+}

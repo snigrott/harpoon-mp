@@ -24,9 +24,23 @@ A runway that is cut gets shorter, and heavy aircraft are the first that can no 
 
 Some aircraft can be loaded with bombs. Engage the target from any distance: the aircraft flies there and drops them when it is near enough ([GR-118](../../rules/GR-118-bombs.md)). Set its height first. Low is accurate but dangerous; high is safer. Laser bombs need a view without clouds, and the aircraft has to survive until they land. Satellite bombs hit bases, not moving ships.
 
+**Low attacks** ([GR-122](../../rules/GR-122-low-attacks.md)) are ordered in the same way. Cluster bombs and the gun break weapons and radars on deck but do not sink a ship; choose the gun in the Engage window. For rockets and the gun the aircraft goes down by itself and climbs back afterwards. Retarded bombs can be dropped from very low.
+
 ## Torpedoes
 
 Some torpedoes have two or three speeds; slower ones run farther and are harder to hear ([GR-040](../../rules/GR-040-two-speed-torpedoes.md)). Choose one in the Engage window. **Search depth** there sends a torpedo above or below the thermal layer ([GR-087](../../rules/GR-087-torpedo-wires-and-searches.md)). While it is still on its wire, right-click the torpedo to change it.
+
+## Mines
+
+Some units carry mines, if the scenario says so. Right-click the unit, choose **Lay Mines**, the type and how far apart, then click both ends of the line on the map. The unit goes there, lays them as it sails and stops when it has none left or you give it a new course; **Stop Laying Mines** ends it too. Close together they hit more often, far apart they reach further: the menu says how long the line can be.
+
+- **Depth counts.** Bottom mines do their worst in water of 25 m or less. From there to 50 m they do little, and only to larger ships. Moored contact mines work in deep water too.
+- Submarines lay slowly and close to where you want them: count on half an hour or more for a mile. Aircraft are quick, but scatter theirs.
+- **One mine can be enough.** If it is worth 60% of a ship, it usually breaks her keel. Large ships are crippled rather than sunk.
+- They start to work after six minutes, or nine if they lie deep, and then on everybody. Your fields are the shaded boxes on the map, dashed until they work. The computer's ships go round their own side's fields; yours go where you send them, with a warning.
+- You never see an enemy field. A ship that hits a mine says so, but not where the others are. Mines cannot be swept yet.
+
+Exact numbers: [GR-113](../../rules/GR-113-mines.md).
 
 ## Weapon paths
 

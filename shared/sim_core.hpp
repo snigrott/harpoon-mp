@@ -1,4 +1,6 @@
 #pragma once
+#include <variant>
+#include "air_war_settings.hpp"
 #include "geo.hpp"
 #include "air_use.hpp"
 #include "fire_control_settings.hpp"
@@ -268,20 +270,44 @@ public:
     void burst_over_radar(Entity& missile, Entity& target);
     bool hears_radar(const Entity& missile, const Entity& target) const;
     void lead_salvos(); // GR-116.
+    // GR-124.
+    struct HeldOrder { Side side = Side::Neutral; uint32_t unit_id = 0; std::variant<CommandPacket, RoutePacket> order; uint64_t order_id = 0; };
+    bool holds_orders = false; // Of the scenario.
+    std::vector<HeldOrder> held_orders;
+    void find_drowned_radios();
+    bool cut_off(const Entity& unit) const;
+    bool hold_order(Side side, uint32_t unit_id, const std::variant<CommandPacket, RoutePacket>& order, uint64_t order_id);
+    void deliver_held_orders();
+    // GR-123.
+    game_jamming::Settings jamming_rules;
+    std::vector<uint32_t> jammers_on;
+    std::vector<game_jamming::Lane> chaff_lanes;
+    std::vector<game_jamming::Lure> lures;
+    bool jams_radars(const Entity& e) const;
+    double radar_noise(const Entity& radar, std::optional<double> course_deg) const;
+    bool chaff_between(const Entity& radar, const Entity& target) const;
+    void order_jamming(Entity& unit, const CommandPacket& cmd);
+    void mind_jamming(double dt_sec);
+    void distract_missiles();
+    bool takes_the_lure(Entity& missile, const Entity& ship);
     // GR-117.
     strikes::Settings strike_rules;
-    BasePart part_to_hit(const Entity& base, BasePart wanted) const;
+    air_war::Settings air_war_rules; // GR-125.
+    BasePart part_to_hit(const Entity& base, BasePart wanted, bool cuts_runways = true) const;
     void strike_part(Entity& base, BasePart part, double damage_dp, const char* with, game_critical_hits::Source source);
     bool hits_part(const Entity& weapon, const Entity& base, BasePart part, double cep_m) const;
     void land_on_base(Entity& missile, Entity& base);
     void repair_bases();
     // GR-118.
-    struct FallingBombs { Entity bomb; int count = 0; double lands_sec = 0.0, cep_m = 0.0; BasePart part = BasePart::Automatic; strikes::BombKind kind = strikes::BombKind::Free; double fall_sec = 0.0; };
+    struct FallingBombs { Entity bomb; int count = 0; double lands_sec = 0.0, cep_m = 0.0, damage_dp = 0.0; BasePart part = BasePart::Automatic; strikes::BombKind kind = strikes::BombKind::Free; double fall_sec = 0.0; };
     std::vector<FallingBombs> falling_bombs;
-    bool order_bombs(Entity& plane, const Entity& target, WeaponInventoryItem& weapon, int count, BasePart part, bool automatic);
+    bool order_bombs(Entity& plane, const Entity& target, WeaponInventoryItem* weapon, int count, BasePart part, bool automatic);
     std::optional<double> mind_bombs(Entity& plane);
-    double drop_distance_nm(const Entity& plane, const WeaponInventoryItem& weapon) const;
+    double drop_distance_nm(const Entity& plane, strikes::BombKind kind, double farthest_nm) const;
+    double pilots_cep_m(const Entity& plane, const Entity& target) const;
     void drop_bombs(Entity& plane, const Entity& target, WeaponInventoryItem& weapon);
+    void strafe(Entity& plane, Entity& target);
+    void fragments(Entity& target, int hits, std::vector<std::string> report); // GR-115, GR-122.
     void land_bombs();
     void steer_seeker_missile(Entity& missile, double dt_sec);
     void order_tube(Side side, const CommandPacket& cmd); // GR-114.
@@ -403,6 +429,28 @@ public:
     Entity buoy_ear{}; // Stands for one buoy after another while it listens.
     std::map<uint32_t, double> ping_nm; // How near the buoy is that a boat runs from.
     detectors::Settings detector_settings; // GR-108, GR-109.
+    // GR-113, sim/mines.cpp.
+    game_mines::Settings mine_rules;
+    std::map<int, game_mines::Type> mine_types; // By catalogue number.
+    std::vector<game_mines::Field> minefields;
+    std::map<std::pair<uint32_t, uint32_t>, double> sailed_in_field; // By unit and field: miles since the last attack.
+    uint32_t next_field = 1, mine_throws = 0;
+    struct MineAttack { uint32_t unit, field; size_t line; geo::Place at; };
+    std::vector<MineAttack> mine_attacks; // Of this step.
+    void set_off_mines();
+    const game_mines::Type* mine_type(int id) const;
+    game_mines::Field* find_field(uint32_t id);
+    void read_mine_records(const std::filesystem::path& root, const std::map<int, nlohmann::json>& weapons);
+    void read_mines_aboard(Entity& e, const nlohmann::json& attrs, const nlohmann::json& unit) const;
+    void read_minefields(const nlohmann::json& root);
+    uint32_t add_field(game_mines::Field f);
+    void order_mines(Entity& e, const CommandPacket& cmd);
+    void stop_laying(Entity& e, const char* why);
+    void mind_laying(Entity& e);
+    double own_field_ahead_nm(const Entity& e, double course_deg, double reach_nm) const;
+    double course_round_own_fields(const Entity& e, double wanted_deg) const;
+    void sail_among_mines(Entity& e, geo::Place from);
+    void attack_by_mine(Entity& e, game_mines::Field& f, size_t line, geo::Place at);
     std::map<std::pair<uint32_t, uint32_t>, double> magnetic_told;
     game_hailing::Settings hailing;
     bool may_be_asked(const SideContact& contact) const;
@@ -667,7 +715,7 @@ public:
     void start_casualty(Entity& e, bool fire, double percent, bool at_once, double& secondary_dp,
                         std::vector<std::string>& report);
     void lose_radars(Entity& e, bool navigation);
-    void rupture_pressure_hull(Entity& e);
+    void rupture_pressure_hull(Entity& e, int rise_pct = 50);
     void apply_critical_hit(Entity& e, game_critical_hits::Hit hit, double share, bool underwater,
                             double& secondary_dp, std::vector<std::string>& report);
     void hit_weapon(Entity& e, double& secondary_dp, std::vector<std::string>& report, double penetration_cm = 1000.0, bool may_explode = true);
@@ -677,6 +725,7 @@ public:
     // ---- Snapshots: sim/snapshot.cpp ----
     void describe_flight(const Entity& e, TrackState& t) const;
     void describe_aboard(Side side, SnapshotPacket& snap) const;
+    static uint8_t for_land(const WeaponInventoryItem& item);
 
 private:
     static constexpr double RUNNING_SEC = 900.0; // Until the next order, at most.

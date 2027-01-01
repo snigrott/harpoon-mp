@@ -1,0 +1,156 @@
+{
+  "ship_id": 999000504,
+  "name": "Scharnhorst / Gneisenau [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.navypedia.org/ships/germany/ger_bb_scharnhorst.htm"
+  },
+  "notes": "Early-war fit with single FuMO 22 (NavWeaps radar history), no later radar or torpedo refit. Four twin and four single secondary mounts represented separately; magazine figures follow existing class source facts. Class displacement/dimensions from existing Scharnhorst facts; actual individual load varied. Firing arcs and gunnery standard 4 are provisional game estimates; physical specifications and fit from the cited sources. Damage points computed by GR-032.",
+  "class_name": "Scharnhorst",
+  "hull_number": null,
+  "ship_type": "Battleship",
+  "map_symbol": "30120201",
+  "operator_country": "Germany",
+  "characteristics": {
+    "year_commissioned": 1939,
+    "displacement_standard_t": 32615,
+    "displacement_full_t": 38712,
+    "length_m": 235,
+    "beam_m": 30,
+    "draft_m": 9.69,
+    "crew": 1669,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 3
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 4
+    },
+    {
+      "sensor_id": 999000520,
+      "label": "FuMO 22 [Seetakt]",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000142,
+      "label": "28 cm/54.5 SK C/34",
+      "mounts": 3,
+      "quantity": 1350,
+      "firing_arc": "F/F/A",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000144,
+      "label": "15 cm/55 SK C/28",
+      "mounts": 4,
+      "quantity": 1040,
+      "firing_arc": "P/S/P/S",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000517,
+      "label": "15 cm/55 SK C/28 (single)",
+      "mounts": 4,
+      "quantity": 520,
+      "firing_arc": "P/S/P/S",
+      "firing_arc_status": "estimated"
+    },
+    {
+      "weapon_id": 999000146,
+      "label": "10.5 cm/65 SK C/33",
+      "mounts": 7,
+      "quantity": 5600,
+      "firing_arc": "P/S/P/S/P/S/A",
+      "firing_arc_status": "estimated"
+    }
+  ],
+  "mounts": [
+    {
+      "label": "3 mount(s): 28 cm/54.5 SK C/34",
+      "weapons": [
+        {
+          "weapon_id": 999000142,
+          "label": "28 cm/54.5 SK C/34",
+          "quantity": 1350
+        }
+      ]
+    },
+    {
+      "label": "4 mount(s): 15 cm/55 SK C/28",
+      "weapons": [
+        {
+          "weapon_id": 999000144,
+          "label": "15 cm/55 SK C/28",
+          "quantity": 1040
+        }
+      ]
+    },
+    {
+      "label": "4 mount(s): 15 cm/55 SK C/28 (single)",
+      "weapons": [
+        {
+          "weapon_id": 999000517,
+          "label": "15 cm/55 SK C/28 (single)",
+          "quantity": 520
+        }
+      ]
+    },
+    {
+      "label": "7 mount(s): 10.5 cm/65 SK C/33",
+      "weapons": [
+        {
+          "weapon_id": 999000146,
+          "label": "10.5 cm/65 SK C/33",
+          "quantity": 5600
+        }
+      ]
+    },
+    {
+      "label": "3.7 cm and 2 cm light AA",
+      "weapons": [],
+      "notes": "Not rated in current game; equipment documented only."
+    }
+  ],
+  "game_attributes": {
+    "combat_system": {
+      "generation": 1,
+      "basis": "estimated"
+    },
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "published"
+    },
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 32,
+      "deck_cm": 12.3,
+      "basis": "estimated",
+      "notes": "Belt 320 mm and representative summed deck from established class record; provisional 19% DP underwater protection.",
+      "torpedo_protection_dp": 165
+    },
+    "game_horizon_category": "battleship",
+    "max_speed_kts": 31,
+    "damage_points": 871,
+    "in_service_year": 1939,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

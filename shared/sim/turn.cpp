@@ -352,6 +352,8 @@ void Simulation::tick(double dt_sec) {
         e.acoustic_cavitating = e.vertical.domain != OperatingDomain::Air && (e.labouring || (!e.waterjet &&
             game_acoustic_layer::cavitates(sonar_sensor::noise_rank(e.passive_acoustic_noise_class),
                 e.speed_kts, e.vertical.depth_m)));
+        mind_laying(e); // GR-113.
+        sail_among_mines(e, {from_x, from_y});
     }
 
     recover_aircraft();
@@ -387,7 +389,10 @@ void Simulation::tick(double dt_sec) {
     summarize_gunfire(); // GR-073.
 
     enter(TickPhase::WeaponResolution);
+    set_off_mines(); // GR-113.
     run_jammers();
+    mind_jamming(dt_sec);
+    distract_missiles();
     lead_salvos();
     for (size_t i = 0; i < initial_count; ++i) defend_close_in(entities[i]);
     std::vector<Entity> released;
