@@ -22,6 +22,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
+| **ChatGPT — Server startup** | SM5 lifecycle, SM6 manager, SM7 launch; server/main.cpp, dedicated manager files, launch files; no engine/protocol changes | `server-lifecycle`, `server-manager`, `server-client-launch` | Claimed January 1, 2027; SM5 first, SM6 editing may overlap; SM7 follows both | 
 | **ChatGPT — Norway 1940** | N1; period Norwegian naval catalogue, linked records, images and scenario data; IDs 999000579–599 reserved | `catalogue/norway-naval-n1` | Claimed January 1, 2027; no shared engine changes; N2/N3 follow N1 |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
 | **Mines** | X4 | None open | Stages 1 (GR-113) and 2 (GR-127: known fields, sweeping, hunting) are done. Stage 3 is next: the computer, the editor, special mines |
@@ -237,7 +238,7 @@ Notes in the [plan for 2.7](docs/PLAN_2.7.md).
 
 **Owner direction, December 31, 2026.** One authoritative C++ server, one set of server settings in JSON, and one shared way to start it. Four modes: dedicated without a display (terminal or service), dedicated and managed in a window (the administrator need not play), host and play (private single-player too), and join only. The Qt desktop client remains the only game client. This is infrastructure work, not a change to the rules of the game or the network protocol.
 
-**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is complete (see Done); SM2 is complete (see Done); SM3 is complete (see Done); SM4 is complete (see Done); SM5 is next. SM6 may begin editing work after SM2 merges. The remaining items are unclaimed. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
+**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is complete (see Done); SM2 is complete (see Done); SM3 is complete (see Done); SM4 is complete (see Done); SM5 is next. SM6 may begin editing work after SM2 merges. SM5–SM7 are claimed by ChatGPT — Server startup. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
