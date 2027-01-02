@@ -23,6 +23,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | Session | Has | Branch | State |
 |---|---|---|---|
 | **ChatGPT — Damage rules** | D1–D5; Chapter 14 damage, verified source review first | `damage-chapter14` | Owner directs damage work first; D2 transferred from rulebook queue, coordinate W5 separately |
+| **ChatGPT — Helicopter sonobuoys** | GR-110 loadout follow-up; shared Ka-27 training/default profile and regression check | `catalogue/active-helicopter-sonobuoys` | Data and sonobuoy test only; no ASW engine changes |
 | **ChatGPT — Server startup** | Nothing open | None | SM1–SM8 complete; startup modernization done |
 | **ChatGPT — Norway 1940** | N1; period Norwegian naval catalogue, linked records, images and scenario data; IDs 999000579–599 reserved | `catalogue/norway-naval-n1` | First batch in PR #289; remaining six hull profiles pending; no shared engine changes; N2/N3 follow N1 |
 | **ChatGPT — Fog of war** | Player event privacy and rejection-information leak (GR-070) | `player-event-privacy` | Reviewing event routing and adding regression coverage; coordinate launch/orders changes with other work |
