@@ -12,7 +12,7 @@ namespace game_critical_hits {
 
 enum class Hit { None, Weapon, Sensor, Cic, Engineering, Flooding, Fire, Bridge, Rudder, Cargo,
                  HullPenetration, Battery, Control,
-                 FlightDeck, Hangar, AviationStores, AirPlot };
+                 FlightDeck, Hangar, AviationStores, AirPlot, Communications };
 enum class Column { Pre1955Combatant, Combatant, GuidedVsCombatant, Underwater, Merchant, SubmarineMajor, Airburst, Aviation };
 enum class Cause { None, Gun, Missile, Torpedo, Rocket, Burning, Collision };
 
