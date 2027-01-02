@@ -78,6 +78,6 @@ Her sonar sees the mines ahead, so those of the lane do not attack her while she
 
 - A safe lane is no wider than its gear. For a wider one, sweep two side by side.
 - Helicopters do not hunt, and ships that hunt need no divers or vehicles that could be lost.
-- The computer does not sweep by itself, and orders for sweeping cannot go into a scenario: stage 3, with the Scenario Editor, controlled, mobile, antenna and torpedo mines.
+- What the computer sweeps, and orders for sweeping in a scenario: [GR-129](GR-129-special-mines.md).
 
 Code: `shared/game_minesweeping.hpp`, `shared/sim/minesweeping.cpp`. Tests: `tests/test_minesweeping.cpp`. Scenario: `scenarios/tutorial_5_minesweeping.json`.

@@ -184,9 +184,9 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
 
 ## Every page used, and by what
 
-Written by `tools/sources.py --write`; do not edit by hand. 648 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
+Written by `tools/sources.py --write`; do not edit by hand. 654 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
 
-<details><summary>en.wikipedia.org (193)</summary>
+<details><summary>en.wikipedia.org (194)</summary>
 
 | Page | Used by |
 |---|---|
@@ -290,6 +290,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 648 pages. To update
 | <https://en.wikipedia.org/wiki/MG_81_machine_gun> | aircraft/999000231_ar_196, aircraft/999000562_ar196_1940 |
 | <https://en.wikipedia.org/wiki/MIM-23_Hawk> | weapons/999000286_mim_23b_i_hawk |
 | <https://en.wikipedia.org/wiki/Mahan-class_destroyer> | ships/mahan_1942 |
+| <https://en.wikipedia.org/wiki/Mark_60_CAPTOR> | weapons/999000310_mk_60_captor |
 | <https://en.wikipedia.org/wiki/Mark_82_bomb> | weapons/999000288_mk_82, weapons/999000295_mk_82_snakeye |
 | <https://en.wikipedia.org/wiki/Mark_84_bomb> | weapons/999000289_mk_84 |
 | <https://en.wikipedia.org/wiki/McDonnell_Douglas_F-15_Eagle> | aircraft/4674_f_15c_eagle |
@@ -386,7 +387,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 648 pages. To update
 
 </details>
 
-<details><summary>navweaps.com (77)</summary>
+<details><summary>navweaps.com (78)</summary>
 
 | Page | Used by |
 |---|---|
@@ -443,6 +444,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 648 pages. To update
 | <https://navweaps.com/Weapons/WAMRussian_Mines.php> | weapons/999000302_amd_2_500, weapons/999000303_m_08_mine |
 | <https://navweaps.com/Weapons/WNGER_Radar.php> | docs/NORWAY_1940_CATALOG.md, sensors/fumo_22_seetakt |
 | <https://navweaps.com/Weapons/WNNOR_83-44_EOC.php> | docs/NORWAY_1940_CATALOG.md |
+| <https://navweaps.com/Weapons/WTUS_PostWWII.php> | weapons/999000311_mk_67_slmm |
 | <https://www.navweaps.com/Weapons/WAMBR_ASW.php> | docs/NORWAY_1940_CATALOG.md |
 | <https://www.navweaps.com/Weapons/WAMBR_Mines.php> | weapons/999000573_mk_xvii_mine |
 | <https://www.navweaps.com/Weapons/WAMGER_Mines.php> | weapons/999000305_emc_mine |
@@ -733,7 +735,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 648 pages. To update
 
 </details>
 
-<details><summary>Other sites (171)</summary>
+<details><summary>Other sites (175)</summary>
 
 | Page | Used by |
 |---|---|
@@ -832,6 +834,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 648 pages. To update
 | <https://www.luftfartsmuseum.no/militaere-fly/gloster-gladiator> | aircraft/999000555_norwegian_gladiator_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://man.fas.org/dod-101/sys/ac/p-3.htm> | tools/data/public_facts.json |
 | <https://man.fas.org/dod-101/sys/ship/bb-61.htm> | ships/iowa_class_1984 |
+| <https://man.fas.org/dod-101/sys/ship/weaps/mk-67.htm> | weapons/999000311_mk_67_slmm |
 | <https://maps.lib.utexas.edu/maps/onc/> | GR-006 |
 | <http://www.matrixgames.com/forums/tm.asp?key=&m=1935806&mpage=1#1935806> | GR-028 |
 | <https://www.matrixgames.com/amazon/PDF/CMO/CMO_manual_EBOOK.pdf> | GR-005 |
@@ -843,6 +846,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 648 pages. To update
 | <https://missilethreat.csis.org/missile/ss-n-21/> | weapons/1115_ss_n_21a_sampson_s_10_granat_nuclear |
 | <https://msi.nga.mil> | tools/map_import/generate_sea_use.py |
 | <https://msi.nga.mil/api/publications/download?key=16693975%2FSFH00000%2FBowditch_Vol_1_LoRes.pdf&type=view> | GR-007 |
+| <https://myownonpmirror.com/arms/russia/ru_mines.html> | weapons/999000312_pmr_2 |
 | <https://myownonpmirror.com/ships/norway/no_dd_sleipner.html> | docs/NORWAY_1940_CATALOG.md, ships/norway_sleipner_1940, tools/data/public_facts.json |
 | <https://naciscdn.org/naturalearth/10m/physical/ne_10m_land.zip> | maps/README.md |
 | <https://nationalinterest.org/blog/buzz/us-navys-orca-drone-traveled-1000-miles-last-month-ps-081826> | ships/orca_xluuv |
@@ -877,6 +881,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 648 pages. To update
 | <https://www.sas.cglnm.com.ar/public/PAC/166/NavalBalance1940.pdf#page=131> | docs/NORWAY_1940_CATALOG.md |
 | <https://savage.nps.edu/Savage/AircraftHelicopters/SH60SeahawkUnitedStates/SikorskySH60bMissionBrief.pdf> | aircraft/7542_sh60b_seahawk |
 | <https://www.scribd.com/document/265367810/SCS-Dangerous-Waters-Manual-PC> | GR-034 |
+| <https://www.scribd.com/document/650964668/w0003695> | weapons/999000310_mk_60_captor |
 | <https://www.secnav.navy.mil/rda/Pages/Programs/GCCSM.aspx> | GR-005, GR-006 |
 | <https://www.secretprojects.co.uk/threads/hudson-mk-v-defensive-armaments.45331> | aircraft/999000233_hudson_1941, aircraft/999000563_hudson_i_1940 |
 | <https://www.secretprojects.co.uk/threads/soviet-russian-radar-system-designations-list.42443/> | tools/data/public_facts.json |
@@ -897,6 +902,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 648 pages. To update
 | <https://toad-design.com/migalley/?p=128> | sensors/slot_back_n019, tools/data/public_facts.json |
 | <https://tpub.com/fcv2/18.htm> | tools/data/public_facts.json |
 | <https://www.twz.com/30057/u-s-warships-have-this-seldom-discussed-but-very-powerful-optical-targeting-system> | sensors/mk_46_optical_sight |
+| <https://www.twz.com/41309/navy-offers-glimpse-of-its-submarine-launched-mine-capabilities-in-the-mediterranean> | weapons/999000311_mk_67_slmm |
 | <https://www.usna.edu/NAOE/_files/documents/Courses/EN400/EN400_Course_Notes%2C_Summer_2020.pdf> | aircraft/999000022_sh2f_seasprite_usn |
 | <https://www.usna.edu/NavalAviation/Helicopters/MH53E_SeaDragon.php> | aircraft/999000308_mh_53e_sea_dragon |
 | <https://www.usni.org/magazines/proceedings/1943/june/norwegian-navy-action> | docs/NORWAY_1940_CATALOG.md |

@@ -639,6 +639,7 @@ void Simulation::get_underway(Entity& e) {
     tell_damage(e, "HELM", "engines ready");
 }
 
+static constexpr double WAITING_KTS = 0.5; // GR-129: off a mined strait.
 void Simulation::keep_lookout(Entity& e) {
     namespace ground = game_grounding;
     if ((!coastline && !sea_depths && !mines_known()) || !e.handles_as_ship()) return;
@@ -658,7 +659,8 @@ void Simulation::keep_lookout(Entity& e) {
             const double wanted = e.ordered_heading_deg.value_or(e.heading_deg);
             const auto way = course_clear_of_mines(e, wanted);
             if (way.turns) e.lookout_course_deg = way.course_deg;
-            if (way.turns && !e.mines_reported) tell_damage(e, "HELM", way.in_lane ? "takes the safe lane through the mines" : "keeps clear of mines on its route");
+            if (way.turns && !e.mines_reported) tell_damage(e, "HELM", way.waits ? "waits: there is no way round the mines, and no safe lane" : way.in_lane ? "takes the safe lane through the mines" : "keeps clear of mines on its route");
+            if (way.waits) e.lookout_limit_kts = WAITING_KTS;
             e.mines_reported = way.turns;
             if (way.turns) return;
         }
@@ -683,7 +685,7 @@ void Simulation::keep_lookout(Entity& e) {
     const double astern = sea_room_nm(e.lon, e.lat, e.heading_deg + 180.0, 0.5);
     const bool must_turn = std::abs(game_ship_handling::turn_between(e.heading_deg, course)) > 10.0;
     e.lookout_backing = !e.is_submarine && must_turn && astern > 0.2 && ahead < (e.lookout_backing ? ground::BACKED_OFF_NM : ground::BACK_OFF_NM);
-    e.lookout_limit_kts = ahead < 3.0 ? ground::safe_speed_kts(ahead) : 0.0;
+    e.lookout_limit_kts = clear.waits ? WAITING_KTS : ahead < 3.0 ? ground::safe_speed_kts(ahead) : 0.0;
 }
 
 // The last step took it from the water onto the shore.

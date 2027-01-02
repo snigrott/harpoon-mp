@@ -1,0 +1,409 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "mines_off_kildin_1989",
+    "title": "Mines off Kildin, 1989",
+    "description": "A fictional submarine operation on the Murman coast. USS San Juan is to close the eastern way into Kildin Strait with mines that swim to their place, before two supply ships come in behind a minesweeper. The way in is guarded by rocket mines, one field of which is switched on and off from the shore, and a barrier of torpedo mines waits for RED submarines outside. About three hours, mostly at high speed. Where the mines lie is invented, and no real plan is the model."
+  },
+  "time": {
+    "start_time_utc": "1989-05-20T06:00:00Z",
+    "duration_min": 300
+  },
+  "environment": {
+    "sea_state": 2,
+    "visibility_percent": 100,
+    "light": "day",
+    "thermal_layer": "shallow",
+    "wind_from_deg": 320,
+    "wind_kts": 12,
+    "game_sensor_environment": {
+      "rain": "none",
+      "terrain_screens": []
+    },
+    "game_surface_horizon_scale_nm": 8.8
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 69.37,
+    "center_lon": 34.7,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "name": "United States Navy",
+      "play_style": "normal",
+      "briefing": "You command USS San Juan, alone off the Murman coast. Two supply ships, Sovetskaya Gavan and Izhora, come along the coast from the east at 10 knots and are to anchor in the strait south of Kildin Island. The minesweeper MT-434 clears their way, and the destroyer Vice-Admiral Kulakov sails ahead of them. Sink one of the two, and come away.\n\n1. You carry 12 Mk 67 mines. They leave your torpedo tubes, swim up to 4.9 nm by themselves and lie on the bottom, so you need not go where they lie. Each salvo is as many as you have tubes, and loading takes time.\n2. The way into the strait is two miles wide, and 20 to 30 m deep. Against ships, mines on the bottom work only in shallow water: at most 50 m, and best in 25. Close to within 4.9 nm of the whole line, for example at 69°22.5' N 34°32' E, where her route takes her. Go slowly, and deep, and stop there: at the end of a route she holds her course.\n3. Right-click San Juan, choose Lay Mines > Mk 67 SLMM > 100 yards, and click both ends of a line across the way in: from 69°20.3' N 34°22.8' E to 69°19.7' N 34°22.8' E. The ships keep to the middle, 69°20' N.\n4. What lies there before MT-434 comes she may sweep. What you send after she has passed she will not. Even so no ship is sure to strike one: watch, and have torpedoes ready.\n\nDo not go in yourself: rocket mines against submarines are said to lie off the strait, west of 34°35' E. A Kilo may be about. A barrier of Mk 60 CAPTOR mines, laid last week, waits for submarines north of you; it is on your map, and does not ask whose submarine comes. You also have torpedoes, but they tell everybody where you are.",
+      "relations": {
+        "RED": "hostile",
+        "NEUTRAL": "neutral"
+      },
+      "rules_of_engagement": {
+        "weapons_air": "hold",
+        "weapons_surface": "tight",
+        "weapons_subsurface": "tight",
+        "radar": "passive",
+        "sonar": "passive"
+      },
+      "objectives": [
+        {
+          "type": "destroy",
+          "units": [
+            21,
+            22
+          ],
+          "count": 1,
+          "points": 40,
+          "decides": true,
+          "text": "Sink one of the two supply ships"
+        },
+        {
+          "type": "protect",
+          "units": [
+            1
+          ],
+          "points": 30,
+          "text": "Do not lose USS San Juan"
+        }
+      ],
+      "minefields": [
+        {
+          "weapon_id": 999000310,
+          "from": {
+            "latitude": 69.48,
+            "longitude": 34.25
+          },
+          "to": {
+            "latitude": 69.48,
+            "longitude": 34.85
+          },
+          "lines": 1,
+          "spacing_yd": 1500
+        }
+      ]
+    },
+    {
+      "id": "RED",
+      "name": "Soviet Northern Fleet",
+      "play_style": "normal",
+      "briefing": "Two supply ships, Sovetskaya Gavan and Izhora, come along the coast from the east and are to anchor in Kildin Strait. American submarines may have laid mines on their way, or are about to.\n\n1. The minesweeper MT-434 is on her way to sweep a lane into the strait, twice. She does that by herself. When she is done the lane is drawn solid, and ships on a route use it. Hold the supply ships back until then if you fear the worst.\n2. Your own mines are on the map. PMR-2 rocket mines lie off the strait, with a safe passage that ships on a route use. Another field closes the way in behind them. Severomorsk switches it: right-click the sea and choose Mines on the Map. Switch it off for your submarine and on again behind her. Both fields are dangerous to submarines only.\n3. Vice-Admiral Kulakov hunts submarines, and the Kilo B-401 leaves the strait for her patrol. The enemy may have mines outside too.",
+      "relations": {
+        "BLUE": "hostile",
+        "NEUTRAL": "neutral"
+      },
+      "rules_of_engagement": {
+        "weapons_air": "tight",
+        "weapons_surface": "tight",
+        "weapons_subsurface": "tight",
+        "radar": "active",
+        "sonar": "passive"
+      },
+      "objectives": [
+        {
+          "type": "reach",
+          "units": [
+            21,
+            22
+          ],
+          "place": {
+            "latitude": 69.336,
+            "longitude": 34.28,
+            "radius_nm": 1.0
+          },
+          "count": 2,
+          "points": 40,
+          "decides": true,
+          "text": "Bring both supply ships into Kildin Strait"
+        }
+      ],
+      "minefields": [
+        {
+          "weapon_id": 999000312,
+          "from": {
+            "latitude": 69.355,
+            "longitude": 34.52
+          },
+          "to": {
+            "latitude": 69.318,
+            "longitude": 34.52
+          },
+          "lines": 2,
+          "spacing_yd": 200,
+          "case_depth_m": 40,
+          "passages": [
+            {
+              "width_yd": 800,
+              "points": [
+                {
+                  "latitude": 69.332,
+                  "longitude": 34.48
+                },
+                {
+                  "latitude": 69.332,
+                  "longitude": 34.56
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "weapon_id": 999000312,
+          "from": {
+            "latitude": 69.35,
+            "longitude": 34.455
+          },
+          "to": {
+            "latitude": 69.318,
+            "longitude": 34.455
+          },
+          "lines": 1,
+          "spacing_yd": 150,
+          "case_depth_m": 25,
+          "controlled": true,
+          "controlled_from": 101
+        }
+      ]
+    },
+    {
+      "id": "NEUTRAL",
+      "name": "Merchants"
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 685,
+      "name": "USS San Juan",
+      "side": "BLUE",
+      "position": {
+        "latitude": 69.43,
+        "longitude": 34.6
+      },
+      "navigation": {
+        "course_deg": 200,
+        "heading_deg": 200,
+        "speed_kts": 4
+      },
+      "nationality": "United States",
+      "operating_domain": "SUBMERGED",
+      "depth_m": 90,
+      "mines": [
+        {
+          "weapon_id": 999000311,
+          "count": 12
+        }
+      ],
+      "route": [
+        {
+          "latitude": 69.375,
+          "longitude": 34.54
+        }
+      ],
+      "mine_work": [
+        {
+          "lay": 999000311,
+          "spacing_yd": 100,
+          "from": {
+            "latitude": 69.3383,
+            "longitude": 34.38
+          },
+          "to": {
+            "latitude": 69.3283,
+            "longitude": 34.38
+          },
+          "computer_only": true
+        }
+      ]
+    },
+    {
+      "unit_id": 101,
+      "ship_id": 999000114,
+      "name": "Severomorsk-1",
+      "side": "RED",
+      "position": {
+        "latitude": 69.0317,
+        "longitude": 33.4183
+      },
+      "rules_of_engagement": {
+        "radar": "passive"
+      }
+    },
+    {
+      "unit_id": 11,
+      "ship_id": 999000307,
+      "name": "MT-434",
+      "side": "RED",
+      "position": {
+        "latitude": 69.332,
+        "longitude": 34.85
+      },
+      "navigation": {
+        "course_deg": 270,
+        "heading_deg": 270,
+        "speed_kts": 12
+      },
+      "nationality": "Soviet Union",
+      "route": [
+        {
+          "latitude": 69.332,
+          "longitude": 34.66
+        },
+        {
+          "latitude": 69.334,
+          "longitude": 34.32
+        },
+        {
+          "latitude": 69.337,
+          "longitude": 34.27
+        }
+      ],
+      "mine_work": [
+        {
+          "sweep": [
+            "magnetic",
+            "acoustic"
+          ],
+          "passes": 2,
+          "from": {
+            "latitude": 69.332,
+            "longitude": 34.62
+          },
+          "to": {
+            "latitude": 69.334,
+            "longitude": 34.32
+          }
+        }
+      ]
+    },
+    {
+      "unit_id": 12,
+      "ship_id": 999000089,
+      "name": "Vice-Admiral Kulakov",
+      "side": "RED",
+      "position": {
+        "latitude": 69.375,
+        "longitude": 35.4
+      },
+      "navigation": {
+        "course_deg": 270,
+        "heading_deg": 270,
+        "speed_kts": 12
+      },
+      "nationality": "Soviet Union",
+      "route": [
+        {
+          "latitude": 69.37,
+          "longitude": 34.75
+        },
+        {
+          "latitude": 69.37,
+          "longitude": 35.1
+        },
+        {
+          "latitude": 69.37,
+          "longitude": 34.75
+        },
+        {
+          "latitude": 69.37,
+          "longitude": 35.1
+        },
+        {
+          "latitude": 69.37,
+          "longitude": 34.75
+        }
+      ]
+    },
+    {
+      "unit_id": 13,
+      "ship_id": 999000095,
+      "name": "B-401",
+      "side": "RED",
+      "position": {
+        "latitude": 69.332,
+        "longitude": 34.43
+      },
+      "navigation": {
+        "course_deg": 90,
+        "heading_deg": 90,
+        "speed_kts": 4
+      },
+      "nationality": "Soviet Union",
+      "depth_m": 18,
+      "battery_pct": 100,
+      "route": [
+        {
+          "latitude": 69.332,
+          "longitude": 34.47
+        },
+        {
+          "latitude": 69.332,
+          "longitude": 34.6
+        },
+        {
+          "latitude": 69.52,
+          "longitude": 34.6
+        }
+      ]
+    },
+    {
+      "unit_id": 21,
+      "ship_id": 999000277,
+      "name": "Sovetskaya Gavan",
+      "side": "RED",
+      "position": {
+        "latitude": 69.352,
+        "longitude": 35.6
+      },
+      "navigation": {
+        "course_deg": 265,
+        "heading_deg": 265,
+        "speed_kts": 10
+      },
+      "nationality": "Soviet Union",
+      "route": [
+        {
+          "latitude": 69.332,
+          "longitude": 34.66
+        },
+        {
+          "latitude": 69.334,
+          "longitude": 34.32
+        },
+        {
+          "latitude": 69.337,
+          "longitude": 34.27
+        }
+      ]
+    },
+    {
+      "unit_id": 22,
+      "ship_id": 999000276,
+      "name": "Izhora",
+      "side": "RED",
+      "position": {
+        "latitude": 69.354,
+        "longitude": 35.68
+      },
+      "navigation": {
+        "course_deg": 265,
+        "heading_deg": 265,
+        "speed_kts": 10
+      },
+      "nationality": "Soviet Union",
+      "route": [
+        {
+          "latitude": 69.332,
+          "longitude": 34.66
+        },
+        {
+          "latitude": 69.334,
+          "longitude": 34.32
+        },
+        {
+          "latitude": 69.337,
+          "longitude": 34.27
+        }
+      ]
+    }
+  ]
+}

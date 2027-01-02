@@ -352,6 +352,7 @@ void Simulation::tick(double dt_sec) {
         e.acoustic_cavitating = e.vertical.domain != OperatingDomain::Air && (e.labouring || (!e.waterjet &&
             game_acoustic_layer::cavitates(sonar_sensor::noise_rank(e.passive_acoustic_noise_class),
                 e.speed_kts, e.vertical.depth_m)));
+        mind_mine_jobs(e); // GR-129.
         mind_laying(e); // GR-113.
         sail_among_mines(e, {from_x, from_y});
         mind_sweeping(e, dt_sec); // GR-127.
@@ -375,6 +376,7 @@ void Simulation::tick(double dt_sec) {
     receive_signals();
     run_calls();
     report_mines(); // GR-127.
+    mind_stations(); // GR-129.
 
     settle_losses(); // What was seen to go is no target any more.
     enter(TickPhase::ReactionActions);

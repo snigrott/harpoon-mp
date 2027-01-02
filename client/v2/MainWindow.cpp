@@ -2756,8 +2756,8 @@ void MainWindow::addMineItems(QMenu& menu, const TrackState& unit) {
         if (!mine.count) continue;
         if (!lay) { lay = menu.addMenu("Lay Mines"); lay->setEnabled(canCommand()); }
         QMenu* type = lay->addMenu(QString("%1 (%2 left)").arg(QString::fromUtf8(mine.name)).arg(mine.count));
-        for (const int yards : {50, 75, 100, 150, 200, 300, 500, 1000}) {
-            if (yards < mine.least_yd) continue;
+        for (const int yards : {50, 75, 100, 150, 200, 300, 500, 1000, 2000, 4000}) {
+            if (yards < mine.least_yd || yards > mine.most_yd) continue;
             connect(type->addAction(QString("Every %1 Yards: up to %2 nm…").arg(yards).arg(yards * (mine.count - 1) / 2025.37, 0, 'f', 1)), &QAction::triggered, this,
                 [this, id, kind = mine.type, yards] { mineLine_ = {id, kind, static_cast<uint16_t>(yards)}; pickMineLine("where the line of mines begins"); });
         }
@@ -2821,6 +2821,11 @@ void MainWindow::addMineMarkItems(QMenu& menu) {
                 mineLine_ = {controlledId_, 0, static_cast<uint16_t>(std::lround(nm * game_mines::YARDS_IN_NM))}; mineLine_.task = task;
                 pickMineLine("where it begins");
             });
+    }
+    for (const auto& mark : snapshot_.mines) { // GR-129.
+        if (mark.kind != MineMarkKind::Field || !mark.controlled) continue;
+        connect(marks->addAction(QString("Switch %1 Field %2: %3").arg(mark.on ? "Off" : "On").arg(mark.id).arg(QString::fromUtf8(mark.name))), &QAction::triggered, this,
+            [this, id = mark.id, on = mark.on] { CommandPacket command{}; command.mark_mines = on ? 5 : 4; command.mine_mark_id = id; mineLine_ = {controlledId_}; sendMineOrder(0, command); mineLine_ = {}; });
     }
     for (const auto& mark : snapshot_.mines) {
         if (mark.kind == MineMarkKind::Field || (mark.kind == MineMarkKind::Lane && (!mark.begins || !mark.open))) continue;

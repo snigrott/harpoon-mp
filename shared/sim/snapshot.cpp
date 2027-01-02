@@ -140,6 +140,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
             static_cast<uint16_t>(std::min(65535, f.mines_laid())), static_cast<uint16_t>(std::min(65535, f.mines_left())), static_cast<uint8_t>(f.lines()),
             static_cast<uint8_t>(game_mines::armed(mine_rules, f, f.to, water_depth_m(f.to.lon, f.to.lat), sim_time)), {}};
         std::snprintf(mark.name, sizeof(mark.name), "%s", f.type.name.c_str());
+        mark.id = f.id; mark.controlled = f.controlled; mark.on = f.on;
         snap.mines.push_back(mark);
     }
     for (const auto& a : mine_areas) if ((debug_truth || a.side == viewer_side) && !a.only_unit && snap.mines.size() < MAX_MINE_MARKS) { // GR-127.
@@ -507,7 +508,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
             t.dp = static_cast<int16_t>(friendly ? e.dogfight.shell_damage > 0.0 && e.alive ? std::max(1, static_cast<int>(std::ceil(e.dp - e.dogfight.shell_damage))) : e.dp : 0);
             t.max_dp = static_cast<int16_t>(friendly ? e.max_dp : 0);
             if (friendly) { // GR-113.
-                t.laying_mines = e.laying.type != 0;
+                t.laying_mines = e.laying.type != 0; t.mine_jobs = static_cast<uint8_t>(e.mine_jobs.size());
                 t.sweep_fit = e.sweep_fit; t.sweeps_both = e.sweeps_both; t.sweep_phase = static_cast<uint8_t>(e.sweeping.phase); t.sweep_gear = e.sweeping.gear;
                 t.sweep_done = static_cast<uint8_t>(e.sweeping.done); t.sweep_passes = static_cast<uint8_t>(e.sweeping.passes);
                 t.sweep_wait_sec = static_cast<float>(std::max(0.0, e.sweeping.until_sec - sim_time));
@@ -515,7 +516,9 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                     auto& entry = t.mines[t.mine_kinds++];
                     entry.type = static_cast<uint32_t>(stock.type); entry.count = static_cast<uint16_t>(stock.count);
                     entry.least_yd = static_cast<uint16_t>(e.vertical.domain == OperatingDomain::Air ? mine_rules.air_least_yd : mine_rules.least_yd(mine_types.at(stock.type)));
-                    std::snprintf(entry.name, sizeof(entry.name), "%s", mine_types.at(stock.type).name.c_str());
+                    const auto& kind = mine_types.at(stock.type);
+                    entry.most_yd = static_cast<uint16_t>(kind.torpedo() ? mine_rules.torpedo_most_yd : e.vertical.domain == OperatingDomain::Air ? mine_rules.air_most_yd : mine_rules.most_yd);
+                    std::snprintf(entry.name, sizeof(entry.name), "%s", kind.name.c_str());
                 }
             }
             if (friendly && e.buoys.fitted()) {

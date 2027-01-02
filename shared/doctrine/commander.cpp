@@ -25,7 +25,8 @@ std::vector<CommandPacket> ComputerCommander::think(const SnapshotPacket& pictur
         note_attack(*unit, memory);
         ask_who(*unit);
         // A route from the scenario or an earlier player is kept through a fight.
-        if (unit->route_count > 0) {
+        if (unit->laying_mines || unit->sweep_phase) {} // GR-129: that is no route of its own.
+        else if (unit->route_count > 0) {
             memory.resume_route = game_route::from_track(*unit);
         } else if (unit->routes_finished != memory.routes_finished) memory.resume_route = RoutePacket();
         memory.routes_finished = unit->routes_finished;
@@ -37,6 +38,7 @@ std::vector<CommandPacket> ComputerCommander::think(const SnapshotPacket& pictur
         const bool surviving = saves_itself(*unit, memory);
         if (surviving) { watch_for_fight(*unit, memory); if (memory.fought) leave_lane(*unit, memory, true); } // GR-097.
         else if (seek_cover(*unit, memory)) continue;
+        if (!surviving && works_on_mines(*unit)) { if (armed(*unit)) pace_fire(*unit, memory); continue; } // GR-129.
         if (!armed(*unit) && !unit->is_aircraft) { // Supply ships otherwise keep to their course.
             if (!surviving && keep_company(*unit, memory)) continue;
             if (!surviving && walk_lane(*unit, memory, cruise_speed(memory))) continue;
@@ -51,6 +53,7 @@ std::vector<CommandPacket> ComputerCommander::think(const SnapshotPacket& pictur
         pace_fire(*unit, memory);
         if (!surviving && !unit->is_aircraft) { fire_at_bases(*unit, memory); shell_base(*unit, memory); }
     }
+    if (!handed_over_only) mind_controlled(); // GR-129.
     if (!handed_over_only) launch_aircraft(picture); // A player launches their own.
     return std::move(orders_);
 }
@@ -111,6 +114,7 @@ std::vector<CommandPacket> ComputerCommander::hand_over(const SnapshotPacket& pi
         if (t.solution == ContactSolution::Exact && found != units_.end() && found->second.holding) hold_fire(t, false);
         if (t.solution == ContactSolution::Exact && found != units_.end() && found->second.hiding) silence(t, found->second, false);
     }
+    clearing_.clear(); mines_told_.clear();
     units_.clear(); evidence_.clear(); air_tasks_.clear(); raids_.clear(); no_patrol_until_.clear(); threatened_sec_.clear(); shots_.clear(); base_notes_.clear(); flying_.clear(); inquiries_.clear(); looked_into_.clear(); asked_.clear(); next_think_sec_ = 0.0;
     return std::move(orders_);
 }
@@ -126,7 +130,7 @@ bool ComputerCommander::look(const SnapshotPacket& picture) {
     now_ = picture.sim_time_sec;
     if (now_ < next_think_sec_) return false;
     next_think_sec_ = now_ + THINK_SEC;
-    buoys_ = picture.buoys;
+    buoys_ = picture.buoys; mine_marks_ = picture.mines;
     sunk_.clear();
     for (const auto& marker : picture.sunk) if (marker.affiliation != ContactAffiliation::Friendly) sunk_.push_back(marker.id);
     std::erase_if(trails_, [&](const Trail& t) { return t.enemy && std::find(sunk_.begin(), sunk_.end(), t.enemy) != sunk_.end(); });

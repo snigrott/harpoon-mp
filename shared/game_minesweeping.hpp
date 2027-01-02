@@ -44,6 +44,7 @@ inline std::string gear_text(uint8_t mask) {
 // A wire cuts the cable of any moored mine. An influence sweep has to have what every fuze waits for; nothing does for
 // pressure, for more than two fuzes or for the newest mines.
 inline bool sweeps(uint8_t mask, const Type& t) {
+    if (t.rises()) return false; // GR-129: too deep for a wire, and it waits for the real thing.
     if (t.moored && (mask & WIRE)) return true;
     if (t.contact() || (t.fuzes & PRESSURE) || t.generation > MAX_SWEEP_GENERATION) return false;
     uint8_t needed = 0;
@@ -81,7 +82,7 @@ inline double swept_share(const SweepRules& s, const Lane& lane, const Type& t) 
     if (lane.no_mines) return 0.0;
     double wire = 0.0, influence = 0.0;
     for (size_t mask = 1; mask < lane.passes.size(); ++mask) {
-        if (t.moored && (mask & WIRE)) wire += lane.passes[mask];
+        if (t.moored && !t.rises() && (mask & WIRE)) wire += lane.passes[mask];
         else if (sweeps(static_cast<uint8_t>(mask), t)) influence += lane.passes[mask];
     }
     const auto row = static_cast<size_t>(std::clamp(t.generation, 1, MAX_SWEEP_GENERATION) - 1);

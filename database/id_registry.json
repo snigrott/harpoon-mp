@@ -2178,6 +2178,27 @@
       "purpose": "Base for the helicopter of Tutorial 5 (GR-127)"
     },
     {
+      "id": 999000310,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000310_mk_60_captor.json",
+      "name": "Mk 60 CAPTOR",
+      "purpose": "Special mines (GR-129)"
+    },
+    {
+      "id": 999000311,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000311_mk_67_slmm.json",
+      "name": "Mk 67 SLMM",
+      "purpose": "Special mines (GR-129)"
+    },
+    {
+      "id": 999000312,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000312_pmr_2.json",
+      "name": "PMR-2",
+      "purpose": "Special mines (GR-129)"
+    },
+    {
       "id": 999000450,
       "entity_type": "weapon",
       "path": "database/weapons/999000450_s_5.json",

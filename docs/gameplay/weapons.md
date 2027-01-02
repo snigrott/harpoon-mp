@@ -51,6 +51,20 @@ Some units carry mines, if the scenario says so. Right-click the unit, choose **
 
 Exact numbers: [GR-113](../../rules/GR-113-mines.md).
 
+### Special mines
+
+- **Mk 60 CAPTOR** holds a torpedo and lets it go at a submarine that passes within half a mile. It does not ask whose.
+- **Mk 67** leaves a submarine's torpedo tubes and swims up to 4.9 nm by itself. Go near enough to both ends of the line, then order it like any other. You need not sail the line.
+- **PMR-2** sends up a rocket at submarines. Ships can pass.
+- **Mk 6** has a wire above it, which sets it off as well, with less effect.
+- CAPTOR and PMR-2 cannot be swept, only hunted.
+
+**Fields switched from the shore:** right-click the empty sea, choose **Mines on the Map** and switch the field off for your own ships, then on again. If the station that does it is destroyed, the field is dead.
+
+**The computer** lays and sweeps where its scenario says so, sends a free sweeper ahead where mines were met on a route, and switches its controlled fields. Where there is land on both sides of a mined place, ships on a route wait outside until a lane is safe.
+
+Exact numbers: [GR-129](../../rules/GR-129-special-mines.md).
+
 ### Sweeping mines
 
 Minesweepers and some helicopters clear a lane. Right-click the unit, choose **Sweep or Hunt Mines**, the gear and the number of passes, then click both ends of the lane, a little outside the mines. Or choose a lane that is there already: passes of several units add up.

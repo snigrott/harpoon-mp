@@ -1,0 +1,36 @@
+{
+  "weapon_id": 999000310,
+  "name": "Mk 60 CAPTOR",
+  "category": "mine",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Mark_60_CAPTOR"
+  },
+  "description": "American moored mine that holds a Mk 46 torpedo and releases it at a submarine.",
+  "notes": "Holds a Mk 46; laid by ships, submarines and aircraft (Wikipedia). Water 3,000 ft and hearing 1,000 m from Military Periscope, https://www.scribd.com/document/650964668/w0003695 . ESTIMATED (GR-032): the run of the torpedo as for the ASROC; the generation is ESTIMATED. damage_dp is that of the charge; the torpedo's own record counts.",
+  "game_attributes": {
+    "target_domains": [
+      "subsurface"
+    ],
+    "damage_dp": 68,
+    "payload": {
+      "weapon_id": 2210,
+      "run_nm": 4.0
+    },
+    "mine": {
+      "fuzes": [
+        "acoustic"
+      ],
+      "moored": true,
+      "generation": 3,
+      "max_water_m": 914,
+      "laid_by": [
+        "ship",
+        "submarine",
+        "aircraft"
+      ],
+      "torpedo_reach_nm": 0.54
+    }
+  }
+}

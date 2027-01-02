@@ -9,6 +9,7 @@ using gm::SweepPhase;
 
 namespace {
 constexpr int HUNT_DICE = 0x130100;
+constexpr double CLOSE_NM = 3.0, PASSES_NM = 0.3, WAITS_NM = 1.5;
 bool next_is(const Entity& e, geo::Place at) { return !e.route.empty() && e.route.front().lon == at.lon && e.route.front().lat == at.lat; }
 std::string minutes(double sec) { return std::to_string(std::max(1L, std::lround(sec / 60.0))) + " min"; }
 std::string times(int n) { return std::to_string(n) + (n == 1 ? " pass" : " passes"); }
@@ -90,7 +91,7 @@ void Simulation::report_mines() {
 std::vector<gm::Box> Simulation::mined_places(const Entity& e) const {
     std::vector<gm::Box> all;
     if (e.sweeping.phase != SweepPhase::None && e.sweeping.phase != SweepPhase::Going) return all; // That is its work.
-    for (const auto& f : minefields) if (f.side == e.side && f.id != e.laying.field && f.mines_left() > 0) all.push_back(f.box());
+    for (const auto& f : minefields) if (f.side == e.side && f.id != e.laying.field && f.on && f.mines_left() > 0 && (e.is_submarine ? f.type.against_submarines : f.type.against_ships)) all.push_back(f.box());
     for (const auto& a : mine_areas) if (a.side == e.side && (!a.only_unit || a.only_unit == e.id)) all.push_back(a.box());
     return all;
 }
@@ -141,9 +142,19 @@ Simulation::MineCourse Simulation::course_clear_of_mines(const Entity& e, double
         if (const auto at = mined_at(e, box, here, there, margin); at && *at * all < nearest) { nearest = *at * all; first = &box; }
     }
     if (!first) return {wanted_deg, false, false};
-    const auto round = gm::inside(*first, here, mine_rules.margin_nm) ? std::nullopt : gm::way_round(*first, here, there, margin);
+    // Land farther off is a matter for the lookout.
+    const auto roomy = [&](geo::Place at) {
+        if (at == here || at == there) return true;
+        for (const double course : {0.0, 90.0, 180.0, 270.0}) if (sea_room_nm(at.lon, at.lat, course, PASSES_NM) < PASSES_NM) return false;
+        return !coastline->is_land(at.lat, at.lon);
+    };
+    const auto open = [&](geo::Place a, geo::Place b) {
+        if (!coastline || e.route.empty() || !e.handles_as_ship()) return true;
+        return roomy(a) && roomy(b) && (geo::distance(a, b) > CLOSE_NM || !shore_between(a, b));
+    };
+    const auto round = gm::inside(*first, here, mine_rules.margin_nm) ? std::nullopt : gm::way_round(*first, here, there, margin, open);
     MineCourse best{round ? round->course : wanted_deg, false, true};
-    double shortest = round ? round->nm : 1.0e9;
+    double shortest = round ? round->nm : gm::NO_WAY_NM;
     for (const auto& lane : mine_lanes) {
         if (!lane.open || lane.side != e.side || !crosses(lane, *first)) continue;
         for (const bool backward : {false, true}) {
@@ -156,6 +167,12 @@ Simulation::MineCourse Simulation::course_clear_of_mines(const Entity& e, double
             shortest = way.nm;
             best = {way.course, way.lined_up, true};
         }
+    }
+    // Land on both sides: on towards it, and there she waits until somebody has cleared a lane, out of the way of whoever does.
+    if (round && shortest >= gm::NO_WAY_NM) {
+        for (const auto& lane : mine_lanes)
+            if (!lane.open && lane.side == e.side && crosses(lane, *first)) for (const auto& end : {lane.points.front(), lane.points.back()}) nearest = std::min(nearest, geo::distance(here, end));
+        return {wanted_deg, false, nearest < WAITS_NM, nearest < WAITS_NM};
     }
     return best;
 }
@@ -259,6 +276,7 @@ void Simulation::begin_run(Entity& e) {
 void Simulation::end_sweep(Entity& e, const std::string& why) {
     auto& work = e.sweeping;
     e.route.clear(); e.ordered_speed_kts = 0.0; // It waits there for its next order.
+    if (!e.mine_jobs.empty() && e.mine_jobs.front().sweep) mine_job_over(e, why.starts_with("has "));
     const double wait = stream_sec(e, work.gear);
     if (!work.gear_out() || wait <= 0.0) { work = {}; return tell_damage(e, "MINES", why); }
     work.phase = SweepPhase::Recovering; work.until_sec = sim_time + wait;
@@ -309,6 +327,7 @@ void Simulation::mind_sweeping(Entity& e, double dt_sec) {
     if (work.phase == SweepPhase::None) return;
     const bool still = work.phase == SweepPhase::Streaming || work.phase == SweepPhase::Turning || work.phase == SweepPhase::Neutralizing || work.phase == SweepPhase::Recovering;
     const auto broken_off = [&] {
+        if (!e.mine_jobs.empty() && e.mine_jobs.front().sweep) mine_job_over(e, false);
         if (work.gear_out()) { work.phase = SweepPhase::Towing; tell_damage(e, "MINES", "leaves the lane. The sweep gear is still out: " + std::to_string(std::lround(sweep_limit_kts(e))) + " kt at most"); }
         else { work = {}; tell_damage(e, "MINES", "gives up its work on mines"); }
     };
