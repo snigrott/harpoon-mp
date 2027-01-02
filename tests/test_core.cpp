@@ -21,6 +21,18 @@ static double angular_error_deg(double a, double b) {
 
 int main() {
     {
+        Simulation sim; Entity ship{};
+        ship.dp = ship.max_dp = 100;
+        ship.vertical.domain = OperatingDomain::Surface;
+        sim.apply_hull_damage(ship, 100, "test collision", {game_critical_hits::Cause::Collision});
+        check(ship.alive && ship.dp == 0 && ship.damage.abandoned() && ship.weapons_out());
+        const double until = ship.damage.sinking_at_sec;
+        sim.sim_time = until - 1.0; sim.update_damage(ship, 1.0); check(ship.alive);
+        sim.sim_time = until; sim.update_damage(ship, 1.0); check(!ship.alive);
+        check(game_damage::small_craft(15.0, false) && !game_damage::small_craft(15.0, true));
+        check(game_damage::small_craft_flood_limit(15.0) < game_damage::small_craft_flood_limit(80.0));
+    }
+    {
         double next = -1.0;
         check(!game_damage::repair_ready(0.0, next, true, true, 1.0));
         check(!game_damage::repair_ready(7199.0, next, true, true, 1.0));

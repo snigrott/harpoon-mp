@@ -78,6 +78,13 @@ inline bool repair_ready(double now, double& next, bool quiet, bool work, double
     return true;
 }
 
+// Small, open hulls have less reserve buoyancy than compartmented ships.
+inline bool small_craft(double tonnes, bool submarine) { return !submarine && tonnes > 0.0 && tonnes <= 100.0; }
+inline double small_craft_flood_limit(double tonnes) { return tonnes <= 20.0 ? 8.0 : 14.0; }
+inline double afloat_sec(int roll, double flooding_pct) {
+    return std::clamp(1200.0 + 180.0 * std::clamp(roll, 1, 6) - 30.0 * flooding_pct, 180.0, 2400.0);
+}
+
 // One burst's share of the three-minute figure for the band the target is in.
 inline double gun_burst_damage(const std::vector<GunDamageBand>& bands, double range_nm, double reload_sec) {
     if (bands.empty() || !(reload_sec > 0.0)) return 0.0;
