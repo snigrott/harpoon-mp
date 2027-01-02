@@ -94,10 +94,10 @@ Streaming needs 5 knots or less. Mines with two fuzes need both sweeps at once. 
 
 ## Stage 3: the rest (branch `mines-3`, about 1 hour)
 
-- [ ] The computer lays fields when its mission says so, and sends sweepers ahead.
-- [ ] Fields in the Scenario Editor.
-- [ ] Mines that release a torpedo, mobile mines, antenna mines.
-- [ ] Controlled fields that are switched on and off from the shore.
+- [x] The computer lays fields when its mission says so, and sends sweepers ahead.
+- [x] Fields in the Scenario Editor.
+- [x] Mines that release a torpedo, mobile mines, antenna mines.
+- [x] Controlled fields that are switched on and off from the shore.
 
 ## For Dale to decide
 

@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <nlohmann/json_fwd.hpp>
 #include <optional>
 
 class QAction;
@@ -56,10 +57,16 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override; // Units dropped on the map.
 
 private:
-    enum class Pick { None, AddUnit, CopyUnit, AreaPoint };
+    enum class Pick { None, AddUnit, CopyUnit, AreaPoint, FieldFrom, FieldTo };
     void buildUnitsPage(QTabWidget* tabs);
     void buildSidesPage(QTabWidget* tabs);
     void buildScenarioPage(QTabWidget* tabs);
+    QWidget* buildMinefields(QWidget* page); // GR-129.
+    void refreshMinefields();
+    void editField(const char* key, const std::function<void(nlohmann::ordered_json&)>& change);
+    void placeField(bool fresh);
+    void storeField(double lon, double lat);
+    std::map<int, QString> mineNames() const;
     void pick(Pick what, const QString& prompt);
     void picked(double x, double y);
     template<class Change> void edit(const std::string& what, Change change);
@@ -163,6 +170,16 @@ private:
     QComboBox* regard_[2]{};
     StrategyPanel* strategy_{nullptr};
     RulesPanel* rules_{nullptr};
+    struct MineKind { int id = 0; QString name; double least = 50, most = 2000; bool moored = false; };
+    std::vector<MineKind> mineKinds_;
+    QWidget* fieldForm_{nullptr};
+    QComboBox *field_{nullptr}, *mineKind_{nullptr}, *fieldStation_{nullptr};
+    QSpinBox *fieldLines_{nullptr}, *fieldSpacing_{nullptr}, *fieldGap_{nullptr}, *fieldDepth_{nullptr};
+    QCheckBox *fieldControlled_{nullptr}, *fieldOn_{nullptr};
+    QPushButton *moveField_{nullptr}, *deleteField_{nullptr};
+    QLabel* fieldText_{nullptr};
+    bool freshField_{false};
+    double fieldLon_{0.0}, fieldLat_{0.0}; // The first end, until the second is clicked.
     std::string chosenMission_; // Empty: the units without one.
     QComboBox *mission_{nullptr}, *ruleScope_{nullptr};
     QPushButton* deleteMission_{nullptr};

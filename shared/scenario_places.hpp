@@ -57,6 +57,8 @@ template<class Json> void convert(Json& root, bool rounded) {
         for (auto& unit : root["units"]) {
             if (!unit.is_object()) continue;
             if (unit.contains("position")) to_degrees(unit["position"], chart, rounded);
+            if (unit.contains("mine_work") && unit["mine_work"].is_array()) for (auto& job : unit["mine_work"]) // GR-129.
+                if (job.is_object()) for (const char* key : {"from", "to"}) if (job.contains(key)) to_degrees(job[key], chart, rounded);
             if (unit.contains("route") && unit["route"].is_array()) for (auto& point : unit["route"]) to_degrees(point, chart, rounded);
         }
     if (root.contains("sides") && root["sides"].is_array())

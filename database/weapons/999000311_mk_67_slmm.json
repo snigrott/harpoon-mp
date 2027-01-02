@@ -1,0 +1,33 @@
+{
+  "weapon_id": 999000311,
+  "name": "Mk 67 SLMM",
+  "category": "mine",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://man.fas.org/dod-101/sys/ship/weaps/mk-67.htm"
+  },
+  "description": "American bottom mine that swims to its place, made from a Mk 37 torpedo.",
+  "notes": "Charge 330 lb and water of 600 ft from https://www.twz.com/41309/navy-offers-glimpse-of-its-submarine-launched-mine-capabilities-in-the-mediterranean . ESTIMATED (GR-032): how far it swims, as the Mk 37 torpedo it is made from: 10,000 yards at 26 knots (https://navweaps.com/Weapons/WTUS_PostWWII.php); the seismic fuze counts as acoustic; HBX-3 for the charge; the generation.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "subsurface"
+    ],
+    "damage_dp": 108,
+    "mine": {
+      "fuzes": [
+        "magnetic",
+        "acoustic"
+      ],
+      "moored": false,
+      "generation": 3,
+      "max_water_m": 183,
+      "laid_by": [
+        "submarine"
+      ],
+      "mobile_nm": 4.9,
+      "mobile_kts": 26
+    }
+  }
+}

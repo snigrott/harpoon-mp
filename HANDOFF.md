@@ -25,7 +25,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | **ChatGPT — Server startup** | Nothing open | None | SM1–SM8 complete; startup modernization done |
 | **ChatGPT — Norway 1940** | N1; period Norwegian naval catalogue, linked records, images and scenario data; IDs 999000579–599 reserved | `catalogue/norway-naval-n1` | First batch in PR #289; remaining six hull profiles pending; no shared engine changes; N2/N3 follow N1 |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
-| **Mines** | X4, stage 3: the computer lays and sweeps, fields in the Scenario Editor, controlled, mobile, antenna and torpedo mines. Files: the mines files, `shared/doctrine/` for mines only (a new file), `client/v2/ScenarioEditor*` | `mines-3` | Claimed January 2, 2027 at the owner's direction. Takes GR-129 and catalogue ids from 999000310 |
+| **Mines** | Nothing at the moment | None open | X4 is done: all three stages |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
 | **Rulebook** (Dale's chat on the rulebook) | A9, then X5, W26 and W5 with D2. Agreed with the owner | None open | A12, A13, W24, W27 and W28 are done |
 
@@ -131,7 +131,6 @@ Detection, classification and identification change only where they break the ga
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| X4 | Mines. Built: fields, laying, hits (GR-113), known fields, sweeping and hunting (GR-127). Left: the computer, the editor and special mines (stage 3) | 13 | L | Mines | See [Mines](#mines-x4) |
 | X5 | Naval gunfire support: spotting, barrages and single targets on land. Bases can be shelled already (GR-069). | 11.4 | M | Rulebook, later |  |
 | X6 | Ports as targets | 11.7 | M |  |  |
 
@@ -294,7 +293,7 @@ Small. Take one along with other work on the same file.
 
 ### Mines (X4)
 
-[docs/PLAN_MINES.md](docs/PLAN_MINES.md) has the rules, the three stages and which files are whose. **Stages 1 and 2 are built** ([GR-113](rules/GR-113-mines.md), [GR-127](rules/GR-127-minesweeping.md)), with the training scenarios `tutorial_4_mines.json` and `tutorial_5_minesweeping.json`. Their numbers were compared with chapter 13. Nobody has clicked through the menus in a live game yet. Another session is on weapons, strikes and air combat: keep to the file split. The rulebook is not in the repository and must not be added.
+[docs/PLAN_MINES.md](docs/PLAN_MINES.md) has the rules, the three stages and which files are whose. **All three are built** ([GR-113](rules/GR-113-mines.md), [GR-127](rules/GR-127-minesweeping.md), [GR-129](rules/GR-129-special-mines.md)), with `tutorial_4_mines.json`, `tutorial_5_minesweeping.json` and `mines_off_kildin_1989.json`. Their numbers were compared with chapter 13. Nobody has clicked through the menus in a live game yet. Another session is on weapons, strikes and air combat: keep to the file split. The rulebook is not in the repository and must not be added.
 
 The owner's answers to the three questions at the end of the plan. **They replace the plan's defaults** where the two differ:
 
@@ -324,7 +323,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 10 Submarine warfare | 10.1–10.5 | Torpedo attacks, guided and unguided | W7 |
 | 11 Strikes on land targets | First look | Bases with parts, repair and air defenses; missiles, shells and bombs against them (GR-117, GR-118) | X5, X6 |
 | 12 Electronic warfare | First look | Jammers and decoys of ships and submarines | E2, E3 |
-| 13 Mines | 13.1–13.7 | Fields, laying, hits (GR-113), sweeping and hunting (GR-127) | X4, stage 3 |
+| 13 Mines | 13.1–13.7 | Fields, laying, hits (GR-113), sweeping and hunting (GR-127), special mines and the computer (GR-129) | – |
 | 14 Damage | First look | Damage, critical hits, fire, flooding, armor, sinking | D1–D5 |
 
 ## To be tried by people
@@ -442,6 +441,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 ### Computer players and doctrine
 
+- X4. Mines, all three stages (GR-113, GR-127, GR-129)
 - C1. Escorts, air patrols, tankers, jamming aircraft with a strike, and helicopters that take fuel from ships (GR-126)
 - C2, and the strikes of C9. The computer attacks bases with bombs, missiles and guns, by a rule of engagement of its own (GR-125)
 - C12. Play styles tied to doctrine: normal (default), sneaky, bold, conservative, with default rules for each side. Set by the scenario, changeable by the host, shown to everybody (GR-104)
@@ -540,6 +540,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2027-01-01 | Claude, for Dale (rulebook session) | Air defense of ships by rating and reaction time, and steered missiles that can miss (A13, W24, W27, GR-128). Also a crash when a slow missile came at a ship with no gun to bear. |
 | 2027-01-01 | Claude, for Dale (Harpoon sources) | A12 (GR-017): aircraft drop homing torpedoes at no more than half their full speed, and the computer's pilots slow down for it. Protocol 110. |
 | 2027-01-01 | Claude, for Dale (Harpoon sources) | W28 (GR-018): submerged boats fire missiles only at 3 to 10 kt, and computer captains slow down for it. Protocol 111. |
+| 2027-01-02 | Claude, for Lunhoa (mines session) | Mines, stage 3 (X4, GR-129), and with it all of X4: torpedo, rocket, mobile and antenna mines, controlled fields, `mine_work` in scenarios, the computer sweeps ahead and switches fields, minefields in the Scenario Editor, *Mines off Kildin, 1989*. Ships wait where land leaves no way round mines. Protocol 112. Catalogue ids 999000310 to 999000312. |
 
 - Norway aviation follow-up (PR #269): IDs 999000536–999000578 allocated; unused 579–599 released on merge. Historical period carrier, land and maritime aircraft, facilities, four submarine classes, mine and free bombs added; depth-charge runtime omitted pending ASW engine work. Sources and limitations in [catalogue notes](docs/NORWAY_1940_CATALOG.md). No shared engine code changed.
 

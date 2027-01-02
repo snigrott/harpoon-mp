@@ -1143,13 +1143,13 @@ void TacticalPlotWidget::drawMines(QPainter& p) {
             continue;
         }
         QColor shade = color;
-        shade.setAlpha(field.left ? 45 : 15);
+        shade.setAlpha(field.left && field.on ? 45 : 15);
         p.setBrush(QBrush(shade));
         p.setPen(QPen(color, 1.3, field.armed ? Qt::SolidLine : Qt::DashLine));
         p.drawPolygon(box);
         if (std::max(around.width(), around.height()) < 24.0) continue; // Too small on the map for words.
         p.setPen(color);
-        p.drawText(QPointF(around.right() + 5.0, around.center().y() + 4.0), QString("%1: %2 of %3 mines").arg(QString::fromUtf8(field.name)).arg(field.left).arg(field.laid));
+        p.drawText(QPointF(around.right() + 5.0, around.center().y() + 4.0), QString("%1: %2 of %3 mines").arg(QString::fromUtf8(field.name)).arg(field.left).arg(field.laid) + (field.controlled ? field.on ? ", switched on" : ", switched off" : ""));
     }
     p.restore();
 }

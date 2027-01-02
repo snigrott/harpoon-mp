@@ -36,6 +36,10 @@ inline game_mines::Settings read(const nlohmann::json& j) {
     }
     if (before != 1.0) throw std::runtime_error("damage_shares must end at 1.0");
     s.shallow_share = number(j, "shallow_share", 0.0, 1.0);
+    const auto& special = j.at("special"); // GR-129.
+    s.antenna_ship = number(special, "antenna_ship_share", 0.0, 1.0); s.antenna_submarine = number(special, "antenna_submarine_share", 0.0, 1.0);
+    s.rocket_full = number(special, "rocket_full_to", 0.0, 1.0); s.rocket_else = number(special, "rocket_else_share", 0.0, 1.0);
+    s.torpedo_most_yd = number(special, "torpedo_most_spacing_yd", 100.0, 40000.0);
     s.least_contact_yd = number(j.at("least_spacing_yd"), "contact", 1.0, 2000.0); s.least_influence_yd = number(j.at("least_spacing_yd"), "influence", 1.0, 2000.0);
     s.most_yd = number(j, "most_spacing_yd", 100.0, 10000.0);
     const auto& air = j.at("aircraft_spacing_yd");
@@ -138,6 +142,16 @@ inline game_mines::Type read_type(const nlohmann::json& record) {
         t.generation = static_cast<int>(number(mine, "generation", 1.0, 4.0));
         t.max_water_m = number(mine, "max_water_m", 1.0, 11000.0);
         t.damage_dp = number(game, "damage_dp", 0.1, 10000.0);
+        if (const auto domains = game.find("target_domains"); domains != game.end()) {
+            const auto has = [&](const char* word) { return std::find(domains->begin(), domains->end(), word) != domains->end(); };
+            t.against_ships = has("surface"); t.against_submarines = has("subsurface");
+        }
+        t.antenna = mine.value("antenna", false); t.rocket = mine.value("rocket", false);
+        if (mine.contains("torpedo_reach_nm")) t.torpedo_reach_nm = number(mine, "torpedo_reach_nm", 0.01, 20.0);
+        if (mine.contains("mobile_nm")) { t.mobile_nm = number(mine, "mobile_nm", 0.1, 100.0); t.mobile_kts = number(mine, "mobile_kts", 1.0, 100.0); }
+        if (t.antenna && !t.contact()) throw std::runtime_error("only a contact mine has an antenna");
+        if (t.mobile_nm > 0.0 && (t.moored || t.laid_by != game_mines::BY_SUBMARINE)) throw std::runtime_error("a mobile mine lies on the bottom and comes from a submarine");
+        if (t.torpedo() != game.contains("payload")) throw std::runtime_error("a torpedo mine needs torpedo_reach_nm and a payload");
         if (t.contact() && (t.fuzes != game_mines::CONTACT || !t.moored)) throw std::runtime_error("a contact mine is moored and has no other fuze");
     } catch (const std::exception& e) { throw std::runtime_error("mine " + t.name + ": " + e.what()); }
     return t;

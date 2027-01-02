@@ -2180,6 +2180,24 @@
       "charge_kg": 145,
       "explosive": "tnt",
       "fuze": "contact"
+    },
+    {
+      "record": "weapons/999000310_mk_60_captor.json",
+      "charge_kg": 44,
+      "explosive": "pbxn103",
+      "fuze": "influence"
+    },
+    {
+      "record": "weapons/999000311_mk_67_slmm.json",
+      "charge_kg": 150,
+      "explosive": "hbx3",
+      "fuze": "influence"
+    },
+    {
+      "record": "weapons/999000312_pmr_2.json",
+      "charge_kg": 300,
+      "explosive": "soviet",
+      "fuze": "influence"
     }
   ]
 }

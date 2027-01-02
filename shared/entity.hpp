@@ -362,6 +362,10 @@ struct Entity {
     std::vector<game_mines::Stock> mines; // GR-113, with the next two.
     game_mines::Layer mine_layer = game_mines::Layer::Other;
     game_mines::Laying laying;
+    std::vector<game_mines::Job> mine_jobs; // GR-129: from the scenario, the present one first.
+    bool mine_job_begun = false, mine_job_waits = false; // It was interrupted: the computer says when to go on.
+    std::vector<RoutePoint> after_mine_jobs;  // The way it had before, and how fast.
+    double after_mine_kts = 0.0;
     uint8_t sweep_fit = 0;         // GR-127: its gear against mines, with the next two.
     bool sweeps_both = false, mines_reported = false;
     game_mines::Sweeping sweeping;

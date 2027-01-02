@@ -707,6 +707,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
             }
             read_air_operations(ent, ship, attrs, unit, starts_aboard);
             read_mines_aboard(ent, attrs, unit);
+            read_mine_jobs(ent, unit);
             ent.armor = game_armor::read(attrs);
             ent.gunnery_standard = attrs.value("gunnery_standard", ent.gunnery_standard);
             if (ent.gunnery_standard < 4 || ent.gunnery_standard > 6) throw std::runtime_error("invalid gunnery_standard");
@@ -1281,17 +1282,20 @@ nlohmann::json Simulation::with_loadout(nlohmann::json record, const nlohmann::j
         "' has an unsupported loadout; its database record has no such one");
 }
 
+// A number of a weapon's record: above zero, or not there.
+static double weapon_number(const nlohmann::json& object, const char* key, double fallback) {
+    const auto it = object.find(key);
+    if (it == object.end() || it->is_null()) return fallback;
+    const double value = it->get<double>();
+    if (!std::isfinite(value) || value <= 0.0)
+        throw std::runtime_error(std::string("invalid weapon field: ") + key);
+    return value;
+}
+
 void Simulation::load_employment_data(WeaponInventoryItem& item, const nlohmann::json& ga,
         const nlohmann::json& fire_control, const std::map<int, nlohmann::json>& weapons, bool) {
     namespace rules = game_weapon_employment;
-    const auto number = [](const nlohmann::json& object, const char* key, double fallback) {
-        const auto it = object.find(key);
-        if (it == object.end() || it->is_null()) return fallback;
-        const double value = it->get<double>();
-        if (!std::isfinite(value) || value <= 0.0)
-            throw std::runtime_error(std::string("invalid weapon field: ") + key);
-        return value;
-    };
+    const auto& number = weapon_number;
     const auto listed = [&](const char* key, const char* value) {
         const auto it = fire_control.find(key);
         return it != fire_control.end() && it->is_array() &&
@@ -1353,33 +1357,42 @@ void Simulation::load_employment_data(WeaponInventoryItem& item, const nlohmann:
     item.sea_skimmer_partial = ga.value("sea_skimmer_partial", false);
     const auto payload = ga.find("payload");
     if (payload == ga.end() || payload->is_null()) return;
-    const int payload_id = payload->at("weapon_id").get<int>();
+    item.payload = read_payload(*payload, weapons);
+    item.carrier_altitude_m = number(*payload, "carrier_altitude_m", 0.0);
+    item.has_payload = item.payload.payload_speed_kts > 0.0 && item.payload.payload_damage_dp > 0.0 &&
+        item.payload.payload_run_nm > 0.0 && item.carrier_altitude_m > 0.0;
+}
+
+// The torpedo that a weapon carries, as payload_* fields.
+MunitionProfile Simulation::read_payload(const nlohmann::json& payload, const std::map<int, nlohmann::json>& weapons) {
+    namespace rules = game_weapon_employment;
+    MunitionProfile carried;
+    const auto& number = weapon_number;
+    const int payload_id = payload.at("weapon_id").get<int>();
     const auto record = weapons.find(payload_id);
     if (record == weapons.end() || record->second.value("category", std::string{}) != "torpedo")
         throw std::runtime_error("weapon payload " + std::to_string(payload_id) + " is not a catalogued torpedo");
     const auto attributes = record->second.value("game_attributes", nlohmann::json::object());
-    item.payload.payload_name = record->second.value("name", std::string("Torpedo"));
-    item.payload.payload_speed_kts = number(attributes, "speed_kts", 0.0);
-    item.payload.payload_damage_dp = number(attributes, "damage_dp", 0.0);
-    item.payload.payload_caliber_mm = number(attributes, "caliber_mm", 0.0);
-    item.payload.payload_contact_fuze = attributes.value("contact_fuze", false);
-    item.payload.payload_submarine_damage_dp = number(attributes, "submarine_damage_dp", 0.0);
-    item.payload.payload_seeker_range_nm =
+    carried.payload_name = record->second.value("name", std::string("Torpedo"));
+    carried.payload_speed_kts = number(attributes, "speed_kts", 0.0);
+    carried.payload_damage_dp = number(attributes, "damage_dp", 0.0);
+    carried.payload_caliber_mm = number(attributes, "caliber_mm", 0.0);
+    carried.payload_contact_fuze = attributes.value("contact_fuze", false);
+    carried.payload_submarine_damage_dp = number(attributes, "submarine_damage_dp", 0.0);
+    carried.payload_seeker_range_nm =
         number(attributes, "acoustic_seeker_range_nm", rules::TORPEDO_SEEKER_RANGE_NM);
-    item.payload.payload_guidance_generation = attributes.value("guidance_generation", 3);
-    item.payload.payload_hit_probability =
+    carried.payload_guidance_generation = attributes.value("guidance_generation", 3);
+    carried.payload_hit_probability =
         std::min(1.0, number(attributes, "hit_probability", rules::TORPEDO_HIT_PROBABILITY));
-    item.payload.payload_max_target_depth_m = number(attributes, "target_depth_max_m", 0.0);
+    carried.payload_max_target_depth_m = number(attributes, "target_depth_max_m", 0.0);
     for (const auto& domain : attributes.value("target_domains", nlohmann::json::array()))
-        if (domain.is_string()) item.payload.payload_target_domains.push_back(domain.get<std::string>());
-    item.payload.payload_run_nm = number(*payload, "run_nm", 0.0);
+        if (domain.is_string()) carried.payload_target_domains.push_back(domain.get<std::string>());
+    carried.payload_run_nm = number(payload, "run_nm", 0.0);
     // GR-040: a released torpedo is close to its target. It uses the fastest setting that covers its run.
     for (const auto& setting : attributes.value("range_speed_profile", nlohmann::json::array()))
-        if (number(setting, "range_nm", 0.0) >= item.payload.payload_run_nm)
-            item.payload.payload_speed_kts = std::max(item.payload.payload_speed_kts, number(setting, "speed_kts", 0.0));
-    item.carrier_altitude_m = number(*payload, "carrier_altitude_m", 0.0);
-    item.has_payload = item.payload.payload_speed_kts > 0.0 && item.payload.payload_damage_dp > 0.0 &&
-        item.payload.payload_run_nm > 0.0 && item.carrier_altitude_m > 0.0;
+        if (number(setting, "range_nm", 0.0) >= carried.payload_run_nm)
+            carried.payload_speed_kts = std::max(carried.payload_speed_kts, number(setting, "speed_kts", 0.0));
+    return carried;
 }
 
 bool Simulation::has_gr017_employment(const WeaponInventoryItem& item, bool has_launch_performance) {

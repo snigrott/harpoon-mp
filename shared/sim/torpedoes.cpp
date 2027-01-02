@@ -506,6 +506,41 @@ void Simulation::deploy_torpedo_decoy(Entity& target, MunitionProfile& torpedo, 
     }
 }
 
+// A homing torpedo that something else has carried here: a rocket, or a mine (GR-129).
+Entity Simulation::payload_torpedo(const MunitionProfile& carried, Side side, uint32_t launcher, geo::Place at, double heading, const MissileLaunchSolution& launch) {
+    Entity torpedo{};
+    torpedo.id = next_id++;
+    torpedo.side = side;
+    torpedo.is_missile = true;
+    torpedo.radar_signature = RadarSignature::VerySmall;
+    std::snprintf(torpedo.name, sizeof(torpedo.name), "%s", carried.payload_name.c_str());
+    torpedo.lon = at.lon; torpedo.lat = at.lat;
+    torpedo.heading_deg = heading;
+    torpedo.speed_kts = carried.payload_speed_kts;
+    torpedo.missile_damage_dp = std::max(1, static_cast<int>(std::lround(carried.payload_damage_dp)));
+    torpedo.fuel_remaining_nm = torpedo.missile_initial_fuel_nm = carried.payload_run_nm;
+    torpedo.missile_launcher_id = launcher;
+    torpedo.missile_launch = launch;
+    torpedo.missile_launch.aim_reached = true;
+    torpedo.missile_guidance = MissileGuidance::Search;
+    torpedo.munition.kind = Munition::Torpedo;
+    torpedo.munition.caliber_mm = carried.payload_caliber_mm;
+    torpedo.munition.contact_fuze = carried.payload_contact_fuze;
+    torpedo.munition.submarine_damage_dp = carried.payload_submarine_damage_dp;
+    torpedo.munition.intended_target_id = carried.intended_target_id;
+    torpedo.munition.target_domains = carried.payload_target_domains;
+    torpedo.munition.hit_probability = carried.payload_hit_probability;
+    torpedo.munition.max_target_depth_m = carried.payload_max_target_depth_m;
+    torpedo.munition.seeker_range_nm = carried.payload_seeker_range_nm;
+    torpedo.munition.guidance_generation = carried.payload_guidance_generation;
+    torpedo.munition.dropped = true;
+    make_torpedo_body(torpedo);
+    if (const Entity* aimed = find_by_id(torpedo.munition.intended_target_id)) watch_target(torpedo.munition, *aimed);
+    torpedo.vertical.depth_m = game_vertical_motion::TORPEDO_RUN_DEPTH_M;
+    torpedo.munition.search_depth_m = torpedo_search_depth_m(torpedo.munition, true, torpedo.lon, torpedo.lat);
+    return torpedo;
+}
+
 std::optional<Entity> Simulation::update_asw_flight(Entity& shot, double dt_sec) {
     namespace rules = game_weapon_employment;
     auto& launch = shot.missile_launch;
@@ -534,37 +569,8 @@ std::optional<Entity> Simulation::update_asw_flight(Entity& shot, double dt_sec)
             (hit_any ? " — explosion heard at the datum" : " — no result"));
         return std::nullopt;
     }
-    Entity torpedo{};
-    torpedo.id = next_id++;
-    torpedo.side = shot.side;
-    torpedo.is_missile = true;
-    torpedo.radar_signature = RadarSignature::VerySmall;
-    std::snprintf(torpedo.name, sizeof(torpedo.name), "%s", shot.munition.payload_name.c_str());
-    torpedo.lon = shot.lon; torpedo.lat = shot.lat;
-    torpedo.heading_deg = shot.heading_deg;
-    torpedo.speed_kts = shot.munition.payload_speed_kts;
-    torpedo.missile_damage_dp = std::max(1, static_cast<int>(std::lround(shot.munition.payload_damage_dp)));
-    torpedo.fuel_remaining_nm = torpedo.missile_initial_fuel_nm = shot.munition.payload_run_nm;
-    torpedo.missile_launcher_id = shot.missile_launcher_id;
+    Entity torpedo = payload_torpedo(shot.munition, shot.side, shot.missile_launcher_id, geo::place(shot), shot.heading_deg, launch);
     torpedo.fired_at_id = shot.fired_at_id;
-    torpedo.missile_launch = launch;
-    torpedo.missile_launch.aim_reached = true;
-    torpedo.missile_guidance = MissileGuidance::Search;
-    torpedo.munition.kind = Munition::Torpedo;
-    torpedo.munition.caliber_mm = shot.munition.payload_caliber_mm;
-    torpedo.munition.contact_fuze = shot.munition.payload_contact_fuze;
-    torpedo.munition.submarine_damage_dp = shot.munition.payload_submarine_damage_dp;
-    torpedo.munition.intended_target_id = shot.munition.intended_target_id;
-    torpedo.munition.target_domains = shot.munition.payload_target_domains;
-    torpedo.munition.hit_probability = shot.munition.payload_hit_probability;
-    torpedo.munition.max_target_depth_m = shot.munition.payload_max_target_depth_m;
-    torpedo.munition.seeker_range_nm = shot.munition.payload_seeker_range_nm;
-    torpedo.munition.guidance_generation = shot.munition.payload_guidance_generation;
-    torpedo.munition.dropped = true;
-    make_torpedo_body(torpedo);
-    if (const Entity* aimed = find_by_id(torpedo.munition.intended_target_id)) watch_target(torpedo.munition, *aimed);
-    torpedo.vertical.depth_m = game_vertical_motion::TORPEDO_RUN_DEPTH_M;
-    torpedo.munition.search_depth_m = torpedo_search_depth_m(torpedo.munition, true, torpedo.lon, torpedo.lat);
     log_event("ASW PAYLOAD: #%u %s released #%u %s", shot.id, shot.name, torpedo.id, torpedo.name);
     side_weapon_event(shot.side, std::string("ASW PAYLOAD: ") + torpedo.name + " in the water");
     return torpedo;

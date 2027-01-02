@@ -233,6 +233,7 @@ public:
     static nlohmann::json with_loadout(nlohmann::json record, const nlohmann::json& unit);
     static void load_employment_data(WeaponInventoryItem& item, const nlohmann::json& ga,
             const nlohmann::json& fire_control, const std::map<int, nlohmann::json>& weapons, bool);
+    static MunitionProfile read_payload(const nlohmann::json& payload, const std::map<int, nlohmann::json>& weapons);
     static bool has_gr017_employment(const WeaponInventoryItem& item, bool has_launch_performance);
     void use_sea_depths(std::shared_ptr<const SeaDepths> map);
 
@@ -443,6 +444,16 @@ public:
     void read_mine_records(const std::filesystem::path& root, const std::map<int, nlohmann::json>& weapons);
     void read_mines_aboard(Entity& e, const nlohmann::json& attrs, const nlohmann::json& unit) const;
     void read_minefields(const nlohmann::json& root);
+    // GR-129.
+    std::map<int, MunitionProfile> mine_payloads; // Of torpedo mines, by record.
+    std::vector<Entity> mine_torpedoes;           // Released in this step.
+    void read_mine_jobs(Entity& e, const nlohmann::json& unit) const;
+    void mind_mine_jobs(Entity& e);
+    void mine_job_over(Entity& e, bool done);
+    void launch_mobile_mines(Entity& e);
+    void release_from_mine(const Entity& target, const game_mines::Field& f, geo::Place at, double dice);
+    void switch_field(Side side, uint32_t id, bool on);
+    void mind_stations();
     uint32_t add_field(game_mines::Field f);
     void order_mines(Entity& e, const CommandPacket& cmd);
     void stop_laying(Entity& e, const char* why);
@@ -461,7 +472,7 @@ public:
     void report_mines();
     std::vector<game_mines::Box> mined_places(const Entity& e) const;
     std::optional<double> mined_at(const Entity& e, const game_mines::Box& box, geo::Place here, geo::Place there, double margin_nm) const;
-    struct MineCourse { double course_deg = 0.0; bool in_lane = false, turns = false; };
+    struct MineCourse { double course_deg = 0.0; bool in_lane = false, turns = false, waits = false; }; // waits: no way round, and no lane yet.
     MineCourse course_clear_of_mines(const Entity& e, double wanted_deg) const;
     bool mines_known() const { return !minefields.empty() || !mine_areas.empty(); }
     double lane_share(const game_mines::Field& f, size_t line, geo::Place at) const;
@@ -644,6 +655,7 @@ public:
 
     // ---- Torpedoes: sim/torpedoes.cpp ----
     static void make_torpedo_body(Entity& torpedo);
+    Entity payload_torpedo(const MunitionProfile& carried, Side side, uint32_t launcher, geo::Place at, double heading, const MissileLaunchSolution& launch);
     static const TorpedoSetting& torpedo_setting(const MunitionProfile& torpedo, TorpedoSpeed speed);
     static TorpedoSpeed torpedo_speed_of(const Entity& torpedo);
     static bool set_torpedo_speed(Entity& torpedo, TorpedoSpeed speed);

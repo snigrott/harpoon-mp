@@ -1,0 +1,30 @@
+{
+  "weapon_id": 999000312,
+  "name": "PMR-2",
+  "category": "mine",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://myownonpmirror.com/arms/russia/ru_mines.html"
+  },
+  "description": "Soviet moored mine of 1973 that sends up a rocket at a submarine.",
+  "notes": "Laid through torpedo tubes, against submarines, 400 m of water and a charge of 300 kg from the table named as the source, whose columns are not explained. ESTIMATED (GR-032): damage from the charge; third generation as Military Periscope says. Rated as a rocket without a seeker.",
+  "game_attributes": {
+    "target_domains": [
+      "subsurface"
+    ],
+    "damage_dp": 159,
+    "mine": {
+      "fuzes": [
+        "acoustic"
+      ],
+      "moored": true,
+      "generation": 3,
+      "max_water_m": 400,
+      "laid_by": [
+        "submarine"
+      ],
+      "rocket": true
+    }
+  }
+}

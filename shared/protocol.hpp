@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 111;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 112;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 // Name: calls the unit's group by name; without one, the server suggests another.
@@ -483,11 +483,12 @@ struct CommandPacket {
     uint8_t call_up = 0; // GR-043: signal a submerged vehicle to come up and report. Such an order does nothing else.
     uint8_t ask_identity = 0; // GR-102: ask target_contact_handle by radio who it is. Such an order does nothing else.
     // GR-113. 1: lay mine_type (a catalogue number) from one place to the other. 2: stop. Such an order does nothing else.
-    uint8_t lay_mines = 0;
+    uint8_t lay_mines = 0; // 3: go on with the work the scenario has given (GR-129).
     uint32_t mine_type = 0;
     uint16_t mine_spacing_yd = 0;
     float mine_from_lon = 0.0f, mine_from_lat = 0.0f, mine_to_lon = 0.0f, mine_to_lat = 0.0f;
     // GR-127, with the places above. mark_mines: 1 a mined area, 2 a safe lane, mine_spacing_yd wide; 3 takes mine_mark_id away.
+    // GR-129: 4 and 5 switch the controlled field mine_mark_id on and off.
     // It is the whole side's. sweep_mines: 1 sweep or hunt along the line, 2 stop. Such an order does nothing else.
     uint8_t mark_mines = 0, sweep_mines = 0, sweep_gear = 0, sweep_passes = 1;
     uint32_t mine_mark_id = 0;
@@ -546,7 +547,7 @@ enum class SeekerState : uint8_t { Silent = 0, Searching = 1, Locked = 2 };
 
 // GR-113. Mines of one type aboard an own unit.
 inline constexpr size_t MAX_MINE_KINDS = 4;
-struct MinesAboard { uint32_t type = 0; uint16_t count = 0, least_yd = 0; char name[24]{}; };
+struct MinesAboard { uint32_t type = 0; uint16_t count = 0, least_yd = 0, most_yd = 0; char name[24]{}; };
 
 struct TrackState {
     uint64_t id; // Own units: Entity.id. Non-friendly contacts: opaque side-scoped handle.
@@ -746,6 +747,7 @@ struct TrackState {
     uint8_t mission = 0;        // Own units only.
     uint8_t has_buoys = 0, buoys_passive = 0, buoys_active = 0; // GR-110. Own aircraft.
     uint8_t mine_kinds = 0, laying_mines = 0; // GR-113. Own units.
+    uint8_t mine_jobs = 0; // GR-129: work on mines still to do, from the scenario.
     MinesAboard mines[MAX_MINE_KINDS]{};
     uint8_t sweep_fit = 0, sweeps_both = 0, sweep_phase = 0, sweep_gear = 0, sweep_done = 0, sweep_passes = 0; // GR-127. Own units: game_minesweeping.hpp.
     float sweep_wait_sec = 0.0f;
@@ -820,6 +822,7 @@ struct MineMark {
     char name[24]{};
     MineMarkKind kind = MineMarkKind::Field;
     uint8_t open = 0, passes = 0, begins = 0; // A lane: safe; how often it was swept; its first part.
+    uint8_t controlled = 0, on = 1; // GR-129: a field that is switched from the shore.
     uint32_t id = 0;
 };
 #pragma pack(pop)

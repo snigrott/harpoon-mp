@@ -130,7 +130,16 @@ An air base is a unit whose `ship_id` is a record in `database/facilities/`. Wit
 its record says ([GR-052](../rules/GR-052-land-bases.md)). It keeps one aircraft at Ready 5 by itself; `ready_aircraft` on the
 base or on a ship sets another number, 0 for none.
 
-The scenario editor (**Game > Scenario Editor**) writes all of these. Scenarios may be in
+**Mines** ([GR-113](../rules/GR-113-mines.md), [GR-129](../rules/GR-129-special-mines.md)): a side's `minefields` are there at the start, a unit's `mines` are aboard, and
+its `mine_work` is what it does about mines from the start. The editor writes `minefields`, but not `passages`, `mines` or `mine_work`.
+
+```json
+"minefields": [{"weapon_id": 999000312, "from": {"latitude": 69.35, "longitude": 34.455}, "to": {"latitude": 69.318, "longitude": 34.455},
+  "lines": 1, "spacing_yd": 150, "controlled": true, "controlled_from": 101}]
+"mine_work": [{"sweep": ["magnetic", "acoustic"], "passes": 2, "from": {"latitude": 69.332, "longitude": 34.62}, "to": {"latitude": 69.334, "longitude": 34.32}}]
+```
+
+The scenario editor (**Game > Scenario Editor**) writes the rest. Scenarios may be in
 any folder up to three levels below the project; the player's own are in `player/scenarios/`.
 
 The authoring schema is [scenario.schema.json](../scenarios/schema/scenario.schema.json).

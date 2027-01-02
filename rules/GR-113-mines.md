@@ -91,7 +91,7 @@ The own side's fields: a shaded box with the type and how many are left; dashed 
 
 ## Limitations
 
-- Stage 3: the computer lays fields; the Scenario Editor; mines that release a torpedo, mobile, antenna and controlled mines.
+- Torpedo, rocket, mobile and antenna mines, controlled fields and mines for the computer: [GR-129](GR-129-special-mines.md).
 - A ship in a fight lays as fast as at other times; the rulebook halves it.
 - Mines are aboard besides the usual load. A submarine does not leave torpedoes ashore for them, and their weight does not slow an aircraft.
 - One order lays one line, moored mines at 5 m. For several lines, order several.

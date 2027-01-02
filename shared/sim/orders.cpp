@@ -750,11 +750,11 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
     if (cmd.set_callsign) { order_callsign(side, cmd); return nullptr; }
     if (cmd.group_order != GroupOrder::None) { order_group(side, cmd); return nullptr; }
     if (cmd.ask_identity) { ask_identity(side, cmd); return nullptr; }
-    if (cmd.mark_mines) { if (cmd.mark_mines <= 3) mark_mines(side, cmd); return nullptr; }
+    if (cmd.mark_mines) { if (cmd.mark_mines <= 3) mark_mines(side, cmd); else if (cmd.mark_mines <= 5) switch_field(side, cmd.mine_mark_id, cmd.mark_mines == 4); return nullptr; }
     Entity* ship = cmd.controlled_id ? find_by_id(cmd.controlled_id) : find_ship(side);
     if (!ship || !ship->alive || ship->is_missile || ship->side != side) return nullptr;
     if (cmd.drop_buoy != BuoyKind::None) { drop_buoy(*ship, cmd.drop_buoy); return nullptr; }
-    if (cmd.lay_mines) { if (cmd.lay_mines <= 2) order_mines(*ship, cmd); return nullptr; }
+    if (cmd.lay_mines) { if (cmd.lay_mines <= 2) order_mines(*ship, cmd); else if (cmd.lay_mines == 3 && cmd.by_computer) ship->mine_job_waits = false; return nullptr; }
     if (cmd.sweep_mines) { if (cmd.sweep_mines <= 2) order_sweep(*ship, cmd); return nullptr; }
     if (cmd.call_up) { if (ship->unmanned.fitted) call_up(*ship); return nullptr; }
     if (ship->unmanned.fitted && !ship->unmanned.link && !cmd.set_contact_affiliation) {

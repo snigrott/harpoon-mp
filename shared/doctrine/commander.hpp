@@ -303,6 +303,15 @@ private:
     bool fly_task(const TrackState& unit);
     bool fly_look(const TrackState& unit, AirTask& task);
 
+    // Mines (GR-129, mines.cpp).
+    struct Clearing { geo::Place from, to; uint8_t ordered = 0, now = 0; uint64_t by = 0; };
+    std::vector<MineMark> mine_marks_;
+    std::map<uint32_t, Clearing> clearing_;   // By the number of the marked area.
+    std::map<uint64_t, double> mines_told_;   // When a unit was last told to go on.
+    bool works_on_mines(const TrackState& unit);
+    bool clear_the_way(const TrackState& unit);
+    void mind_controlled();
+
     // Hostile bases (GR-125, bases.cpp). Where they are is on the chart. All else is what the side itself has sent and seen.
     struct BaseNotes {
         double shot_sec = -1.0, flew_sec = -1.0;                // Somebody near it was fired at; aircraft were seen over it.

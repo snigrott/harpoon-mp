@@ -242,9 +242,12 @@
                 "from": { "$ref": "#/$defs/point" },
                 "to": { "$ref": "#/$defs/point" },
                 "lines": { "type": "integer", "minimum": 1, "maximum": 20, "description": "Default 1." },
-                "spacing_yd": { "type": "number", "minimum": 50, "maximum": 2000, "description": "Between the mines of a line. At least 75 for influence mines." },
+                "spacing_yd": { "type": "number", "minimum": 50, "maximum": 10000, "description": "Between the mines of a line. At least 75 for influence mines, at most 2000 unless they hold torpedoes." },
                 "line_gap_yd": { "type": "number", "minimum": 200, "maximum": 5000, "description": "Between the lines. Default in config/mines.json." },
                 "case_depth_m": { "type": "number", "minimum": 0, "description": "How deep moored mines hang. More than 25 m is for submarines only. Default in config/mines.json." },
+                "controlled": { "type": "boolean", "description": "GR-129. Switched on and off by cable from the shore." },
+                "controlled_from": { "type": "integer", "minimum": 1, "description": "The unit that switches it, a base for example. If it is destroyed, the field is dead." },
+                "switched_on": { "type": "boolean", "description": "A controlled field at the start. Default true." },
                 "passages": { "type": "array", "maxItems": 10, "description": "GR-127. Safe ways through this field, where no mines were laid. Its own side knows them. Let them begin and end a mile outside the field.",
                   "items": { "type": "object", "required": ["points"], "additionalProperties": false,
                     "properties": { "points": { "type": "array", "minItems": 2, "maxItems": 8, "items": { "$ref": "#/$defs/point" }, "description": "From one end to the other, usually with a bend." },
@@ -907,6 +910,22 @@
                 }
               }
             ]
+          },
+          "mine_work": {
+            "type": "array", "maxItems": 20,
+            "description": "GR-129. What this unit does about mines from the start, one thing after another, before it takes up its route. The computer comes back to it after a fight.",
+            "items": {
+              "type": "object", "required": ["from", "to"], "additionalProperties": false,
+              "properties": {
+                "lay": { "type": "integer", "description": "The record of the mines to lay, which have to be aboard. With spacing_yd." },
+                "spacing_yd": { "type": "number", "minimum": 50, "maximum": 10000 },
+                "sweep": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["wire", "magnetic", "acoustic", "hunting"] }, "description": "Instead of lay: what to clear the lane with." },
+                "passes": { "type": "integer", "minimum": 1, "maximum": 16, "description": "Default 4." },
+                "computer_only": { "type": "boolean", "description": "Only the computer does it. A player of this unit decides himself." },
+                "from": { "$ref": "#/$defs/point" }, "to": { "$ref": "#/$defs/point" }
+              },
+              "oneOf": [{ "required": ["lay", "spacing_yd"] }, { "required": ["sweep"] }]
+            }
           },
           "mines": {
             "type": "array",

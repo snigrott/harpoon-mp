@@ -14,6 +14,8 @@
 #include "TacticalPlotWidget.hpp"
 #include "Graticule.hpp"
 #include "UnitPalette.hpp"
+#include "mine_settings.hpp"
+#include "scenario_places.hpp"
 #include "naming.hpp"
 #include <QRandomGenerator>
 #include <QDropEvent>
@@ -21,6 +23,8 @@
 #include "Theme.hpp"
 
 #include <QAction>
+#include <QCheckBox>
+#include <QComboBox>
 #include <QCloseEvent>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -44,6 +48,9 @@
 #include <QTableWidget>
 #include <QToolBar>
 #include <QVBoxLayout>
+#include <map>
+#include <fstream>
+#include <filesystem>
 
 struct EditorCatalog {
     std::map<int, scenario_files::Platform> platforms;
@@ -646,6 +653,8 @@ void ScenarioEditor::buildSidesPage(QTabWidget* tabs) {
     briefing_->setMinimumHeight(110);
     briefing_->setTabChangesFocus(true);
     layout->addWidget(briefing_);
+    layout->addWidget(new QLabel("<b>Minefields</b> that are there at the start", page));
+    layout->addWidget(buildMinefields(page));
     layout->addWidget(new QLabel("<b>Missions</b>: what the computer does with this side", page));
     auto* missionRow = new QHBoxLayout;
     mission_ = new QComboBox(page);
@@ -755,6 +764,183 @@ void ScenarioEditor::buildSidesPage(QTabWidget* tabs) {
         });
         refreshSide();
     });
+}
+
+// ---- Minefields (GR-113, GR-127, GR-129) ----
+
+QWidget* ScenarioEditor::buildMinefields(QWidget* page) {
+    // The kinds of mines in the database.
+    std::error_code error;
+    for (const auto& entry : std::filesystem::directory_iterator(dataRoot() / "database" / "weapons", error)) {
+        if (entry.path().extension() != ".json") continue;
+        try {
+            std::ifstream input(entry.path());
+            const auto record = nlohmann::json::parse(input);
+            if (record.value("category", std::string{}) != "mine") continue;
+            const auto type = mine_settings::read_type(record);
+            mineKinds_.push_back({type.id, QString::fromStdString(type.name), type.contact() ? 50.0 : 75.0, type.torpedo() ? 10000.0 : 2000.0, type.moored});
+        } catch (const std::exception&) {} // The checks of the database report it.
+    }
+    std::sort(mineKinds_.begin(), mineKinds_.end(), [](const auto& a, const auto& b) { return a.name < b.name; });
+
+    auto* box = new QWidget(page);
+    auto* layout = new QVBoxLayout(box);
+    layout->setContentsMargins(0, 0, 0, 0);
+    auto* row = new QHBoxLayout;
+    field_ = new QComboBox(box);
+    field_->setObjectName("minefield");
+    auto* add = new QPushButton("New", box);
+    add->setToolTip("Click both ends of the field on the map");
+    deleteField_ = new QPushButton("Delete", box);
+    row->addWidget(field_, 1); row->addWidget(add); row->addWidget(deleteField_);
+    layout->addLayout(row);
+    fieldForm_ = new QWidget(box);
+    auto* form = new QFormLayout(fieldForm_);
+    form->setContentsMargins(0, 0, 0, 0);
+    mineKind_ = new QComboBox(fieldForm_);
+    for (const auto& kind : mineKinds_) mineKind_->addItem(kind.name, kind.id);
+    const auto number = [&](int low, int high, const QString& suffix) { auto* spin = new QSpinBox(fieldForm_); spin->setRange(low, high); spin->setSuffix(suffix); spin->setKeyboardTracking(false); return spin; };
+    fieldLines_ = number(1, 20, ""); fieldSpacing_ = number(50, 2000, " yd"); fieldGap_ = number(200, 5000, " yd"); fieldDepth_ = number(0, 1000, " m");
+    fieldLines_->setObjectName("minefieldLines");
+    fieldDepth_->setToolTip("How deep moored mines hang. More than 25 m is for submarines, unless the mine has an antenna");
+    fieldControlled_ = new QCheckBox("Switched on and off from the shore", fieldForm_);
+    fieldOn_ = new QCheckBox("On at the start", fieldForm_);
+    fieldStation_ = new QComboBox(fieldForm_);
+    fieldStation_->setToolTip("If this unit is destroyed, the field is dead");
+    moveField_ = new QPushButton("Move: Click Both Ends", fieldForm_);
+    fieldText_ = new QLabel(fieldForm_);
+    fieldText_->setWordWrap(true);
+    form->addRow("Mines", mineKind_); form->addRow("Lines", fieldLines_); form->addRow("Between mines", fieldSpacing_); form->addRow("Between lines", fieldGap_); form->addRow("Hang at", fieldDepth_);
+    form->addRow(fieldControlled_); form->addRow("By", fieldStation_); form->addRow(fieldOn_); form->addRow(moveField_); form->addRow(fieldText_);
+    layout->addWidget(fieldForm_);
+
+    connect(add, &QPushButton::clicked, this, [this] { placeField(true); });
+    connect(moveField_, &QPushButton::clicked, this, [this] { placeField(false); });
+    connect(field_, qOverload<int>(&QComboBox::activated), this, [this](int) { refreshMinefields(); });
+    connect(deleteField_, &QPushButton::clicked, this, [this] {
+        const int index = field_->currentIndex();
+        edit("", [&] {
+            auto& side = document_->side(side_->currentText().toStdString());
+            if (!side.contains("minefields") || index < 0 || index >= static_cast<int>(side["minefields"].size())) return;
+            side["minefields"].erase(static_cast<size_t>(index));
+            if (side["minefields"].empty()) side.erase("minefields");
+        });
+        refreshMinefields();
+        statusBar()->showMessage("Minefield deleted. Undo brings it back.", 4000);
+    });
+    connect(mineKind_, qOverload<int>(&QComboBox::activated), this, [this](int index) {
+        const auto& kind = mineKinds_[static_cast<size_t>(index)];
+        editField("", [&](Json& f) {
+            f["weapon_id"] = kind.id;
+            f["spacing_yd"] = std::clamp(number_of(f, "spacing_yd", 100.0), kind.least, kind.most);
+            if (!kind.moored) f.erase("case_depth_m");
+        });
+    });
+    connect(fieldLines_, qOverload<int>(&QSpinBox::valueChanged), this, [this](int v) { editField("lines", [v](Json& f) { f["lines"] = v; }); });
+    connect(fieldSpacing_, qOverload<int>(&QSpinBox::valueChanged), this, [this](int v) { editField("spacing", [v](Json& f) { f["spacing_yd"] = v; }); });
+    connect(fieldGap_, qOverload<int>(&QSpinBox::valueChanged), this, [this](int v) { editField("gap", [v](Json& f) { f["line_gap_yd"] = v; }); });
+    connect(fieldDepth_, qOverload<int>(&QSpinBox::valueChanged), this, [this](int v) { editField("depth", [v](Json& f) { f["case_depth_m"] = v; }); });
+    connect(fieldControlled_, &QCheckBox::clicked, this, [this](bool on) { editField("", [on](Json& f) { if (on) f["controlled"] = true; else for (const char* key : {"controlled", "controlled_from", "switched_on"}) f.erase(key); }); });
+    connect(fieldOn_, &QCheckBox::clicked, this, [this](bool on) { editField("", [on](Json& f) { if (on) f.erase("switched_on"); else f["switched_on"] = false; }); });
+    connect(fieldStation_, qOverload<int>(&QComboBox::activated), this, [this](int) {
+        const uint id = fieldStation_->currentData().toUInt();
+        editField("", [id](Json& f) { if (id) f["controlled_from"] = id; else f.erase("controlled_from"); });
+    });
+    return box;
+}
+
+void ScenarioEditor::editField(const char* key, const std::function<void(Json&)>& change) {
+    const int index = field_->currentIndex();
+    const std::string id = side_->currentText().toStdString();
+    edit(*key ? "field" + id + std::to_string(index) + key : std::string{}, [&] {
+        auto& side = document_->side(id);
+        if (side.contains("minefields") && index >= 0 && index < static_cast<int>(side["minefields"].size())) change(side["minefields"][static_cast<size_t>(index)]);
+    });
+    refreshMinefields();
+}
+
+void ScenarioEditor::placeField(bool fresh) {
+    if (fresh && mineKinds_.empty()) return;
+    freshField_ = fresh;
+    pick(Pick::FieldFrom, "CLICK THE MAP: where the lines of mines begin. Esc to cancel");
+}
+
+void ScenarioEditor::storeField(double lon, double lat) {
+    const auto place = [](double x, double y) { Json at = Json::object(); scenario_places::write(at, geo::Place{x, y}); return at; };
+    const Json from = place(fieldLon_, fieldLat_), to = place(lon, lat);
+    if (geo::distance(geo::Place{fieldLon_, fieldLat_}, geo::Place{lon, lat}) > 100.0) { statusBar()->showMessage("A minefield is at most 100 nm long.", 4000); return; }
+    int chosen = field_->currentIndex();
+    edit("", [&] {
+        auto& side = document_->side(side_->currentText().toStdString());
+        if (!freshField_) {
+            if (!side.contains("minefields") || chosen < 0 || chosen >= static_cast<int>(side["minefields"].size())) return;
+            auto& f = side["minefields"][static_cast<size_t>(chosen)];
+            f["from"] = from; f["to"] = to;
+            return;
+        }
+        if (!side.contains("minefields")) side["minefields"] = Json::array();
+        const auto& kind = mineKinds_[static_cast<size_t>(std::max(0, mineKind_->currentIndex()))];
+        side["minefields"].push_back({{"weapon_id", kind.id}, {"from", from}, {"to", to}, {"lines", 2}, {"spacing_yd", std::max(100.0, kind.least)}});
+        chosen = static_cast<int>(side["minefields"].size()) - 1;
+    });
+    refreshMinefields();
+    field_->setCurrentIndex(chosen);
+    refreshMinefields();
+}
+
+std::map<int, QString> ScenarioEditor::mineNames() const {
+    std::map<int, QString> names;
+    for (const auto& kind : mineKinds_) names[kind.id] = kind.name;
+    return names;
+}
+
+void ScenarioEditor::refreshMinefields() {
+    const bool before = std::exchange(filling_, true);
+    const std::string id = side_->currentText().toStdString();
+    const auto& side = document_->side(id);
+    const Json fields = side.contains("minefields") && side["minefields"].is_array() ? side["minefields"] : Json::array();
+    const int chosen = std::clamp(field_->currentIndex(), 0, std::max(0, static_cast<int>(fields.size()) - 1));
+    const auto names = mineNames();
+    field_->clear();
+    for (const auto& f : fields) {
+        const auto name = names.find(static_cast<int>(number_of(f, "weapon_id", 0)));
+        field_->addItem(QString("%1: %2").arg(field_->count() + 1).arg(name == names.end() ? QString("unknown mine") : name->second));
+    }
+    const bool any = !fields.empty();
+    fieldForm_->setVisible(any);
+    deleteField_->setEnabled(any);
+    if (any) {
+        field_->setCurrentIndex(chosen);
+        const auto& f = fields[static_cast<size_t>(chosen)];
+        mineKind_->setCurrentIndex(mineKind_->findData(static_cast<int>(number_of(f, "weapon_id", 0))));
+        const MineKind* kind = mineKind_->currentIndex() < 0 ? nullptr : &mineKinds_[static_cast<size_t>(mineKind_->currentIndex())];
+        fieldSpacing_->setRange(kind ? static_cast<int>(kind->least) : 50, kind ? static_cast<int>(kind->most) : 10000);
+        fieldLines_->setValue(static_cast<int>(number_of(f, "lines", 1)));
+        fieldSpacing_->setValue(static_cast<int>(number_of(f, "spacing_yd", 100)));
+        fieldGap_->setValue(static_cast<int>(number_of(f, "line_gap_yd", 300)));
+        fieldDepth_->setEnabled(!kind || kind->moored);
+        fieldDepth_->setValue(static_cast<int>(number_of(f, "case_depth_m", 5)));
+        const bool controlled = (f.contains("controlled") && f["controlled"] == true) || f.contains("controlled_from");
+        fieldControlled_->setChecked(controlled);
+        fieldStation_->setEnabled(controlled); fieldOn_->setEnabled(controlled);
+        fieldOn_->setChecked(!(f.contains("switched_on") && f["switched_on"] == false));
+        fieldStation_->clear();
+        fieldStation_->addItem("Nobody in particular", 0u);
+        for (const auto& u : document_->units())
+            if (text_of(u, "side").toStdString() == id && ScenarioDocument::domain(u, catalog_->platforms) == PlatformDomain::Land) fieldStation_->addItem(text_of(u, "name"), u.value("unit_id", 0u));
+        const uint station = static_cast<uint>(number_of(f, "controlled_from", 0));
+        if (station && fieldStation_->findData(station) < 0) fieldStation_->addItem(QString("Unit %1").arg(station), station);
+        fieldStation_->setCurrentIndex(std::max(0, fieldStation_->findData(station)));
+        QString text;
+        try {
+            const double nm = geo::distance(scenario_places::read(f.at("from"), "from"), scenario_places::read(f.at("to"), "to"));
+            const int each = game_mines::in_line(nm, std::max(1.0, number_of(f, "spacing_yd", 100)));
+            text = QString("%1 nm long, %2 mines").arg(nm, 0, 'f', 1).arg(each * fieldLines_->value());
+        } catch (const std::exception&) {} // The checks report it.
+        if (f.contains("passages") && f["passages"].is_array() && !f["passages"].empty()) text += QString(", %1 safe passages").arg(f["passages"].size());
+        fieldText_->setText(text);
+    }
+    filling_ = before;
 }
 
 void ScenarioEditor::buildScenarioPage(QTabWidget* tabs) {
@@ -873,6 +1059,35 @@ std::optional<TrackState> ScenarioEditor::selectedTrack() const {
     return std::nullopt;
 }
 
+// The fields of all sides, as the game draws its own.
+static void addFields(SnapshotPacket& picture, const ScenarioDocument& document, const std::map<int, QString>& names) {
+    const auto& root = document.root();
+    if (!root.contains("sides") || !root["sides"].is_array()) return;
+    for (const auto& side : root["sides"]) {
+        if (!side.is_object() || !side.contains("minefields") || !side["minefields"].is_array()) continue;
+        for (const auto& f : side["minefields"]) {
+            if (picture.mines.size() >= MAX_MINE_MARKS) return;
+            try {
+                const auto from = scenario_places::read(f.at("from"), "from"), to = scenario_places::read(f.at("to"), "to");
+                const int lines = static_cast<int>(number_of(f, "lines", 1)), all = lines * game_mines::in_line(geo::distance(from, to), std::max(1.0, number_of(f, "spacing_yd", 100)));
+                MineMark mark{static_cast<float>(from.lon), static_cast<float>(from.lat), static_cast<float>(to.lon), static_cast<float>(to.lat), static_cast<float>(game_mines::nm((lines + 1) * number_of(f, "line_gap_yd", 300)))};
+                mark.laid = mark.left = static_cast<uint16_t>(std::clamp(all, 0, 65535)); mark.lines = static_cast<uint8_t>(lines); mark.armed = 1;
+                const auto name = names.find(static_cast<int>(number_of(f, "weapon_id", 0)));
+                std::snprintf(mark.name, sizeof(mark.name), "%s", (text_of(side, "id") + " " + (name == names.end() ? QString("mines") : name->second)).toUtf8().constData());
+                picture.mines.push_back(mark);
+                if (!f.contains("passages")) continue;
+                for (const auto& passage : f["passages"]) for (size_t i = 1; i < passage.at("points").size() && picture.mines.size() < MAX_MINE_MARKS; ++i) {
+                    const auto a = scenario_places::read(passage["points"][i - 1], "a passage"), b = scenario_places::read(passage["points"][i], "a passage");
+                    MineMark lane{static_cast<float>(a.lon), static_cast<float>(a.lat), static_cast<float>(b.lon), static_cast<float>(b.lat), static_cast<float>(game_mines::nm(number_of(passage, "width_yd", 500)))};
+                    lane.kind = MineMarkKind::Lane; lane.open = 1; lane.begins = i == 1;
+                    std::snprintf(lane.name, sizeof(lane.name), "Passage");
+                    picture.mines.push_back(lane);
+                }
+            } catch (const std::exception&) {} // The checks report it.
+        }
+    }
+}
+
 void ScenarioEditor::refreshPicture() {
     SnapshotPacket picture;
     picture.map_center_lat = document_->center_lat();
@@ -923,6 +1138,7 @@ void ScenarioEditor::refreshPicture() {
     }
     picture.track_count = static_cast<uint16_t>(picture.tracks.size());
     picture.total_visible_tracks = picture.track_count;
+    addFields(picture, *document_, mineNames());
     picture_ = picture;
     formationTimer_.start();
     plot_->setWorldState(picture, DisplayHistory{});
@@ -1121,6 +1337,7 @@ void ScenarioEditor::refreshSide() {
         regardName_[i]->setProperty("side", other);
         choose(regard_[i++], text_of(entry.value("relations", Json::object()), other));
     }
+    refreshMinefields();
     strategy_->suggest(plot_->viewCenter());
     std::vector<Mission> missions;
     guarded([&] { missions = document_->missions(id); });
@@ -1238,6 +1455,8 @@ void ScenarioEditor::picked(double x, double y) {
         plot_->setSelectedId(id);
     }
     if (what == Pick::AreaPoint) strategy_->setPoint(areaPoint_, x, y);
+    if (what == Pick::FieldFrom) { fieldLon_ = x; fieldLat_ = y; pick(Pick::FieldTo, "CLICK THE MAP: where the lines of mines end. Esc to cancel"); }
+    if (what == Pick::FieldTo) storeField(x, y);
 }
 
 // Goes on from the end of the route the unit has.

@@ -1,5 +1,5 @@
 {
-  "about": "GR-113 and GR-127: mines. What each type is made of is in its record in database/weapons. Copy to player/mines.json and keep only what you change. Sizes run from A (largest) to G.",
+  "about": "GR-113, GR-127 and GR-129: mines. What each type is made of is in its record in database/weapons. Copy to player/mines.json and keep only what you change. Sizes run from A (largest) to G.",
   "hit_yards": {
     "contact": [30, 24, 14, 8, 5, 5, 5],
     "influence": [56, 45, 26, 15, 9, 9, 9]
@@ -23,6 +23,7 @@
     "aircraft_highest_m": 300, "longest_line_nm": 30
   },
   "own_field_margin_nm": 0.15,
+  "special": {"antenna_ship_share": 0.3, "antenna_submarine_share": 0.6, "rocket_full_to": 0.57, "rocket_else_share": 0.6, "torpedo_most_spacing_yd": 10000},
   "sweeping": {
     "gear": {
       "wire": {"width_yd": 500, "most_kts": 15, "stream_min": 60},

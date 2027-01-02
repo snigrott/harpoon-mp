@@ -95,6 +95,7 @@ add_library(sim_core STATIC
     shared/sensors/sonobuoys.cpp
     shared/sim/mines.cpp
     shared/sim/minesweeping.cpp
+    shared/sim/special_mines.cpp
     shared/doctrine/commander.cpp
     shared/doctrine/captain.cpp
     shared/doctrine/air.cpp
@@ -107,6 +108,7 @@ add_library(sim_core STATIC
     shared/doctrine/investigate.cpp
     shared/doctrine/mission.cpp
     shared/doctrine/blend.cpp
+    shared/doctrine/mines.cpp
     shared/sim/skippers.cpp
     shared/sim/contacts.cpp
     shared/sim/comms.cpp
@@ -423,6 +425,11 @@ if(BUILD_TESTING)
     target_link_libraries(test_minesweeping PRIVATE sim_core)
     target_compile_definitions(test_minesweeping PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME minesweeping COMMAND test_minesweeping)
+
+    add_executable(test_special_mines tests/test_special_mines.cpp)
+    target_link_libraries(test_special_mines PRIVATE sim_core)
+    target_compile_definitions(test_special_mines PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME special_mines COMMAND test_special_mines)
 
     add_executable(test_training tests/test_training.cpp)
     target_link_libraries(test_training PRIVATE sim_core)

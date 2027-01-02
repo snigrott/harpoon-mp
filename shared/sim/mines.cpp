@@ -10,6 +10,7 @@ namespace gm = game_mines;
 namespace {
 constexpr int MINE_DICE = 0x130000;
 bool same_place(const Entity& e, geo::Place at) { return !e.route.empty() && e.route.front().lon == at.lon && e.route.front().lat == at.lat; }
+std::string tenths(double value) { const auto n = std::lround(value * 10.0); return std::to_string(n / 10) + "." + std::to_string(n % 10); }
 std::string whole(double value) { return std::to_string(std::lround(value)); }
 }
 
@@ -27,12 +28,15 @@ gm::Field* Simulation::find_field(uint32_t id) {
 
 void Simulation::read_mine_records(const std::filesystem::path& root, const std::map<int, nlohmann::json>& weapons) {
     minefields.clear(); sailed_in_field.clear(); mine_attacks.clear(); mine_types.clear(); next_field = 1; mine_throws = 0;
-    mine_areas.clear(); mine_lanes.clear(); next_mine_mark = 1;
+    mine_areas.clear(); mine_lanes.clear(); next_mine_mark = 1; mine_payloads.clear(); mine_torpedoes.clear();
     std::string problem;
     try { mine_rules = mine_settings::load(root, problem, &sweep_rules); }
     catch (const std::exception& error) { throw std::runtime_error(std::string("config/mines.json: ") + error.what()); }
     if (!problem.empty()) log_event("[WARN] player/mines.json not used: %s", problem.c_str());
-    for (const auto& [id, record] : weapons) if (record.value("category", std::string{}) == "mine") mine_types[id] = mine_settings::read_type(record);
+    for (const auto& [id, record] : weapons) if (record.value("category", std::string{}) == "mine") {
+        mine_types[id] = mine_settings::read_type(record);
+        if (mine_types[id].torpedo()) mine_payloads[id] = read_payload(record.at("game_attributes").at("payload"), weapons);
+    }
 }
 
 void Simulation::read_mines_aboard(Entity& e, const nlohmann::json& attrs, const nlohmann::json& unit) const {
@@ -72,11 +76,15 @@ void Simulation::read_minefields(const nlohmann::json& root) {
             f.from = scenario_places::read(j.at("from"), "the beginning of a minefield"); f.to = scenario_places::read(j.at("to"), "the end of a minefield");
             f.spacing_yd = j.at("spacing_yd").get<double>(); f.gap_yd = j.value("line_gap_yd", mine_rules.gap_yd); f.case_depth_m = j.value("case_depth_m", mine_rules.case_depth_m);
             const int lines = j.value("lines", 1);
-            if (!(f.spacing_yd >= mine_rules.least_yd(f.type) && f.spacing_yd <= mine_rules.most_yd)) throw std::runtime_error("minefields: spacing_yd is out of range for the " + f.type.name);
+            if (!(f.spacing_yd >= mine_rules.least_yd(f.type) && f.spacing_yd <= mine_rules.widest_yd(f.type))) throw std::runtime_error("minefields: spacing_yd is out of range for the " + f.type.name);
             if (!(f.gap_yd >= mine_rules.least_gap_yd && f.gap_yd <= 5000.0) || lines < 1 || lines > 20) throw std::runtime_error("minefields: line_gap_yd or lines is out of range");
             if (!(f.case_depth_m >= 0.0 && f.case_depth_m <= f.type.max_water_m)) throw std::runtime_error("minefields: case_depth_m is out of range");
             if (f.length_nm() > 100.0) throw std::runtime_error("minefields: longer than 100 nm");
             f.in_line = gm::in_line(f.length_nm(), f.spacing_yd);
+            f.scattered = f.type.mobile_nm > 0.0; // GR-129.
+            f.controlled = j.value("controlled", false) || j.contains("controlled_from"); f.on = j.value("switched_on", true); f.station = j.value("controlled_from", 0u);
+            if (!f.controlled && !f.on) throw std::runtime_error("minefields: only a controlled field can be switched off");
+            if (f.station) if (const Entity* from = find_by_id(f.station); !from || from->side != f.side) throw std::runtime_error("minefields: controlled_from is not a unit of that side");
             f.left.assign(static_cast<size_t>(lines), f.in_line);
             read_passages(j, f.side);
             add_field(std::move(f));
@@ -103,7 +111,7 @@ void Simulation::order_mines(Entity& e, const CommandPacket& cmd) {
     if (!geo::valid(from) || !geo::valid(to)) return;
     const double spacing = cmd.mine_spacing_yd, length = geo::distance(from, to);
     const bool flies = e.vertical.domain == OperatingDomain::Air;
-    const double least = flies ? mine_rules.air_least_yd : mine_rules.least_yd(*type), widest = flies ? mine_rules.air_most_yd : mine_rules.most_yd;
+    const double least = flies ? mine_rules.air_least_yd : mine_rules.least_yd(*type), widest = flies ? type->torpedo() ? mine_rules.torpedo_most_yd : mine_rules.air_most_yd : mine_rules.widest_yd(*type);
     if (!(spacing >= least && spacing <= widest)) return refuse("they have to be " + whole(least) + " to " + whole(widest) + " yards apart");
     if (length < gm::nm(spacing)) return refuse("the line is too short");
     if (length > mine_rules.longest_nm) return refuse("the line is longer than " + whole(mine_rules.longest_nm) + " nm");
@@ -119,6 +127,14 @@ void Simulation::order_mines(Entity& e, const CommandPacket& cmd) {
     }
     const double most = flies ? 0.0 : gm::laying_kts(mine_rules, e.mine_layer, e.is_submarine, e.torpedo_room.tubes.size(), spacing);
     if (!flies && most < 0.5) return refuse(e.is_submarine ? "it has no torpedo tubes for them" : "it would take too long");
+    if (type->mobile_nm > 0.0) { // GR-129: she stays where she is, and sends them.
+        if (e.torpedo_room.tubes.empty()) return refuse("it has no torpedo tubes for them");
+        if (const double far = std::max(geo::distance(e, from), geo::distance(e, to)); far > type->mobile_nm) return refuse("they run " + tenths(type->mobile_nm) + " nm, and the far end is " + tenths(far) + " nm away");
+        for (int i = 0; coastline && i <= 20; ++i) for (const auto& end : {from, to}) { const auto at = geo::between(geo::place(e), end, i / 20.0); if (coastline->is_land(at.lat, at.lon)) return refuse("there is land in their way"); }
+        if (e.laying.type) stop_laying(e, "stops laying");
+        e.laying = {type->id, from, to, spacing, 0.0, 0, 0, false, sim_time};
+        return tell_damage(e, "MINES", "sends out " + std::to_string(std::min(aboard_now->count, gm::in_line(length, spacing))) + " " + type->name + ", " + whole(spacing) + " yards apart");
+    }
     if (e.laying.type) stop_laying(e, "stops laying");
     if (e.sweeping.phase != gm::SweepPhase::None) return refuse("it is sweeping mines");
     RoutePacket route;
@@ -134,6 +150,11 @@ void Simulation::order_mines(Entity& e, const CommandPacket& cmd) {
 
 void Simulation::stop_laying(Entity& e, const char* why) {
     const int laid = e.laying.laid;
+    const std::string reason = why;
+    if (!e.mine_jobs.empty() && e.mine_jobs.front().lay == e.laying.type) { // Somebody who has to go on later begins behind the last one.
+        if (const auto* f = find_field(e.laying.field); f && laid) e.mine_jobs.front().from = geo::ahead(f->to, geo::bearing(e.laying.from, e.laying.to), gm::nm(f->spacing_yd));
+        mine_job_over(e, reason.starts_with("has "));
+    }
     e.laying = {};
     tell_damage(e, "MINES", laid ? std::string(why) + ", " + std::to_string(laid) + " mines laid" : std::string(why));
 }
@@ -142,6 +163,7 @@ void Simulation::stop_laying(Entity& e, const char* why) {
 void Simulation::mind_laying(Entity& e) {
     auto& work = e.laying;
     if (!work.type) return;
+    if (mine_type(work.type)->mobile_nm > 0.0) return launch_mobile_mines(e);
     const auto stock = std::find_if(e.mines.begin(), e.mines.end(), [&](const auto& s) { return s.type == work.type; });
     if (same_place(e, work.from)) return; // Still on its way there.
     const bool on_line = same_place(e, work.to);
@@ -150,7 +172,7 @@ void Simulation::mind_laying(Entity& e) {
     const auto left = geo::seen_from(e, geo::bearing(work.from, work.to), work.to);
     const bool at_end = near_end && (!e.route.empty() || left.ahead <= 0.0 ||
         std::abs(std::remainder(e.ordered_heading_deg.value_or(e.heading_deg) - geo::bearing(work.from, work.to), 360.0)) > 20.0);
-    if (!on_line && !near_end) return stop_laying(e, "leaves the line it was to mine");
+    if ((!on_line && !near_end) || (at_end && left.ahead > 0.4)) return stop_laying(e, "leaves the line it was to mine");
     const bool flies = e.vertical.domain == OperatingDomain::Air;
     const char* wait = flies ? (altitude_of(e) > mine_rules.highest_m ? "is too high to drop mines" : over_land(e) ? "is over land, drops no mines" : nullptr)
         : sea_state > (e.is_submarine ? mine_rules.submarine_sea : mine_rules.ship_sea) ? "waits for a calmer sea to lay mines"
@@ -220,13 +242,14 @@ void Simulation::set_off_mines() {
         gm::Field* f = find_field(attack.field);
         if (e && e->alive && f) attack_by_mine(*e, *f, attack.line, attack.at);
     }
+    for (auto& torpedo : std::exchange(mine_torpedoes, {})) entities.push_back(std::move(torpedo)); // Not before: e and f above have to stay where they are.
 }
 
 void Simulation::attack_by_mine(Entity& e, gm::Field& f, size_t line, geo::Place at) {
     const double water = water_depth_m(at.lon, at.lat);
     gm::Victim victim{e.size_letter(), !e.civilian, e.submerged(), e.vertical.depth_m, std::abs(e.speed_kts), e.displacement_t};
     if (e.sweeping.gear_out()) victim.size = 'C'; // 13.8.1: with gear behind her.
-    if (f.left[line] <= 0 || !gm::armed(mine_rules, f, at, water, sim_time) || !gm::in_danger(f, water, victim)) return;
+    if (!f.on || f.left[line] <= 0 || !gm::armed(mine_rules, f, at, water, sim_time) || !gm::in_danger(f, water, victim)) return;
     const auto dice = [&] { return game_radar_detection_roll(e.id, ++mine_throws, MINE_DICE, sim_time); };
     // Gaps where mines have gone off already count for nothing.
     const double chance = gm::chance(mine_rules, f.type, f.spacing_yd, victim) * f.left[line] / f.in_line * (f.scattered ? mine_rules.scattered : 1.0) * lane_share(f, line, at);
@@ -235,12 +258,14 @@ void Simulation::attack_by_mine(Entity& e, gm::Field& f, size_t line, geo::Place
     log_event("MINE %s: #%u %s in field %u, %s (%.0f%%)", hit ? "HIT" : "MISS", e.id, e.name, f.id, f.type.name.c_str(), chance * 100.0);
     if (!hit) return;
     --f.left[line];
+    if (f.type.torpedo()) return release_from_mine(e, f, at, dice());
+    const bool antenna = gm::on_antenna(mine_rules, f, water, victim), body = f.type.contact() && !antenna;
     const double share = gm::damage_share(mine_rules, f, water, victim, dice());
     double damage = f.type.damage_dp * share;
     // Its side learns that it was a mine (the owner's decision), and nothing more. The other side hears nothing of it.
-    tell_damage(e, "MINE", f.type.contact() ? "strikes a mine" : "a mine goes off beneath it");
+    tell_damage(e, "MINE", f.type.contact() ? "strikes a mine" : f.type.rocket ? "a mine has risen at it from below" : "a mine goes off beneath it");
     game_critical_hits::Source source{game_critical_hits::Cause::Torpedo, damage, 533.0};
-    source.contact_fuze = f.type.contact();
+    source.contact_fuze = body; // What the antenna sets off is below the ship.
     // 14.1.7: half of those that hit a moored mine do so with the bow, which wastes half of it. The others take it on the
     // side, where the belt helps; damage_past_armor then has the torpedo protection.
     const double side = dice();
@@ -249,8 +274,8 @@ void Simulation::attack_by_mine(Entity& e, gm::Field& f, size_t line, geo::Place
     source.weapon_dp = damage;
     if (e.is_submarine) {
         const int size = std::min(3, std::max(0, victim.size - 'A' - (victim.size >= 'D' ? 1 : 0)));
-        source.hull_penetration_pct = gm::hull_penetration_pct(f.type, victim.size, share, game_critical_hits::rocket_penetration_pct(e.double_hull, size));
-        if (f.type.contact() && gm::level(victim.depth_m) == 1) source.rise_pct = 15;
+        source.hull_penetration_pct = gm::hull_penetration_pct(f.type, victim.size, share, game_critical_hits::rocket_penetration_pct(e.double_hull, size), antenna);
+        if (body && gm::level(victim.depth_m) == 1) source.rise_pct = 15;
     }
     // 14.1.2: 60% of the ship in one hit may break her keel.
     else source.keel_broken = game_damage::can_break_keel(e.max_dp, source.contact_fuze && side < 0.5 ? damage / 2.0 : damage) && dice() < game_damage::TORPEDO_KEEL_BREAK;
