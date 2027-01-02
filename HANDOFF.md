@@ -27,7 +27,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
 | **Mines** | X4 | None open | Stages 1 (GR-113) and 2 (GR-127: known fields, sweeping, hunting) are done. Stage 3 is next: the computer, the editor, special mines |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
-| **Rulebook** (Dale's chat on the rulebook) | W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | None open | A13, W24 and W27 are done |
+| **Rulebook** (Dale's chat on the rulebook) | A9, then X5, W26 and W5 with D2. Agreed with the owner | None open | A12, A13, W24, W27 and W28 are done |
 
 **Numbers in use:** rule pages up to GR-128. Take GR-129 next, and add a line here before you use a number:
 
@@ -119,7 +119,6 @@ Detection, classification and identification change only where they break the ga
 | W23 | Missiles that loiter, and seekers that change their mode by themselves. Only when a weapon in the catalogue does so. | 7.4.8 | S |  |  |
 | W25 | Shoulder-fired missiles, small arms and laser dazzlers against aircraft. | 8.1.2, 8.1.7, 8.1.9 | S | Nobody: on hold | **Deferred** (owner, December 31, 2026) |
 | W26 | Artillery, tanks and infantry that fire at ships. | 8.3.5 to 8.3.7 | M | Rulebook, later | **Wanted** (owner, December 31, 2026), for historic landings such as D-Day and Iwo Jima. Those need X5, W5 and A4 too |
-| W28 | Submarines launch missiles only at 3 to 10 kt. Today only the depth counts. | 10.3 | S | Rulebook, later |  |
 
 ### Fire control
 
@@ -321,7 +320,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W22, W23 |
 | 8 Surface warfare | First look | Point defense, gunnery, missiles, torpedoes | W3–W6, W25, W26 |
 | 9 Air warfare | Yes | Evading missiles, missile reach by speed of the launch, own radar of missiles, torpedoes from aircraft, dogfights, gunners (GR-107) | A2, A5, A9, A11, A27 |
-| 10 Submarine warfare | 10.1–10.5 | Torpedo attacks, guided and unguided | W7, W28 |
+| 10 Submarine warfare | 10.1–10.5 | Torpedo attacks, guided and unguided | W7 |
 | 11 Strikes on land targets | First look | Bases with parts, repair and air defenses; missiles, shells and bombs against them (GR-117, GR-118) | X5, X6 |
 | 12 Electronic warfare | First look | Jammers and decoys of ships and submarines | E2, E3 |
 | 13 Mines | 13.1–13.7 | Fields, laying, hits (GR-113), sweeping and hunting (GR-127) | X4, stage 3 |
@@ -539,6 +538,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2027-01-01 | Claude, for Dale (Harpoon sources) | S14 (GR-020): clutter, jamming and weather shorten the echo; then the radar's own maximum and the horizon cut it off. Large targets keep more range in clutter; in clear conditions nothing changes. No record changed: the game works the echo out from each table. |
 | 2027-01-01 | Claude, for Dale (rulebook session) | Air defense of ships by rating and reaction time, and steered missiles that can miss (A13, W24, W27, GR-128). Also a crash when a slow missile came at a ship with no gun to bear. |
 | 2027-01-01 | Claude, for Dale (Harpoon sources) | A12 (GR-017): aircraft drop homing torpedoes at no more than half their full speed, and the computer's pilots slow down for it. Protocol 110. |
+| 2027-01-01 | Claude, for Dale (Harpoon sources) | W28 (GR-018): submerged boats fire missiles only at 3 to 10 kt, and computer captains slow down for it. Protocol 111. |
 
 - Norway aviation follow-up (PR #269): IDs 999000536–999000578 allocated; unused 579–599 released on merge. Historical period carrier, land and maritime aircraft, facilities, four submarine classes, mine and free bombs added; depth-charge runtime omitted pending ASW engine work. Sources and limitations in [catalogue notes](docs/NORWAY_1940_CATALOG.md). No shared engine code changed.
 

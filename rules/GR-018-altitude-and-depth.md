@@ -48,7 +48,7 @@ An order carries a signed elevation (negative is depth) and an optional mast ord
 - **Frequency:** each sonar record lists its bands ([GR-022](GR-022-sonar-detection.md)).
 - **Array depth:** a streamed array hangs one band below a submarine, or one band below the layer for a surface ship. Towed and variable-depth arrays are treated as always streamed.
 - **Cavitation:** follows speed, depth and noise class from the Cavitation Speeds table (5.4.6.5). An unknown noise class never cavitates. Pump-jets are not in the catalogue and are not modelled.
-- **Missile launch depth:** 50 m or shallower.
+- **Missile launch:** at 50 m or shallower, and under water only at 3 to 10 knots (Harpoon V 10.3). An order outside that is refused and says so; a boat free to fire waits. Computer captains close at 9.5 knots, not 12, once their missiles reach the target. A boat on the surface is not bound by the speed.
 - **Display:** the owner sees the layer depth and a cavitation warning.
 
 ## Weapons (with GR-017)
@@ -56,7 +56,7 @@ An order carries a signed elevation (negative is depth) and an optional mast ord
 - A missile starts at the height of whatever launches it: an aircraft at its altitude, a ship just above the water. From there it climbs at up to 30° or dives at up to 45° to the height it flies at.
 - A SAM climbs to its target. When the record lists `target_altitude_max_m`, a higher target cannot be hit. A launch is refused on height only when the side has measured it, so the refusal never reveals hidden information.
 - A torpedo runs at 20 m, or its launch depth if deeper (provisional), then moves to its target's depth. With a thermal layer it first goes to its search depth (GR-025). When the record lists `target_depth_max_m`, a deeper target cannot be acquired.
-- A submerged boat still fires only torpedoes (GR-017). The 50 m missile depth limit applies when submerged-launch missiles are added.
+- A submerged boat fires torpedoes and anti-ship missiles, but no guns, surface-to-air missiles or anti-submarine rockets (GR-017).
 
 ## Not yet modelled
 
