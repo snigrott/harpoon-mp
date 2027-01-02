@@ -2,6 +2,7 @@
 // Part of class ComputerCommander (commander.hpp).
 #include "../geo.hpp"
 #include "commander.hpp"
+#include "../game_flight.hpp"
 
 // Near enough to where this side has been sent. A ship on its way somewhere
 // looks for nobody, but its aircraft look ahead.
@@ -222,13 +223,15 @@ void ComputerCommander::lay_buoys(const TrackState& unit) {
 void ComputerCommander::fly(const TrackState& unit, Unit& memory) {
     lay_buoys(unit);
     const double speed = std::max(memory.home_speed, 60.0);
-    // A torpedo attack needs a low pass over the submarine.
+    // A torpedo attack needs a low and slow pass over the submarine (GR-017).
     if (std::any_of(unit.weapons, unit.weapons + unit.weapon_count, [](const WeaponState& w) { return w.weapon_type == 4 && w.ammo > 0; }))
         if (const TrackState* boat = nearest(unit, [&](const TrackState& c) {
                 return style().enemy == EnemyAction::Attack && allowed(unit, true) != WeaponControlStatus::Hold && c.platform_domain == PlatformDomain::Subsurface && fair_game(unit, c) && doctrine::current(c); });
             boat && distance(unit, *boat) < 40.0) {
             because(unit, doctrine::Stage::Fight, "attacks submarine", boat);
-            return go(unit, bearing(unit, *boat), speed, distance(unit, *boat) < 5.0 ? 60.0 : memory.cruise_elevation);
+            const bool pass = distance(unit, *boat) < 5.0;
+            const double slow = unit.military_kts > 0.0f ? std::max(game_flight::TORPEDO_DROP_SHARE * unit.military_kts, unit.minimum_kts * 1.05) : speed;
+            return go(unit, bearing(unit, *boat), pass ? std::min(speed, slow) : speed, pass ? 60.0 : memory.cruise_elevation);
         }
     if (find_attacker(unit, memory)) return;
     // Look at whatever nobody has identified yet, one aircraft for each.

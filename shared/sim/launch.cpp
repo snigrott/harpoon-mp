@@ -193,6 +193,9 @@ std::string Simulation::gr017_refusal(const Entity& ship, const Entity& target,
     if (kind == Munition::Torpedo && ship.vertical.domain == OperatingDomain::Air &&
         ship.vertical.altitude_m.value_or(0.0) > rules::TORPEDO_DROP_ALTITUDE_M)
         return "can only be dropped at 150 m or lower";
+    if (kind == Munition::Torpedo && !weapon.payload.straight && ship.vertical.domain == OperatingDomain::Air)
+        if (const double most = game_flight::torpedo_drop_kts(ship.flight.spec); ship.speed_kts > most + 0.5)
+            return "can only be dropped at " + std::to_string(static_cast<int>(most)) + " kt or slower";
     const SideContact* contact = contact_for(ship.side, target.id);
     if (!contact) return "has no contact to engage";
     if (bearing_only) {

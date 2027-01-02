@@ -28,7 +28,6 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | **Mines** | X4 | None open | Stages 1 (GR-113) and 2 (GR-127: known fields, sweeping, hunting) are done. Stage 3 is next: the computer, the editor, special mines |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
 | **Rulebook** (Dale's chat on the rulebook) | W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | None open | A13, W24 and W27 are done |
-| **Harpoon sources** (Dale's chat) | A12 | `torpedo-drop` | Claimed January 1, 2027 at the owner's direction |
 
 **Numbers in use:** rule pages up to GR-128. Take GR-129 next, and add a line here before you use a number:
 
@@ -46,7 +45,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 ## What comes next
 
-The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, sonobuoys, infrared, chapter 7. Left from the [plan for 2.7](docs/PLAN_2.7.md): **A2, A9, A11, A12, A15, A24, A25**. The owner says what is first.
+The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, sonobuoys, infrared, chapter 7. Left from the [plan for 2.7](docs/PLAN_2.7.md): **A2, A9, A11, A15, A24, A25**. The owner says what is first.
 
 ## Norway campaign follow-up (owner direction)
 
@@ -76,7 +75,6 @@ Size is a guess: S, M or L. Rule is the section of Harpoon V. An empty **Who** m
 | A15 | A Chinese carrier with a ski-jump for the J-15 (GR-057), and its anti-ship load |  |  |  |  |
 | A9 | Heat seekers that need the tail of the target, for older aircraft; missiles that are at their best in a dogfight. Done: not through solid cloud (GR-090); near the nose (GR-096). | 7.4.2, 9.5 | S | Rulebook, later | Needs an older missile in the catalogue |
 | A11 | Guided bombs and missiles from aircraft hit by seeker generation, target size and countermeasures | 9.6.8 | M |  |  |
-| A12 | Aircraft drop torpedoes at no more than half their full speed. Today only the height counts. | 9.7.1 | S | Rulebook, later |  |
 | A5 | Depth charges from aircraft | 9.7.2 | M |  | Same rules as W4 |
 | A6 | Weight of weapons and its effect on range (needs weapon weights); choosing the load before a flight | 4.7.5, 9.1 | L |  | Needs weapon weights in the records |
 | A7 | Moving parked aircraft on deck, lifts; seaplanes landing on the water (floatplanes use any ship with room, GR-076) | 4.6.1, 4.6.3–4.6.6 | M |  |  |
@@ -322,7 +320,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 6 Combat systems and fire control | Yes | All of it that fits real time: GR-082 to GR-084 | F5 |
 | 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W22, W23 |
 | 8 Surface warfare | First look | Point defense, gunnery, missiles, torpedoes | W3–W6, W25, W26 |
-| 9 Air warfare | Yes | Evading missiles, missile reach by speed of the launch, own radar of missiles, torpedoes from aircraft, dogfights, gunners (GR-107) | A2, A5, A9, A11, A12, A27 |
+| 9 Air warfare | Yes | Evading missiles, missile reach by speed of the launch, own radar of missiles, torpedoes from aircraft, dogfights, gunners (GR-107) | A2, A5, A9, A11, A27 |
 | 10 Submarine warfare | 10.1–10.5 | Torpedo attacks, guided and unguided | W7, W28 |
 | 11 Strikes on land targets | First look | Bases with parts, repair and air defenses; missiles, shells and bombs against them (GR-117, GR-118) | X5, X6 |
 | 12 Electronic warfare | First look | Jammers and decoys of ships and submarines | E2, E3 |
@@ -537,6 +535,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2027-01-01 | Claude, for Dale (Harpoon sources) | Quick tests and GitHub checks for 3 to 5 minutes a merge: tests about a few ships no longer play the large scenario, six long battles carry the label `long` and run at night, the game and the client are checked side by side, a merge does not test again, and release builds run at night or with the label `full-tests`. |
 | 2027-01-01 | Claude, for Dale (Harpoon sources) | S14 (GR-020): clutter, jamming and weather shorten the echo; then the radar's own maximum and the horizon cut it off. Large targets keep more range in clutter; in clear conditions nothing changes. No record changed: the game works the echo out from each table. |
 | 2027-01-01 | Claude, for Dale (rulebook session) | Air defense of ships by rating and reaction time, and steered missiles that can miss (A13, W24, W27, GR-128). Also a crash when a slow missile came at a ship with no gun to bear. |
+| 2027-01-01 | Claude, for Dale (Harpoon sources) | A12 (GR-017): aircraft drop homing torpedoes at no more than half their full speed, and the computer's pilots slow down for it. Protocol 110. |
 
 - Norway aviation follow-up (PR #269): IDs 999000536–999000578 allocated; unused 579–599 released on merge. Historical period carrier, land and maritime aircraft, facilities, four submarine classes, mine and free bombs added; depth-charge runtime omitted pending ASW engine work. Sources and limitations in [catalogue notes](docs/NORWAY_1940_CATALOG.md). No shared engine code changed.
 

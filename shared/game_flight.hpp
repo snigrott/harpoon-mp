@@ -196,6 +196,12 @@ inline double turn_towards(double heading_deg, double course_deg, double most_de
     return std::abs(turn) <= most_deg ? course_deg : std::fmod(heading_deg + std::copysign(most_deg, turn) + 360.0, 360.0);
 }
 // PROVISIONAL, knots each second.
+// GR-017 (Harpoon V 9.7.1): homing torpedoes are dropped at no more than half the speed at full military power, down low.
+inline constexpr double TORPEDO_DROP_SHARE = 0.5;
+inline double torpedo_drop_kts(const Spec& s) {
+    return s.fitted() ? std::max(TORPEDO_DROP_SHARE * s.bands[0].military, s.minimum_kts * 1.05) : std::numeric_limits<double>::infinity();
+}
+
 inline double acceleration_kts(const Spec& s) { return s.engine == Engine::Jet ? 6.0 : s.engine == Engine::Propeller ? 2.0 : 3.0; }
 
 // An aircraft's own state.
