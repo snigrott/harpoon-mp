@@ -5,6 +5,17 @@
 
 static constexpr double LAND_COUNTS_WITHIN = 2.0; // Times the horizon: receivers hear beyond it (GR-020).
 
+const LandSight& Simulation::sight_over_land() const {
+    const std::pair<const void*, const void*> maps{land_heights.get(), coastline.get()};
+    if (!land_sight || land_sight_of != maps) { land_sight = std::make_shared<LandSight>(land_heights, coastline); land_sight_of = maps; }
+    return *land_sight;
+}
+
+// GR-022.
+bool Simulation::land_stops_sound(geo::Place a, geo::Place b) const {
+    return land_heights && sight_over_land().stops_sound(a, b);
+}
+
 // GR-120: heights as the horizon has them (GR-001). Legacy aircraft without a height, and boats below, have no line to block.
 bool Simulation::land_between(const Entity& a, const Entity& b) const {
     if (!land_heights) return false;
@@ -19,8 +30,7 @@ bool Simulation::land_between(const Entity& a, const Entity& b) const {
     };
     auto from = height(a), to = height(b);
     if (!from || !to) return false;
-    const std::pair<const void*, const void*> maps{land_heights.get(), coastline.get()};
-    if (!land_sight || land_sight_of != maps) { land_sight = std::make_shared<LandSight>(land_heights, coastline); land_sight_of = maps; }
+    sight_over_land();
     if (a.land_base) *from += land_sight->highest_near_m(geo::place(a));
     if (b.land_base) *to += land_sight->highest_near_m(geo::place(b));
     return land_sight->blocked(geo::place(a), *from, geo::place(b), *to, game_surface_horizon_scale_nm);

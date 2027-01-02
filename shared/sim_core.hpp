@@ -225,6 +225,8 @@ public:
     void chart_bases();
     void use_land_heights(std::shared_ptr<const LandHeights> map);
     bool land_between(const Entity& a, const Entity& b) const; // GR-120.
+    bool land_stops_sound(geo::Place a, geo::Place b) const;   // GR-022.
+    const LandSight& sight_over_land() const;
     static std::vector<std::string> load_nationalities(const std::filesystem::path& path);
     static std::filesystem::path project_root_of(const std::filesystem::path& scenario_path);
     bool load_scenario(const char* scenario_json_path, const std::filesystem::path& data_project_root = {});

@@ -354,6 +354,7 @@ PassiveLook passive_look(const Observer& sensor, const Target& target, const Son
         const std::vector<ActiveSonarEmitter>& emissions) {
     namespace rules = game_sonar;
     PassiveLook look;
+    if (environment.sonar.land_between) return look;
     const double own_speed = searcher_speed(sensor, sonar);
     if (rules::blind(own_speed) || rules::in_baffles(sonar.mounting, environment.relative_bearing_deg)) return look;
     const bool aircraft = environment.target_domain == OperatingDomain::Air;
@@ -519,7 +520,8 @@ double active_chance(const Observer& sensor, const Target& target, const SonarSe
         double range_nm, const GameDetectionEnvironment& environment) {
     namespace rules = game_sonar;
     const double own_speed = searcher_speed(sensor, sonar);
-    if (target.active_acoustic_target_strength_class == ActiveAcousticTargetStrengthClass::Unknown ||
+    if (environment.sonar.land_between ||
+        target.active_acoustic_target_strength_class == ActiveAcousticTargetStrengthClass::Unknown ||
         target.munition.kind == Munition::Torpedo || // Search sonars are not rated for torpedoes.
         rules::blind(own_speed) || rules::in_baffles(sonar.mounting, environment.relative_bearing_deg)) return 0.0;
     double chance = rules::chance_at(range_nm, active_half_range_nm(sensor, target, sonar.active_range_nm,
@@ -575,7 +577,7 @@ std::optional<SonarObservation> detect_intercept(
         const std::vector<ActiveSonarEmitter>& emissions, double d, double sim_time,
         const GameDetectionEnvironment& environment,
         const sensor_common::Pair& pair) {
-    if (!intercept_due(pair, receiver)) return std::nullopt;
+    if (!intercept_due(pair, receiver) || environment.sonar.land_between) return std::nullopt;
     const ActiveSonarEmitter* heard = nullptr;
     double reach = 0.0;
     for (const auto& ping : emissions) {
