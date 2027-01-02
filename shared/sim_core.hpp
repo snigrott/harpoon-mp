@@ -631,6 +631,8 @@ public:
 
     // ---- Launching weapons: sim/launch.cpp ----
     bool rated_against(const Entity& ship, const WeaponInventoryItem& weapon, const Entity& target) const;
+    void log_weapon_domain_rejection(const char* action, const Entity& ship,
+                                     const WeaponInventoryItem& weapon, const Entity& target);
     static const char* low_launch_refusal(const Entity& e, const WeaponInventoryItem& weapon);
     static const char* domain_name(OperatingDomain domain);
     static std::optional<Munition> gr017_munition(const WeaponInventoryItem& weapon, const Entity& target);
@@ -645,7 +647,8 @@ public:
     static void take_path(MissileLaunchSolution& solution, const WeaponPath& path, std::vector<std::pair<double, double>> points);
     static std::string by_way_of(const MissileLaunchSolution& solution);
     std::string gr017_refusal(const Entity& ship, const Entity& target,
-                              const WeaponInventoryItem& weapon, Munition kind, bool bearing_only, bool plotted = false) const;
+                              const WeaponInventoryItem& weapon, Munition kind, bool bearing_only, bool plotted = false,
+                              bool* domain_mismatch = nullptr) const;
     static bool has_working_height_radar(const Entity& ship);
     void mark_director_guiding(Entity& ship, const std::vector<std::string>& roles, double range_nm);
     bool launch_gr017_weapon(Entity& ship, Entity& target, WeaponInventoryItem& weapon,

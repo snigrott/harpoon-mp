@@ -10,7 +10,7 @@ The log in the client and in the turn e-mails ([GR-068](GR-068-turn-summaries-by
 
 | In the player's log | Only in the server's log file |
 |---|---|
-| A new contact; what kind it is; who it is; a contact lost | Every further look at it by radar, sonar or ESM; bearing fixes won and lost |
+| A new contact; what kind it is; who it is; a contact lost | Every further look at it by radar, passive or active sonar, magnetic detectors or ESM; bearing fixes won and lost |
 | It is hostile because it attacked, or because a player said so | It is hostile because it has been identified, or is an attacking missile |
 | Launches, hits, misses, weapons lost | |
 | Who opens fire with guns, and once a minute the result ([GR-073](GR-073-showing-gunfire.md)) | Every salvo |
@@ -23,4 +23,8 @@ These reports are not sent to the clients at all. In the default scenario at 30 
 
 What the sensors do, and what a side knows, is unchanged: the picture still shows the last look at each contact. A system destroyed several times in one hit is named once.
 
-Code: `shared/player_log.hpp`. Test: `tests/test_order_log.cpp`.
+A new contact is announced once, using its actual reporting sensor family. A sonar echo or magnetic detection is not an ESM bearing; subsequent pings or magnetic observations are diagnostic only.
+
+A report belongs only to the side that generated it. Side tags inside unit or weapon names do not route reports to other sides. In a weapon order refusal, the target's actual domain stays in the server diagnostic. The player and their order history may see a known incompatible classification; otherwise they get a generic no-firing-solution report. This does not change which weapons may physically fire or hit.
+
+Code: `shared/player_log.hpp`, `shared/sim/turn.cpp`, `shared/sim/launch.cpp` and `shared/sim/orders.cpp`. Tests: `tests/test_order_log.cpp` and `tests/test_weapon_guidance.cpp`.

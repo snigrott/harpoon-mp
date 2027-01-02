@@ -123,11 +123,11 @@ void messages() {
     CHECK(count() == Simulation::ROUTINE_EVENT_LIMIT + 1 && has(sim.events_for_side(Side::Blue).front().text, "DAMAGE"));
     // GR-070: what a commander needs is told, the rest is not.
     for (const char* told : {"[T+0001.0s] TRACK [BLUE]: LOST SKUNK-001 (track stale 300s)", "USS Clark / AN/SPS-49: ACQUIRED CONTACT-001 via ACTIVE RADAR (Est Dist: 20.00 nm)",
-            "Andoya / Lookout: SIGHTED CONTACT-001 (bearing 10 deg, about 5 nm)", "CLASSIFIED [BLUE]: VAMPIRE-001 (600 kt, very low)", "IDENTIFIED [BLUE]: SKUNK-001 is Slava",
+            "Andoya / Lookout: SIGHTED CONTACT-001 (bearing 10 deg, about 5 nm)", "CLASSIFIED [BLUE]: VAMPIRE-001 (600 kt, very low)", "SONAR FIX [RED]: ACQUIRED CONTACT-027 via PASSIVE SONAR FIX (2 bearings)", "Own ship / Sonar: ACQUIRED CONTACT-027 via ACTIVE SONAR", "IDENTIFIED [BLUE]: SKUNK-001 is Slava",
             "AFFILIATION [BLUE]: EMITTER-001 assessed HOSTILE (missile came from it)", "AFFILIATION [BLUE]: SKUNK-001 assessed HOSTILE (attacked us before)", "AFFILIATION [BLUE]: SKUNK-001 assessed HOSTILE",
             "LAUNCH [AUTO]: x", "LAUNCH REJECTED: [BLUE] x", "SAM MISS: x", "WEAPON IMPACT: [BLUE] x", "DAMAGE: [BLUE] x", "EMCON: [BLUE] x radars off", "COUNTERMEASURES: [BLUE] x chaff deployed",
             "DOCTRINE: x is under attack; returning fire at hostile contacts", "HELM: x is under attack and withdraws"}) CHECK(!player_log::routine(told));
-    for (const char* quiet : {"[T+0001.0s] RADAR OBSERVATION [BLUE]: SKUNK-001", "[T+12345.0s] PASSIVE SONAR [BLUE]: GOBLIN-001", "ESM [BLUE]: SKUNK-001 EMISSION LOST", "AFFILIATION [BLUE]: SKUNK-001 assessed HOSTILE (identified)",
+    for (const char* quiet : {"[T+0001.0s] RADAR OBSERVATION [BLUE]: SKUNK-001", "[T+12345.0s] PASSIVE SONAR [BLUE]: GOBLIN-001", "ESM [BLUE]: SKUNK-001 EMISSION LOST", "ACTIVE SONAR ECHO [RED]: SKUNK-023 — sensor 458", "MAGNETIC CONTACT [BLUE]: CONTACT-002", "AFFILIATION [BLUE]: SKUNK-001 assessed HOSTILE (identified)",
             "AFFILIATION [BLUE]: VAMPIRE-001 assessed HOSTILE (missile seeker heard, steady bearing)", "COUNTERMEASURES: [BLUE] x chaff bloom dissipated", "EMCON: x is under attack; radars on", "EMCON: x: attack over, radars as ordered"}) CHECK(player_log::routine(quiet));
     uint64_t before = 0;
     for (const auto& e : sim.events_for_side(Side::Blue)) { CHECK(e.sequence > before); before = e.sequence; }
@@ -135,10 +135,54 @@ void messages() {
     for (size_t i = 0; i < Simulation::CLIENT_EVENT_HISTORY_LIMIT; ++i) sim.queue_side_event(Side::Blue, "TURN: x");
     CHECK(count() == Simulation::CLIENT_EVENT_HISTORY_LIMIT + Simulation::ROUTINE_EVENT_LIMIT && !has(sim.events_for_side(Side::Blue).front().text, "DAMAGE"));
 }
+// A single actual echo acquires one contact. Following pings refresh the
+// picture, not the player log, and never generate an imaginary ESM bearing.
+void active_sonar_messages() {
+    Simulation sim; miles::map = {};
+    Entity listener{}; listener.id = 8891; listener.side = Side::Red;
+    std::snprintf(listener.name, sizeof(listener.name), "Own ship");
+    SonarSensorRuntime array{};
+    array.sensor_id = 458; array.active_capable = true; array.active_range_nm = 10.0;
+    array.surface_search = true; array.scan_interval_sec = 5.0; array.bearing_error_deg = 0.5;
+    array.operating_mode = EmconMode::Active; array.active_emitting = true; listener.sonars = {array};
+    Entity target{}; target.id = 8892; target.side = Side::Blue;
+    std::snprintf(target.name, sizeof(target.name), "Hidden target");
+    target.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Large;
+    to_north(target.lat) = 1.0;
+    sim.entities = {listener, target};
+    for (int i = 0; i < 20; ++i) sim.tick(1.0);
+    CHECK(sim.red_contacts.count(target.id) == 1 && sim.red_contacts.at(target.id).kind == ContactKind::ActiveSonarEcho);
+    int acquired = 0, echoes = 0;
+    for (const auto& e : sim.events_for_side(Side::Red)) {
+        CHECK(!has(e.text, "PASSIVE ESM") && !has(e.text, "Hidden target"));
+        if (has(e.text, "ACTIVE SONAR ECHO")) { CHECK(e.routine); ++echoes; }
+        if (has(e.text, "ACQUIRED")) { CHECK(!e.routine && has(e.text, "via ACTIVE SONAR")); ++acquired; }
+    }
+    CHECK(acquired == 1 && echoes > 1);
+    CHECK(sim.events_for_side(Side::Blue).empty() && sim.events_for_side(Side::Neutral).empty());
+    CHECK(!has(sim.build_snapshot(Side::Red).recent_event, "sensor 458"));
+}
+
+// A name containing another side's tag is not authority to receive the event.
+void side_event_privacy() {
+    Simulation sim;
+    sim.log_event("EMCON: [RED] Ship [BLUE] [NEUTRAL] switched radar off");
+    CHECK(sim.events_for_side(Side::Red).size() == 1);
+    CHECK(sim.events_for_side(Side::Blue).empty() && sim.events_for_side(Side::Neutral).empty());
+    sim.log_event("LAUNCH REJECTED: diagnostic mentions [BLUE] but has no owner");
+    CHECK(sim.events_for_side(Side::Blue).empty());
+    sim.log_event("LAUNCH REJECTED: [BLUE] Weapon [RED] was not fired");
+    CHECK(sim.events_for_side(Side::Blue).size() == 1 && sim.events_for_side(Side::Red).size() == 1);
+    sim.log_side_sensor_event(Side::Red, "CLASSIFIED [RED]: SKUNK-002", "CLASSIFIED [RED]: SKUNK-002 [TRUE: hidden]");
+    sim.log_side_sensor_event(Side::Red, "Own detector: ACQUIRED CONTACT-003", "TRUE: hidden ship");
+    CHECK(sim.events_for_side(Side::Red).size() == 3 && sim.events_for_side(Side::Blue).size() == 1);
+    CHECK(sim.events_for_side(Side::Neutral).empty());
+    for (const auto& e : sim.events_for_side(Side::Red)) CHECK(!has(e.text, "TRUE:"));
+}
 } // namespace
 
 int main() {
-    messages(); results(); aircraft(); saved();
+    messages(); active_sonar_messages(); side_event_privacy(); results(); aircraft(); saved();
     std::puts("order log: ok");
     return 0;
 }

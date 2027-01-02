@@ -6,6 +6,8 @@ Torpedoes, missiles and guns, and how to send them where you want.
 
 ## Where a weapon can fire
 
+A refused firing order will not tell you what an unidentified or incorrectly classified target really is. The event log gives the reason if it is known to your side, or reports that there is no valid firing solution ([GR-070](../../rules/GR-070-player-log.md)).
+
 Weapons only fire where the ship's structure lets them ([GR-036](../../rules/GR-036-firing-arcs.md)). Their range ring shows the open sectors, and the weapon table says how far to turn, such as `Turn 32° port`.
 
 ## Missiles

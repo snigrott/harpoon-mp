@@ -12,7 +12,7 @@ inline bool routine(std::string_view message) {
         const auto end = message.find("] ");
         if (end != std::string_view::npos) message.remove_prefix(end + 2);
     }
-    for (const std::string_view kind : {"RADAR OBSERVATION [", "PASSIVE SONAR [", "ESM ["}) if (message.starts_with(kind)) return true;
+    for (const std::string_view kind : {"RADAR OBSERVATION [", "PASSIVE SONAR [", "ACTIVE SONAR ECHO [", "MAGNETIC CONTACT [", "ESM ["}) if (message.starts_with(kind)) return true;
     if (message.starts_with("AFFILIATION [")) // Said by IDENTIFIED, or by the name VAMPIRE.
         return message.ends_with(" (identified)") || message.find(" (missile ") != message.npos && message.find(" (missile came from") == message.npos;
     if (message.starts_with("COUNTERMEASURES:")) return message.ends_with(" dissipated");
