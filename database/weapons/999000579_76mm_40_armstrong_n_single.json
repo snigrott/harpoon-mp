@@ -1,0 +1,61 @@
+{
+  "weapon_id": 999000579,
+  "name": "76 mm/40 Armstrong N (single)",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.navweaps.com/Weapons/WNBR_3-40_mk1.php"
+  },
+  "description": "WWII historical naval gun, represented by a game rating.",
+  "notes": "ESTIMATED GR-069. Norwegian Armstrong N type documented by Navypedia for Draug. The related Elswick Pattern N/12-pounder family data are a game proxy, not verified Norwegian ammunition, performance or mounting data.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 5.8,
+    "damage_by_range": [
+      {
+        "to_nm": 1.7,
+        "damage_dp": 11
+      },
+      {
+        "to_nm": 3.5,
+        "damage_dp": 9
+      },
+      {
+        "to_nm": 4.6,
+        "damage_dp": 8
+      },
+      {
+        "to_nm": 5.8,
+        "damage_dp": 7
+      }
+    ],
+    "caliber_mm": 76,
+    "role": "gun",
+    "barrels": 1,
+    "rounds_per_salvo": 1,
+    "reload_sec": 4,
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "local_control": true,
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "low",
+      "notes": "Game proxy: local sights or generic visual director; exact platform fire-control installation not asserted."
+    }
+  }
+}

@@ -184,9 +184,9 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
 
 ## Every page used, and by what
 
-Written by `tools/sources.py --write`; do not edit by hand. 635 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
+Written by `tools/sources.py --write`; do not edit by hand. 648 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
 
-<details><summary>en.wikipedia.org (192)</summary>
+<details><summary>en.wikipedia.org (193)</summary>
 
 | Page | Used by |
 |---|---|
@@ -253,6 +253,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 635 pages. To update
 | <https://en.wikipedia.org/wiki/HMS_Suffolk_(55)> | docs/NORWAY_1940_CATALOG.md, ships/suffolk_1940, ships/suffolk_1941, tools/data/public_facts.json |
 | <https://en.wikipedia.org/wiki/HMS_Valiant_(1914)> | ships/valiant_1940 |
 | <https://en.wikipedia.org/wiki/HMS_Warspite_(03)> | docs/NORWAY_1940_CATALOG.md, ships/warspite_1940, tools/data/public_facts.json |
+| <https://en.wikipedia.org/wiki/HNoMS_Fr%C3%B8ya> | docs/NORWAY_1940_CATALOG.md, ships/norway_froya_1940, tools/data/public_facts.json |
 | <https://en.wikipedia.org/wiki/HQ-10> | tools/data/public_facts.json, weapons/999000080_hhq_10 |
 | <https://en.wikipedia.org/wiki/HQ-16> | weapons/999000078_hhq_16 |
 | <https://en.wikipedia.org/wiki/HQ-9> | tools/data/public_facts.json, weapons/999000079_hhq_9b |
@@ -385,6 +386,90 @@ Written by `tools/sources.py --write`; do not edit by hand. 635 pages. To update
 
 </details>
 
+<details><summary>navweaps.com (77)</summary>
+
+| Page | Used by |
+|---|---|
+| <http://www.navweaps.com/Weapons/WNBR_14-45_mk7.php> | tools/data/public_facts.json, weapons/999000131_14in_45_mk7_quad, weapons/999000132_14in_45_mk7_twin |
+| <http://www.navweaps.com/Weapons/WNBR_15-42_mk1.php> | tools/data/public_facts.json, weapons/999000133_15in_42_mk1 |
+| <http://www.navweaps.com/Weapons/WNBR_4-45_mk16.php> | tools/data/public_facts.json, weapons/999000135_4in_45_mk16 |
+| <http://www.navweaps.com/Weapons/WNBR_47-45_mk9.php> | tools/data/public_facts.json, weapons/999000190_4_7in_45_mk12 |
+| <http://www.navweaps.com/Weapons/WNBR_525-50_mk1.php> | tools/data/public_facts.json, weapons/999000134_5_25in_50_mk1 |
+| <http://www.navweaps.com/Weapons/WNBR_6-50_mk23.php> | tools/data/public_facts.json, weapons/999000189_6in_50_mk23 |
+| <http://www.navweaps.com/Weapons/WNBR_8-50_mk8.php> | tools/data/public_facts.json, weapons/999000226_8in_50_mk8 |
+| <http://www.navweaps.com/Weapons/WNBR_Radar.php> | sensors/type_284_radar |
+| <http://www.navweaps.com/Weapons/WNFR_13-50_m1931.php> | tools/data/public_facts.json, weapons/999000136_330mm_50_m1931 |
+| <http://www.navweaps.com/Weapons/WNFR_15-45_m1935.php> | tools/data/public_facts.json, weapons/999000137_380mm_45_m1935 |
+| <http://www.navweaps.com/Weapons/WNFR_39-45_m1930.php> | tools/data/public_facts.json, weapons/999000141_100mm_45_m1930 |
+| <http://www.navweaps.com/Weapons/WNFR_51-45_m1932.php> | tools/data/public_facts.json, weapons/999000138_130mm_45_m1932_quad, weapons/999000139_130mm_45_m1932_twin |
+| <http://www.navweaps.com/Weapons/WNFR_6-55_m1930.php> | tools/data/public_facts.json, weapons/999000140_152mm_55_m1930 |
+| <http://www.navweaps.com/Weapons/WNGER_11-545_skc34.php> | tools/data/public_facts.json, weapons/999000142_28cm_54_5_skc34 |
+| <http://www.navweaps.com/Weapons/WNGER_15-52_skc34.php> | tools/data/public_facts.json, weapons/999000143_38cm_52_skc34 |
+| <http://www.navweaps.com/Weapons/WNGER_41-65_skc33.php> | tools/data/public_facts.json, weapons/999000146_10_5cm_65_skc33 |
+| <http://www.navweaps.com/Weapons/WNGER_59-55_skc28.php> | tools/data/public_facts.json, weapons/999000144_15cm_55_skc28 |
+| <http://www.navweaps.com/Weapons/WNGER_8-60_skc34.php> | tools/data/public_facts.json, weapons/999000145_20_3cm_60_skc34 |
+| <http://www.navweaps.com/Weapons/WNIT_126-44_m1934.php> | tools/data/public_facts.json, weapons/999000147_320mm_44_m1934_triple, weapons/999000148_320mm_44_m1934_twin |
+| <http://www.navweaps.com/Weapons/WNIT_15-50_m1934.php> | tools/data/public_facts.json, weapons/999000149_381mm_50_m1934 |
+| <http://www.navweaps.com/Weapons/WNIT_35-50_m1939.php> | tools/data/public_facts.json, weapons/999000152_90mm_50_m1939 |
+| <http://www.navweaps.com/Weapons/WNIT_47-50_m1926.php> | tools/data/public_facts.json, weapons/999000151_120mm_50_m1933 |
+| <http://www.navweaps.com/Weapons/WNIT_6-55_m1936.php> | tools/data/public_facts.json, weapons/999000150_152mm_55_m1936 |
+| <http://www.navweaps.com/Weapons/WNJAP_14-45_t41.php> | tools/data/public_facts.json, weapons/999000155_36cm_45_41st_year |
+| <http://www.navweaps.com/Weapons/WNJAP_161-45_3ns.php> | tools/data/public_facts.json, weapons/999000154_41cm_45_3rd_year |
+| <http://www.navweaps.com/Weapons/WNJAP_18-45_t94.php> | tools/data/public_facts.json, weapons/999000153_46cm_45_type_94 |
+| <http://www.navweaps.com/Weapons/WNJAP_39-65_t98.php> | tools/data/public_facts.json, weapons/999000193_10cm_65_type_98 |
+| <http://www.navweaps.com/Weapons/WNJAP_5-40_t89.php> | tools/data/public_facts.json, weapons/999000160_12_7cm_40_type_89 |
+| <http://www.navweaps.com/Weapons/WNJAP_5-50_3ns.php> | tools/data/public_facts.json, weapons/999000191_12_7cm_50_3rd_year_twin, weapons/999000192_12_7cm_50_3rd_year_single |
+| <http://www.navweaps.com/Weapons/WNJAP_55-50_3ns.php> | tools/data/public_facts.json, weapons/999000159_14cm_50_3rd_year |
+| <http://www.navweaps.com/Weapons/WNJAP_6-50_t41.php> | tools/data/public_facts.json, weapons/999000158_15cm_50_41st_year |
+| <http://www.navweaps.com/Weapons/WNJAP_61-60_3ns.php> | tools/data/public_facts.json, weapons/999000157_15_5cm_60_3rd_year |
+| <http://www.navweaps.com/Weapons/WNJAP_8-50_3ns.php> | tools/data/public_facts.json, weapons/999000156_20cm_50_3rd_year_no2 |
+| <http://www.navweaps.com/Weapons/WNUS_16-45_mk6.php> | tools/data/public_facts.json, weapons/999000130_16in_45_mk6 |
+| <http://www.navweaps.com/Weapons/WNUS_16-50_mk7.php> | tools/data/public_facts.json |
+| <http://www.navweaps.com/Weapons/WNUS_2cm-70_mk234.php> | tools/data/public_facts.json, weapons/999000237_20mm_70_oerlikon |
+| <http://www.navweaps.com/Weapons/WNUS_4cm-56_mk12.php> | tools/data/public_facts.json, weapons/999000236_40mm_56_bofors_quad |
+| <http://www.navweaps.com/Weapons/WNUS_5-25_mk10.php> | tools/data/public_facts.json, weapons/999000186_5in_25_mk10 |
+| <http://www.navweaps.com/Weapons/WNUS_5-38_mk12.php> | tools/data/public_facts.json, weapons/999000185_5in_38_mk12_single |
+| <http://www.navweaps.com/Weapons/WNUS_5-54_mk45.php> | tools/data/public_facts.json, weapons/999000242_5in_54_mk45 |
+| <http://www.navweaps.com/Weapons/WNUS_6-47_mk16.php> | tools/data/public_facts.json, weapons/999000187_6in_47_mk16 |
+| <http://www.navweaps.com/Weapons/WNUS_8-55_mk9.php> | tools/data/public_facts.json, weapons/999000188_8in_55_mk9 |
+| <http://www.navweaps.com/Weapons/WNUS_Radar_WWII.php> | sensors/mk3_fire_control_radar, sensors/mk4_fire_control_radar, sensors/mk8_fire_control_radar, sensors/sg_radar_wwii |
+| <http://www.navweaps.com/Weapons/WTBR_PreWWII.php> | tools/data/public_facts.json, weapons/999000224_mark_iv_torpedo, weapons/999000227_mark_vii |
+| <http://www.navweaps.com/Weapons/WTBR_WWII.php> | weapons/999000222_mark_ix_torpedo, weapons/999000223_mark_ix2_torpedo |
+| <http://www.navweaps.com/Weapons/WTGER_WWII.php> | weapons/999000225_g7a_torpedo |
+| <http://www.navweaps.com/Weapons/WTJAP_PreWWII.php> | weapons/999000220_type_90_torpedo, weapons/999000221_8th_year_type_torpedo |
+| <http://www.navweaps.com/Weapons/WTJAP_WWII.php> | weapons/999000219_type_93_torpedo |
+| <http://www.navweaps.com/Weapons/WTUS_WWII.php> | weapons/999000218_mk15_torpedo |
+| <https://navweaps.com/Weapons/WAMGER_ASW.php> | docs/NORWAY_1940_CATALOG.md |
+| <https://navweaps.com/Weapons/WAMRussian_Mines.php> | weapons/999000302_amd_2_500, weapons/999000303_m_08_mine |
+| <https://navweaps.com/Weapons/WNGER_Radar.php> | docs/NORWAY_1940_CATALOG.md, sensors/fumo_22_seetakt |
+| <https://navweaps.com/Weapons/WNNOR_83-44_EOC.php> | docs/NORWAY_1940_CATALOG.md |
+| <https://www.navweaps.com/Weapons/WAMBR_ASW.php> | docs/NORWAY_1940_CATALOG.md |
+| <https://www.navweaps.com/Weapons/WAMBR_Mines.php> | weapons/999000573_mk_xvii_mine |
+| <https://www.navweaps.com/Weapons/WAMGER_Mines.php> | weapons/999000305_emc_mine |
+| <https://www.navweaps.com/Weapons/WAMUS_Mines.php> | weapons/999000300_mk_52_mod_5, weapons/999000301_mk_6_mine |
+| <https://www.navweaps.com/Weapons/WNBR_16-45_mk1.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000523_16in_45_mk1_triple |
+| <https://www.navweaps.com/Weapons/WNBR_3-40_mk1.php> | tools/data/public_facts.json, weapons/999000579_76mm_40_armstrong_n_single |
+| <https://www.navweaps.com/Weapons/WNBR_4-45_mk5.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000522_4in_45_mk5_single |
+| <https://www.navweaps.com/Weapons/WNBR_4-45_mk9.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000521_4in_45_mk9_triple |
+| <https://www.navweaps.com/Weapons/WNBR_45-45_mk1.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000511_4_5in_45_mk1_3 |
+| <https://www.navweaps.com/Weapons/WNBR_47-40_mk8.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000525_4_7in_40_mk8_single |
+| <https://www.navweaps.com/Weapons/WNBR_47-45_mk9.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000512_4_7in_45_mk9_single |
+| <https://www.navweaps.com/Weapons/WNBR_6-45_mk12.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000514_6in_45_mk12_single |
+| <https://www.navweaps.com/Weapons/WNBR_6-50_mk22.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000524_6in_50_mk22_twin |
+| <https://www.navweaps.com/Weapons/WNBR_6-50_mk23.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000526_6in_50_mk23_twin |
+| <https://www.navweaps.com/Weapons/WNGER_11-52_skc28.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000527_28cm_52_skc28_triple |
+| <https://www.navweaps.com/Weapons/WNGER_5-45_skc34.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000513_12_7cm_45_skc34 |
+| <https://www.navweaps.com/Weapons/WNGER_59-55_skc28.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000517_15cm_55_skc28_single |
+| <https://www.navweaps.com/Weapons/WNGER_59-60_skc25.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000515_15cm_60_skc25 |
+| <https://www.navweaps.com/Weapons/WNGER_88mm-76_skc32.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000516_8_8cm_76_skc32 |
+| <https://www.navweaps.com/Weapons/WNGER_88mm-78_skc31.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000528_8_8cm_78_skc31_twin |
+| <https://www.navweaps.com/Weapons/WNNOR_39-40_Bofors.php> | tools/data/public_facts.json, weapons/999000580_100mm_40_bofors_single |
+| <https://www.navweaps.com/Weapons/WNUS_4cm-56_mk12.php> | tools/data/public_facts.json, weapons/999000581_40mm_56_bofors_single |
+| <https://www.navweaps.com/Weapons/WTBR_WWII.php> | tools/data/public_facts.json, weapons/999000536_mark_xii_air_torpedo, weapons/999000574_mark_viii_early |
+| <https://www.navweaps.com/Weapons/WTRussian_post-WWII.php> | weapons/999000038_vtt_1_strizh |
+
+</details>
+
 <details><summary>cmo-db.com (74)</summary>
 
 | Page | Used by |
@@ -466,88 +551,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 635 pages. To update
 
 </details>
 
-<details><summary>navweaps.com (74)</summary>
-
-| Page | Used by |
-|---|---|
-| <http://www.navweaps.com/Weapons/WNBR_14-45_mk7.php> | tools/data/public_facts.json, weapons/999000131_14in_45_mk7_quad, weapons/999000132_14in_45_mk7_twin |
-| <http://www.navweaps.com/Weapons/WNBR_15-42_mk1.php> | tools/data/public_facts.json, weapons/999000133_15in_42_mk1 |
-| <http://www.navweaps.com/Weapons/WNBR_4-45_mk16.php> | tools/data/public_facts.json, weapons/999000135_4in_45_mk16 |
-| <http://www.navweaps.com/Weapons/WNBR_47-45_mk9.php> | tools/data/public_facts.json, weapons/999000190_4_7in_45_mk12 |
-| <http://www.navweaps.com/Weapons/WNBR_525-50_mk1.php> | tools/data/public_facts.json, weapons/999000134_5_25in_50_mk1 |
-| <http://www.navweaps.com/Weapons/WNBR_6-50_mk23.php> | tools/data/public_facts.json, weapons/999000189_6in_50_mk23 |
-| <http://www.navweaps.com/Weapons/WNBR_8-50_mk8.php> | tools/data/public_facts.json, weapons/999000226_8in_50_mk8 |
-| <http://www.navweaps.com/Weapons/WNBR_Radar.php> | sensors/type_284_radar |
-| <http://www.navweaps.com/Weapons/WNFR_13-50_m1931.php> | tools/data/public_facts.json, weapons/999000136_330mm_50_m1931 |
-| <http://www.navweaps.com/Weapons/WNFR_15-45_m1935.php> | tools/data/public_facts.json, weapons/999000137_380mm_45_m1935 |
-| <http://www.navweaps.com/Weapons/WNFR_39-45_m1930.php> | tools/data/public_facts.json, weapons/999000141_100mm_45_m1930 |
-| <http://www.navweaps.com/Weapons/WNFR_51-45_m1932.php> | tools/data/public_facts.json, weapons/999000138_130mm_45_m1932_quad, weapons/999000139_130mm_45_m1932_twin |
-| <http://www.navweaps.com/Weapons/WNFR_6-55_m1930.php> | tools/data/public_facts.json, weapons/999000140_152mm_55_m1930 |
-| <http://www.navweaps.com/Weapons/WNGER_11-545_skc34.php> | tools/data/public_facts.json, weapons/999000142_28cm_54_5_skc34 |
-| <http://www.navweaps.com/Weapons/WNGER_15-52_skc34.php> | tools/data/public_facts.json, weapons/999000143_38cm_52_skc34 |
-| <http://www.navweaps.com/Weapons/WNGER_41-65_skc33.php> | tools/data/public_facts.json, weapons/999000146_10_5cm_65_skc33 |
-| <http://www.navweaps.com/Weapons/WNGER_59-55_skc28.php> | tools/data/public_facts.json, weapons/999000144_15cm_55_skc28 |
-| <http://www.navweaps.com/Weapons/WNGER_8-60_skc34.php> | tools/data/public_facts.json, weapons/999000145_20_3cm_60_skc34 |
-| <http://www.navweaps.com/Weapons/WNIT_126-44_m1934.php> | tools/data/public_facts.json, weapons/999000147_320mm_44_m1934_triple, weapons/999000148_320mm_44_m1934_twin |
-| <http://www.navweaps.com/Weapons/WNIT_15-50_m1934.php> | tools/data/public_facts.json, weapons/999000149_381mm_50_m1934 |
-| <http://www.navweaps.com/Weapons/WNIT_35-50_m1939.php> | tools/data/public_facts.json, weapons/999000152_90mm_50_m1939 |
-| <http://www.navweaps.com/Weapons/WNIT_47-50_m1926.php> | tools/data/public_facts.json, weapons/999000151_120mm_50_m1933 |
-| <http://www.navweaps.com/Weapons/WNIT_6-55_m1936.php> | tools/data/public_facts.json, weapons/999000150_152mm_55_m1936 |
-| <http://www.navweaps.com/Weapons/WNJAP_14-45_t41.php> | tools/data/public_facts.json, weapons/999000155_36cm_45_41st_year |
-| <http://www.navweaps.com/Weapons/WNJAP_161-45_3ns.php> | tools/data/public_facts.json, weapons/999000154_41cm_45_3rd_year |
-| <http://www.navweaps.com/Weapons/WNJAP_18-45_t94.php> | tools/data/public_facts.json, weapons/999000153_46cm_45_type_94 |
-| <http://www.navweaps.com/Weapons/WNJAP_39-65_t98.php> | tools/data/public_facts.json, weapons/999000193_10cm_65_type_98 |
-| <http://www.navweaps.com/Weapons/WNJAP_5-40_t89.php> | tools/data/public_facts.json, weapons/999000160_12_7cm_40_type_89 |
-| <http://www.navweaps.com/Weapons/WNJAP_5-50_3ns.php> | tools/data/public_facts.json, weapons/999000191_12_7cm_50_3rd_year_twin, weapons/999000192_12_7cm_50_3rd_year_single |
-| <http://www.navweaps.com/Weapons/WNJAP_55-50_3ns.php> | tools/data/public_facts.json, weapons/999000159_14cm_50_3rd_year |
-| <http://www.navweaps.com/Weapons/WNJAP_6-50_t41.php> | tools/data/public_facts.json, weapons/999000158_15cm_50_41st_year |
-| <http://www.navweaps.com/Weapons/WNJAP_61-60_3ns.php> | tools/data/public_facts.json, weapons/999000157_15_5cm_60_3rd_year |
-| <http://www.navweaps.com/Weapons/WNJAP_8-50_3ns.php> | tools/data/public_facts.json, weapons/999000156_20cm_50_3rd_year_no2 |
-| <http://www.navweaps.com/Weapons/WNUS_16-45_mk6.php> | tools/data/public_facts.json, weapons/999000130_16in_45_mk6 |
-| <http://www.navweaps.com/Weapons/WNUS_16-50_mk7.php> | tools/data/public_facts.json |
-| <http://www.navweaps.com/Weapons/WNUS_2cm-70_mk234.php> | tools/data/public_facts.json, weapons/999000237_20mm_70_oerlikon |
-| <http://www.navweaps.com/Weapons/WNUS_4cm-56_mk12.php> | tools/data/public_facts.json, weapons/999000236_40mm_56_bofors_quad |
-| <http://www.navweaps.com/Weapons/WNUS_5-25_mk10.php> | tools/data/public_facts.json, weapons/999000186_5in_25_mk10 |
-| <http://www.navweaps.com/Weapons/WNUS_5-38_mk12.php> | tools/data/public_facts.json, weapons/999000185_5in_38_mk12_single |
-| <http://www.navweaps.com/Weapons/WNUS_5-54_mk45.php> | tools/data/public_facts.json, weapons/999000242_5in_54_mk45 |
-| <http://www.navweaps.com/Weapons/WNUS_6-47_mk16.php> | tools/data/public_facts.json, weapons/999000187_6in_47_mk16 |
-| <http://www.navweaps.com/Weapons/WNUS_8-55_mk9.php> | tools/data/public_facts.json, weapons/999000188_8in_55_mk9 |
-| <http://www.navweaps.com/Weapons/WNUS_Radar_WWII.php> | sensors/mk3_fire_control_radar, sensors/mk4_fire_control_radar, sensors/mk8_fire_control_radar, sensors/sg_radar_wwii |
-| <http://www.navweaps.com/Weapons/WTBR_PreWWII.php> | tools/data/public_facts.json, weapons/999000224_mark_iv_torpedo, weapons/999000227_mark_vii |
-| <http://www.navweaps.com/Weapons/WTBR_WWII.php> | weapons/999000222_mark_ix_torpedo, weapons/999000223_mark_ix2_torpedo |
-| <http://www.navweaps.com/Weapons/WTGER_WWII.php> | weapons/999000225_g7a_torpedo |
-| <http://www.navweaps.com/Weapons/WTJAP_PreWWII.php> | weapons/999000220_type_90_torpedo, weapons/999000221_8th_year_type_torpedo |
-| <http://www.navweaps.com/Weapons/WTJAP_WWII.php> | weapons/999000219_type_93_torpedo |
-| <http://www.navweaps.com/Weapons/WTUS_WWII.php> | weapons/999000218_mk15_torpedo |
-| <https://navweaps.com/Weapons/WAMGER_ASW.php> | docs/NORWAY_1940_CATALOG.md |
-| <https://navweaps.com/Weapons/WAMRussian_Mines.php> | weapons/999000302_amd_2_500, weapons/999000303_m_08_mine |
-| <https://navweaps.com/Weapons/WNGER_Radar.php> | docs/NORWAY_1940_CATALOG.md, sensors/fumo_22_seetakt |
-| <https://navweaps.com/Weapons/WNNOR_83-44_EOC.php> | docs/NORWAY_1940_CATALOG.md |
-| <https://www.navweaps.com/Weapons/WAMBR_ASW.php> | docs/NORWAY_1940_CATALOG.md |
-| <https://www.navweaps.com/Weapons/WAMBR_Mines.php> | weapons/999000573_mk_xvii_mine |
-| <https://www.navweaps.com/Weapons/WAMGER_Mines.php> | weapons/999000305_emc_mine |
-| <https://www.navweaps.com/Weapons/WAMUS_Mines.php> | weapons/999000300_mk_52_mod_5, weapons/999000301_mk_6_mine |
-| <https://www.navweaps.com/Weapons/WNBR_16-45_mk1.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000523_16in_45_mk1_triple |
-| <https://www.navweaps.com/Weapons/WNBR_4-45_mk5.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000522_4in_45_mk5_single |
-| <https://www.navweaps.com/Weapons/WNBR_4-45_mk9.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000521_4in_45_mk9_triple |
-| <https://www.navweaps.com/Weapons/WNBR_45-45_mk1.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000511_4_5in_45_mk1_3 |
-| <https://www.navweaps.com/Weapons/WNBR_47-40_mk8.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000525_4_7in_40_mk8_single |
-| <https://www.navweaps.com/Weapons/WNBR_47-45_mk9.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000512_4_7in_45_mk9_single |
-| <https://www.navweaps.com/Weapons/WNBR_6-45_mk12.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000514_6in_45_mk12_single |
-| <https://www.navweaps.com/Weapons/WNBR_6-50_mk22.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000524_6in_50_mk22_twin |
-| <https://www.navweaps.com/Weapons/WNBR_6-50_mk23.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000526_6in_50_mk23_twin |
-| <https://www.navweaps.com/Weapons/WNGER_11-52_skc28.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000527_28cm_52_skc28_triple |
-| <https://www.navweaps.com/Weapons/WNGER_5-45_skc34.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000513_12_7cm_45_skc34 |
-| <https://www.navweaps.com/Weapons/WNGER_59-55_skc28.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000517_15cm_55_skc28_single |
-| <https://www.navweaps.com/Weapons/WNGER_59-60_skc25.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000515_15cm_60_skc25 |
-| <https://www.navweaps.com/Weapons/WNGER_88mm-76_skc32.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000516_8_8cm_76_skc32 |
-| <https://www.navweaps.com/Weapons/WNGER_88mm-78_skc31.php> | docs/NORWAY_1940_CATALOG.md, tools/data/public_facts.json, weapons/999000528_8_8cm_78_skc31_twin |
-| <https://www.navweaps.com/Weapons/WTBR_WWII.php> | tools/data/public_facts.json, weapons/999000536_mark_xii_air_torpedo, weapons/999000574_mark_viii_early |
-| <https://www.navweaps.com/Weapons/WTRussian_post-WWII.php> | weapons/999000038_vtt_1_strizh |
-
-</details>
-
-<details><summary>commons.wikimedia.org (48)</summary>
+<details><summary>commons.wikimedia.org (52)</summary>
 
 | Page | Used by |
 |---|---|
@@ -583,6 +587,10 @@ Written by `tools/sources.py --write`; do not edit by hand. 635 pages. To update
 | <https://commons.wikimedia.org/wiki/File:HMS_Triton.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
 | <https://commons.wikimedia.org/wiki/File:HMS_Valiant_(1914).jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
 | <https://commons.wikimedia.org/wiki/File:HMS_Warspite,_Indian_Ocean_1942.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:HNoMS_Draug_in_the_UK,_1940.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:HNoMS_Fr%C3%B8ya.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:HNoMS_Otra_(1939).jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
+| <https://commons.wikimedia.org/wiki/File:HNoMS_Sleipner_(1937).jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
 | <https://commons.wikimedia.org/wiki/File:Hawker_Hurricane_I_%27R4118_UP-W%27_(G-HUPW)_(41455530471).jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
 | <https://commons.wikimedia.org/wiki/File:Heinkel_He_115_Finland_Air_Force.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
 | <https://commons.wikimedia.org/wiki/File:Junkers_Ju_87Ds_in_flight_Oct_1943.jpg> | docs/NORWAY_1940_IMAGE_AUDIT.md |
@@ -655,7 +663,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 635 pages. To update
 
 </details>
 
-<details><summary>navypedia.org (12)</summary>
+<details><summary>navypedia.org (14)</summary>
 
 | Page | Used by |
 |---|---|
@@ -666,6 +674,8 @@ Written by `tools/sources.py --write`; do not edit by hand. 635 pages. To update
 | <https://www.navypedia.org/ships/germany/ger_bb_scharnhorst.htm> | docs/NORWAY_1940_CATALOG.md, ships/scharnhorst_1940, tools/data/public_facts.json |
 | <https://www.navypedia.org/ships/germany/ger_cr_deutschland.htm> | docs/NORWAY_1940_CATALOG.md, ships/lutzow_1940, tools/data/public_facts.json |
 | <https://www.navypedia.org/ships/germany/ger_cr_konigsberg.htm> | docs/NORWAY_1940_CATALOG.md, ships/konigsberg_1940, tools/data/public_facts.json |
+| <https://www.navypedia.org/ships/norway/no_dd_draug.htm> | docs/NORWAY_1940_CATALOG.md, ships/norway_draug_1940, tools/data/public_facts.json |
+| <https://www.navypedia.org/ships/norway/no_dd_odin.htm> | docs/NORWAY_1940_CATALOG.md, ships/norway_odin_1940, tools/data/public_facts.json |
 | <https://www.navypedia.org/ships/russia/ru_cv_kiev.htm> | tools/data/public_facts.json |
 | <https://www.navypedia.org/ships/uk/brit_cr_arethusa.htm> | docs/NORWAY_1940_CATALOG.md, ships/arethusa_1940, ships/aurora_1940, tools/data/public_facts.json |
 | <https://www.navypedia.org/ships/uk/brit_cv1_ark_royal.htm> | docs/NORWAY_1940_CATALOG.md, ships/ark_royal_1940, tools/data/public_facts.json |
@@ -700,10 +710,11 @@ Written by `tools/sources.py --write`; do not edit by hand. 635 pages. To update
 
 </details>
 
-<details><summary>uboat.net (4)</summary>
+<details><summary>uboat.net (5)</summary>
 
 | Page | Used by |
 |---|---|
+| <https://uboat.net/allies/merchants/ships/311.html> | docs/NORWAY_1940_CATALOG.md |
 | <https://uboat.net/allies/warships/class.html?ID=97&navy=HMS> | ships/furious_1940 |
 | <https://www.uboat.net/allies/warships/class.html?ID=55&navy=HMS> | ships/resolution_1940 |
 | <https://www.uboat.net/allies/warships/class.html?ID=98&navy=HMS> | ships/glorious_1940 |
@@ -722,7 +733,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 635 pages. To update
 
 </details>
 
-<details><summary>Other sites (169)</summary>
+<details><summary>Other sites (171)</summary>
 
 | Page | Used by |
 |---|---|
@@ -832,11 +843,13 @@ Written by `tools/sources.py --write`; do not edit by hand. 635 pages. To update
 | <https://missilethreat.csis.org/missile/ss-n-21/> | weapons/1115_ss_n_21a_sampson_s_10_granat_nuclear |
 | <https://msi.nga.mil> | tools/map_import/generate_sea_use.py |
 | <https://msi.nga.mil/api/publications/download?key=16693975%2FSFH00000%2FBowditch_Vol_1_LoRes.pdf&type=view> | GR-007 |
+| <https://myownonpmirror.com/ships/norway/no_dd_sleipner.html> | docs/NORWAY_1940_CATALOG.md, ships/norway_sleipner_1940, tools/data/public_facts.json |
 | <https://naciscdn.org/naturalearth/10m/physical/ne_10m_land.zip> | maps/README.md |
 | <https://nationalinterest.org/blog/buzz/us-navys-orca-drone-traveled-1000-miles-last-month-ps-081826> | ships/orca_xluuv |
 | <https://www.nature.com/articles/143592c0> | ships/ark_royal_1940 |
 | <https://www.navair.navy.mil/product/MQ-4C> | aircraft/999000098_mq4c_triton |
 | <https://naval-encyclopedia.com/ww2/germany/1934a-type-destroyers.php> | docs/NORWAY_1940_CATALOG.md, ships/type_1934a_1940, tools/data/public_facts.json |
+| <https://naval-encyclopedia.com/ww2/royal-norwegian-navy.php> | docs/NORWAY_1940_CATALOG.md, ships/norway_otra_1940, tools/data/public_facts.json |
 | <https://www.naval-history.net/xDKWW2-4004-13APR01.htm> | docs/NORWAY_1940_CATALOG.md |
 | <https://www.naval-technology.com/newsletters/chinas-type-052d-destroyer-backbone-of-the-plan> | sensors/ir_17 |
 | <https://www.navalgazing.net/Fire-Control-Part-2> | tools/data/public_facts.json |

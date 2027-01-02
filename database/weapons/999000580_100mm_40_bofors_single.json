@@ -1,0 +1,61 @@
+{
+  "weapon_id": 999000580,
+  "name": "100 mm/40 Bofors M36 (single)",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.navweaps.com/Weapons/WNNOR_39-40_Bofors.php"
+  },
+  "description": "WWII historical naval gun, represented by a game rating.",
+  "notes": "ESTIMATED GR-069. Documented Bofors projectile and midpoint of published rate; source states range unknown. 7.5 nm extreme band is an explicitly fictional balance proxy for this game (not historical range), encoded as 15190 yd only for formula consistency.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 7.5,
+    "damage_by_range": [
+      {
+        "to_nm": 2.2,
+        "damage_dp": 17
+      },
+      {
+        "to_nm": 4.5,
+        "damage_dp": 14
+      },
+      {
+        "to_nm": 6,
+        "damage_dp": 12
+      },
+      {
+        "to_nm": 7.5,
+        "damage_dp": 11
+      }
+    ],
+    "caliber_mm": 100,
+    "role": "gun",
+    "barrels": 1,
+    "rounds_per_salvo": 1,
+    "reload_sec": 4.444444444444445,
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "local_control": true,
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "low",
+      "notes": "Game proxy: local sights or generic visual director; exact platform fire-control installation not asserted."
+    }
+  }
+}
