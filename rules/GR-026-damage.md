@@ -70,6 +70,6 @@ Fractions add up until a whole point is lost. One burst from a 76 mm gun is wort
 - Critical hits, fire and flooding are in [GR-027](GR-027-critical-hits.md).
 - Armor, torpedo protection and the narrow-aspect rule are in [GR-061](GR-061-armor-and-flight-decks.md).
 - Damaged low-observable surface hulls gain one detection-size step without changing their catalogue signature. This is the engine's real-time approximation of damage to signature reduction.
-- Not modelled: small craft (classes F and G), and time to sink.
+- Small craft have a reduced reserve of flotation; cumulative flooding can abandon the hull before structural points run out. Catastrophic and deep underwater loss is immediate; ordinary lethal surface damage leaves an abandoned non-operating hull detectable until it settles. Timing and flotation limits are Harpoon-MP abstractions. Separate small-craft crew factors are not modelled.
 - One gun fires at a time, so barrel multipliers apply only to the Iowa test guns.
 - A damaged ship slows down gradually ([GR-033](GR-033-ship-handling.md)).

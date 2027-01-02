@@ -746,6 +746,7 @@ public:
     game_critical_hits::Source impact_source(const Entity& shot, const Entity& target) const;
     int damage_die(const Entity& e, int sides);
     void sink(Entity& e, const char* why);
+    void begin_sinking(Entity& e);
     void damage_base(Entity& base, int damage);
     void engineering_hit(Entity& e, std::vector<std::string>& report);
     void apply_hull_damage(Entity& tgt, double damage, const char* source_name,

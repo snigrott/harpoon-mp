@@ -135,7 +135,7 @@ void Simulation::engineering_hit(Entity& e, std::vector<std::string>& report) {
 // fractions add up until a whole point is lost.
 void Simulation::apply_hull_damage(Entity& tgt, double damage, const char* source_name,
                        game_critical_hits::Source source) {
-    if (!tgt.alive) return; // Fired at in the belief that it still is there (GR-079).
+    if (!tgt.alive || (tgt.damage.abandoned() && tgt.dp <= 0)) return; // GR-079.
     if (damage > 0.0) tgt.damage.next_repair_sec = -1.0;
     using game_critical_hits::Cause;
     if (source.cause != Cause::None && source.cause != Cause::Collision && damage > 0.0 && !tgt.submerged()) note_fight(tgt.lon, tgt.lat); // GR-105: fire and smoke.
@@ -166,9 +166,10 @@ void Simulation::apply_hull_damage(Entity& tgt, double damage, const char* sourc
     const bool weapons_were_out = tgt.massive_damage();
     tgt.dp = std::max(0, tgt.dp - dmg_dp);
     const bool lost = tgt.dp <= 0;
+    const bool stays_afloat = lost && !aircraft && !tgt.land_base && !tgt.submerged() && !source.keel_broken && source.cause != Cause::None;
     const bool weapons_lost = !lost && !weapons_were_out && tgt.massive_damage();
     if (!lost) update_speed_limit(tgt);
-    const char* destroyed = aircraft ? " — AIRCRAFT DESTROYED!" : tgt.land_base ? " — BASE DESTROYED!" :
+    const char* destroyed = stays_afloat ? " — ABANDONED, SINKING!" : aircraft ? " — AIRCRAFT DESTROYED!" : tgt.land_base ? " — BASE DESTROYED!" :
         tgt.is_submarine ? " — SUBMARINE SUNK!" : " — SHIP SUNK!";
     char limits[96]{};
     if (!lost && tgt.land_base) std::snprintf(limits, sizeof(limits), "%s", tgt.runways_out() ? ", no flying" : "");
@@ -183,7 +184,7 @@ void Simulation::apply_hull_damage(Entity& tgt, double damage, const char* sourc
                   lost ? destroyed : "");
     queue_side_event(tgt.side, own_hit);
     if (lost) {
-        tgt.alive = false;
+        if (stays_afloat) begin_sinking(tgt); else tgt.alive = false;
         log_event("IMPACT: %s hit #%u %s for %d DP%s",
                   source_name, tgt.id, tgt.name, dmg_dp, destroyed);
         return;
@@ -242,7 +243,7 @@ void Simulation::roll_critical_hits(Entity& tgt, double damage, const game_criti
         : tgt.aviation_ship() ? Column::Aviation : !tgt.cargo.empty() ? Column::Merchant : source.cause == Cause::Missile ? Column::GuidedVsCombatant
         : tgt.in_service_year < 1955 ? Column::Pre1955Combatant : Column::Combatant;
     const double caliber = source.cause == Cause::Gun ? source.caliber_mm : 0.0;
-    for (int n = 0; n < hits && tgt.alive; ++n) {
+    for (int n = 0; n < hits && tgt.alive && !tgt.damage.abandoned(); ++n) {
         const Hit hit = source.cause == Cause::Torpedo && source.wake_homing && n < 2
             ? (n == 0 ? Hit::Rudder : Hit::Engineering)
             : source.stern_hit && n < 2 ? (n == 0 ? Hit::Engineering : Hit::Rudder)
@@ -301,6 +302,9 @@ void Simulation::start_casualty(Entity& e, bool fire, double percent, bool at_on
     if (percent <= 0.0) return;
     namespace crit = game_critical_hits;
     (fire ? e.damage.fire_pct : e.damage.flood_pct) += percent;
+    if (!fire && game_damage::small_craft(e.displacement_t, e.is_submarine) && e.damage.flood_pct >= game_damage::small_craft_flood_limit(e.displacement_t)) {
+        e.dp = 0; begin_sinking(e); report.push_back("reserve buoyancy lost"); return;
+    }
     const double points = percent / 100.0 * e.max_dp;
     if (at_once) secondary_dp += points;
     else e.damage.burns.push_back({points, points, sim_time + crit::FIRST_LOSS_SEC});
@@ -496,6 +500,8 @@ void Simulation::hit_weapon(Entity& e, double& secondary_dp, std::vector<std::st
 void Simulation::update_damage(Entity& e, double dt_sec) {
     namespace crit = game_critical_hits;
     auto& state = e.damage;
+    if (state.abandoned() && sim_time >= state.sinking_at_sec) { sink(e, "went down"); return; }
+    if (state.abandoned() && e.dp <= 0) return;
     if (state.gun_until_sec >= 0.0 && sim_time >= state.gun_until_sec) {
         const double damage = std::exchange(state.gun_dp, 0.0);
         crit::Source source{crit::Cause::Gun, damage, std::exchange(state.gun_caliber_mm, 0.0)};
@@ -507,7 +513,6 @@ void Simulation::update_damage(Entity& e, double dt_sec) {
         if (e.alive) obey_depth_limit(e);
         if (!e.alive) return;
     }
-    if (state.abandoned() && sim_time >= state.sinking_at_sec) { sink(e, "abandoned"); return; }
     if (state.bridge_out && sim_time >= state.bridge_out_until_sec) {
         state.bridge_out = false;
         tell_damage(e, "DAMAGE CONTROL", "bridge manned again; helm response degraded");
@@ -550,7 +555,11 @@ void Simulation::update_damage(Entity& e, double dt_sec) {
         e.partial_dp = std::max(0.0, e.partial_dp - points);
         const bool weapons_were_out = e.massive_damage();
         e.dp = std::max(0, e.dp - points);
-        if (e.dp <= 0) { sink(e, state.flood_pct > state.fire_pct ? "lost to flooding" : "lost to fire"); return; }
+        if (e.dp <= 0) {
+            if (!e.submerged() && !e.land_base && e.vertical.domain == OperatingDomain::Surface) begin_sinking(e);
+            else sink(e, state.flood_pct > state.fire_pct ? "lost to flooding" : "lost to fire");
+            return;
+        }
         update_speed_limit(e);
         if (!weapons_were_out && e.massive_damage()) tell_damage(e, "DAMAGE", "weapons out of action");
         obey_depth_limit(e);
@@ -682,4 +691,20 @@ void Simulation::repair_equipment(Entity& e) {
         update_speed_limit(e);
         tell_damage(e, "REPAIR", restored + " restored");
     }
+}
+
+void Simulation::begin_sinking(Entity& e) {
+    if (e.damage.abandoned()) return;
+    e.damage.sinking_at_sec = sim_time + game_damage::afloat_sec(damage_die(e, 6), e.damage.flood_pct);
+    e.damage.power_out = e.radar_damaged = true;
+    e.radar_active = false;
+    e.damage.power_out_until_sec = e.damage.sinking_at_sec;
+    e.dp = 0;
+    e.ordered_speed_kts = 0.0;
+    e.damage.bridge_out = true;
+    e.damage.bridge_out_until_sec = e.damage.sinking_at_sec;
+    for (auto& radar : e.radars) radar.active_emitting = false;
+    for (auto& sonar : e.sonars) sonar.active_emitting = false;
+    update_speed_limit(e);
+    tell_damage(e, "DAMAGE", "abandoned and settling; hull remains afloat");
 }

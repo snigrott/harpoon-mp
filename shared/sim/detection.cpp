@@ -129,7 +129,7 @@ Simulation::DetectionEvidencePhase Simulation::collect_detection_evidence() {
             TargetEvidenceReport report{&target, {}, {}};
             std::vector<game_sensor_evidence::MissedEsmScan> missed_esm;
             for (auto& sensor : entities) {
-                if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
+                if (!sensor.alive || sensor.is_missile || sensor.damage.abandoned() || sensor.side != viewer_side) continue;
                 const bool only_recorded = sensor.unmanned.fitted && (!sensor.unmanned.link || !may_report(sensor, target.id)); // Nobody receives it.
                 const double d = distance(sensor, target);
                 const auto environment = evaluate_detection_environment(sensor, target);
