@@ -25,17 +25,18 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | **ChatGPT — Server startup** | Nothing open | None | SM1–SM8 complete; startup modernization done |
 | **ChatGPT — Norway 1940** | N1; period Norwegian naval catalogue, linked records, images and scenario data; IDs 999000579–599 reserved | `catalogue/norway-naval-n1` | First batch in PR #289; remaining six hull profiles pending; no shared engine changes; N2/N3 follow N1 |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
-| **Mines** | X4 | None open | Stages 1 (GR-113) and 2 (GR-127: known fields, sweeping, hunting) are done. Stage 3 is next: the computer, the editor, special mines |
+| **Mines** | X4, stage 3: the computer lays and sweeps, fields in the Scenario Editor, controlled, mobile, antenna and torpedo mines. Files: the mines files, `shared/doctrine/` for mines only (a new file), `client/v2/ScenarioEditor*` | `mines-3` | Claimed January 2, 2027 at the owner's direction. Takes GR-129 and catalogue ids from 999000310 |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
 | **Rulebook** (Dale's chat on the rulebook) | W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | None open | A13, W24 and W27 are done |
 
-**Numbers in use:** rule pages up to GR-128. Take GR-129 next, and add a line here before you use a number:
+**Numbers in use:** rule pages up to GR-129. Take GR-130 next, and add a line here before you use a number:
 
 | Rule page | Kept for |
 |---|---|
 | GR-113 | Mines |
 | GR-125 | The computer attacks bases |
 | GR-126 | Escorts, patrols and tankers of the computer |
+| GR-129 | Special mines, and mines for the computer (X4, stage 3) |
 
 **Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; everybody else goes on from `next_id` in `database/id_registry.json`. 999000600 and 999000601 are used (S9); 999000579–999000586 allocated by Norway N1 first batch; 999000587–999000599 remain reserved for N1; do not allocate elsewhere until released.
 
