@@ -35,7 +35,7 @@ void put(Simulation& sim, uint32_t id, double x, double y) { const auto p = mile
 void drop(Simulation& sim, uint32_t id, BuoyKind kind) {
     CommandPacket order{};
     order.controlled_id = id; order.drop_buoy = kind;
-    CHECK(sim.queue_command(Side::Blue, order));
+    CHECK(sim.queue_command(at(sim, id).side, order));
     sim.tick(1.0);
 }
 
@@ -63,6 +63,24 @@ void dropping() {
     // They run out; the pinging one first.
     for (int i = 0; i < 190; ++i) sim.tick(10.0);
     CHECK(sim.buoys.size() == 1 && sim.buoys[0].type.kind == BuoyKind::Passive);
+}
+
+// The US and shared Russian/Chinese helicopter profiles both support active drops.
+void helicopter_loadouts() {
+    constexpr int SEAHAWK = 7542, HELIX = 999000021;
+    Simulation sim;
+    load(sim, Json::array({unit(1, SEAHAWK, "BLUE", 0, 0, 90, 500),
+        unit(2, HELIX, "RED", 20, 0, 90, 500), unit(3, HELIX, "RED", 40, 0, 90, 500)}));
+    CHECK(at(sim, 1).buoys.left(BuoyKind::Passive) == 19 && at(sim, 1).buoys.left(BuoyKind::Active) == 6);
+    for (uint32_t id : {2u, 3u})
+        CHECK(at(sim, id).buoys.left(BuoyKind::Passive) == 32 && at(sim, id).buoys.left(BuoyKind::Active) == 4);
+    for (uint32_t id : {1u, 2u, 3u}) drop(sim, id, BuoyKind::Active);
+    CHECK(sim.buoys.size() == 3);
+    for (const auto& buoy : sim.buoys) CHECK(buoy.type.kind == BuoyKind::Active);
+    CHECK(at(sim, 1).buoys.left(BuoyKind::Active) == 5);
+    for (uint32_t id : {2u, 3u}) CHECK(at(sim, id).buoys.left(BuoyKind::Active) == 3);
+    CHECK(sim.build_snapshot(Side::Blue).buoys.size() == 1);
+    CHECK(sim.build_snapshot(Side::Red).buoys.size() == 2);
 }
 
 // A boat among buoys that lie around it. Where is it said to be?
@@ -169,6 +187,7 @@ void running_away() {
 int main() {
     running_away();
     dropping();
+    helicopter_loadouts();
     pilots();
     listening();
     without_direction();
