@@ -1046,6 +1046,21 @@ int main(int argc, char** argv) {
         CHECK(far.first != -1.0f && far.first != 175.0f && far.second != 60.0f);
     }
 
+    // GR-017: a submarine closes at 12 kt, but at 9.5 once its missiles reach the target, or it could not fire them.
+    {
+        const auto ordered = [](float missile_nm) {
+            ComputerCommander c;
+            auto boat = own_ship(1, 0, 0); boat.is_submarine = 1; boat.heading_deg = boat.ordered_heading_deg = 0; boat.speed_kts = boat.ordered_speed_kts = 5;
+            boat.weapons[0].range_nm = missile_nm; boat.weapons[0].reach_nm = 0; boat.weapons[0].limit = WeaponLimit::LaunchSpeed;
+            boat.weapons[1] = boat.weapons[0]; boat.weapons[1].weapon_id = 1; boat.weapons[1].weapon_type = 4;
+            boat.weapons[1].range_nm = boat.weapons[1].reach_nm = 10; boat.weapons[1].limit = WeaponLimit::None; boat.weapon_count = 2;
+            for (const auto& o : c.think(picture(10, {boat, contact(601, 50, 0, ContactAffiliation::Hostile)}))) if (o.controlled_id == 1 && o.new_course) return o.target_speed_kts;
+            return -1.0f;
+        };
+        CHECK(ordered(60) == 9.5f);
+        CHECK(ordered(30) == 12.0f);
+    }
+
     // Turns away from a torpedo, and withdraws when badly damaged.
     {
         ComputerCommander c;

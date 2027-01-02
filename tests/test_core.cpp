@@ -5044,6 +5044,23 @@ int main() {
         Entity enemy{}; enemy.id = 9931; enemy.side = Side::Red;
         check(!dive.launch_single_missile(dive.entities[0], enemy, missile, false));
         check(dive.last_event_line.find("too deep") != std::string::npos);
+        // Harpoon V 10.3: under water only at 3 to 10 kt.
+        auto& shallow = dive.entities[0];
+        shallow.vertical.depth_m = 40.0;
+        missile.supported_by_current_employment_model = true;
+        shallow.weapon_inventory = {missile};
+        const auto limit = [&] { return dive.build_snapshot(Side::Blue).tracks[0].weapons[0].limit; };
+        const auto fires_at = [&](double kts) {
+            shallow.speed_kts = kts;
+            const bool ready = limit() == WeaponLimit::None;
+            dive.launch_single_missile(shallow, enemy, shallow.weapon_inventory[0], false);
+            check(ready == (dive.last_event_line.find("only at 3 to 10 kt") == std::string::npos));
+            dive.last_event_line.clear();
+            return ready;
+        };
+        check(!fires_at(0.0) && !fires_at(2.0) && fires_at(3.0) && fires_at(7.0) && fires_at(10.0) && !fires_at(12.0) && !fires_at(-5.0));
+        shallow.vertical.domain = OperatingDomain::Surface; shallow.vertical.depth_m = 0.0;
+        check(limit() == WeaponLimit::None); // On the surface speed does not matter.
     }
 
     { // GR-025: seeker generations set reach and clutter resistance.

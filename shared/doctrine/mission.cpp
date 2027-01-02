@@ -3,6 +3,7 @@
 #include "../geo.hpp"
 #include "commander.hpp"
 #include "../game_flight.hpp"
+#include "../game_vertical_motion.hpp"
 
 // Near enough to where this side has been sent. A ship on its way somewhere
 // looks for nobody, but its aircraft look ahead.
@@ -185,7 +186,11 @@ void ComputerCommander::stalk(const TrackState& unit, Unit& memory) {
         const bool boat = target->platform_domain == PlatformDomain::Subsurface;
         const double wanted = style().keep_nm > 0.0f ? style().keep_nm : style().enemy == EnemyAction::Shadow || allowed(unit, boat) == WeaponControlStatus::Hold ? SHADOW_NM
             : std::min(std::clamp(reach * 0.35, 3.0, SUBMARINE_STANDOFF_NM), reach * share(unit, 1.0, boat));
-        const double speed = quiet(distance(unit, *target) > 2.0 * wanted ? 12.0 : 7.0);
+        // GR-017: with the target in reach of its missiles the boat is slow enough to fire them.
+        bool missiles = false;
+        for (size_t i = 0; i < unit.weapon_count; ++i)
+            missiles = missiles || (unit.weapons[i].weapon_type == 1 && unit.weapons[i].ammo > 0 && unit.weapons[i].range_nm >= distance(unit, *target));
+        const double speed = quiet(distance(unit, *target) <= 2.0 * wanted ? 7.0 : missiles && !boat ? game_vertical_motion::MAX_MISSILE_LAUNCH_KTS - 0.5 : 12.0);
         because(unit, doctrine::Stage::Fight, style().enemy == EnemyAction::Shadow || allowed(unit, boat) == WeaponControlStatus::Hold ? "shadows" : "stalks", target);
         return go(unit, unmask(unit, memory, *target, course_to_range(unit, *target, wanted, speed)), speed, depth);
     }
