@@ -6,6 +6,10 @@
 
 One module, `shared/naming.hpp`, makes up every name in the game: for groups ([GR-098](GR-098-groups.md)), missions ([GR-044](GR-044-missions-and-inheritance.md)) and tactical callsigns. It is only a suggestion everywhere: a player may write something else, and a name in use on the side is not suggested again.
 
+## Optional scenario unit names
+
+`unit_names` in `config/names.json` lists optional scenario names by country and unit type. The Scenario Editor offers these beside the editable name field when the selected unit matches. Names already used by another unit of its side are not offered; typing another name remains possible. USS Napier is an invented US submarine name, not a class or hull record. A player's `player/names.json` can override or extend the lists.
+
 ## Tactical callsigns
 
 Each unit of BLUE and RED has a callsign on the nets of its own side, such as EAGLE-3. **Only that side sees it.** What a unit says to others, by radio or transponder, is a different callsign ([GR-102](GR-102-asking-who-it-is.md)), so that nobody learns from "TUNA-2" that it is a frigate.

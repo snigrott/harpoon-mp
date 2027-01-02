@@ -45,7 +45,10 @@
 #include <QToolBar>
 #include <QVBoxLayout>
 
-struct EditorCatalog { std::map<int, scenario_files::Platform> platforms; };
+struct EditorCatalog {
+    std::map<int, scenario_files::Platform> platforms;
+    std::optional<naming::Catalog> names;
+};
 
 namespace {
 using Json = ScenarioDocument::Json;
@@ -93,6 +96,9 @@ std::filesystem::path ScenarioEditor::dataRoot() {
 
 void ScenarioEditor::readPlatforms() {
     catalog_->platforms = scenario_files::platforms(dataRoot());
+    catalog_->names.reset();
+    try { std::string problem; catalog_->names = naming::load(dataRoot(), problem); }
+    catch (const std::exception&) {} // Free-text unit names still work.
     const QSignalBlocker quiet(platform_);
     const QVariant now = platform_->currentData();
     platform_->clear();
@@ -361,6 +367,9 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
     form->setContentsMargins(0, 0, 0, 0);
     name_ = new QLineEdit(unitForm_);
     name_->setMaxLength(31);
+    unitNames_ = new QComboBox(unitForm_);
+    unitNames_->setToolTip("Choose an optional unit name for this country and type.");
+    unitNames_->hide();
     unitSide_ = choices(unitForm_, {{"BLUE", "BLUE"}, {"RED", "RED"}, {"NEUTRAL", "NEUTRAL"}});
     platform_ = new QComboBox(unitForm_);
     platform_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
@@ -445,7 +454,10 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
         refreshUnit();
     });
     unitRules_ = new QPushButton(unitForm_);
-    form->addRow("Name", name_);
+    auto* nameRow = new QHBoxLayout;
+    nameRow->addWidget(name_, 1);
+    nameRow->addWidget(unitNames_);
+    form->addRow("Name", nameRow);
     form->addRow("Side", unitSide_);
     form->addRow("Class", platform_);
     form->addRow("Nationality", nationality_);
@@ -477,6 +489,13 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
         edit(what + std::to_string(selected_), [&] { if (auto* unit = document_->unit(selected_)) action(*unit); });
     };
     connect(name_, &QLineEdit::textEdited, this, [this, change](const QString& text) { change("name", [&](Json& u) { u["name"] = text.toStdString(); }); });
+    connect(unitNames_, qOverload<int>(&QComboBox::activated), this, [this, change](int index) {
+        if (index <= 0) return;
+        const auto chosen = unitNames_->itemText(index).toStdString();
+        document_->pause();
+        change("name", [&](Json& u) { u["name"] = chosen; });
+        refreshUnit();
+    });
     for (const auto& [field, key] : {std::pair{from_, "from"}, std::pair{to_, "to"}})
         connect(field, &QLineEdit::textEdited, this, [change, key](const QString& text) {
             change(key, [&](Json& u) {
@@ -486,6 +505,7 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
         });
     connect(nationality_, &QLineEdit::textEdited, this, [this, change](const QString& text) {
         change("nation", [&](Json& u) { if (text.isEmpty()) u.erase("nationality"); else u["nationality"] = text.toStdString(); });
+        refreshUnitNames();
     });
     // The name belongs to the group: all its units on that side carry it.
     connect(unitGroup_, qOverload<int>(&QSpinBox::valueChanged), this, [this, change](int number) {
@@ -947,7 +967,33 @@ void ScenarioEditor::refreshUnits() {
     filling_ = false;
 }
 
+void ScenarioEditor::refreshUnitNames() {
+    const QSignalBlocker quiet(unitNames_);
+    unitNames_->clear();
+    const auto* unit = document_->unit(selected_);
+    if (unit && catalog_->names) {
+        const auto platform = catalog_->platforms.find(unit->value("ship_id", 0));
+        if (platform != catalog_->platforms.end()) {
+            const auto& p = platform->second;
+            const std::string country = unit->value("nationality", p.country);
+            const auto type = p.domain == PlatformDomain::Subsurface ? naming::UnitType::Submarine :
+                naming::type_of(p.domain == PlatformDomain::Air ? "air" : p.domain == PlatformDomain::Land ? "land" : "surface", p.type, "", "", false);
+            std::vector<std::string> used;
+            for (const auto& other : document_->units())
+                if (other.value("unit_id", 0u) != selected_ && other.value("side", std::string{}) == unit->value("side", std::string{}))
+                    used.push_back(other.value("name", std::string{}));
+            const auto choices = naming::available_unit_names(*catalog_->names, country, naming::type_name(type), used);
+            if (!choices.empty()) {
+                unitNames_->addItem("Choose name...");
+                for (const auto& choice : choices) unitNames_->addItem(QString::fromStdString(choice));
+            }
+        }
+    }
+    unitNames_->setVisible(unitNames_->count() > 0);
+}
+
 void ScenarioEditor::refreshUnit() {
+    refreshUnitNames();
     filling_ = true;
     const auto* unit = document_->unit(selected_);
     unitForm_->setEnabled(unit != nullptr);

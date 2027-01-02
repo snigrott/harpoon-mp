@@ -21,6 +21,8 @@ To begin with, play the four tutorials at the top of the list, then **Norwegian 
 5. The list below the map says what is wrong or probably not meant.
 6. **Save**, then **Play** (F5).
 
+On the **Units** page, enter any name you like. If a country's unit type has an optional name list, choose one from **Choose name...** beside the name field. For US submarines, the fictional **USS Napier** is available. Selecting it does not change the class or equipment.
+
 Your scenarios are saved in `player/scenarios/`. The ones that come with the game are never changed, and updates leave yours alone. To share one, send the file.
 
 There are no victory conditions yet.

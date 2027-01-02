@@ -1,5 +1,8 @@
 {
-  "about": "GR-111: the words and patterns behind every name that the game suggests: for groups, missions and callsigns. A player may write any other. Copy to player/names.json and keep only what you change. In a pattern {word} is one of the words, {nn} a number from 10 to 79, {n} one from 1 to 9, {nnn} one from 100 to 899, and {lead} the name of the leading ship; a pattern with {lead} is only used when that is known. A kind of group without patterns takes those of the kind before the dot, then of any. At most 23 letters. A mission is called by one of first and, if there are any, one of second. Which unit gets which callsign is in callsigns.json.",
+  "about": "GR-111: the words and patterns behind every name that the game suggests: for groups, missions, callsigns and optional scenario unit names. A player may write any other. Copy to player/names.json and keep only what you change. In a pattern {word} is one of the words, {nn} a number from 10 to 79, {n} one from 1 to 9, {nnn} one from 100 to 899, and {lead} the name of the leading ship; a pattern with {lead} is only used when that is known. A kind of group without patterns takes those of the kind before the dot, then of any. At most 23 letters. A mission is called by one of first and, if there are any, one of second. Which unit gets which callsign is in callsigns.json.",
+  "unit_names": {
+    "United States": { "submarine": ["USS Napier"] }
+  },
   "traditions": {
     "nato": {
       "countries": ["United States", "United Kingdom", "Norway", "Canada", "Netherlands", "Belgium", "Denmark", "France", "Germany", "West Germany", "Italy", "Spain", "Portugal", "Greece", "Turkey", "Poland", "Iceland", "Sweden", "Finland", "Japan", "Australia", "New Zealand", "South Korea"],

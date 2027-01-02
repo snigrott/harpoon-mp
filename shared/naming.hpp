@@ -1,5 +1,5 @@
 #pragma once
-// GR-111: every name that the game makes up: for groups (GR-098), missions and tactical callsigns, in the way of the
+// GR-111: suggested names for units, groups (GR-098), missions and tactical callsigns, in the way of the
 // side. Words are in config/names.json, who is called what in config/callsigns.json. Players may write anything else.
 // Knows nothing of entities or windows, so that server, client and Scenario Editor can use it alike.
 #include "player_folder.hpp"
@@ -38,6 +38,7 @@ struct Catalog {
     std::array<Style, 4> styles; // In the order of Tradition.
     std::vector<std::string> other_countries, nobody;
     int other_until = 0;
+    std::map<std::string, std::map<std::string, std::vector<std::string>>> unit_names; // Country, then unit type.
 };
 struct Request {
     Tradition tradition = Tradition::Other;
@@ -73,6 +74,12 @@ inline Catalog read(const nlohmann::json& j) {
     all.other_until = j.at("other_until").at("year").get<int>();
     all.other_countries = j.at("other_until").at("countries").get<std::vector<std::string>>();
     all.nobody = j.at("nobody").get<std::vector<std::string>>();
+    if (j.contains("unit_names")) {
+        all.unit_names = j.at("unit_names").get<decltype(all.unit_names)>();
+        for (const auto& [country, types] : all.unit_names) for (const auto& [type, list] : types)
+            if (!std::all_of(list.begin(), list.end(), [&](const auto& name) { return plain(name) && name.size() <= 31; }))
+                throw std::runtime_error(country + ": " + type + " unit names must be 1 to 31 plain letters");
+    }
     return all;
 }
 
@@ -121,6 +128,20 @@ inline Tradition tradition_of(const Catalog& all, const std::vector<std::string>
 inline std::string lower(std::string text) {
     std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return text;
+}
+
+// Optional, country-specific scenario unit names. Do not offer a name already used by another unit of its side.
+inline std::vector<std::string> available_unit_names(const Catalog& all, const std::string& country, const std::string& type, const std::vector<std::string>& used) {
+    std::vector<std::string> names;
+    for (const auto& [nation, types] : all.unit_names) if (lower(nation) == lower(country)) {
+        const auto found = types.find(type);
+        if (found == types.end()) continue;
+        for (const auto& name : found->second) {
+            const auto taken = [&](const auto& other) { return lower(other) == lower(name); };
+            if (std::none_of(used.begin(), used.end(), taken) && std::none_of(names.begin(), names.end(), taken)) names.push_back(name);
+        }
+    }
+    return names;
 }
 
 // A name that no other group of the side has. Two groups do not share a word either, while words are left.

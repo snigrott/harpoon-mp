@@ -68,6 +68,7 @@ private:
     void refreshPicture();
     void refreshUnits();
     void refreshUnit();
+    void refreshUnitNames();
     void refreshSide();
     void setOrders(const std::string& id, const Strategy& orders);
     void refreshScenario();
@@ -136,6 +137,7 @@ private:
     QTableWidget* units_{nullptr};
     QWidget* unitForm_{nullptr};
     QLineEdit* name_{nullptr};
+    QComboBox* unitNames_{nullptr};
     QComboBox* unitSide_{nullptr};
     QComboBox* platform_{nullptr};
     QLineEdit* nationality_{nullptr};
