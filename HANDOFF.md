@@ -23,7 +23,6 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | Session | Has | Branch | State |
 |---|---|---|---|
 | **ChatGPT — Damage rules** | D1–D5; Chapter 14 damage, verified source review first | `damage-chapter14` | Owner directs damage work first; D2 transferred from rulebook queue, coordinate W5 separately |
-| **ChatGPT — Helicopter sonobuoys** | GR-110 loadout follow-up; shared Ka-27 training/default profile and regression check | `catalogue/active-helicopter-sonobuoys` | Data and sonobuoy test only; no ASW engine changes |
 | **ChatGPT — Server startup** | Nothing open | None | SM1–SM8 complete; startup modernization done |
 | **ChatGPT — Norway 1940** | N1; period Norwegian naval catalogue, linked records, images and scenario data; IDs 999000579–599 reserved | `catalogue/norway-naval-n1` | First batch in PR #289; remaining six hull profiles pending; no shared engine changes; N2/N3 follow N1 |
 | **ChatGPT — Fog of war** | Player event privacy and rejection-information leak (GR-070) | `player-event-privacy` | Reviewing event routing and adding regression coverage; coordinate launch/orders changes with other work |
@@ -404,7 +403,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 ### Sensors
 
 - S1. MAD (GR-108)
-- S2. Sonobuoys (GR-110)
+- S2. Sonobuoys (GR-110); active helicopter loadout follow-up: SH-60B existing, shared Ka-27 Russian/Chinese proxy now carries four provisional active buoys within its 36-buoy total.
 - S3. Infrared cameras and search-and-track sets of aircraft (GR-109)
 - S4. Real land blocks radar, radar warning, radio, sight and seekers (GR-120)
 - S9. Infrared scanners and cameras of ships (GR-121)
@@ -510,6 +509,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 | Date | Who | What |
 |---|---|---|
+| 2027-01-02 | ChatGPT — Helicopter sonobuoys | GR-110 loadout follow-up: shared Russian/Chinese Ka-27 profile mixed rack; US SH-60B active fit verified; regression covers active drops and side visibility. No engine changes. |
 | 2027-01-01 | ChatGPT — Scenario unit names | USS Napier selection (GR-111), PR #309; existing scenarios unchanged. |
 | 2026-12-31 | ChatGPT — Norway 1940 | N0 merged in #281: four-day dispersed scenario and 57 credited platform images; N1 research and source list in catalogue notes. All non-build checks passed; CI pending. N0 ownership released. |
 | 2026-12-31 | ChatGPT — Server modernization | SM1 complete in PR #267 (`server-paths`); path discovery and log anchoring confined to `server/main.cpp`. Nine live Linux startup checks passed, including hunt and resume. SM8 remains gated on #256 and #259. |
