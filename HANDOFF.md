@@ -22,7 +22,6 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **ChatGPT — Damage rules** | D1–D5; Chapter 14 damage, verified source review first | `damage-chapter14` | Owner directs damage work first; D2 transferred from rulebook queue, coordinate W5 separately |
 | **ChatGPT — Helicopter sonobuoys** | GR-110 loadout follow-up; shared Ka-27 training/default profile and regression check | `catalogue/active-helicopter-sonobuoys` | Data and sonobuoy test only; no ASW engine changes |
 | **ChatGPT — Server startup** | Nothing open | None | SM1–SM8 complete; startup modernization done |
 | **ChatGPT — Norway 1940** | N1; period Norwegian naval catalogue, linked records, images and scenario data; IDs 999000579–599 reserved | `catalogue/norway-naval-n1` | First batch in PR #289; remaining six hull profiles pending; no shared engine changes; N2/N3 follow N1 |
@@ -30,7 +29,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
 | **Mines** | Nothing at the moment | None open | X4 is done: all three stages |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
-| **Rulebook** (Dale's chat on the rulebook) | A9, then X5, W26 and W5. D2 transferred to Damage session by owner direction | None open | A12, A13, W24, W27 and W28 are done |
+| **Rulebook** (Dale's chat on the rulebook) | A9, then X5, W26 and W5. D2 core work merged; residual small-craft work coordinated with W5 | None open | A12, A13, W24, W27 and W28 are done |
 
 **Numbers in use:** rule pages up to GR-129. Take GR-130 next, and add a line here before you use a number:
 
@@ -147,11 +146,11 @@ Detection, classification and identification change only where they break the ga
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| D1 | Repairs | 14.6 | M | ChatGPT — Damage rules | Campaign repair queue implemented; destroyed CIC, structural/deck repairs and ammunition remain dockyard work |
-| D2 | Damage to small craft; more visible damaged ships; time to sink | 14.1, 14.2.2, 14.2.5, 14.3 | M | ChatGPT — Damage rules | Reduced-signature degradation, small craft flooding reserve and delayed surface sinking implemented; separate crew factor model deferred |
-| D3 | Search and rescue, nuclear effects (optional rules, low priority) | 14.1.8, 14.8 | L | ChatGPT — Damage rules | Optional survivor recovery and scripted abstract special damage implemented; no physical nuclear-effects model or survivor plot yet |
-| D4 | Communications knocked out, slow helm after a bridge hit, help from other ships (GR-027) | 14.4, 14.5 | M | ChatGPT — Damage rules | Degraded helm, radio casualties/repair and alongside firefighting assistance implemented; individual radio nets not separately damaged |
-| D5 | Airburst shells and bombs, beached ships that are harder to destroy, equipment that breaks down (optional) | 14.1.4, 14.2.4, 14.7 | S | ChatGPT — Damage rules | Unified fragment path, catalog airburst flag, grounding protection and optional equipment breakdowns implemented; deliberately abstract rates and no player fuze selector |
+| D1 | Follow-up: dockyard and flight-deck repair modelling | 14.6 | M |  | Campaign repair queue merged in #316; structural/deck repair at sea and ammunition restoration are not implemented |
+| D2 | Follow-up: detailed small-craft crew factors (coordinate W5) | 14.1 | M |  | Flotation, signature degradation and delayed sinking merged in #315/#317 |
+| D3 | Follow-up: survivor plotting, drift and expanded rescue objectives | 14.8 | L |  | Optional group recovery and abstract scripted special events merged in #319; no physical nuclear model |
+| D4 | Follow-up: separate historical radio nets and additional damage-control helpers | 14.4, 14.5 | M |  | Bridge, independent radio casualty and firefighting assistance merged in #315/#320 |
+| D5 | Follow-up: player fuze selection and more granular reliability | 14.1.4, 14.7 | S |  | Shared fragments, catalogue airburst, grounding protection and optional breakdowns merged in #315/#321 |
 
 ### Computer players and doctrine
 
@@ -326,7 +325,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 11 Strikes on land targets | First look | Bases with parts, repair and air defenses; missiles, shells and bombs against them (GR-117, GR-118) | X5, X6 |
 | 12 Electronic warfare | First look | Jammers and decoys of ships and submarines | E2, E3 |
 | 13 Mines | 13.1–13.7 | Fields, laying, hits (GR-113), sweeping and hunting (GR-127), special mines and the computer (GR-129) | – |
-| 14 Damage | First look | Damage, critical hits, fire, flooding, armor, sinking | D1–D5 |
+| 14 Damage | Engine batch merged | Damage, critical hits, fire, flooding, armor, sinking, campaign repairs and optional abstractions | D1–D5 follow-ups only; see Damage section |
 
 ## To be tried by people
 
@@ -360,6 +359,8 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 **A rule is done when** it cites its source, has tests including limits and bad data, runs in at least one scenario, passes on Linux and Windows, and its rule file names what is missing. An issue is closed only with the owner's word.
 
 ## Done
+
+- **D1–D5 damage engine batch (GR-026, GR-027).** Merged PRs #316, #317, #319, #320 and #321, following #315. Equipment repair queue; low-observable hull degradation and small-craft flotation; delayed surface sinking; optional rescue and abstract scripted special events; radio casualties, helm delay and firefighting assistance; shared fragment damage, airburst flag, grounded-hull protection and optional reliability. Both Linux quick checks passed on every PR. These are Harpoon-MP real-time abstractions; the follow-up rows retain unimplemented details.
 
 - **Scenario unit names (GR-111).** USS Napier is selectable for US submarines in the Scenario Editor; names are data-driven by country and type, and existing classes and scenarios are unchanged (PR #309). Regression tests in `test_naming`.
 
@@ -510,6 +511,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 | Date | Who | What |
 |---|---|---|
+| 2027-01-02 | ChatGPT — Damage rules | D1–D5 engine batch merged (#316, #317, #319, #320, #321); earlier #315 also merged. All quick checks passed after radio casualty accounting fix. Ownership released; follow-up limitations listed under Damage. |
 | 2027-01-01 | ChatGPT — Scenario unit names | USS Napier selection (GR-111), PR #309; existing scenarios unchanged. |
 | 2026-12-31 | ChatGPT — Norway 1940 | N0 merged in #281: four-day dispersed scenario and 57 credited platform images; N1 research and source list in catalogue notes. All non-build checks passed; CI pending. N0 ownership released. |
 | 2026-12-31 | ChatGPT — Server modernization | SM1 complete in PR #267 (`server-paths`); path discovery and log anchoring confined to `server/main.cpp`. Nine live Linux startup checks passed, including hunt and resume. SM8 remains gated on #256 and #259. |
