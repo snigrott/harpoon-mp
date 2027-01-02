@@ -483,6 +483,11 @@ void Simulation::handle_ship(Entity& e, double dt_sec) {
     }
     if (e.formation_limit_kts < 0.0) e.formation_told = 0;
     if (e.lookout_backing) helm.speed_kts = -game_grounding::BACKING_KTS;
+    // Emergency collision/grounding avoidance and crash stops are never queued.
+    if (e.damage.bridge_degraded && e.lookout_course_deg < 0.0 && !crash) {
+        if (e.damage.bridge_out) helm.course_deg = e.heading_deg;
+        else helm.course_deg = e.damage.bridge_helm.course(e.heading_deg, helm.course_deg, sim_time);
+    } else if (e.damage.bridge_degraded) e.damage.bridge_helm = {};
     helm.limit_kts = limit;
     helm.hard = e.helm == HelmMode::Hard;
     helm.crash_stop = crash;

@@ -341,7 +341,7 @@ std::optional<RadarObservation> detect(
     namespace rules = game_radar_altitude;
     if (std::abs(environment.relative_bearing_deg) > radar.arc_deg / 2.0) return std::nullopt;
     size_t signature = static_cast<size_t>(target.radar_signature);
-    if (pair.airborne)
+    if (pair.airborne || environment.target_domain == OperatingDomain::Surface)
         signature -= std::min(signature, static_cast<size_t>(environment.radar_size_step));
     // Harpoon V 5.2.2: a mast is a stealthy-sized target, lost in a rough sea.
     if (environment.target_domain == OperatingDomain::Periscope) {

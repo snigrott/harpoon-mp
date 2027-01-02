@@ -40,6 +40,32 @@ inline bool massive_damage(int original_dp, int remaining_dp) {
     return original_dp > 0 && remaining_dp <= original_dp * MASSIVE_DAMAGE_REMAINING;
 }
 
+// Real-time bridge casualty adaptation. A degraded bridge acknowledges a new
+// heading after a delay; subsequent orders replace the pending course without
+// restarting the clock. Navigation safety and a crash stop bypass this queue.
+inline constexpr double DEGRADED_HELM_SEC = 120.0;
+struct HelmDelay {
+    double held_deg = 0.0;
+    double ready_sec = -1.0;
+    bool initialized = false;
+    double course(double current, double requested, double now) {
+        if (!initialized) { held_deg = current; initialized = true; }
+        if (std::abs(std::remainder(requested - held_deg, 360.0)) < 1.0) {
+            ready_sec = -1.0;
+            return held_deg;
+        }
+        if (ready_sec < 0.0) ready_sec = now + DEGRADED_HELM_SEC;
+        if (now >= ready_sec) { held_deg = requested; ready_sec = -1.0; }
+        return held_deg;
+    }
+};
+
+inline int damaged_signature_step(bool reduced_signature, int dp, int max_dp) {
+    // Preserve catalogue signature; combat damage to a low-observable surface
+    // hull is an environmental detection modifier, not a change of platform class.
+    return reduced_signature && max_dp > 0 && dp < max_dp ? 1 : 0;
+}
+
 // One burst's share of the three-minute figure for the band the target is in.
 inline double gun_burst_damage(const std::vector<GunDamageBand>& bands, double range_nm, double reload_sec) {
     if (bands.empty() || !(reload_sec > 0.0)) return 0.0;

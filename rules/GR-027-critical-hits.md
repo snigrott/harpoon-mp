@@ -76,3 +76,9 @@ attacker is told only that the weapon hit.
   hit, and loss of depth control.
 - Missiles sharing one launcher, such as the Perry's Mk 13, are lost separately.
 - Tubes and canisters explode with at most four weapons.
+
+## Damage module refinements
+
+Fragments from cluster weapons, anti-radiation bursts and intercepted missiles now share the same runtime. Armor protects internal compartments; exposed sensors remain vulnerable, and fragment hits cannot initiate a weapon magazine explosion or penetrate to aircraft in a hangar. Direct penetrating hits retain the existing behavior.
+
+A bridge casualty leaves a degraded helm after the crew regains control. In this continuous-time implementation a new heading is queued for two minutes, with a later order replacing the pending course. Collision/grounding avoidance and crash stops are exempt. Full repair after the engagement, radio casualties and mutual firefighting assistance remain open.

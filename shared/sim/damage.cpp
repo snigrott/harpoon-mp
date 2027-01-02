@@ -382,6 +382,8 @@ void Simulation::apply_critical_hit(Entity& e, game_critical_hits::Hit hit, doub
     case Hit::Bridge:
         if (e.aviation_ship() && damage_die(e, 6) >= 4) { apply_critical_hit(e, Hit::AirPlot, share, underwater, secondary_dp, report); return; }
         e.damage.bridge_out = true;
+        e.damage.bridge_degraded = true;
+        e.damage.bridge_helm = {};
         e.damage.bridge_out_until_sec = sim_time + (damage_die(e, 6) + 1) / 2 * game_damage::GUN_TURN_SEC;
         small_fire(-2);
         lose_radars(e, true);
@@ -497,7 +499,7 @@ void Simulation::update_damage(Entity& e, double dt_sec) {
     if (state.abandoned() && sim_time >= state.sinking_at_sec) { sink(e, "abandoned"); return; }
     if (state.bridge_out && sim_time >= state.bridge_out_until_sec) {
         state.bridge_out = false;
-        tell_damage(e, "DAMAGE CONTROL", "bridge manned again");
+        tell_damage(e, "DAMAGE CONTROL", "bridge manned again; helm response degraded");
     }
     if (state.air_plot_out_until_sec >= 0.0 && sim_time >= state.air_plot_out_until_sec) {
         state.air_plot_out_until_sec = -1.0;
@@ -590,4 +592,33 @@ void Simulation::fight_casualties(Entity& e) {
     state.next_control_sec = sim_time + crit::CONTROL_SEC;
     update_speed_limit(e);
     obey_depth_limit(e);
+}
+
+// Shared surface-fragment damage: airbursts, cluster weapons and intercepted missiles.
+void Simulation::fragments(Entity& target, int hits, std::vector<std::string> report) {
+    using game_critical_hits::Hit;
+    if (target.damage.sensors_fitted < 0) target.damage.sensors_fitted = sensor_count(target);
+    double secondary_dp = 0.0;
+    for (int n = 0; n < hits && target.alive; ++n) {
+        Hit what = game_critical_hits::roll(game_critical_hits::Column::Airburst, damage_die(target, 100));
+        if (target.land_base) { // GR-052: a base has nothing else yet that fragments could break.
+            if (what != Hit::Sensor || target.radars.empty()) continue;
+            report.push_back(std::string(target.radars.back().name) + " lost");
+            target.radars.pop_back();
+            sensors_changed(target);
+        } else {
+            if (what == Hit::FlightDeck && !target.aviation_ship()) what = Hit::Weapon;
+            // Fragment strikes cannot reach internal compartments through armor.
+            if ((target.armor.any() && what != Hit::Sensor) || shielded(target, what, 0.0)) continue;
+            if (what == Hit::Weapon) hit_weapon(target, secondary_dp, report, 0.0, false);
+            else if (what == Hit::FlightDeck) hit_flight_deck(target, false, secondary_dp, report);
+            else apply_critical_hit(target, what, 1.0, false, secondary_dp, report);
+        }
+    }
+    std::string text;
+    for (auto item = report.begin(); item != report.end(); ++item)
+        if (std::find(report.begin(), item, *item) == item) text += (text.empty() ? "" : ", ") + *item;
+    tell_damage(target, "DAMAGE", "fragments: " + (text.empty() ? std::string("nothing important hit") : text));
+    if (target.alive && !target.land_base) update_speed_limit(target);
+    if (secondary_dp > 0.0) apply_hull_damage(target, secondary_dp, "Explosions");
 }
