@@ -13,6 +13,13 @@ int main() {
     const auto all = names::load(HARPOON_SOURCE_DIR, problem);
     CHECK(problem.empty());
 
+    // Scenario unit names are country/type specific, optional, and never suggested twice on a side.
+    CHECK(names::available_unit_names(all, "United States", "submarine", {}) == std::vector<std::string>{"USS Napier"});
+    CHECK(names::available_unit_names(all, "united states", "submarine", {"uss napier"}).empty());
+    CHECK(names::available_unit_names(all, "Russia", "submarine", {}).empty());
+    CHECK(names::available_unit_names(all, "United States", "destroyer", {}).empty());
+    CHECK(names::available_unit_names(all, "United States", "submarine", {"USS Columbia"}).size() == 1);
+
     // Whose way: most units decide, otherwise the side.
     CHECK(names::tradition_of(all, {}, Side::Blue) == Tradition::Nato && names::tradition_of(all, {"", "Civilian / Generic"}, Side::Red) == Tradition::Soviet);
     CHECK(names::tradition_of(all, {}, Side::Neutral) == Tradition::Other);

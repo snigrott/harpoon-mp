@@ -22,7 +22,6 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **ChatGPT — Scenario unit names** | USS Napier selectable name (GR-111) | `scenario-unit-names` | Scenario Editor, naming config and tests only; no platform or scenario changes |
 | **ChatGPT — Server startup** | Nothing open | None | SM1–SM8 complete; startup modernization done |
 | **ChatGPT — Norway 1940** | N1; period Norwegian naval catalogue, linked records, images and scenario data; IDs 999000579–599 reserved | `catalogue/norway-naval-n1` | First batch in PR #289; remaining six hull profiles pending; no shared engine changes; N2/N3 follow N1 |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
@@ -361,6 +360,8 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 ## Done
 
+- **Scenario unit names (GR-111).** USS Napier is selectable for US submarines in the Scenario Editor; names are data-driven by country and type, and existing classes and scenarios are unchanged (PR #309). Regression tests in `test_naming`.
+
 ### Server modernization
 
 - **SM7.** Shared launch arguments for host, private, resume and detached dedicated management; join is connection-only. Per-game window launch choices do not overwrite dedicated settings. Private play defaults to loopback and AI, with explicit lobby, debug, time-limit and turns override handling. Exact port/bind is used for local joins. Shutdown waits for EOF, and cancelled journal replay leaves the saved file untouched. Parser and launch regression tests plus a Unix live two-server/stop/resume smoke test are included.
@@ -507,6 +508,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 | Date | Who | What |
 |---|---|---|
+| 2027-01-01 | ChatGPT — Scenario unit names | USS Napier selection (GR-111), PR #309; existing scenarios unchanged. |
 | 2026-12-31 | ChatGPT — Norway 1940 | N0 merged in #281: four-day dispersed scenario and 57 credited platform images; N1 research and source list in catalogue notes. All non-build checks passed; CI pending. N0 ownership released. |
 | 2026-12-31 | ChatGPT — Server modernization | SM1 complete in PR #267 (`server-paths`); path discovery and log anchoring confined to `server/main.cpp`. Nine live Linux startup checks passed, including hunt and resume. SM8 remains gated on #256 and #259. |
 | 2026-12-31 | ChatGPT — Norway 1940 | Expanded PR #264 with sourced period surface catalogue and scenario; IDs 999000500–518 and 999000520–535 used; remaining reservation released on merge. No engine changes. |
