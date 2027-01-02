@@ -10,7 +10,7 @@
 4. **When you finish,** move the item to **Done** with its rule page and pull request, take your line out of the table below, and add one to **Log**, all in the pull request of the work itself.
 5. No passwords, tokens or private details: the repository is public. Rules belong in `rules/`, plans in `docs/`.
 
-**Do not build twice on GitHub.** Every push to an open pull request and every merge starts a build of all tests.
+**Do not build twice on GitHub.** Every push to an open pull request starts a build of the quick tests.
 
 - Test on your own machine, and push when the work is ready, not after each step.
 - A change to this page alone needs no build: put `[skip ci]` in the message of the commit **and** of the merge. Never do that for code, data, or anything that a test reads.
@@ -22,16 +22,14 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
-| **ChatGPT — Server modernization** | SM8; headless CMake build only | `server-headless-build` | Claimed December 31, 2026; both merge gates cleared |
-| **ChatGPT — Server modernization** | SM2; versioned Qt-free server configuration | `server-config` | Claimed January 1, 2027 at owner direction; isolated loader work only until SM8 merges |
-| **ChatGPT — Norway 1940** | N1; period Norwegian naval catalogue, linked records, images and scenario data; IDs 999000579–599 reserved | `catalogue/norway-naval-n1` | First data batch ready; 5 hulls, 3 guns, 5 images; next batch reserves 999000587–599; no shared engine changes |
+| **ChatGPT — Server startup** | Nothing open | None | SM1–SM8 complete; startup modernization done |
+| **ChatGPT — Norway 1940** | N1; period Norwegian naval catalogue, linked records, images and scenario data; IDs 999000579–599 reserved | `catalogue/norway-naval-n1` | First batch in PR #289; remaining six hull profiles pending; no shared engine changes; N2/N3 follow N1 |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
-| **Computer's air war** (a parallel task of the weapons session) | The computer attacks and shells bases (C2, strikes of C9), escorts, patrols and tankers (C1), a strike scenario. Asked for by the owner | `computer-bases`, `computer-air`, `strike-scenario` | Under way |
-| **Mines** | X4 | None open | Stage 1 is merged (#256, GR-113). Stage 2 is next: known fields, sweeping, hunting |
+| **Mines** | X4 | None open | Stages 1 (GR-113) and 2 (GR-127: known fields, sweeping, hunting) are done. Stage 3 is next: the computer, the editor, special mines |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
-| **Rulebook** (Dale's chat on the rulebook) | A13 with W24 and W27, then A12, W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | None open | S4 and S9 are done, A13 is next |
+| **Rulebook** (Dale's chat on the rulebook) | W28 and A9, then X5, W26 and W5 with D2. Agreed with the owner | None open | A13, W24 and W27 are done |
 
-**Numbers in use:** rule pages up to GR-124, of which GR-113 is kept for mines. Take GR-127 next, and add a line here before you use a number:
+**Numbers in use:** rule pages up to GR-128. Take GR-129 next, and add a line here before you use a number:
 
 | Rule page | Kept for |
 |---|---|
@@ -39,7 +37,7 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | GR-125 | The computer attacks bases |
 | GR-126 | Escorts, patrols and tankers of the computer |
 
-**Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; everybody else goes on from `next_id` in `database/id_registry.json`. 999000600 and 999000601 are used (S9); 999000579–999000586 allocated by N1 first batch; 999000587–999000599 reserved for N1 follow-up; do not allocate elsewhere until released.
+**Catalogue ids:** the mines session takes 999000300 and up; the computer's air war 999000400 to 999000449; everybody else goes on from `next_id` in `database/id_registry.json`. 999000600 and 999000601 are used (S9); 999000579–999000586 allocated by Norway N1 first batch; 999000587–999000599 remain reserved for N1; do not allocate elsewhere until released.
 
 **Files of the two new tasks:** the computer's air war has `shared/doctrine/air.cpp`, `commander.*`, `computer_players.*` and new files of its own. The weapons session has `shared/sim/bombs.cpp`, `strikes.cpp`, `air_combat.cpp`, `comms.cpp` and the jammers and decoys.
 
@@ -47,14 +45,14 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 ## What comes next
 
-The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, sonobuoys, infrared, chapter 7. Left from the [plan for 2.7](docs/PLAN_2.7.md): **A2, A9, A11, A12, A13, A15, A24, A25**. A13 changes every air defense battle, so it goes on its own, with W24. The owner says what is first.
+The order agreed on December 30, 2026 is done: dogfights, magnetic detectors, sonobuoys, infrared, chapter 7. Left from the [plan for 2.7](docs/PLAN_2.7.md): **A2, A9, A11, A15, A24, A25**. The owner says what is first.
 
 ## Norway campaign follow-up (owner direction)
 
 | Item | Work package | State |
 |---|---|---|
-| N0 | Geographic dispersion, multi-day original scenario, doctrine, secondary units and objectives | Merged in #281; source index, credit filenames and coordinate precision fixed on current base; CI recheck pending |
-| N1 | Norwegian naval class profiles, sourced data and image coverage | First batch ready — five hulls, three linked guns, five images, three scenario escorts. N1 remains open for remaining hulls and documented weapon fits. |
+| N0 | Geographic dispersion, multi-day original scenario, doctrine, secondary units and objectives | Merged in #281 — 76 units, 96h, 57 images; runtime validation pending |
+| N1 | Norwegian naval class profiles, sourced data and image coverage | Partial — PR #289 first batch: five hull profiles, three gun records, five credited photos and three scenario units. Remaining six hull profiles (Eidsvold/Norge, Tordenskjold, Olav Tryggvason, Trygg, A/B submarines), linked ratings and images outstanding; IDs 999000587–599 remain reserved |
 | N2 | Period WWII sensor catalogue | Queued, after N1 |
 | N3 | Period logistics catalogue | Queued, after N2 |
 | N4 | ASW engine W4/A5 | Separate engine assignment |
@@ -76,9 +74,7 @@ Size is a guess: S, M or L. Rule is the section of Harpoon V. An empty **Who** m
 | A2 | Aircraft maneuver and damage ratings | 9.1, 9.2 | M |  | Turning comes from physics (GR-093) |
 | A15 | A Chinese carrier with a ski-jump for the J-15 (GR-057), and its anti-ship load |  |  |  |  |
 | A9 | Heat seekers that need the tail of the target, for older aircraft; missiles that are at their best in a dogfight. Done: not through solid cloud (GR-090); near the nose (GR-096). | 7.4.2, 9.5 | S | Rulebook, later | Needs an older missile in the catalogue |
-| A13 | Missiles of ships against aircraft and missiles by the same table. Changes every air defense battle, so on its own. | 8.1.1 | L | Rulebook, later |  |
 | A11 | Guided bombs and missiles from aircraft hit by seeker generation, target size and countermeasures | 9.6.8 | M |  |  |
-| A12 | Aircraft drop torpedoes at no more than half their full speed. Today only the height counts. | 9.7.1 | S | Rulebook, later |  |
 | A5 | Depth charges from aircraft | 9.7.2 | M |  | Same rules as W4 |
 | A6 | Weight of weapons and its effect on range (needs weapon weights); choosing the load before a flight | 4.7.5, 9.1 | L |  | Needs weapon weights in the records |
 | A7 | Moving parked aircraft on deck, lifts; seaplanes landing on the water (floatplanes use any ship with room, GR-076) | 4.6.1, 4.6.3–4.6.6 | M |  |  |
@@ -95,7 +91,7 @@ Detection, classification and identification change only where they break the ga
 | S5 | Recognizing ship classes by radar image | 5.2.3 | S |  |  |
 | S6 | Time to stream a towed array | 5.4.2 | S |  |  |
 | S7 | Lasers, wake sensors, starshells, searchlights and smoke (low priority) | 5.6, 5.7.3, 5.8.7 | M |  |  |
-| S8 | Replace calculated radar and sonar ranges with published ones. | 5.2.4, 5.4.6 | L |  | Blocked: we do not have the annexes |
+| S8 | Check calculated radar and sonar ranges of Soviet and Chinese sets against published ones. | 5.2.4, 5.4.6 | L |  | American ship radars are done (GR-020). The rest is blocked: we have only *America's Navy* |
 | S10 | Aircraft that find the place of a radar by themselves. No such set is in the catalogue yet. | 5.3.1 | M |  |  |
 | S11 | Height limits of airborne radars; over-the-horizon radars. W6 needs the second. | 5.2.5, 5.2.6 | M |  |  |
 | S12 | Sighting targets on land, local squalls, smoke from funnels. X1 needs the first. | 5.8.5, 5.8.6.3, 5.8.11 | S |  |  |
@@ -121,10 +117,8 @@ Detection, classification and identification change only where they break the ga
 | W8 | A submarine that carries the SS-N-21 (the missile has a record, no boat has it) |  |  |  |  |
 | W22 | Anti-ship missiles that are corrected in flight or steered over a two-way link (GR-015) | 7.4.5, 7.4.6 | M |  |  |
 | W23 | Missiles that loiter, and seekers that change their mode by themselves. Only when a weapon in the catalogue does so. | 7.4.8 | S |  |  |
-| W24 | Reaction time of the combat system before the first shot at aircraft and missiles. Older ships are slower. Together with A13. | 6.1, 8.1.1 | M | Rulebook, later |  |
 | W25 | Shoulder-fired missiles, small arms and laser dazzlers against aircraft. | 8.1.2, 8.1.7, 8.1.9 | S | Nobody: on hold | **Deferred** (owner, December 31, 2026) |
 | W26 | Artillery, tanks and infantry that fire at ships. | 8.3.5 to 8.3.7 | M | Rulebook, later | **Wanted** (owner, December 31, 2026), for historic landings such as D-Day and Iwo Jima. Those need X5, W5 and A4 too |
-| W27 | Anti-ship missiles guided by infrared, laser or command can miss, and flares work against them. Today they always hit unless shot down (GR-059). | 8.4.1 | S | Rulebook, later |  |
 | W28 | Submarines launch missiles only at 3 to 10 kt. Today only the depth counts. | 10.3 | S | Rulebook, later |  |
 
 ### Fire control
@@ -137,7 +131,7 @@ Detection, classification and identification change only where they break the ga
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| X4 | Mines. Stage 1 is built: fields, laying, hits (GR-113). Left: known fields, sweeping and hunting (stage 2), the computer and the editor (stage 3) | 13 | L | Mines | See [Mines](#mines-x4) |
+| X4 | Mines. Built: fields, laying, hits (GR-113), known fields, sweeping and hunting (GR-127). Left: the computer, the editor and special mines (stage 3) | 13 | L | Mines | See [Mines](#mines-x4) |
 | X5 | Naval gunfire support: spotting, barrages and single targets on land. Bases can be shelled already (GR-069). | 11.4 | M | Rulebook, later |  |
 | X6 | Ports as targets | 11.7 | M |  |  |
 
@@ -240,17 +234,13 @@ Notes in the [plan for 2.7](docs/PLAN_2.7.md).
 
 **Owner direction, December 31, 2026.** One authoritative C++ server, one set of server settings in JSON, and one shared way to start it. Four modes: dedicated without a display (terminal or service), dedicated and managed in a window (the administrator need not play), host and play (private single-player too), and join only. The Qt desktop client remains the only game client. This is infrastructure work, not a change to the rules of the game or the network protocol.
 
-**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is claimed and under way; #256 and #259 are merged. SM2 is claimed at the owner's direction for isolated preparation; it will not merge before SM8. The remaining items are unclaimed. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
+**Status:** the owner approved the architecture and, after a review the same day, the decisions below. SM1 is complete (see Done); SM8 is complete (see Done); SM2 is complete (see Done); SM3 is complete (see Done); SM4, SM5, SM6 and SM7 are complete (see Done). The startup modernization is complete. Claim an item under [Who is building what](#who-is-building-what) before the first commit. The items stand in the order to build them; each merges before the next one that needs it starts.
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| SM8 | Build the server without Qt, sound and graphics: a CMake option that leaves out the client, the editor, their libraries and their tests, and a check that such a build works. | | S | ChatGPT — Server modernization | Second, so that the shared code of SM2 and later cannot come to need Qt. Branch `server-headless-build`. `CMakeLists.txt` only, in one small commit, after #256 and #259 are merged: both add files there. Ask before adding a build on GitHub. |
-| SM2 | List every server setting there is. Define `server.json` with a version, and one loader for it without Qt: types, checks, saving in one step. | | M | ChatGPT — Server modernization | After SM8; `server-config`. New files; `network_settings.hpp` stays as it is but for small additions. Agree the contract below before SM3 or SM6 starts. |
-| SM3 | `sim_server` reads the settings; move the reading of options out of `main`. Add `--config`, `--help`, `--version` and `--check-config`. All of today's options keep working. | | M | | After SM2; `server-startup`. |
-| SM4 | Short console output instead of the dashboard by default; keep the dashboard and the event view for development. Severity, destination, format, how often the status is shown, and tracing of contacts and network as settings. Game files stay separate. | | M | | After SM3; `server-console`. **The start window reads the server's lines** (`READY`, `RESUMED`, `RESUMING`, `NOT_RESUMED`, `PORT_IN_USE` and `BAD_SCENARIO` in `shared/start_game.hpp`): every output mode must still print them, with a test. O1 is related. |
-| SM5 | Stop cleanly on SIGINT, SIGTERM and when the window that started it asks: finish the game file, right exit code. What to do when nobody is left or the game ends, as a setting. Runs in the foreground, for systemd. | | M | | After SM4; `server-lifecycle`. With the guide for running a server (O3). `packaging/windows/play.cpp` starts the server by itself and kills it at the end: it must stop it cleanly. |
-| SM6 | Server Manager, a window of the Qt client: open, check, edit and save the settings; start, stop and restart its own server; status, players and logs; says which changes need a restart. | | L | | `server-manager`. The editing part can start after SM2; starting and stopping waits for SM5. |
-| SM7 | The same settings and the same way of starting for Host Game, private single-player, resume and Join Game. | | M | | After SM5 and SM6; `server-client-launch`. Reuse `LocalServer` and `start_game.hpp`. |
+| SM5 (done) | Stop cleanly on SIGINT, SIGTERM and when the window that started it asks: finish the game file, right exit code. What to do when nobody is left or the game ends, as a setting. Runs in the foreground, for systemd. | | M | | After SM4; `server-lifecycle`. With the guide for running a server (O3). `packaging/windows/play.cpp` starts the server by itself and kills it at the end: it must stop it cleanly. |
+| SM6 (done) | Server Manager, a window of the Qt client: open, check, edit and save the settings; start, stop and restart its own server; status, players and logs; says which changes need a restart. | | L | | `server-manager`. The editing part can start after SM2; starting and stopping waits for SM5. |
+| SM7 (done) | The same settings and the same way of starting for Host Game, private single-player, resume and Join Game. | | M | | After SM5 and SM6; `server-client-launch`. Reuse `LocalServer` and `start_game.hpp`. |
 
 SM9, a final round of tests, is dropped as an item of its own: each item brings the tests for what it changes, and SM7, the last one, goes through [Done when](#server-done-when).
 
@@ -270,7 +260,7 @@ SM9, a final round of tests, is dropped as an item of its own: each item brings 
 | Files | Who has them |
 |---|---|
 | `server/main.cpp` | SM1, SM3, SM4 and SM5, one after the other |
-| `CMakeLists.txt` | SM8, now that #256 and #259 are merged. Otherwise only the lines for new files |
+| `CMakeLists.txt` | SM8 is finished; otherwise only the lines for new files |
 | `client/v2/StartWindow.*`, `LocalServer.*`, `client/v2/main.cpp`, `shared/start_game.hpp` | SM7. SM6 agrees with it how a server is started and stopped |
 | `packaging/windows/play.cpp` | SM5 |
 | `client/v2/MainWindow.*` | Free: mines (#256) and weapons (#258) are merged. SM6 and SM7 add only a menu entry |
@@ -304,7 +294,7 @@ Small. Take one along with other work on the same file.
 
 ### Mines (X4)
 
-[docs/PLAN_MINES.md](docs/PLAN_MINES.md) has the rules, the three stages and which files are whose. **Stage 1 is built** ([GR-113](rules/GR-113-mines.md)), with the training scenario `tutorial_4_mines.json`. Its numbers were compared with chapter 13 on December 31, 2026. Another session is on weapons, strikes and air combat: keep to the file split. The rulebook is not in the repository and must not be added.
+[docs/PLAN_MINES.md](docs/PLAN_MINES.md) has the rules, the three stages and which files are whose. **Stages 1 and 2 are built** ([GR-113](rules/GR-113-mines.md), [GR-127](rules/GR-127-minesweeping.md)), with the training scenarios `tutorial_4_mines.json` and `tutorial_5_minesweeping.json`. Their numbers were compared with chapter 13. Nobody has clicked through the menus in a live game yet. Another session is on weapons, strikes and air combat: keep to the file split. The rulebook is not in the repository and must not be added.
 
 The owner's answers to the three questions at the end of the plan. **They replace the plan's defaults** where the two differ:
 
@@ -329,12 +319,12 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 5 Detection | Yes | Most | S5–S8, S10–S13 |
 | 6 Combat systems and fire control | Yes | All of it that fits real time: GR-082 to GR-084 | F5 |
 | 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W22, W23 |
-| 8 Surface warfare | First look | Point defense, gunnery, missiles, torpedoes | W3–W6, W24–W27, A13 |
-| 9 Air warfare | Yes | Evading missiles, missile reach by speed of the launch, own radar of missiles, torpedoes from aircraft, dogfights, gunners (GR-107) | A2, A5, A9, A11, A12, A27 |
+| 8 Surface warfare | First look | Point defense, gunnery, missiles, torpedoes | W3–W6, W25, W26 |
+| 9 Air warfare | Yes | Evading missiles, missile reach by speed of the launch, own radar of missiles, torpedoes from aircraft, dogfights, gunners (GR-107) | A2, A5, A9, A11, A27 |
 | 10 Submarine warfare | 10.1–10.5 | Torpedo attacks, guided and unguided | W7, W28 |
 | 11 Strikes on land targets | First look | Bases with parts, repair and air defenses; missiles, shells and bombs against them (GR-117, GR-118) | X5, X6 |
 | 12 Electronic warfare | First look | Jammers and decoys of ships and submarines | E2, E3 |
-| 13 Mines | 13.1–13.7 | Fields, laying, hits (GR-113) | X4, stages 2 and 3 |
+| 13 Mines | 13.1–13.7 | Fields, laying, hits (GR-113), sweeping and hunting (GR-127) | X4, stage 3 |
 | 14 Damage | First look | Damage, critical hits, fire, flooding, armor, sinking | D1–D5 |
 
 ## To be tried by people
@@ -372,6 +362,20 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 ### Server modernization
 
+- **SM7.** Shared launch arguments for host, private, resume and detached dedicated management; join is connection-only. Per-game window launch choices do not overwrite dedicated settings. Private play defaults to loopback and AI, with explicit lobby, debug, time-limit and turns override handling. Exact port/bind is used for local joins. Shutdown waits for EOF, and cancelled journal replay leaves the saved file untouched. Parser and launch regression tests plus a Unix live two-server/stop/resume smoke test are included.
+
+- **SM6.** Local Server Manager in the Qt start window: effective server/network JSON editing, shared validation and changed-key saving, explicit detached start, graceful stop and restart, persisted local control directory, player list and private log tail. Closing the manager does not stop dedicated play. Settings apply at restart; no protocol changes.
+
+- **SM5.** SIGINT/SIGTERM, parent-input EOF, local manager stop requests, empty-server idle policy and game-over policy share a graceful shutdown path; journals are explicitly closed and failed writes return nonzero. Windows direct-play launcher uses EOF rather than immediate termination. Dedicated service guide in RUNNING.md; lifecycle unit test added. Windows build remains owner-triggered.
+
+- **SM4.** Compact periodic status is default; events and interactive dashboard remain selectable, with non-terminal dashboard fallback. Console and diagnostic severity, destination, text/JSON Lines format, status interval, contact and network traces are applied independently; crash reports follow the configured log folder. Game journals remain separate. All six existing start-window readiness/resume/failure lines bypass severity and ANSI styling. Registered console policy test and Linux live smoke tests passed, including real ANSI terminal, redirected output, stderr, JSONL, logging disabled, resume, bad scenario, occupied port and bad save. Windows path/terminal handling updated, not built locally.
+
+- **SM3.** `server/startup.hpp` parses the existing CLI plus `--config`, `--help`, `--version` and `--check-config`; `sim_server` now loads and applies typed settings. CLI launch-source selection overrides the file choice, and saved fields override settings with named log warnings; contradictory CLI options are refused. Configured log and journal directories are honored. Parser tests and Linux live checks passed: help/version, read-only configuration check, malformed override, CLI priority, custom paths, journal creation and resume with saved settings. The emergency crash log remains at the data-root legacy path pending SM4.
+
+- **SM2.** Version 1 server settings contract: `config/server.json`, `config/schemas/server.schema.json`, Qt-free `shared/server_settings.hpp` and [settings inventory](docs/SERVER_CONFIG.md). Strict validation, nested overrides and atomic saving; network file remains separate. Standalone and headless CMake `server_config` tests passed; schema validates shipped defaults. SM3 adopts the loader; SM6 reuses it.
+
+- **SM8.** CMake option `HARPOON_BUILD_CLIENT=OFF` builds the dedicated server (and non-client tests if enabled) without Qt, miniaudio or libwebp; default ON preserves the desktop build. Linux configure, server build, no-display startup/EOF stop and `test_start_game` passed; dynamic linkage has no Qt or media libraries. Work PR: #280 (`server-headless-build`).
+
 - **SM1.** One normalized, absolute game-data root for default scenarios, explicit scenarios, random hunt, saved games, network settings, maps and logs; explicit `--data-root` overrides discovery. CLI paths that exist remain caller-relative; missing relative paths are also tried under the data root. Linux full server build, nine live startup smoke cases and `test_start_game` passed locally. No Qt, protocol, sensor or rule changes; Windows/macOS runtime not tested. Work PR: #267 (`server-paths`). All tests passed again after merging #256, #270, #271 and #272.
 
 ### Scenarios and catalogue
@@ -401,6 +405,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 - S3. Infrared cameras and search-and-track sets of aircraft (GR-109)
 - S4. Real land blocks radar, radar warning, radio, sight and seekers (GR-120)
 - S9. Infrared scanners and cameras of ships (GR-121)
+- A13, W24 and W27. Missiles of ships hit by their rating, combat systems need time, steered missiles can miss (GR-128)
 
 ### Weapons and defense
 
@@ -501,7 +506,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 | Date | Who | What |
 |---|---|---|
-| 2026-12-31 | ChatGPT — Norway 1940 | N0 merged in #281: four-day dispersed scenario and 57 credited platform images; N1 research and source list in catalogue notes. Non-build checks passed; CI later identified three data-format failures, fixed by another session before N1. N0 ownership released. |
+| 2026-12-31 | ChatGPT — Norway 1940 | N0 merged in #281: four-day dispersed scenario and 57 credited platform images; N1 research and source list in catalogue notes. All non-build checks passed; CI pending. N0 ownership released. |
 | 2026-12-31 | ChatGPT — Server modernization | SM1 complete in PR #267 (`server-paths`); path discovery and log anchoring confined to `server/main.cpp`. Nine live Linux startup checks passed, including hunt and resume. SM8 remains gated on #256 and #259. |
 | 2026-12-31 | ChatGPT — Norway 1940 | Expanded PR #264 with sourced period surface catalogue and scenario; IDs 999000500–518 and 999000520–535 used; remaining reservation released on merge. No engine changes. |
 | 2026-12-31 | ChatGPT, for the owner | Added the server modernization workstream (SM1–SM9), unclaimed, with dependency gates and file ownership boundaries; no implementation started. |
@@ -520,14 +525,18 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2026-12-31 | Claude, for Lunhoa (mines session) | Mines, stage 1 (X4, GR-113): six mines, fields in scenarios, laying by ships, submarines and aircraft. The training scenarios moved off Kaohsiung, with three merchants on a shipping lane, and a fourth one for mines. Catalogue ids 999000300 to 999000305. |
 | 2026-12-31 | Claude, for Dale (Harpoon sources) | All ship modifiers of the publisher's Damage Point Summary in the formulas, tested against ten published classes (GR-026). No record changed. |
 | 2026-12-31 | Claude, for Lunhoa (mines session) | Recorded the owner's decision: merge when all tests pass on your own machine, without waiting for GitHub's check. |
+| 2026-12-31 | Claude, for Dale (computer's air war) | Scenario *Strike on Andoya, 1989*. The computer's bombers fly high until they are near, so that short-legged ones get there. All three branches of the task are done. |
 | 2026-12-31 | Claude, for Dale (Harpoon sources) | 16 records of ships laid down before 1925 have 15% fewer damage points, as the publisher rates them (GR-026, owner's decision). |
 | 2026-12-31 | Claude, for Dale (rulebook session) | Infrared scanners and cameras of ships (S9, GR-121). |
 | 2026-12-31 | Claude, for Dale (Harpoon sources) | The Fubuki, Akatsuki and Takao have 15% fewer damage points for their aluminum superstructure, as the publisher rates them (GR-026, owner's decision). |
+| 2027-01-01 | Claude, for Dale (Harpoon sources) | Radar maximums for every search radar that has one, and a formula for them from 36 American ship radars. CMO figures for the radars of the A-6E, Tu-22M3, Ka-25 and Ka-27 (GR-020). S14 is new. |
+| 2027-01-01 | Claude, for Lunhoa (mines session) | Mines, stage 2 (X4, GR-127): marks for mines met, safe lanes and passages, sweeping by ships and helicopters, hunting. Avenger, Natya and MH-53E and Kaohsiung airport (catalogue ids 999000306 to 999000309), Tutorial 5. |
+| 2027-01-01 | Claude, for Dale (Harpoon sources) | A small default scenario, 23 units: on each side two ships with a helicopter, a submarine and a base with five aircraft; three merchants. The old one, 148 units, is `tests/scenarios/norwegian_sea_large.json`, for tests only. |
+| 2027-01-01 | Claude, for Dale (Harpoon sources) | Quick tests and GitHub checks for 3 to 5 minutes a merge: tests about a few ships no longer play the large scenario, six long battles carry the label `long` and run at night, the game and the client are checked side by side, a merge does not test again, and release builds run at night or with the label `full-tests`. |
+| 2027-01-01 | Claude, for Dale (Harpoon sources) | S14 (GR-020): clutter, jamming and weather shorten the echo; then the radar's own maximum and the horizon cut it off. Large targets keep more range in clutter; in clear conditions nothing changes. No record changed: the game works the echo out from each table. |
+| 2027-01-01 | Claude, for Dale (rulebook session) | Air defense of ships by rating and reaction time, and steered missiles that can miss (A13, W24, W27, GR-128). Also a crash when a slow missile came at a ship with no gun to bear. |
+| 2027-01-01 | Claude, for Dale (Harpoon sources) | A12 (GR-017): aircraft drop homing torpedoes at no more than half their full speed, and the computer's pilots slow down for it. Protocol 110. |
 
 - Norway aviation follow-up (PR #269): IDs 999000536–999000578 allocated; unused 579–599 released on merge. Historical period carrier, land and maritime aircraft, facilities, four submarine classes, mine and free bombs added; depth-charge runtime omitted pending ASW engine work. Sources and limitations in [catalogue notes](docs/NORWAY_1940_CATALOG.md). No shared engine code changed.
 
 - Norway geographic follow-up: 96-hour campaign composite, 76 units, 20 independent missions, German bold and selected British bold/normal. Added credited image assets for all 57 platform profiles in the Norway catalogue, including non-deployed classes; provenance and later variants documented in [image audit](docs/NORWAY_1940_IMAGE_AUDIT.md). N0 merged in PR #281. N1 research started; no new ID allocated until complete records are ready. Schema and reference validation passed; no intermediate C++ build (owner direction), runtime/CI validation pending.
-
-- 2027-01-01 Norway N1 first batch: five Norwegian hull profiles, three linked gun ratings, five credited images, 79 scenario units; 11 formula fields checked, all eight JSON schemas passed. Remaining coastal defense ships/minelayer/torpedo boats/submarines and period equipment remain N1; no intermediate C++ build. N2/N3 queued.
-
-- PR #281 quick check returned 74/77: sources (stale generated index), media_cues (quoted CSV filenames), scenario_tools (round-trip coordinate precision). The current base includes the other session's fix (3f01c84); N1 preserves the conventions and regenerates SOURCES.md, with full CI recheck pending.

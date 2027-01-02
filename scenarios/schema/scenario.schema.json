@@ -244,7 +244,11 @@
                 "lines": { "type": "integer", "minimum": 1, "maximum": 20, "description": "Default 1." },
                 "spacing_yd": { "type": "number", "minimum": 50, "maximum": 2000, "description": "Between the mines of a line. At least 75 for influence mines." },
                 "line_gap_yd": { "type": "number", "minimum": 200, "maximum": 5000, "description": "Between the lines. Default in config/mines.json." },
-                "case_depth_m": { "type": "number", "minimum": 0, "description": "How deep moored mines hang. More than 25 m is for submarines only. Default in config/mines.json." }
+                "case_depth_m": { "type": "number", "minimum": 0, "description": "How deep moored mines hang. More than 25 m is for submarines only. Default in config/mines.json." },
+                "passages": { "type": "array", "maxItems": 10, "description": "GR-127. Safe ways through this field, where no mines were laid. Its own side knows them. Let them begin and end a mile outside the field.",
+                  "items": { "type": "object", "required": ["points"], "additionalProperties": false,
+                    "properties": { "points": { "type": "array", "minItems": 2, "maxItems": 8, "items": { "$ref": "#/$defs/point" }, "description": "From one end to the other, usually with a bend." },
+                      "width_yd": { "type": "number", "minimum": 50, "maximum": 10000, "description": "Default in config/mines.json: 500." } } } }
               }
             }
           },

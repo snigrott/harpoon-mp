@@ -8,7 +8,7 @@
   },
   "description": "3D long-range air-search radar",
   "game_attributes": {
-    "max_range_nm": 256.0,
+    "max_range_nm": 240.0,
     "active": true,
     "passive": false,
     "radar_generation": 3
@@ -46,24 +46,26 @@
   },
   "derived_attributes": {
     "status": "calculated",
-    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
-    "model_version": "harpoon-mp-radar-v2",
+    "method": "CMO max_detection_range_nm spread over target sizes as in published Harpoon V radars, up to the radar's own maximum (GR-020)",
+    "model_version": "harpoon-mp-radar-v3",
     "reference_size": "medium",
     "surface_detection_range_nm": {
-      "large": 256.0,
+      "large": 240.0,
       "medium": 200.0,
       "small": 114.0,
       "very_small": 64.0,
       "stealthy": 36.0
     },
     "air_detection_range_nm": {
-      "large": 240.0,
-      "medium": 200.0,
-      "small": 142.6,
-      "very_small": 57.4,
-      "stealthy": 17.0
+      "large": 210.0,
+      "medium": 184.0,
+      "small": 131.2,
+      "very_small": 52.8,
+      "stealthy": 15.6
     },
-    "notes": "Harpoon-MP calculation, not CMO values."
+    "notes": "Harpoon-MP calculation, not CMO values.",
+    "air_maximum_nm": 210.0,
+    "surface_maximum_nm": 240.0
   },
   "notes": "2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third)."
 }

@@ -465,6 +465,20 @@
       "submerged_range_nm": 80
     },
     {
+      "record": "ships/999000306_avenger_mcm.json",
+      "full_t": 1333,
+      "modifiers": [
+        "wood"
+      ]
+    },
+    {
+      "record": "ships/999000307_natya_project_266m.json",
+      "standard_t": 745,
+      "modifiers": [
+        "soviet"
+      ]
+    },
+    {
       "record": "ships/norway_draug_1940.json",
       "source": "https://www.navypedia.org/ships/norway/no_dd_draug.htm",
       "full_t": 578,

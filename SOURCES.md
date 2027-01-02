@@ -32,7 +32,7 @@ Run the tool with the freshly downloaded files; it says which ones it needs and 
 | `maps/regional/sea_use.json` | Lanes: [P. Benden](https://doi.org/10.5281/zenodo.6361763), [Kystverket](https://www.kystverket.no/), [NOAA](https://catalog.data.gov/dataset/shipping-fairways-lanes-and-zones-for-us-waters). Areas: [Forsvarsbygg](https://kartkatalog.geonorge.no/metadata/b7f89a26-75af-4ab8-9c78-8b232cfb4e5c), [EMODnet](https://emodnet.ec.europa.eu/en/human-activities), [NOAA](https://www.fisheries.noaa.gov/inport/item/48876), FAA, [NGA](https://msi.nga.mil/). Ports: Natural Earth | Fetched December 29, 2026. **Warnings of the NGA go out of date within weeks** | CC BY 4.0, NLOD, public domain | `tools/map_import/generate_sea_use.py` |
 | `maps/regional/airways.json` | Airways and waypoints, [FlightGear](https://gitlab.com/flightgear/fgdata/-/raw/next/Navaids/awy.dat.gz), by Robin A. Peel | Data cycle 2013.10. No newer free one was found | GPL 2 or later | `tools/map_import/generate_airways.py` |
 | `maps/regional/air_use.json` | Airports, [OurAirports](https://github.com/davidmegginson/ourairports-data). Airline routes, [OpenFlights](https://github.com/jpatokal/openflights/tree/master/data) | Fetched December 30, 2026. OurAirports changes daily; the routes stopped in about 2014 | Public domain; ODbL 1.0 | `tools/map_import/generate_air_use.py` |
-| Ships in `scenarios/default.json` and `scenarios/norwegian_sea_shipping.json` | AIS, [Norwegian Coastal Administration](https://kystdatahuset.kystverket.no) | December 28, 2026, noon UTC | NLOD | `tools/ais/shipping_traffic.py` ([GR-091](rules/GR-091-shipping-traffic.md)) |
+| Ships in `tests/scenarios/norwegian_sea_large.json` and `scenarios/norwegian_sea_shipping.json` | AIS, [Norwegian Coastal Administration](https://kystdatahuset.kystverket.no) | December 28, 2026, noon UTC | NLOD | `tools/ais/shipping_traffic.py` ([GR-091](rules/GR-091-shipping-traffic.md)) |
 | `assets/sounds/` | Battle sounds, made here | | Ours | `tools/make_sounds.py` |
 | `client/v2/ContactSymbolRenderer.hpp`, in part | Symbols, [milsymbol](https://github.com/spatialillusions/milsymbol) | 3.0.7 | MIT | `tools/map_symbols/generate.js` |
 | `tools/data/public_facts.json` | Facts behind the estimates; each has its page beside it | | See each | By hand; `tools/harpoon_estimates.py check` compares |
@@ -184,9 +184,9 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
 
 ## Every page used, and by what
 
-Written by `tools/sources.py --write`; do not edit by hand. 638 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
+Written by `tools/sources.py --write`; do not edit by hand. 648 pages. To update something, open the page, compare it with the records named beside it, and note the change in them. Records are in `database/`, GR numbers in `rules/`.
 
-<details><summary>en.wikipedia.org (191)</summary>
+<details><summary>en.wikipedia.org (193)</summary>
 
 | Page | Used by |
 |---|---|
@@ -208,6 +208,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 638 pages. To update
 | <https://en.wikipedia.org/wiki/Arleigh_Burke-class_destroyer> | sensors/an_sqs_53c, ships/arleigh_burke_flight_i |
 | <https://en.wikipedia.org/wiki/Asashio-class_destroyer> | ships/asashio_1942 |
 | <https://en.wikipedia.org/wiki/Atlanta-class_cruiser> | ships/atlanta_1942 |
+| <https://en.wikipedia.org/wiki/Avenger-class_mine_countermeasures_ship> | ships/999000306_avenger_mcm |
 | <https://en.wikipedia.org/wiki/Bardufoss_Air_Station> | facilities/bardufoss_1940 |
 | <https://en.wikipedia.org/wiki/Benham-class_destroyer> | ships/benham_1942 |
 | <https://en.wikipedia.org/wiki/Benson-class_destroyer> | ships/benson_1942 |
@@ -299,6 +300,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 638 pages. To update
 | <https://en.wikipedia.org/wiki/Nagara-class_cruiser> | ships/nagara_1942 |
 | <https://en.wikipedia.org/wiki/Nagato-class_battleship> | ships/nagato_1941 |
 | <https://en.wikipedia.org/wiki/Nanuchka-class_corvette> | tools/data/public_facts.json |
+| <https://en.wikipedia.org/wiki/Natya-class_minesweeper> | ships/999000307_natya_project_266m |
 | <https://en.wikipedia.org/wiki/Naval_Air_Station_Keflavik> | facilities/keflavik |
 | <https://en.wikipedia.org/wiki/Naval_task_force> | GR-098 |
 | <https://en.wikipedia.org/wiki/New_Orleans-class_cruiser> | ships/new_orleans_1942 |
@@ -682,6 +684,19 @@ Written by `tools/sources.py --write`; do not edit by hand. 638 pages. To update
 
 </details>
 
+<details><summary>aerocorner.com (6)</summary>
+
+| Page | Used by |
+|---|---|
+| <https://aerocorner.com/aircraft/b738> | aircraft/999000281_generic_airliner |
+| <https://aerocorner.com/aircraft/boeing-777-300er/> | aircraft/999000282_generic_wide_body_airliner |
+| <https://aerocorner.com/aircraft/f-18-super-hornet/> | aircraft/999000272_fa_18e_super_hornet |
+| <https://aerocorner.com/aircraft/sikorsky-mh-53e-sea-dragon/> | aircraft/999000308_mh_53e_sea_dragon |
+| <https://aerocorner.com/aircraft/sukhoi-su-35/> | aircraft/999000273_su_35s |
+| <https://aerocorner.com/aircraft/yakovlev-yak-38/> | aircraft/999000126_yak_38m_forger_a |
+
+</details>
+
 <details><summary>github.com (6)</summary>
 
 | Page | Used by |
@@ -692,18 +707,6 @@ Written by `tools/sources.py --write`; do not edit by hand. 638 pages. To update
 | <https://github.com/newzealandpaul/Shipping-Lanes/tree/main/data> | tools/map_import/generate_sea_use.py |
 | <https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson> | tools/map_import/generate_reference.py |
 | <https://github.com/spatialillusions/milsymbol> | GR-005 |
-
-</details>
-
-<details><summary>aerocorner.com (5)</summary>
-
-| Page | Used by |
-|---|---|
-| <https://aerocorner.com/aircraft/b738> | aircraft/999000281_generic_airliner |
-| <https://aerocorner.com/aircraft/boeing-777-300er/> | aircraft/999000282_generic_wide_body_airliner |
-| <https://aerocorner.com/aircraft/f-18-super-hornet/> | aircraft/999000272_fa_18e_super_hornet |
-| <https://aerocorner.com/aircraft/sukhoi-su-35/> | aircraft/999000273_su_35s |
-| <https://aerocorner.com/aircraft/yakovlev-yak-38/> | aircraft/999000126_yak_38m_forger_a |
 
 </details>
 
@@ -730,7 +733,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 638 pages. To update
 
 </details>
 
-<details><summary>Other sites (164)</summary>
+<details><summary>Other sites (171)</summary>
 
 | Page | Used by |
 |---|---|
@@ -763,7 +766,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 638 pages. To update
 | <https://www.canada.ca/en/air-force/services/aircraft/hawker-hurricane.html?wbdisable=true> | aircraft/999000546_hurricane_i_1940, docs/NORWAY_1940_CATALOG.md, tools/data/norway_1940_aircraft_facts.json |
 | <https://www.cia.gov/readingroom/node/2062242> | GR-098 |
 | <https://coast.noaa.gov/arcgis/rest/services/Hosted/DangerZonesRestrictedAreas/FeatureServer/0> | tools/map_import/generate_sea_use.py |
-| <https://command-index.com> | docs/DATABASE_FORMULAS.md, sensors/generic_sonar_flank_array, sensors/orca_forward_looking_sonar, ships/orca_xluuv |
+| <https://command-index.com> | docs/DATABASE_FORMULAS.md, sensors/an_apq_156, sensors/down_beat_pna, sensors/generic_sonar_flank_array, sensors/orca_forward_looking_sonar, sensors/rpb_2k_initsiativa, sensors/rpb_2km_initsiativa, sensors/top_sail_mr_600, ships/orca_xluuv |
 | <https://command.matrixgames.com/?page_id=2697> | GR-034 |
 | <https://command.matrixgames.com/?page_id=2920> | GR-034 |
 | <https://command.matrixgames.com/?page_id=6041> | GR-001 |
@@ -804,6 +807,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 638 pages. To update
 | <https://hansard.parliament.uk/lords/1940-05-02/debates/66334148-6229-41d9-9324-7de24ea5d8be/TheWarOperationsInnorway> | docs/NORWAY_1940_CATALOG.md |
 | <https://harpgamer.com/harpforum/topic/2912-just-getting-started-some-questions/> | GR-034 |
 | <https://hdl.handle.net/10945/36571> | GR-028 |
+| <https://www.history.navy.mil/research/histories/naval-aviation-history/naval-aircraft/current-aircraft-inventory/ch-53d-sea-stallion.html> | aircraft/999000308_mh_53e_sea_dragon |
 | <https://www.historyofwar.org/articles/weapons_HMS_Valiant.html> | docs/NORWAY_1940_CATALOG.md, ships/valiant_1940, tools/data/public_facts.json |
 | <https://www.historyofwar.org/articles/weapons_short_sunderland_I.html> | aircraft/999000232_sunderland_1941, aircraft/999000564_sunderland_i_1940, tools/data/norway_1940_aircraft_facts.json |
 | <https://ibccdigitalarchive.lincoln.ac.uk/aircraft> | aircraft/999000537_swordfish_i_1940, tools/data/norway_1940_aircraft_facts.json |
@@ -818,6 +822,8 @@ Written by `tools/sources.py --write`; do not edit by hand. 638 pages. To update
 | <https://www.jcs.mil/portals/36/documents/doctrine/other_pubs/ms_2525d.pdf> | GR-005 |
 | <https://kartaslov.ru/карта-знаний/Корабельная+ударная+группа> | GR-098 |
 | <https://kartkatalog.geonorge.no/metadata/b7f89a26-75af-4ab8-9c78-8b232cfb4e5c> | tools/map_import/generate_sea_use.py |
+| <https://www.kchf.ru/eng/ship/minewarfare/kovrovets.htm> | ships/999000307_natya_project_266m |
+| <https://www.kchf.ru/eng/ship/minewarfare/zhukov.htm> | ships/999000307_natya_project_266m |
 | <https://kystdatahuset.kystverket.no/ws/api/ais/> | tools/ais/shipping_traffic.py |
 | <https://kystdatahuset.kystverket.no/ws/swagger/index.html> | GR-091 |
 | <https://legacy.iho.int/iho_pubs/standard/S-52/S-52%20Edition%206.1.1%20-%20June%202015.pdf> | GR-006 |
@@ -878,17 +884,21 @@ Written by `tools/sources.py --write`; do not edit by hand. 638 pages. To update
 | <https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Special_Use_Airspace> | tools/map_import/generate_sea_use.py |
 | <https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3086120/manuals/OPMANUAL.PDF> | GR-005 |
 | <https://skybrary.aero/aircraft/b738> | aircraft/999000281_generic_airliner |
+| <https://skyvector.com/airport/RCKH/Kaohsiung-International-Airport> | facilities/999000309_kaohsiung |
 | <https://www.solahistorielag.no/k-ullestad-olsen-sola-flyplass-sin-far/> | facilities/sola_1940 |
 | <https://store.usgs.gov/assets/MOD/StoreFiles/NGA/1501ANE1403_geo.pdf> | GR-006 |
 | <https://store.usgs.gov/assets/MOD/StoreFiles/NGA/1501ANE1901_geo.pdf> | GR-006 |
 | <https://subguru.com/DW_missions/DW_Quick_reference.pdf> | GR-034 |
 | <https://www.subsim.com/radioroom/showthread.php?p=2434946> | docs/SCENARIO_TOOLS_REVIEW.md |
+| <https://www.surflant.usff.navy.mil/Organization/Operational-Forces/Mine-Countermeasure-Ships/Mine-Countermeasures-Ships-MCM-Info-Page/> | ships/999000306_avenger_mcm |
+| <https://www.surfpac.navy.mil/Warships/By-Class/Mine-Countermeasures-Ships-MCM/> | ships/999000306_avenger_mcm |
 | <https://www.thesecondworldwar.org/western-front-1939-1940/the-norwegian-campaign/norwegian-order-of-battle> | docs/NORWAY_1940_CATALOG.md |
 | <https://www.thinkdefence.co.uk/docs/harpoon-anti-ship-missile/> | GR-036, weapons/1912_rgm_84d_harpoon_ic |
 | <https://toad-design.com/migalley/?p=128> | sensors/slot_back_n019, tools/data/public_facts.json |
 | <https://tpub.com/fcv2/18.htm> | tools/data/public_facts.json |
 | <https://www.twz.com/30057/u-s-warships-have-this-seldom-discussed-but-very-powerful-optical-targeting-system> | sensors/mk_46_optical_sight |
 | <https://www.usna.edu/NAOE/_files/documents/Courses/EN400/EN400_Course_Notes%2C_Summer_2020.pdf> | aircraft/999000022_sh2f_seasprite_usn |
+| <https://www.usna.edu/NavalAviation/Helicopters/MH53E_SeaDragon.php> | aircraft/999000308_mh_53e_sea_dragon |
 | <https://www.usni.org/magazines/proceedings/1943/june/norwegian-navy-action> | docs/NORWAY_1940_CATALOG.md |
 | <https://www.usni.org/magazines/proceedings/1991/june/combat-fleets> | ships/udaloy_project_1155 |
 | <https://www.wargamevault.com/product/320161/Harpoon-V-Jumpstart> | aircraft/7542_sh60b_seahawk, ships/belknap_class_biddle_1989, ships/nanuchka_iii_project_1234_1_osa_m, ships/nanuchka_iii_project_1234_1_osa_ma, ships/oliver_hazard_perry_long_hull_1989, weapons/1410_76mm_62_he_pd_burst_4_rnds, weapons/1760_9m33m_osa_m_sa_n_4b_gecko, weapons/1912_rgm_84d_harpoon_ic, weapons/2210_mk46_neartip_mod_5, weapons/999000020_phalanx_blk0_internal, weapons/999000026_ak_630m_burst, weapons/999000027_ak_176_he_burst, weapons/999000031_rim_66e6_sm_1mr_blk_vib, weapons/999000050_rim_67_sm_2er_blk_ii, weapons/999000051_rur_5a_asroc_mk46, weapons/999000052_127mm_54_mk42_burst, weapons/999000053_p_120_malakhit, weapons/999000054_9m33m2_osa_ma |
@@ -901,7 +911,7 @@ Written by `tools/sources.py --write`; do not edit by hand. 638 pages. To update
 
 </details>
 
-<details><summary>Records without a web page (58)</summary>
+<details><summary>Records without a web page (56)</summary>
 
 Their source is a number in the CMO database, a document in the tables above, or an estimate explained in the record.
 
@@ -937,8 +947,6 @@ Their source is a number in the CMO database, a document in the tables above, or
 | sensors/owl_screech_mr114_internal | its notes |
 | sensors/pechora_1 | its notes |
 | sensors/rdr_1700b | its notes |
-| sensors/rpb_2k_initsiativa | its notes |
-| sensors/rpb_2km_initsiativa | its notes |
 | sensors/rum_tub_mp_404 | CMO 1111 |
 | sensors/sps49v5_ntu_internal | its notes |
 | sensors/titanit_esm | its notes |

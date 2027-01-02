@@ -505,6 +505,7 @@ void nothing_to_guide_on() {
         auto& plane = g.at(2);
         to_north(plane.lat) = claimed_nm < 0.0 ? 15.0 : 150.0;
         auto& c = g.sim.blue_contacts[2];
+        c.created_sec = -1.0e4; // Long enough ago for the combat system (GR-128).
         c.target_id = 2; c.contact_type = "air"; c.classified = true; c.kind = ContactKind::PassiveFix; c.fcs_quality = FireControlQuality::Positional;
         to_east(c.estimated_lon) = 0.0; to_north(c.estimated_lat) = 15.0; c.last_update_sec = c.last_evidence_sec = g.sim.sim_time; c.affiliation = ContactAffiliation::Hostile;
         for (const auto& w : ship.weapon_inventory)
@@ -1225,7 +1226,39 @@ void air_patrol() {
     CHECK(std::any_of(seen.aircraft.begin(), seen.aircraft.end(), [](const AircraftAboard& a) { return a.id == 10 && a.patrol.guide == 1 && a.patrol.deg == 45.0f && a.patrol.count == 1; }));
 }
 
+// GR-017 (9.7.1): a homing torpedo is dropped at no more than half the aircraft's full speed.
+void torpedo_drop() {
+    constexpr int SWORDFISH = 999000537;
+    const auto limit = [](int record, double speed, double altitude) {
+        Game g(scenario(Json::array({flying(1, record, "BLUE", 0, 0, 0, speed, altitude), unit(3, PERRY, "RED", 1, 0)})));
+        const auto snap = g.sim.build_snapshot(Side::Blue);
+        for (const auto& t : snap.tracks) if (t.id == 1)
+            for (size_t i = 0; i < t.weapon_count; ++i) if (t.weapons[i].weapon_type == 4) return t.weapons[i].limit;
+        CHECK(false); return WeaponLimit::Damaged;
+    };
+    CHECK(limit(ORION, 200, 100) == WeaponLimit::TooFast && limit(ORION, 175, 100) == WeaponLimit::None && limit(ORION, 170, 300) == WeaponLimit::TooHigh);
+    CHECK(limit(SEAHAWK, 120, 100) == WeaponLimit::TooFast && limit(SEAHAWK, 70, 100) == WeaponLimit::None && limit(SEAHAWK, 0, 100) == WeaponLimit::None);
+    CHECK(limit(SWORDFISH, 90, 30) == WeaponLimit::None); // A straight runner, against ships.
+    CHECK(game_flight::torpedo_drop_kts({}) > 1.0e6); // Nobody knows how fast it is.
+    game_flight::Spec slow; slow.engine = game_flight::Engine::Propeller; slow.bands[0].military = 200.0; slow.minimum_kts = 110.0;
+    CHECK(std::abs(game_flight::torpedo_drop_kts(slow) - 115.5) < 1e-9); // It has to stay in the air.
+    // The order is refused, and says why.
+    Game g(scenario(Json::array({flying(1, SEAHAWK, "BLUE", 0, 0, 0, 120, 100), unit(3, PERRY, "RED", 1, 0)})));
+    CommandPacket fire{};
+    fire.controlled_id = 1; fire.fire_missile = 1; fire.weapon_slot = 255;
+    for (const auto& t : g.sim.build_snapshot(Side::Blue).tracks) if (t.id == 1)
+        for (size_t i = 0; i < t.weapon_count; ++i) if (t.weapons[i].weapon_type == 4) fire.weapon_slot = t.weapons[i].weapon_id;
+    CommandPacket radar{};
+    radar.controlled_id = 1; radar.emcon_order = EmconModeOrder::Active; radar.target_speed_kts = fire.target_speed_kts = 120;
+    g.send(Side::Blue, radar);
+    g.run(15.0);
+    fire.target_contact_handle = g.sim.blue_contacts.at(3).public_handle;
+    g.send(Side::Blue, fire);
+    CHECK(g.said("can only be dropped at 72 kt or slower"));
+}
+
 int main() {
+    torpedo_drop();
     air_patrol();
     standard_at_a_ship();
     flight_rules();

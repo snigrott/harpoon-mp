@@ -47,7 +47,9 @@
       "very_small": 7,
       "stealthy": 2.2
     },
-    "notes": null
+    "notes": null,
+    "surface_maximum_nm": 32,
+    "air_maximum_nm": 32
   },
   "notes": "2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third); one guidance channel (GR-017 default). 2026-12-25 published values: Harpoon V Jumpstart, 1 March 2026, USS Doyle sheet (Mk92 CAS)."
 }

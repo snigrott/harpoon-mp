@@ -33,6 +33,7 @@
       "small": 169,
       "very_small": 68,
       "stealthy": 20
-    }
+    },
+    "air_maximum_nm": 260
   }
 }

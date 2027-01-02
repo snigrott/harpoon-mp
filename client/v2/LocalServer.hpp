@@ -13,6 +13,7 @@ class LocalServer final : public QObject {
 public:
     explicit LocalServer(QObject* parent = nullptr);
     ~LocalServer() override;
+    static QString program(); // Same installed server for every local mode.
     void start(const QString& program, const QStringList& arguments, const char* ready = nullptr); // ready: its line, start_game::READY otherwise.
     void stop(); // Says nothing afterwards.
     bool running() const { return process_.state() != QProcess::NotRunning; }

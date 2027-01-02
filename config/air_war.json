@@ -6,6 +6,7 @@
     "first": ["radar", "shelters", "buildings", "runway"],
     "first_with_free_bombs": ["runway", "shelters", "buildings"],
     "first_with_light_weapons": ["shelters", "buildings"],
+    "free_bomb_counts_percent": 25,
     "afar_nm": 30,
     "missiles_from_one_ship": 8,
     "look_after_min": 10,
@@ -21,6 +22,8 @@
     "leave_within_min": 15,
     "wait_min": 15,
     "bombing_run_nm": 25,
+    "cruise_m": 7000,
+    "descend_nm": 50,
     "free_bombs_from_m": 1500,
     "light_weapons_from_m": 1000,
     "guided_bombs_from_m": 6000

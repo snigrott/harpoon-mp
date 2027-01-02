@@ -1,0 +1,69 @@
+{
+  "ship_id": 999000306,
+  "name": "Avenger [MCM 1]",
+  "year": 1987,
+  "era": "Cold War",
+  "national_designation": "MCM 1",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Avenger-class_mine_countermeasures_ship"
+  },
+  "notes": "Mine countermeasures ship: sweeps and hunts (GR-127). ESTIMATED (GR-032): damage points 0.85 x 1133^0.667 x 0.65, a wooden hull; standard displacement taken as 0.85 of 1,333 t full load. Size, speed, crew and equipment: https://www.surflant.usff.navy.mil/Organization/Operational-Forces/Mine-Countermeasure-Ships/Mine-Countermeasures-Ships-MCM-Info-Page/ and https://www.surfpac.navy.mil/Warships/By-Class/Mine-Countermeasures-Ships-MCM/ . The mine-hunting sonar AN/SQQ-32 is part of the rules for hunting and no sonar against submarines. Her machine guns are not in the catalogue. Single sets of sweep gear; both influence sweeps together, as the AN/SLQ-37 does.",
+  "contact_type": "surface",
+  "class_name": "Avenger",
+  "hull_number": null,
+  "ship_type": "Mine Countermeasures Ship",
+  "map_symbol": "30120405",
+  "operator_country": "United States",
+  "characteristics": {
+    "length_m": 68.3,
+    "beam_m": 11.9,
+    "draft_m": 4.6,
+    "displacement_full_t": 1333,
+    "crew": 84,
+    "year_commissioned": 1987,
+    "propulsion": {
+      "name": "Diesels",
+      "shaft_count": 2,
+      "controllable_pitch": true
+    }
+  },
+  "sensors": [
+    {
+      "sensor_id": 1488,
+      "label": "AN/SPS-55",
+      "quantity": 1
+    }
+  ],
+  "weapons": [],
+  "mounts": [],
+  "game_attributes": {
+    "data_link": {
+      "type": "voice",
+      "name": "Voice and teletype",
+      "basis": "estimated"
+    },
+    "game_horizon_category": "corvette",
+    "max_speed_kts": 14,
+    "damage_points": 60,
+    "acoustic_model": {
+      "passive_noise_class": "quiet",
+      "propulsion_type": "diesel",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "By judgement: a small ship built to be quiet for work on mines. No measured signature."
+    },
+    "minesweeping": {
+      "gear": [
+        "wire",
+        "magnetic",
+        "acoustic",
+        "hunting"
+      ],
+      "together": true,
+      "basis": "published"
+    }
+  },
+  "aircraft": []
+}

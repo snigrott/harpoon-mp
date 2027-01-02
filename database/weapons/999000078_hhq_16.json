@@ -45,11 +45,13 @@
       "confidence": "medium",
       "notes": "Receives the energy of the ship's illuminator."
     },
+    "surface_to_air_rating": 3.0,
+    "guidance_generation": 3,
     "hit_probability": 0.7,
     "radar_signature": "very_small",
     "reload_sec": 5,
     "sea_skimmer_capable": true,
     "target_altitude_max_m": 25000
   },
-  "notes": "ESTIMATED (GR-032). Range 40 km (Wikipedia, HQ-16A). Derived from the Buk, so the 70 kg warhead and 850 m/s of the 9M38M1 are assumed. PROVISIONAL: able to engage sea-skimmers, from the 15 m minimum height quoted for a later version; 25,000 m limit."
+  "notes": "ESTIMATED (GR-032). Range 40 km (Wikipedia, HQ-16A). Derived from the Buk, so the 70 kg warhead and 850 m/s of the 9M38M1 are assumed. PROVISIONAL: able to engage sea-skimmers, from the 15 m minimum height quoted for a later version; 25,000 m limit. 2027-01-01 (GR-128): rating 3.0 and generation 3 ESTIMATED, half a point better than the 9M38M1 it was derived from."
 }

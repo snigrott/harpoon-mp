@@ -38,7 +38,7 @@ Simple only hides things. No rule changes, units go on doing what their doctrine
 
 The window remembers your choices. It shows how many ships, submarines, aircraft and bases each side has, but not which, and only the briefing of the side you choose.
 
-The server that this window starts ends when you close the game, also after a crash. A server you started yourself is never stopped: if one is already running, the window says so and you can join it. To play another scenario later, use **Game > Load Scenario**.
+New Game defaults to private single-player (loopback only, computer commands the free sides); check Players on other computers can join to host instead. The server that this window starts ends when you close the game, also after a crash. Join a Game only connects, never starts a server. Resume uses the saved scenario, seed, turns and computer policy, with the selected local or host network binding. A server you started yourself is never stopped: if one is already running, the window says so and you can join it. To play another scenario later, use **Game > Load Scenario**.
 
 The server itself needs no display. `--start-window` only opens the client beside it and takes no other options; every other command line starts the server as before, without a window. So does the client when you name a side.
 
@@ -55,7 +55,7 @@ Everything you make or choose is in the folder `player` in the game's folder:
 | `communications.json` | your changes to how units report to each other ([GR-082](../rules/GR-082-communications.md)) |
 | `torpedoes.json` | your changes to when wires break and what torpedoes hear ([GR-087](../rules/GR-087-torpedo-wires-and-searches.md)) |
 | `weapons.json` | your changes to what heavy seas, friendly ships and land do to weapons ([GR-088](../rules/GR-088-what-keeps-weapons-from-firing.md)) |
-| `mines.json` | your changes to how mines hit, how they are laid and when they work ([GR-113](../rules/GR-113-mines.md)) |
+| `mines.json` | your changes to how mines hit, how they are laid, swept and hunted ([GR-113](../rules/GR-113-mines.md), [GR-127](../rules/GR-127-minesweeping.md)) |
 | `air_combat.json` | your changes to how well air-to-air missiles hit ([GR-090](../rules/GR-090-air-to-air-missiles.md)) |
 | `dogfight.json` | your changes to when pilots fight at close range and when they leave ([GR-094](../rules/GR-094-pilots-at-close-range.md)) |
 | `network.json` | your network settings: port, lobby, name ([Network settings](#network-settings)) |
@@ -88,10 +88,10 @@ On Debian/Linux and macOS, the recommended workflow is `./build_and_run.sh`; on 
 2. Fetches and fast-forward-pulls `version-2.7`; it refuses to run on another branch or a detached HEAD.
 3. Builds server and desktop client, compiling only what changed since the last time.
 4. With `--tests`, builds and runs the regression tests.
-5. Opens the start window. With `--side`, it starts the desktop clients and the server instead; the server remains in foreground for its dashboard.
+5. Opens the start window. With `--side`, it starts the desktop clients and the server instead; the server remains in foreground for its console status.
 6. Stops everything it started when the game, or the foreground server, ends.
 
-The launcher opens the [start window](#start-window), where you choose scenario and side; the server then runs in the background and the session ends when you close the game. To skip the window and play the default scenario with the server's dashboard in the terminal, name a side. The computer commands the others after 20 seconds, unless somebody joins them from another computer:
+The launcher opens the [start window](#start-window), where you choose scenario and side; the server then runs in the background and the session ends when you close the game. To skip the window and play the default scenario with the server's console status in the terminal, name a side. The computer commands the others after 20 seconds, unless somebody joins them from another computer:
 
 | Option | What opens |
 |---|---|
@@ -110,7 +110,7 @@ Environment override:
 
 ## Network settings
 
-`config/network.json` has all of them with an explanation. **Do not change it: put what you want different in `player/network.json`**, which updates leave alone. The start window writes your name, the last address and its two check marks there too. For example, for a server:
+`config/network.json` has all of them with an explanation. **Do not change it: put what you want different in `player/network.json`**, which updates leave alone. The start window writes only a changed player name or join address there. Host/private and lobby choices are per-window launch options, not changes to the dedicated settings. For example, for a server:
 
 ```json
 {
@@ -135,7 +135,7 @@ Environment override:
 | `observers_see_everything` | false | NEUTRAL players may switch on God Mode |
 | `join_address`, `player_name` | | For the client |
 
-Server and client read the file when they start. On the server's command line `--port=`, `--bind=` and `--lobby` count more. With a mistake in `player/network.json` the whole file is left out, and the server's log and the start window say what is wrong.
+Server and client read the file when they start. On the server's command line `--port=`, `--bind=`, `--lobby` and `--no-lobby` count more. With a mistake in `player/network.json` the whole file is left out, and the server's log and the start window say what is wrong.
 
 **A server on the internet:** forward the UDP port on the router or firewall to the server's computer and allow it in that computer's firewall (`sudo ufw allow 28150/udp`). A web server such as Apache cannot pass this traffic on. Then for example `./build/sim_server --computer=on --lobby --scenario scenarios/default.json`; players join with the server's public name or address. The server writes both addresses into its log (`PLAYERS JOIN AT …`), and the host sees them in the **Players** panel. A computer in the server's own network should use the first one: many routers do not lead a public address back inside. `0.0.0.0` in the log is not an address to join; it means that the server listens on all of them. Every version must be the same. `./build_and_run.sh --server-only` gets the latest version and builds just the server, without stopping the one that runs; restart it afterwards. The server needs about 150 MB of memory and one processor. Building needs 2 GB, or 4 GB for two files at a time.
 
@@ -178,6 +178,37 @@ For games in turns, `python3 tools/turn_mail.py` sends each side its summary of 
 
 `--stop-with-input` stops the server when its standard input closes. The start window uses it, so that no server is left behind.
 
+### Server Manager
+
+Choose **Server Manager** in the start window to run a dedicated server without joining as a player. The Server and Network settings tabs show the effective JSON from the shipped and player files; edit the values, use **Check**, and **Save**. Only changed values go into the player overrides; malformed files are not replaced. All server settings are read at startup, so use **Restart** to apply saved changes. Start and restart use the shared network port and deliberately keep the server alive if the manager closes. The status shows the running UDP port, time and joined players, and the log tab shows private diagnostics (or startup output if no diagnostic log is enabled). Stop waits for the server to finish its saved game journal. Reopening the manager reconnects to its own local control directory; it does not control unrelated servers. See [SERVER_CONFIG.md](SERVER_CONFIG.md) for individual settings.
+
+### Running a dedicated service
+
+Build without Qt using `cmake -S . -B build-server -DHARPOON_BUILD_CLIENT=OFF` (see the build guide for dependencies), then `cmake --build build-server --target sim_server`. Start the server in the foreground; it does not fork or need a terminal. Ctrl-C (SIGINT) or SIGTERM closes the journal and quits. A successful stop returns 0; invalid settings return 2 and a runtime or journal failure returns 1. The dedicated default leaves the server running when everyone disconnects or a game finishes. In `player/server.json`, set `lifecycle.on_empty` to `"stop"` and `idle_seconds` to the desired wall-clock grace period after the last joined player leaves (a new player cancels it). Set `on_finished` to `"stop"` to stop after announcing the result. Do not set `stop_with_input` for a service; `--keep-running` overrides it.
+
+Example systemd unit (replace the account and absolute paths with your own; the account needs write permission to its player and log folders):
+
+```ini
+[Unit]
+Description=Harpoon MP dedicated server
+After=network.target
+
+[Service]
+Type=simple
+User=harpoon
+WorkingDirectory=/opt/harpoon-mp
+ExecStart=/opt/harpoon-mp/build-server/sim_server --data-root=/opt/harpoon-mp --keep-running
+Restart=on-failure
+TimeoutStopSec=90
+StandardInput=null
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Validate the configuration with `sim_server --data-root=/opt/harpoon-mp --check-config`, install the unit as `harpoon.service`, then use `sudo systemctl daemon-reload`, `sudo systemctl enable --now harpoon`, and `sudo systemctl stop harpoon`. View console output with `journalctl -u harpoon`; the authoritative diagnostic log and saved game remain in their configured folders. Use distinct UDP ports and writable folders for simultaneous instances. Do not resume the same journal in two processes.
+
+
 With no scenario argument, the server loads `scenarios/default.json`. Use `--data-root=/path/to/harpoon-mp` for external scenarios that need project `database/` and `config/` resources.
 
 ## Remote multiplayer
@@ -186,6 +217,6 @@ On the server computer, run `./build/sim_server scenarios/default.json`. On desk
 
 On a Windows host, allow the server through Windows Defender Firewall when prompted, for private networks only. If no prompt appears, run this once in an administrator PowerShell: `New-NetFirewallRule -DisplayName "Harpoon MP server" -Direction Inbound -Protocol UDP -LocalPort 28150 -Profile Private -Action Allow`. Local play needs no rule.
 
-Server logs are written under `logs/`; fatal-signal diagnostics use `logs/harpoon-crash.log`. The foreground server renders its ANSI dashboard in a sufficiently large interactive terminal. Press Ctrl-C to stop the server. Its contact list shows one line per contact ([GR-016](../rules/GR-016-visual-detection-and-identification.md)); periodic traces, per-scan observations and full lineage go to the log file only.
+Server logs default to `logs/`, including emergency `harpoon-crash.log`. The foreground server defaults to a short periodic status line. Choose `console.mode` as `events` for scrolling events or `dashboard` for the ANSI panels in a sufficiently large interactive terminal. Set this and the log format, severity, destination, trace switches and directories in [server settings](SERVER_CONFIG.md). The dashboard shows one line per contact ([GR-016](../rules/GR-016-visual-detection-and-identification.md)); enabled periodic traces, per-scan observations and full lineage go to the log file only. Press Ctrl-C to stop the server.
 
 The desktop client prints nothing to the console. Its diagnostics and side events go to `logs/client-<side>-<time>.log` (`client-start-<time>.log` from the start window), or to the file named by `HARPOON_CLIENT_LOG`.

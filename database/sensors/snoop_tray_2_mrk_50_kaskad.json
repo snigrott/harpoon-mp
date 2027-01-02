@@ -13,7 +13,7 @@
   },
   "description": "Short-range surface-search radar.",
   "game_attributes": {
-    "max_range_nm": 25.6,
+    "max_range_nm": 24.0,
     "active": true,
     "passive": false,
     "radar_generation": 3
@@ -33,17 +33,18 @@
   },
   "derived_attributes": {
     "status": "calculated",
-    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
-    "model_version": "harpoon-mp-radar-v2",
+    "method": "CMO max_detection_range_nm spread over target sizes as in published Harpoon V radars, up to the radar's own maximum (GR-020)",
+    "model_version": "harpoon-mp-radar-v3",
     "reference_size": "medium",
     "surface_detection_range_nm": {
-      "large": 25.6,
+      "large": 24.0,
       "medium": 20.0,
       "small": 11.4,
       "very_small": 6.4,
       "stealthy": 3.6
     },
-    "notes": "Harpoon-MP calculation, not CMO values."
+    "notes": "Harpoon-MP calculation, not CMO values.",
+    "surface_maximum_nm": 24.0
   },
   "notes": "2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third)."
 }

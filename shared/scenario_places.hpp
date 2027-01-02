@@ -65,6 +65,9 @@ template<class Json> void convert(Json& root, bool rounded) {
             if (side.contains("doctrine")) orders(side["doctrine"]);
             if (side.contains("minefields") && side["minefields"].is_array()) for (auto& field : side["minefields"])
                 if (field.is_object()) for (const char* key : {"from", "to"}) if (field.contains(key)) to_degrees(field[key], chart, rounded);
+            if (side.contains("minefields") && side["minefields"].is_array()) for (auto& field : side["minefields"]) // GR-127.
+                if (field.is_object() && field.contains("passages") && field["passages"].is_array()) for (auto& passage : field["passages"])
+                    if (passage.is_object() && passage.contains("points") && passage["points"].is_array()) for (auto& point : passage["points"]) to_degrees(point, chart, rounded);
             if (side.contains("missions") && side["missions"].is_array()) for (auto& mission : side["missions"]) orders(mission);
         }
     if (!root.contains("environment") || !root["environment"].is_object()) return;

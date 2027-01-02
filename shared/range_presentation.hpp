@@ -55,6 +55,7 @@ inline const char* weapon_limit_text(WeaponLimit limit) {
         case WeaponLimit::TooDeep: return "too deep to fire";
         case WeaponLimit::Submerged: return "cannot fire submerged";
         case WeaponLimit::TooHigh: return "too high to drop";
+        case WeaponLimit::TooFast: return "too fast to drop";
         case WeaponLimit::Damaged: return "out of action";
         case WeaponLimit::None: break;
     }

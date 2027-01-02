@@ -35,10 +35,13 @@ There are no victory conditions yet.
 | `tutorial_2_submarines.json` | A submarine on each side | BLUE to hunt her, then RED to attack the merchants |
 | `tutorial_3_helicopters.json` | A helicopter on each deck | BLUE |
 | `tutorial_4_mines.json` | At night, the harbour is to be closed with mines before the merchants arrive ([Mines](weapons.md#mines)) | RED |
+| `tutorial_5_minesweeping.json` | Mines close the harbour: sweep a lane with a ship and a helicopter, and lead the merchants in ([Sweeping](weapons.md#sweeping-mines)) | BLUE |
 
 The merchants are neutral. The Chinese submarine uses the Kilo record of Project 877 for a Project 636M, Kunming's helicopter the Ka-27's for a Ka-28, and the frigate of the fourth that of an American Oliver Hazard Perry. The crews are as alert as in any other scenario, so you can lose.
 
-**Busy waters:** `scenarios/norwegian_sea_shipping.json` is the fight west of Norway among 20 merchant ships that sail as real ships did on 28 December 2026, with their turns, speeds and stops. The default scenario has 36 of them. Identify before you fire. Once a merchant is identified, the Contact Report names its voyage, such as Rotterdam to Orkanger, so you can judge whether its course makes sense. `tools/ais/shipping_traffic.py` adds such traffic to any scenario in Norwegian waters ([GR-091](../../rules/GR-091-shipping-traffic.md)).
+**Busy waters:** `scenarios/norwegian_sea_shipping.json` is the fight west of Norway among 20 merchant ships that sail as real ships did on 28 December 2026, with their turns, speeds and stops. Identify before you fire. Once a merchant is identified, the Contact Report names its voyage, such as Rotterdam to Orkanger, so you can judge whether its course makes sense. `tools/ais/shipping_traffic.py` adds such traffic to any scenario in Norwegian waters ([GR-091](../../rules/GR-091-shipping-traffic.md)).
+
+**Air war:** `scenarios/strike_on_andoya_1989.json` is an invented battle for the airfields of northern Norway, for one player against the computer from either side. BLUE has Nimitz, Orland, and Intruders and tankers in Scotland; RED has Bodo and Andoya with Flankers, Fulcrums and Backfires. Both have six hours to destroy one base of the other side. Press F6 at once: the computer's first bombers are in the air after a minute. Nobody wins by waiting ([GR-125](../../rules/GR-125-computer-attacks-bases.md), [GR-126](../../rules/GR-126-escorts-patrols-tankers.md)).
 
 **Second World War:** `scenarios/denmark_strait_1941.json` sets Hood, Prince of Wales and the shadowing cruisers Norfolk and Suffolk against Bismarck and Prinz Eugen, with a Sunderland and a Hudson overhead, `scenarios/guadalcanal_1942.json` Washington, South Dakota and four destroyers against Kirishima and her escorts at night, and `scenarios/guadalcanal_first_night_1942.json` thirteen American cruisers and destroyers against Hiei, Kirishima and twelve escorts at short range. The guns fire by themselves; ships in a column do not steer clear of a damaged one ahead, so watch them; torpedoes run straight and hit whoever is in their way ([GR-072](../../rules/GR-072-unguided-torpedoes.md)); turn to bring all turrets to bear, and choose the range ([GR-071](../../rules/GR-071-eras-and-wwii-ships.md)). In both editors you can show the ships of one era.
 
@@ -50,22 +53,23 @@ What to look for is in [Merchants, fishing boats and hidden warships](civil-traf
 
 ## What to try in the default scenario
 
-Times are for ships left on their starting course, as BLUE with radars off and WRA on Hold: press Ctrl+R and choose **Self-defense only** first. Otherwise your frigates fire at the RED ships after about 6 minutes. The computer commands RED, so expect an attack from about 30 minutes, or sooner if you shoot first.
+**Norwegian Sea** is small on purpose: 23 units for three sides.
+
+| Side | At sea | Air base |
+|---|---|---|
+| BLUE | USS Ivanator (Arleigh Burke), USS Smitty (Oliver Hazard Perry) with a Seahawk, the submarine Columbia | Lossiemouth: 2 Eagles, 2 Intruders with Harpoon, 1 Orion |
+| RED | Slava with a Helix, Petrov (Krivak I), a Victor III | Orland: 2 Flankers, 2 Backfires with AS-4, 1 May |
+| NEUTRAL | SS Natasha, SS Ezra, MT Johanna | – |
+
+Times are for BLUE with every ship left on her starting course, and the computer on the other sides. They vary a little.
 
 | Time | What happens | Worth testing |
 |---|---|---|
-| 0–4 min | Two neutral merchants appear and are identified; the RED helicopter shows as a bearing | Contact Report, marking contacts, plotting a course |
-| 0–20 min | The Seahawk flies by itself: past the tanker, then southwest to the RED ships, and passes Petrov at about 9 nm | Follow, taking it over and handing it back |
-| 1–3 min | First traces of Slava's radar and Petrov's noise | Bearing lines, passive fixes, turning radar on and what it gives away |
-| 7–8 min | The RED helicopter finds both frigates, and identifies them when it comes within about 6 nm | SAMs, once it is inside 25 nm at about 16 min |
-| 3–18 min | Petrov and Slava are located, and identified by their sound; Slava last, as she starts over shallower water | Harpoon attacks. The seeker takes whatever ship it finds, so check where the merchants are first |
-| 14–17 min | Columbia hears and identifies the Victor III, 3 to 4 nm away | Torpedoes, depth and the thermal layer |
+| 0–1 min | Ezra and Natasha are identified as neutral | Contact Report, marking contacts, plotting a course |
+| From the start | The Seahawk goes to look at contacts by herself | Taking her over and handing her back |
+| From the start | The aircraft at Lossiemouth wait for you. They need more than half an hour to get here | F6, Launch. Send the Orion to look and the Intruders to strike |
+| About 8 min | Petrov is identified | Your frigates fire by themselves at about 12 min. To decide yourself, press Ctrl+R first and choose **Self-defense only** |
+| About 17 min | Columbia identifies the Victor III | Torpedoes, depth and the thermal layer |
+| 25–40 min | Slava fires Sandbox missiles, and two Backfires come from Orland | Air defense, and radar on or off: it shows you the missiles and shows RED where you are |
 
-**Two more regions** are in play at the same time. They are too far away to disturb the first fight in its opening hours. To jump to one, press A or Home to see every unit, select a ship there, press C to center on it and zoom in with the wheel or Z. The briefing and Ctrl+D name the missions.
-
-| Region | Where | What happens | Worth testing |
-|---|---|---|---|
-| Carrier groups | Nimitz with Biddle, Doyle, Clark and the submarine Miami, about 390 nm north of the frigates; Kiev with Otlichny, Udaloy, Bodry and the submarine K-524, about 165 nm northeast of Nimitz | Both have a mission to find and sink the other, with weapons tight, and the computer sails both. The Tomcat finds the Kiev group after about 15 to 25 minutes, the Helix finds the Nimitz group after about 35, and Kiev then fires her Sandbox missiles. The American ships need about 3 hours to come within Harpoon range | Launching the Intruders with F6, which is the quick way to hit back; taking over a ship by giving it a course, and handing it back; air defense |
-| Battleships | Iowa, 10.5 nm off the RED air base Andoya; New Jersey, sailing for RED, 26 nm north of her | New Jersey comes within gun range (12 nm) after 25 to 40 minutes, sooner when Iowa has shelled the base. Both fire guns and Harpoon by themselves once they have identified each other: at about 9 nm, or at 20 nm when Iowa has given herself away by shelling the base. Only Iowa has the Tomahawk TASM, which can be fired by order as soon as New Jersey is located | Coastal bombardment: select Iowa, double-click Andoya and fire the main battery. It takes about 18 salvos, one every 30 seconds, to destroy the base, or six Tomahawk TLAM-C. Launching Iowa's Seasprite with F6. Then the duel. When the computer plays BLUE, Iowa shells the base by herself |
-
-No Soviet battleship was in service in the 1980s, so a second ship of the Iowa class plays the RED one. Both are the refitted ship of the 1980s, with 16 Harpoon and 32 Tomahawk. New Jersey has the loadout `land_attack`, with TLAM-C in every Tomahawk cell: with TASM she would sink Iowa from 26 nm before the base falls. For a duel with guns alone, give both the loadout `guns` ([GR-019](../../rules/GR-019-starting-loadouts.md)) in the scenario editor.
+As NEUTRAL you bring three merchants through. Computer against computer, the battle is mostly decided within two hours, and RED is ahead somewhat more often than BLUE.

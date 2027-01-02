@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 108;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 110;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 // Name: calls the unit's group by name; without one, the server suggests another.
@@ -382,7 +382,7 @@ struct WeaponPath {
 };
 
 // What keeps a loaded weapon from its full range at the moment (GR-023).
-enum class WeaponLimit : uint8_t { None = 0, FireControlRadar = 1, HeightRadar = 2, TooDeep = 3, Submerged = 4, TooHigh = 5, Damaged = 6 };
+enum class WeaponLimit : uint8_t { None = 0, FireControlRadar = 1, HeightRadar = 2, TooDeep = 3, Submerged = 4, TooHigh = 5, Damaged = 6, TooFast = 7 };
 struct WeaponState {
     uint8_t weapon_id;       // Stable per-platform inventory index
     uint8_t weapon_type;     // 1 = missile, 2 = gun, 3 = inventory-only, 4 = torpedo, 5 = defensive store, 6 = gun of an aircraft: fired by the crew itself, and at ships and bases when bomb is set
@@ -487,6 +487,10 @@ struct CommandPacket {
     uint32_t mine_type = 0;
     uint16_t mine_spacing_yd = 0;
     float mine_from_lon = 0.0f, mine_from_lat = 0.0f, mine_to_lon = 0.0f, mine_to_lat = 0.0f;
+    // GR-127, with the places above. mark_mines: 1 a mined area, 2 a safe lane, mine_spacing_yd wide; 3 takes mine_mark_id away.
+    // It is the whole side's. sweep_mines: 1 sweep or hunt along the line, 2 stop. Such an order does nothing else.
+    uint8_t mark_mines = 0, sweep_mines = 0, sweep_gear = 0, sweep_passes = 1;
+    uint32_t mine_mark_id = 0;
     BuoyKind drop_buoy = BuoyKind::None; // GR-110: here and now. Such an order does nothing else.
     uint8_t ram = 0; // GR-039: steer to hit target_contact_handle. A new course or route ends it.
     // GR-045. Keep a distance from these own units (Entity.id) or contacts (handle);
@@ -743,6 +747,8 @@ struct TrackState {
     uint8_t has_buoys = 0, buoys_passive = 0, buoys_active = 0; // GR-110. Own aircraft.
     uint8_t mine_kinds = 0, laying_mines = 0; // GR-113. Own units.
     MinesAboard mines[MAX_MINE_KINDS]{};
+    uint8_t sweep_fit = 0, sweeps_both = 0, sweep_phase = 0, sweep_gear = 0, sweep_done = 0, sweep_passes = 0; // GR-127. Own units: game_minesweeping.hpp.
+    float sweep_wait_sec = 0.0f;
     uint8_t group = 0;          // GR-098. Own units only; zero without one.
     char group_name[24]{};
     char label[32];
@@ -801,7 +807,9 @@ struct BuoyMark {
 #pragma pack(pop)
 
 // GR-113. A minefield of the viewer's own side: a box of this depth around the line between two places.
-inline constexpr size_t MAX_MINE_MARKS = 256;
+// GR-127: also an area where it thinks there are mines, and each part of a lane that is swept or safe.
+enum class MineMarkKind : uint8_t { Field = 0, Danger = 1, Lane = 2 };
+inline constexpr size_t MAX_MINE_MARKS = 256, MAX_SIDE_MINE_MARKS = 200;
 #pragma pack(push, 1)
 struct MineMark {
     float from_lon = 0.0f, from_lat = 0.0f, to_lon = 0.0f, to_lat = 0.0f;
@@ -810,6 +818,9 @@ struct MineMark {
     uint8_t lines = 1;
     uint8_t armed = 0; // All of them.
     char name[24]{};
+    MineMarkKind kind = MineMarkKind::Field;
+    uint8_t open = 0, passes = 0, begins = 0; // A lane: safe; how often it was swept; its first part.
+    uint32_t id = 0;
 };
 #pragma pack(pop)
 static_assert(std::is_trivially_copyable_v<MineMark>);

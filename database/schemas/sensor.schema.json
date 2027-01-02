@@ -343,6 +343,16 @@
         "air_detection_range_nm": {
           "$ref": "#/$defs/detectionEnvelope"
         },
+        "surface_maximum_nm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "The farthest this radar shows a ship, however strong the echo (GR-020): its listening time or display, not its power. The ranges above keep within it. Left out when it is not known."
+        },
+        "air_maximum_nm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "The same for aircraft."
+        },
         "low_altitude_detection_range_nm": {
           "$ref": "#/$defs/detectionEnvelope",
           "description": "A low-altitude search radar (GR-020): air contacts up to the Medium band, sea-skimmers without extra clutter. Leave air_search out of the capabilities."

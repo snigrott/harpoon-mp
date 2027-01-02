@@ -47,7 +47,7 @@ inline float together_kts(float wanted, const TrackState& leader, const Units& g
 // The order for another unit, or nothing when it is not one to share: firing, chaff,
 // ramming, single sensors, depth and everything about one torpedo or aircraft.
 inline std::optional<CommandPacket> for_member(const CommandPacket& given, bool new_speed, const TrackState& leader, const TrackState& unit, const Units& group) {
-    if (unit.id == given.controlled_id || given.fire_missile || given.fire_gun || given.deploy_chaff || given.ram || given.call_up || given.drop_buoy != BuoyKind::None || given.lay_mines ||
+    if (unit.id == given.controlled_id || given.fire_missile || given.fire_gun || given.deploy_chaff || given.ram || given.call_up || given.drop_buoy != BuoyKind::None || given.lay_mines || given.mark_mines || given.sweep_mines ||
         given.crash_dive || given.emergency_blow || given.set_sensor_emcon || given.torpedo_id || given.set_contact_affiliation || given.ask_identity ||
         given.air_order != AirOrder::None || given.group_order != GroupOrder::None) return std::nullopt;
     const bool alike = unit.is_aircraft == leader.is_aircraft, steered = !escorts(unit, group);

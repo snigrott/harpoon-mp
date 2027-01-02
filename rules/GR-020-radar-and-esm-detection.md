@@ -11,7 +11,7 @@ Radar and ESM follow the Harpoon V rules, evaluated continuously on each sensor'
 
 ## Radar
 
-- **Ships in range are always seen.** Range is the catalogue envelope for the target's size, less clutter, limited by the horizon. Aircraft and missiles keep the provisional range-shaped chance per scan.
+- **Ships in range are always seen.** Three things limit the range, in this order: how far the echo of a target of that size carries, less clutter, jamming, chaff, terrain and weather; then the set's own maximum; then the horizon. Aircraft and missiles keep the provisional range-shaped chance per scan.
 - **Clutter:** sea, rain and land each have a value. Only the largest counts. The radar's generation is subtracted from it and the result shortens the range. Shipboard surface-search and navigation radars use one column; all other radars use the other.
 - **Sea clutter** affects ships and sea-skimmers (30 m or lower). It is doubled for shipboard air-search radars against sea-skimmers.
 - **Rain** affects every target on every bearing.
@@ -60,7 +60,7 @@ contact the game knows which of its two modes found it.
 Radar records say where their ranges come from:
 
 - **`published`** — read from Harpoon V data sheets: SPS-40E, SPS-48E, SPS-49(V)2, SPS-49(V)5, SPS-55, SPS-59, SPS-67, APS-124, Mk92 Mod 2 CAS, MPZ-301 Baza, Pechora 1, Dubrava and Monolit-T. The SPS-49(V)4 borrows the (V)2 figures. All are from the 1 March 2026 Jumpstart except the (V)5, which only the June 2021 one lists.
-- **`calculated`** — every other search radar, because the equipment annex is not available.
+- **`calculated`** — every other search radar.
 
 A calculated range starts from the one maximum the catalogue has. Published radars all share nearly the same ratios between target sizes, so the maximum is spread with those:
 
@@ -69,7 +69,11 @@ A calculated range starts from the one maximum the catalogue has. Published rada
 | Surface | 1.28 | 1 | 0.57 | 0.32 | 0.18 |
 | Air | 1.2 | 1 | 0.713 | 0.287 | 0.085 |
 
-The maximum counts as the range against a **medium** target for ship and submarine radars, and against a **large** one for airborne radars. Checked against the five published radars that also have a catalogue maximum, this is within 25%. It replaces the first model, which counted every maximum as large and made ranges too short on both sides.
+**What the maximum is.** A radar stops listening after a set time and its display ends somewhere, however strong the echo. That is the maximum. It is neither power nor horizon. Without it a large ship would be seen 1.78 times as far as a medium one (ten times the echo, fourth root) and a large aircraft 1.43 times.
+
+Since January 1, 2027 the game keeps the two apart. The tables hold what is seen in clear conditions, so the maximum has often cut the large target, and now and then the medium one. When a radar is fitted, a large range of less than 1.70 (ship) or 1.38 (aircraft) times the medium one counts as cut: it is the maximum, and the echo carries 1.78 or 1.43 times as far as that of a medium target. A medium range cut as well is worked out from the small one. Clutter shortens the echo, not the maximum. A large ship at the edge of a Palm Frond (25 nm against medium, maximum 30) is therefore still seen at 30 nm when clutter takes 20% away; before, at 24. In clear conditions nothing changed, and small targets never do. It holds alike for data sheets, calculated records and a player's own. This departs from Harpoon V (5.2.9.4), which takes the clutter off the printed range, already cut; the owner asked for the physical order (S14). 24 games of the default scenario, computer against computer, came out the same before and after: moderate rain is no trouble for its radars. A battle of two carrier groups in torrential rain differed in 2 of 6 games, by an aircraft or two.
+
+Since January 1, 2027, after a comparison with 36 American ship radars: a ship radar's range against a **medium** ship is its CMO maximum, against a medium aircraft 0.92 of it, and nothing is seen beyond 1.20 (ships) or 1.05 (aircraft) times the CMO maximum. Airborne radars keep the CMO maximum as the range against a **large** target, untested. How well it fits, and the other cases: [Database formulas](../docs/DATABASE_FORMULAS.md#radar).
 
 ESM receivers are `standard` (generation 2) by default. The SLQ-32(V)2 and (V)3 and the Monolit-T are generation 3, from the same data sheets.
 

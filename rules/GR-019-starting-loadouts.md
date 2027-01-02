@@ -25,7 +25,7 @@ Its record can list `loadouts`, and the scenario names one of them
 ## Exception: Iowa class
 
 The Iowa record lists two loadouts besides the default. `land_attack` has the 16 Harpoon and TLAM-C in all 32
-Tomahawk cells; the default scenario uses it for New Jersey. `guns` is the same ship without her 16 Harpoon and
+Tomahawk cells; the test scenario `norwegian_sea_large.json` uses it for New Jersey. `guns` is the same ship without her 16 Harpoon and
 32 Tomahawk. It is for gunnery, and no scenario of the game uses it. Neither is taken from a real load. As with
 unmanned vehicles, the record says what can be chosen and the scenario only names it.
 

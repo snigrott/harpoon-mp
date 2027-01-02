@@ -27,7 +27,7 @@ A dual-role weapon such as SS-N-14 stays an anti-ship missile when fired at a sh
 - A fighter's radar guides only within its arc (`arc_deg`, 60 to 70 degrees to each side). A target outside it cannot be fired at, and a missile already in the air is lost.
 - An aircraft that evades ([GR-048](GR-048-evading-and-withdrawing.md)) loses the missiles it guides (Harpoon V 9.5.1). A missile whose `terminal_seeker` includes `active_radar`, such as the AIM-54, then goes on by itself. It does so anyway from 10 nm before its target (provisional).
 - One director entry guides on `engagement_channels` targets (default 1) times its fitted quantity.
-- Air-to-air missiles hit by their rating ([GR-090](GR-090-air-to-air-missiles.md)). For the others the hit chance is `hit_probability` (default 70%). Against targets below 30 m it loses 20 points if the SAM is `sea_skimmer_partial`, or 40 if it has no rating (GR-025). It is multiplied by 0.8 above 1,000 kt.
+- Missiles hit aircraft and missiles by their rating: those of aircraft by [GR-090](GR-090-air-to-air-missiles.md), those of ships by [GR-128](GR-128-air-defense-of-ships.md), which also says how long a ship needs before the first shot. For one without a rating the hit chance is `hit_probability` (default 70%). Against targets below 30 m it loses 20 points if the SAM is `sea_skimmer_partial`, or 40 if it has no rating (GR-025). It is multiplied by 0.8 above 1,000 kt.
 - **Automatic defence:** with missile defense on Tight or Free, a ship launches at tracked incoming anti-ship missiles, nearest first, with at most two missiles per threat across the side. Hold disables it.
 - Radar EMCON stays the player's decision. A ship with its director silent does not defend itself with director-guided SAMs.
 - Automatic fire at aircraft follows WRA. SAMs are fired at ships only by manual order.
@@ -48,6 +48,7 @@ that would not reach the target on its present course. A shot ordered by hand is
 - The seeker has no identification. It may take a neutral or friendly ship. The launching ship is excluded.
 - Wire-guided torpedoes follow the side's updated track until they acquire or the wire breaks (GR-087). Wake homers find only surface ships moving at 5 kt or more.
 - An aircraft can drop a torpedo only at 150 m or lower (provisional). It needs a positional track, which any friendly unit may supply.
+- A homing torpedo leaves only at half the aircraft's speed at full military power down low, or slower (Harpoon V 9.7.1): a P-3C at 175 kt, a May at 160, a Seahawk at 72. Helicopters may hover. The limit is never below 1.05 times the slowest the aircraft can fly (PROVISIONAL). An order given too fast is refused and names the speed; an aircraft free to fire waits until it is slow enough. The computer's pilots slow down for the last 5 nm. Straight-running torpedoes against ships, as of the Swordfish, are not under this rule, which the book gives for attacks on submarines.
 - A torpedo in the water can be heard by enemy sonar.
 
 ## Anti-submarine weapons

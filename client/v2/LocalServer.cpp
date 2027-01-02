@@ -2,6 +2,8 @@
 #include "LocalServer.hpp"
 
 #include <QDir>
+#include <QCoreApplication>
+#include <QDebug>
 #include <QFileInfo>
 
 LocalServer::LocalServer(QObject* parent) : QObject(parent) {
@@ -23,6 +25,14 @@ LocalServer::LocalServer(QObject* parent) : QObject(parent) {
 
 LocalServer::~LocalServer() { stop(); }
 
+QString LocalServer::program() {
+#ifdef Q_OS_WIN
+    return QCoreApplication::applicationDirPath() + "/sim_server.exe";
+#else
+    return QCoreApplication::applicationDirPath() + "/sim_server";
+#endif
+}
+
 void LocalServer::start(const QString& program, const QStringList& arguments, const char* ready) {
     stop();
     readyLine_ = ready ? ready : start_game::READY;
@@ -41,8 +51,9 @@ void LocalServer::stop() {
     stopping_ = true;
     if (!running()) return;
     process_.closeWriteChannel(); // Asks it to stop.
-    if (process_.waitForFinished(1500)) return;
-    process_.kill(); // Still loading.
+    if (process_.waitForFinished(30000)) return;
+    qWarning("Local server did not stop within 30 seconds; forcing termination.");
+    process_.kill(); // Last resort only.
     process_.waitForFinished(3000);
 }
 

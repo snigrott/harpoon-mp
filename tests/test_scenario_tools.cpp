@@ -718,11 +718,11 @@ int main() {
 
     // The files that come with the game: listed, loadable, and nothing else can be asked for.
     const auto list = scenario_files::list(root);
-    // Players see these ten. Scenarios made for tests belong in tests/scenarios/.
+    // Players see these twelve. Scenarios made for tests belong in tests/scenarios/.
     std::vector<std::string> listed;
     for (const auto& entry : list) if (!entry["user"].get<bool>()) listed.push_back(entry["file"]);
-    CHECK(listed.size() == 10 && !scenario_files::find(root, "twoship.json"));
-    CHECK(list[0]["file"] == "tutorial_1_ships.json" && list[1]["file"] == "tutorial_2_submarines.json" && list[2]["file"] == "tutorial_3_helicopters.json" && list[3]["file"] == "tutorial_4_mines.json");
+    CHECK(listed.size() == 12 && !scenario_files::find(root, "twoship.json"));
+    CHECK(list[0]["file"] == "tutorial_1_ships.json" && list[1]["file"] == "tutorial_2_submarines.json" && list[2]["file"] == "tutorial_3_helicopters.json" && list[3]["file"] == "tutorial_4_mines.json" && list[4]["file"] == "tutorial_5_minesweeping.json");
     for (const auto& entry : list) {
         CHECK(!entry.contains("error") && !entry["title"].get<std::string>().empty());
         const auto path = scenario_files::find(root, entry["file"]);
@@ -743,8 +743,8 @@ int main() {
         CHECK(ScenarioDocument::on_deck(*d.unit(plane)) && (*d.unit(plane))["based_on"] == frigate && (*d.unit(plane))["aircraft_status"] == "ready");
         for (const auto& found : d.check(root, catalog)) CHECK(!found.error);
     }
-    { // The merchants of the default scenario keep clear of the coast of the game's own map for eight hours.
-        std::ifstream input(root / "scenarios" / "default.json");
+    { // Merchants sailing as real ships did keep clear of the coast of the game's own map for eight hours.
+        std::ifstream input(root / "tests/scenarios/norwegian_sea_large.json");
         auto file = nlohmann::json::parse(input);
         auto& units = file["units"];
         for (size_t i = units.size(); i-- > 0;) if (units[i]["side"] != "NEUTRAL" || units[i]["unit_id"] < 300) units.erase(i);

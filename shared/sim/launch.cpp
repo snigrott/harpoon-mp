@@ -193,6 +193,9 @@ std::string Simulation::gr017_refusal(const Entity& ship, const Entity& target,
     if (kind == Munition::Torpedo && ship.vertical.domain == OperatingDomain::Air &&
         ship.vertical.altitude_m.value_or(0.0) > rules::TORPEDO_DROP_ALTITUDE_M)
         return "can only be dropped at 150 m or lower";
+    if (kind == Munition::Torpedo && !weapon.payload.straight && ship.vertical.domain == OperatingDomain::Air)
+        if (const double most = game_flight::torpedo_drop_kts(ship.flight.spec); ship.speed_kts > most + 0.5)
+            return "can only be dropped at " + std::to_string(static_cast<int>(most)) + " kt or slower";
     const SideContact* contact = contact_for(ship.side, target.id);
     if (!contact) return "has no contact to engage";
     if (bearing_only) {
@@ -243,11 +246,31 @@ std::string Simulation::gr017_refusal(const Entity& ship, const Entity& target,
         if (weapon.payload.infrared && ship.vertical.altitude_m && target.vertical.altitude_m && !sighting.clouds.empty() &&
             sighting.gap_chance(*ship.vertical.altitude_m, *target.vertical.altitude_m, units::nm_to_m(distance(ship, target))) <= 0.0)
             return "cannot see the target through the clouds";
+        if (const double wait = reaction_left_sec(ship, target.id, weapon); wait > 0.0)
+            return "has to wait: the combat system needs " + std::to_string(static_cast<int>(std::ceil(wait))) + " s more";
         if (const Entity* friendly = friendly_beside(ship, weapon, target)) // Whoever guides it sees how low the target flies.
             return std::string("cannot be fired at a low target so close to ") + friendly->name;
     }
     if (plotted || weapon.payload.straight) return {}; // It leaves along its path or to the meeting point, which is looked at separately.
     return arc_refusal(ship, weapon, target.id);
+}
+
+// GR-128: aircraft fire at once, and so does a man with a missile on his shoulder. The rest start when their side first has the target.
+double Simulation::reaction_left_sec(const Entity& ship, uint32_t target_id, const WeaponInventoryItem& weapon) const {
+    const SideContact* contact = contact_for(ship.side, target_id);
+    if (!contact || ship.vertical.domain == OperatingDomain::Air || weapon.payload.man_aimed || !weapon.payload.air_rating) return 0.0;
+    const auto throw_once = [&](int salt) { return game_radar_detection_roll(ship.id, static_cast<int>(target_id), salt, contact->created_sec); };
+    const double luck = (throw_once(0x590000) + throw_once(0x5A0000)) / 2.0;
+    return contact->created_sec + tracking.reaction.seconds(ship.combat_generation, ship.automatic_combat, luck) - sim_time;
+}
+
+// By how much the bearing of a target turns in three minutes, as it moves now. Near a ship every bearing turns fast,
+// so it counts for no more than the angle between its course and the line to the ship: that is what the missile has to lead.
+double Simulation::bearing_shift_deg(const Entity& from, geo::Place target, double course_deg, double speed_kts) {
+    const double nm = geo::distance(from, target);
+    if (nm <= 0.01) return 0.0;
+    const double aside = std::abs(std::sin((course_deg - heading_to(from, target.lon, target.lat)) * geo::Radian));
+    return std::min(std::asin(std::min(aside, 1.0)), speed_kts * aside / nm / 20.0) / geo::Radian;
 }
 
 bool Simulation::has_working_height_radar(const Entity& ship) {
@@ -365,6 +388,10 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
     shot.munition.intended_target_id = target.id;
     shot.munition.target_domains = weapon.target_domains;
     shot.munition.radar_generation = fighter_radar_generation(ship);
+    if (kind == Munition::Sam && ship.vertical.domain != OperatingDomain::Air) { // GR-128.
+        shot.munition.from_surface = true;
+        shot.munition.bearing_shift_deg = bearing_shift_deg(ship, geo::place(target), target.heading_deg, target.speed_kts);
+    }
     shot.munition.hit_probability = weapon.hit_probability;
     shot.munition.seeker_range_nm = weapon.acoustic_seeker_range_nm;
     shot.munition.wire_guided = weapon.wire_guided && !bearing_only;
@@ -619,6 +646,8 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
     missile.speed_kts = weapon.speed_kts;
     missile.missile_damage_dp = static_cast<int>(std::lround(weapon.damage_dp));
     missile.munition.penetration_cm = weapon.payload.penetration_cm;
+    missile.munition.infrared = weapon.payload.infrared;
+    missile.munition.guidance_generation = weapon.payload.guidance_generation;
     missile.fuel_remaining_nm = weapon.surface_reach_nm();
     missile.missile_initial_fuel_nm = missile.fuel_remaining_nm;
     missile.missile_launcher_id = ship.id;

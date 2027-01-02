@@ -716,6 +716,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                 ent.towed_decoy_generation = towed->at("generation").get<int>();
             if (const auto system = attrs.find("combat_system"); system != attrs.end()) { // GR-083.
                 ent.combat_generation = system->at("generation").get<int>();
+                ent.automatic_combat = system->value("automatic", false);
                 ent.wire_torpedoes = system->value("wire_torpedoes", -1);
                 if (ent.combat_generation < 1 || ent.combat_generation > fire_control_settings::NEWEST_GENERATION) throw std::runtime_error("invalid combat system generation for ship " + std::to_string(ship_id));
             }
@@ -1310,9 +1311,11 @@ void Simulation::load_employment_data(WeaponInventoryItem& item, const nlohmann:
     item.payload.infrared = listed("terminal_seeker", "infrared");
     item.payload.wake_homing = listed("terminal_seeker", "wake");
     item.payload.guidance_generation = ga.value("guidance_generation", 3);
-    if (const auto rating = ga.find("air_to_air_rating"); rating != ga.end() && !rating->is_null()) { // GR-090.
+    item.payload.man_aimed = ga.value("man_aimed", false);
+    const char* rated_as = item.role == "surface_to_air" ? "surface_to_air_rating" : "air_to_air_rating"; // GR-128, GR-090.
+    if (const auto rating = ga.find(rated_as); rating != ga.end() && !rating->is_null()) {
         item.payload.air_rating = rating->get<double>();
-        if (!std::isfinite(*item.payload.air_rating) || std::abs(*item.payload.air_rating) > 10.0) throw std::runtime_error("invalid weapon field: air_to_air_rating");
+        if (!std::isfinite(*item.payload.air_rating) || std::abs(*item.payload.air_rating) > 10.0) throw std::runtime_error(std::string("invalid weapon field: ") + rated_as);
     }
     item.payload.off_nose_deg = number(ga, "off_nose_deg", 180.0); // GR-096.
     if (item.payload.off_nose_deg <= 0.0 || item.payload.off_nose_deg > 180.0) throw std::runtime_error("invalid weapon field: off_nose_deg");

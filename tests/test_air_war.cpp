@@ -282,6 +282,9 @@ void games() {
         const auto sim = raid(style, rules);
         CHECK(find(*sim, 2)->dp == find(*sim, 2)->max_dp && in_hangar(*sim, 11));
     }
+    // With free bombs it comes down only near the base: low all the way, a MiG-29 had to turn back before it could drop them.
+    { const auto sim = play({unit(1, KEFLAVIK, "BLUE", 0, 0), unit(2, KINLOSS, "RED", 240, 0), aboard(11, 842, "BLUE", 1, "fab250"), aboard(12, 842, "BLUE", 1, "fab250")}, 100);
+      CHECK(std::any_of(sim->event_log.begin(), sim->event_log.end(), [](const std::string& line) { return line.find("BOMBS: [BLUE]") != std::string::npos; }) && in_hangar(*sim, 11) && in_hangar(*sim, 12)); }
     // Missiles of a corvette of the other side, and the guns and missiles of a battleship. The nuclear missile of the submarine stays aboard.
     { const auto sim = play({unit(1, KEFLAVIK, "BLUE", 0, 0), unit(2, BUYAN, "RED", 300, 0), unit(3, KINLOSS, "RED", 500, 0), unit(4, VICTOR, "RED", 300, 50)}, 90);
       CHECK(find(*sim, 1) && find(*sim, 1)->dp < find(*sim, 1)->max_dp && find(*sim, 1)->dp > 0); }
