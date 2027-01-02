@@ -479,6 +479,9 @@ void Simulation::tick(double dt_sec) {
     for (auto& torpedo : released) entities.push_back(std::move(torpedo));
     settle_losses();
     land_bombs();
+    run_scripted_damage();
+    settle_losses();
+    recover_survivors();
     repair_bases();
     judge_victory(); // GR-112.
 

@@ -149,7 +149,7 @@ Detection, classification and identification change only where they break the ga
 |---|---|---|---|---|---|
 | D1 | Repairs | 14.6 | M | ChatGPT — Damage rules | Campaign repair queue implemented; destroyed CIC, structural/deck repairs and ammunition remain dockyard work |
 | D2 | Damage to small craft; more visible damaged ships; time to sink | 14.1, 14.2.2, 14.2.5, 14.3 | M | ChatGPT — Damage rules | Reduced-signature degradation, small craft flooding reserve and delayed surface sinking implemented; separate crew factor model deferred |
-| D3 | Search and rescue, nuclear effects (optional rules, low priority) | 14.1.8, 14.8 | L | ChatGPT — Damage rules |  |
+| D3 | Search and rescue, nuclear effects (optional rules, low priority) | 14.1.8, 14.8 | L | ChatGPT — Damage rules | Optional survivor recovery and scripted abstract special damage implemented; no physical nuclear-effects model or survivor plot yet |
 | D4 | Communications knocked out, slow helm after a bridge hit, help from other ships (GR-027) | 14.4, 14.5 | M | ChatGPT — Damage rules | Degraded helm implemented; radio casualties and mutual damage-control assistance open |
 | D5 | Airburst shells and bombs, beached ships that are harder to destroy, equipment that breaks down (optional) | 14.1.4, 14.2.4, 14.7 | S | ChatGPT — Damage rules | Unified fragment damage path; shell fuzes, beaching and optional breakdowns open |
 

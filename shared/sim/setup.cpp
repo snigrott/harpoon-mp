@@ -220,6 +220,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
     game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
     game_surface_horizon_scale_nm = 0.0;
     sea_state = 0;
+    search_and_rescue = false; survivors.clear(); scripted_special_damage.clear();
     wind_from_deg.reset(); wind_kts = 0.0;
     sonar_conditions = {};
     sonar_memory.clear();
@@ -350,6 +351,17 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                 }
             }
         const auto environment = root.value("environment", nlohmann::json::object());
+        search_and_rescue = environment.value("search_and_rescue", false);
+        if (environment.contains("scripted_special_damage")) {
+            const auto& events = environment.at("scripted_special_damage");
+            if (!events.is_array()) throw std::runtime_error("scripted_special_damage must be an array");
+            for (const auto& event : events) {
+                ScriptedDamage item{event.at("time_sec").get<double>(), event.at("target_id").get<uint32_t>(), event.at("damage_dp").get<double>()};
+                if (!std::isfinite(item.time_sec) || item.time_sec < 0.0 || !std::isfinite(item.points) || item.points <= 0.0 || item.target_id == 0)
+                    throw std::runtime_error("invalid scripted special damage");
+                scripted_special_damage.push_back(item);
+            }
+        }
         if (environment.contains("game_sensor_environment"))
             game_sensor_environment = GameSensorEnvironment::parse(
                 environment.at("game_sensor_environment"));
