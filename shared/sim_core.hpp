@@ -53,6 +53,19 @@ public:
     // Zero disables the optional surface-only gameplay horizon.
     double game_surface_horizon_scale_nm = 0.0;
     int sea_state = 0;
+    // D3: optional scenario abstractions, not physical weapon-effect models.
+    bool search_and_rescue = false;
+    struct SurvivorGroup {
+        uint32_t origin_id = 0;
+        Side side = Side::Neutral;
+        double lon = 0.0, lat = 0.0;
+        uint32_t helper_id = 0;
+        double alongside_since = -1.0;
+        bool recovered = false;
+    };
+    std::vector<SurvivorGroup> survivors;
+    struct ScriptedDamage { double time_sec = 0.0; uint32_t target_id = 0; double points = 0.0; bool applied = false; };
+    std::vector<ScriptedDamage> scripted_special_damage;
     std::optional<double> wind_from_deg; // GR-057. Without a direction it is calm.
     double wind_kts = 0.0;
     game_sonar::Conditions sonar_conditions; // GR-022.
@@ -766,6 +779,9 @@ public:
     void hit_weapon(Entity& e, double& secondary_dp, std::vector<std::string>& report, double penetration_cm = 1000.0, bool may_explode = true);
     void update_damage(Entity& e, double dt_sec);
     void repair_equipment(Entity& e);
+    void record_survivors(const Entity& e);
+    void recover_survivors();
+    void run_scripted_damage();
     void fight_casualties(Entity& e);
 
     // ---- Snapshots: sim/snapshot.cpp ----

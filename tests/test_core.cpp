@@ -21,6 +21,24 @@ static double angular_error_deg(double a, double b) {
 
 int main() {
     {
+        Simulation sim;
+        sim.search_and_rescue = true;
+        Entity lost{}; lost.id = 801; lost.side = Side::Blue; lost.alive = false;
+        lost.vertical.domain = OperatingDomain::Surface;
+        sim.record_survivors(lost); sim.record_survivors(lost);
+        check(sim.survivors.size() == 1);
+        Entity helper{}; helper.id = 802; helper.side = Side::Blue;
+        helper.vertical.domain = OperatingDomain::Surface;
+        helper.dp = helper.max_dp = 100;
+        sim.entities.push_back(helper);
+        sim.recover_survivors(); check(!sim.survivors.front().recovered);
+        sim.sim_time = 120.0; sim.recover_survivors(); check(sim.survivors.front().recovered);
+        sim.scripted_special_damage.push_back({130.0, 802, 10.0});
+        sim.run_scripted_damage(); check(sim.entities.front().dp == 100);
+        sim.sim_time = 130.0; sim.run_scripted_damage(); sim.run_scripted_damage();
+        check(sim.entities.front().dp == 90);
+    }
+    {
         Simulation sim; Entity ship{};
         ship.dp = ship.max_dp = 100;
         ship.vertical.domain = OperatingDomain::Surface;

@@ -708,3 +708,44 @@ void Simulation::begin_sinking(Entity& e) {
     update_speed_limit(e);
     tell_damage(e, "DAMAGE", "abandoned and settling; hull remains afloat");
 }
+
+void Simulation::record_survivors(const Entity& e) {
+    if (!search_and_rescue || e.is_missile || e.land_base || e.submerged() || over_land(e)) return;
+    if (std::any_of(survivors.begin(), survivors.end(), [&](const SurvivorGroup& g) { return g.origin_id == e.id; })) return;
+    survivors.push_back({e.id, e.side, e.lon, e.lat});
+}
+
+void Simulation::recover_survivors() {
+    if (!search_and_rescue) return;
+    for (auto& group : survivors) {
+        if (group.recovered) continue;
+        const auto eligible = [&](const Entity& e) {
+            return e.alive && !e.is_missile && !e.is_submarine && !e.land_base && e.side == group.side &&
+                e.vertical.domain == OperatingDomain::Surface && !e.damage.abandoned() && e.speed_kts <= 3.0 &&
+                geo::distance(e, group) <= 0.25;
+        };
+        const Entity* helper = group.helper_id ? find_by_id(group.helper_id) : nullptr;
+        if (!helper || !eligible(*helper)) {
+            group.helper_id = 0; group.alongside_since = -1.0;
+            for (const auto& e : entities) if (eligible(e)) {
+                group.helper_id = e.id; group.alongside_since = sim_time;
+                tell_damage(e, "RESCUE", "survivors sighted; recovering");
+                break;
+            }
+        } else if (sim_time - group.alongside_since >= 120.0) {
+            group.recovered = true;
+            tell_damage(*helper, "RESCUE", "survivor group recovered");
+        }
+    }
+}
+
+// Scenario authors may prescribe abstract damage for extraordinary events (including
+// a nuclear-themed scenario). No blast, yield, fallout, or propagation model.
+void Simulation::run_scripted_damage() {
+    for (auto& event : scripted_special_damage) {
+        if (event.applied || sim_time < event.time_sec) continue;
+        event.applied = true;
+        if (Entity* e = find_by_id(event.target_id); e && e->alive && !e->is_missile)
+            apply_hull_damage(*e, std::min(event.points, static_cast<double>(std::max(0, e->dp))), "Scenario event");
+    }
+}
