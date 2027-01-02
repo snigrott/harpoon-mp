@@ -120,6 +120,7 @@ void Simulation::drop_bombs(Entity& plane, const Entity& target, WeaponInventory
     log_event("BOMBS: [%s] %s drops %d %s at %s from %.0f m, CEP %.0f m", side_str(plane.side), plane.name, bombs.count, weapon.name.c_str(), target.name, height, bombs.cep_m);
     side_weapon_event(plane.side, std::string(plane.name) + (weapon.bomb == BombKind::Rocket ? " fires " : " drops ") + std::to_string(bombs.count) + " " + weapon.name + " at " + (contact ? name_known(*contact) : "its target") +
         (weapon.bomb == BombKind::Rocket ? std::string() : ", " + std::to_string(std::lround(fall)) + " s to fall"));
+    bombs.airburst = weapon.catalogue_attributes.value("airburst", false);
     falling_bombs.push_back(std::move(bombs));
 }
 
@@ -153,6 +154,7 @@ void Simulation::land_bombs() {
             ++hits;
             if (!one_by_one) continue;
             if (target->land_base) strike_part(*target, part, fallen.damage_dp, fallen.bomb.name, source);
+            else if (fallen.airburst) airburst_damage(*target, fallen.damage_dp);
             else if (fallen.kind == BombKind::Cluster) fragments(*target, game_critical_hits::airburst_hits(fallen.bomb.warhead_kg, damage_die(*target, 6)), {}); // Bomblets do not open a hull.
             else apply_hull_damage(*target, fallen.damage_dp, fallen.bomb.name, source);
         }

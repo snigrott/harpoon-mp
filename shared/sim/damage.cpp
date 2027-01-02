@@ -141,7 +141,10 @@ void Simulation::apply_hull_damage(Entity& tgt, double damage, const char* sourc
     if (source.cause != Cause::None && source.cause != Cause::Collision && damage > 0.0 && !tgt.submerged()) note_fight(tgt.lon, tgt.lat); // GR-105: fire and smoke.
     const bool aircraft = tgt.vertical.domain == OperatingDomain::Air && !tgt.is_missile;
     int dmg_dp = 0;
-    if (!aircraft && !tgt.land_base && !source.keel_broken) damage = damage_past_armor(tgt, damage, source);
+    if (!aircraft && !tgt.land_base && !source.keel_broken) {
+        damage = damage_past_armor(tgt, damage, source);
+        if (source.cause != Cause::Collision) damage = game_damage::grounded_damage(damage, tgt.aground_until_sec >= 0.0);
+    }
     if (source.cause == Cause::Gun && !aircraft && !tgt.land_base) {
         // Published gunfire critical hits are rolled for three minutes of fire.
         auto& state = tgt.damage;
@@ -508,6 +511,7 @@ void Simulation::hit_weapon(Entity& e, double& secondary_dp, std::vector<std::st
 void Simulation::update_damage(Entity& e, double dt_sec) {
     namespace crit = game_critical_hits;
     auto& state = e.damage;
+    check_equipment_breakdown(e);
     if (state.abandoned() && sim_time >= state.sinking_at_sec) { sink(e, "went down"); return; }
     if (state.abandoned() && e.dp <= 0) return;
     if (state.gun_until_sec >= 0.0 && sim_time >= state.gun_until_sec) {
@@ -783,5 +787,54 @@ void Simulation::update_damage_assistance(Entity& e) {
         state.damage_helper_id = other.id; state.assistance_since_sec = sim_time;
         tell_damage(e, "DAMAGE CONTROL", std::string(other.name) + " alongside, preparing firefighting assistance");
         break;
+    }
+}
+
+void Simulation::airburst_damage(Entity& e, double effort) {
+    if (!e.alive || e.damage.abandoned()) return;
+    const int hits = game_damage::fragment_credit(e.damage.fragment_credit, effort);
+    if (hits > 0) fragments(e, hits, {"airburst"});
+}
+
+void Simulation::check_equipment_breakdown(Entity& e) {
+    auto& state = e.damage;
+    if (!equipment_breakdowns || e.land_base || e.is_missile || !e.alive || state.abandoned() ||
+        e.vertical.domain == OperatingDomain::Air || sim_time < state.next_breakdown_sec) return;
+    state.next_breakdown_sec = sim_time + 24.0 * 3600.0;
+    std::vector<std::string> report;
+    // One daily check for each working system. A breakdown disables hardware
+    // without exploding ammunition or inflicting structural damage.
+    if (e.base_max_speed_kts > 0.0 && state.engineering == 0 && damage_die(e, 100) == 1)
+        engineering_hit(e, report);
+    const auto disable = [&](auto& live, auto& disabled) {
+        for (size_t i = 0; i < live.size();) {
+            if (damage_die(e, 100) != 1) { ++i; continue; }
+            report.push_back(std::string(live[i].name) + " unavailable");
+            disabled.push_back(std::move(live[i]));
+            live.erase(live.begin() + static_cast<std::ptrdiff_t>(i));
+        }
+    };
+    if (state.sensors_fitted < 0) state.sensors_fitted = sensor_count(e);
+    disable(e.radars, e.repair_radars);
+    disable(e.sonars, e.repair_sonars);
+    disable(e.esm_receivers, e.repair_esm);
+    disable(e.detectors.infrared, e.repair_infrared);
+    for (size_t i = 0; i < e.weapon_inventory.size(); ++i) {
+        auto& item = e.weapon_inventory[i];
+        if (item.mounts_left <= 0 || damage_die(e, 100) != 1) continue;
+        int mount = item.mounts_left - 1;
+        if (!item.arcs.empty()) {
+            const auto it = std::find_if(item.arcs.begin(), item.arcs.end(), [](const auto& arc) { return !arc.wrecked; });
+            if (it == item.arcs.end()) continue;
+            mount = static_cast<int>(it - item.arcs.begin()); it->wrecked = true;
+        }
+        --item.mounts_left;
+        e.repair_mounts.emplace_back(static_cast<int>(i), mount);
+        report.push_back(item.name + " mount unavailable");
+    }
+    if (!report.empty()) {
+        state.next_repair_sec = -1.0;
+        sensors_changed(e); weapons_changed(e); update_speed_limit(e);
+        for (const auto& message : report) tell_damage(e, "BREAKDOWN", message);
     }
 }

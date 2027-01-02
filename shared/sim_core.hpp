@@ -55,6 +55,7 @@ public:
     int sea_state = 0;
     // D3: optional scenario abstractions, not physical weapon-effect models.
     bool search_and_rescue = false;
+    bool equipment_breakdowns = false;
     struct SurvivorGroup {
         uint32_t origin_id = 0;
         Side side = Side::Neutral;
@@ -315,7 +316,7 @@ public:
     void land_on_base(Entity& missile, Entity& base);
     void repair_bases();
     // GR-118.
-    struct FallingBombs { Entity bomb; int count = 0; double lands_sec = 0.0, cep_m = 0.0, damage_dp = 0.0; BasePart part = BasePart::Automatic; strikes::BombKind kind = strikes::BombKind::Free; double fall_sec = 0.0; };
+    struct FallingBombs { Entity bomb; int count = 0; double lands_sec = 0.0, cep_m = 0.0, damage_dp = 0.0; BasePart part = BasePart::Automatic; strikes::BombKind kind = strikes::BombKind::Free; double fall_sec = 0.0; bool airburst = false; };
     std::vector<FallingBombs> falling_bombs;
     bool order_bombs(Entity& plane, const Entity& target, WeaponInventoryItem* weapon, int count, BasePart part, bool automatic);
     std::optional<double> mind_bombs(Entity& plane);
@@ -783,6 +784,8 @@ public:
     void record_survivors(const Entity& e);
     void recover_survivors();
     void run_scripted_damage();
+    void check_equipment_breakdown(Entity& e);
+    void airburst_damage(Entity& e, double effort);
     void fight_casualties(Entity& e);
 
     // ---- Snapshots: sim/snapshot.cpp ----

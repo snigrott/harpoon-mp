@@ -21,6 +21,18 @@ static double angular_error_deg(double a, double b) {
 
 int main() {
     {
+        check(game_damage::grounded_damage(100.0, true) == 60.0);
+        check(game_damage::grounded_damage(100.0, false) == 100.0);
+        double credit = 0.0;
+        check(game_damage::fragment_credit(credit, 0.5) == 0);
+        check(game_damage::fragment_credit(credit, 0.5) == 1 && credit == 0.0);
+        Simulation sim; Entity ship{};
+        ship.dp = ship.max_dp = 100; ship.vertical.domain = OperatingDomain::Surface;
+        sim.check_equipment_breakdown(ship); check(ship.damage.next_breakdown_sec == 0.0);
+        sim.equipment_breakdowns = true; sim.check_equipment_breakdown(ship);
+        check(ship.damage.next_breakdown_sec == 86400.0 && ship.dp == 100);
+    }
+    {
         Simulation sim;
         Entity a{}; a.id = 701; a.side = Side::Blue; a.dp = a.max_dp = 100;
         a.vertical.domain = OperatingDomain::Surface;
