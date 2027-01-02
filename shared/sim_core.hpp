@@ -665,6 +665,8 @@ public:
     bool sea_stops(const Entity& ship, const WeaponInventoryItem& weapon) const;
     double air_missile_chance(const Entity& missile, const Entity& target) const;
     static int fighter_radar_generation(const Entity& aircraft);
+    double reaction_left_sec(const Entity& ship, uint32_t target_id, const WeaponInventoryItem& weapon) const; // GR-128.
+    static double bearing_shift_deg(const Entity& from, geo::Place target, double course_deg, double speed_kts);
     const Entity* friendly_beside(const Entity& ship, const WeaponInventoryItem& sam, const Entity& target) const;
     bool land_draws(const MissileSeekerRuntime& seeker, geo::Place from, double heading_deg, geo::Place target) const;
     std::string aim_spread(const Entity& ship, uint32_t target_id, WeaponInventoryItem& weapon, const SideContact& contact, const TorpedoSetting& setting,

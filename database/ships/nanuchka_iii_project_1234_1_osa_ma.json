@@ -135,8 +135,8 @@
   ],
   "game_attributes": {
     "combat_system": {
-      "generation": 2,
-      "basis": "estimated"
+      "generation": 4,
+      "basis": "published"
     },
     "data_link": {
       "type": "near_real_time",

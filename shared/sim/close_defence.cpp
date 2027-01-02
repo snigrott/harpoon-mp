@@ -49,6 +49,7 @@ double Simulation::strength_against(const Entity& missile, double strength, bool
 }
 
 bool Simulation::guns_could_hit(const Entity& missile, const std::vector<WeaponInventoryItem*>& guns) {
+    if (guns.empty()) return false; // A slow missile is easy to hit, but not with nothing.
     double strength = 0.0;
     bool capable = false;
     for (const auto* gun : guns) { strength += catalogue_number(*gun, "harpoon_aa_strength"); capable = capable || catalogue_flag(*gun, "sea_skimmer_capable"); }
@@ -251,7 +252,15 @@ void Simulation::run_jammers() {
 
 // GR-059. One throw when the missile arrives. True when it hits.
 bool Simulation::missile_hits(Entity& missile, const Entity& ship) {
-    if (missile.missile_guidance != MissileGuidance::Terminal) return true; // No radar seeker to deceive.
+    if (ship.land_base) return true; // Its error is where it lands (GR-117).
+    if (missile.missile_guidance != MissileGuidance::Terminal) { // GR-128: no radar seeker to deceive. Flares go up with the chaff, and draw a seeker of heat.
+        const auto& m = missile.munition;
+        const bool flares = m.infrared && ship.chaff_timer_sec > 0.0;
+        const double chance = game_countermeasures::hit_chance(static_cast<int>(ship.radar_signature), m.guidance_generation, ship.ecm_generation, false, flares);
+        const bool hit = defence_roll(missile) < chance;
+        log_event("GUIDED %s: #%u %s (generation %d) vs %s%s | Ph %.0f%%", hit ? "HIT" : "MISS", missile.id, missile.name, m.guidance_generation, ship.name, flares ? ", flares" : "", chance * 100.0);
+        return hit;
+    }
     const auto& seeker = missile.missile_seeker;
     const int generation = seeker.eccm_generation > 0 ? seeker.eccm_generation
         : seeker.generation > 0 ? seeker.generation : game_countermeasures::DEFAULT_SEEKER;
@@ -267,14 +276,16 @@ bool Simulation::missile_hits(Entity& missile, const Entity& ship) {
 
 // It flies on over the ship and looks for another, but never comes back.
 void Simulation::fly_past(Entity& missile, const Entity& ship) {
-    const bool jammer = jammer_works(ship), decoys = ship.chaff_timer_sec > 0.0;
+    const bool radar = missile.missile_guidance != MissileGuidance::Direct;
+    const bool jammer = radar && jammer_works(ship), decoys = (radar || missile.munition.infrared) && ship.chaff_timer_sec > 0.0;
     side_weapon_event(ship.side, std::string("MISSILE MISSED: ") + ship.name +
         (jammer && decoys ? ", jammer and decoys at work" : jammer ? ", jammer at work" : decoys ? ", decoys at work" : ""));
     missile.passed_ids.push_back(ship.id);
     missile.target_id = 0;
     missile.missile_missed_scans = 0;
-    if (missile.popped) { // Diving, it has no second chance (7.4.8).
-        log_event("MISSILE SPLASH: #%u %s missed after its pop-up", missile.id, missile.name);
+    const bool steered = missile.missile_guidance == MissileGuidance::Direct;
+    if (missile.popped || steered) { // Diving, it has no second chance (7.4.8). Nor has one without a seeker that searches.
+        log_event("MISSILE SPLASH: #%u %s missed%s", missile.id, missile.name, steered ? "" : " after its pop-up");
         missile.alive = false;
         return;
     }

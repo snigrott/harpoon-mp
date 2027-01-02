@@ -1,5 +1,5 @@
 {
-  "_comment": "Air-to-air missiles (GR-090). Read when a game is loaded. To change something, put only that in player/air_combat.json. All numbers but the chances are added to the rating of the missile, or taken off it; each point is worth 10 per cent.",
+  "_comment": "Missiles against aircraft and missiles: of aircraft (GR-090), and of ships and bases (GR-128). Read when a game is loaded. To change something, put only that in player/air_combat.json. All numbers but the chances are added to the rating of the missile, or taken off it; each point is worth 10 per cent.",
   "chance": {
     "_comment": "The chance to hit at a sum of 0, what each point adds, and the least and most it can be. Below low_from a point is worth only low_per_point_percent.",
     "at_zero_percent": 30,
@@ -25,6 +25,15 @@
   "worth_firing_at_missile_percent": 10,
   "_comment_low": "Against a target at 30 m or lower: a missile that can hit sea-skimmers, one that partly can, and one that cannot.",
   "low_target": [0, -2, -4],
+  "from_ships": {
+    "_comment": "GR-128. In place of the radar of a fighter. By generation 1 to 6 of the combat system, with something on top for one that fires by itself (Aegis). Then up to so many miles from the ship, and up to so many degrees by which the bearing of the target turns in three minutes: one that flies past is harder to hit.",
+    "combat_system": [-1, -1, 0, 0.5, 1, 1],
+    "automatic": 0.5,
+    "range_nm": [[30, 0], [60, -0.5], [90, -1], [135, -1.5], [100000, -2]],
+    "bearing_shift_deg": [[20, 0], [45, -2], [100000, -4]],
+    "_comment_worth": "A ship does not fire by itself at a missile with less chance than this.",
+    "worth_firing_percent": 5
+  },
   "countermeasures": {
     "_comment": "Jammers work against radar homing, infrared jammers against infrared, flares and chaff against both. By generation 1 to 4 of the equipment, less seeker_step for each generation of the missile's seeker. Halved for an aircraft that does not evade.",
     "jammer": [2, 2.5, 3, 4],
