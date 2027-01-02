@@ -285,7 +285,7 @@ void Simulation::tick(double dt_sec) {
     for (auto& ship : entities) {
         if (!ship.alive || ship.is_missile) continue;
         update_damage(ship, dt_sec);
-        if (!ship.alive) continue;
+        if (!ship.alive || ship.damage.abandoned()) continue;
         if (!ship.torpedo_room.tubes.empty()) ship.torpedo_room.work(sim_time, ship.tube_stock());
         sonar_sensor::run_emcon(ship, dt_sec);
         radar_sensor::run_emcon(ship, dt_sec);
@@ -383,7 +383,7 @@ void Simulation::tick(double dt_sec) {
     const auto initial_count = entities.size();
     for (size_t i = 0; i < initial_count; ++i) {
         auto& e = entities[i];
-        if (e.alive && !e.is_missile) {
+        if (e.alive && !e.is_missile && !e.damage.abandoned()) {
             answer_attack(e);
             evaluate_defense_doctrine(e);
             evaluate_offense_doctrine(e);
@@ -479,6 +479,9 @@ void Simulation::tick(double dt_sec) {
     for (auto& torpedo : released) entities.push_back(std::move(torpedo));
     settle_losses();
     land_bombs();
+    run_scripted_damage();
+    settle_losses();
+    recover_survivors();
     repair_bases();
     judge_victory(); // GR-112.
 

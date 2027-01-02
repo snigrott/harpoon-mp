@@ -147,8 +147,8 @@ Detection, classification and identification change only where they break the ga
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
 | D1 | Repairs | 14.6 | M | ChatGPT — Damage rules | Campaign repair queue implemented; destroyed CIC, structural/deck repairs and ammunition remain dockyard work |
-| D2 | Damage to small craft; more visible damaged ships; time to sink | 14.1, 14.2.2, 14.2.5, 14.3 | M | ChatGPT — Damage rules | Reduced-signature degradation implemented; small craft and sinking still open |
-| D3 | Search and rescue, nuclear effects (optional rules, low priority) | 14.1.8, 14.8 | L | ChatGPT — Damage rules |  |
+| D2 | Damage to small craft; more visible damaged ships; time to sink | 14.1, 14.2.2, 14.2.5, 14.3 | M | ChatGPT — Damage rules | Reduced-signature degradation, small craft flooding reserve and delayed surface sinking implemented; separate crew factor model deferred |
+| D3 | Search and rescue, nuclear effects (optional rules, low priority) | 14.1.8, 14.8 | L | ChatGPT — Damage rules | Optional survivor recovery and scripted abstract special damage implemented; no physical nuclear-effects model or survivor plot yet |
 | D4 | Communications knocked out, slow helm after a bridge hit, help from other ships (GR-027) | 14.4, 14.5 | M | ChatGPT — Damage rules | Degraded helm implemented; radio casualties and mutual damage-control assistance open |
 | D5 | Airburst shells and bombs, beached ships that are harder to destroy, equipment that breaks down (optional) | 14.1.4, 14.2.4, 14.7 | S | ChatGPT — Damage rules | Unified fragment damage path; shell fuzes, beaching and optional breakdowns open |
 
@@ -403,7 +403,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 ### Sensors
 
 - S1. MAD (GR-108)
-- S2. Sonobuoys (GR-110); active helicopter loadout follow-up: SH-60B existing, shared Ka-27 Russian/Chinese proxy now carries four provisional active buoys within its 36-buoy total.
+- S2. Sonobuoys (GR-110); active helicopter loadout follow-up (#323): SH-60B existing, shared Ka-27 Russian/Chinese proxy now carries four provisional active buoys within its 36-buoy total.
 - S3. Infrared cameras and search-and-track sets of aircraft (GR-109)
 - S4. Real land blocks radar, radar warning, radio, sight and seekers (GR-120)
 - S9. Infrared scanners and cameras of ships (GR-121)
@@ -509,7 +509,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 | Date | Who | What |
 |---|---|---|
-| 2027-01-02 | ChatGPT — Helicopter sonobuoys | GR-110 loadout follow-up: shared Russian/Chinese Ka-27 profile mixed rack; US SH-60B active fit verified; regression covers active drops and side visibility. No engine changes. |
+| 2027-01-02 | ChatGPT — Helicopter sonobuoys | #323: shared Russian/Chinese Ka-27 profile mixed rack; US SH-60B active fit verified; regression covers active drops and side visibility. No engine changes. |
 | 2027-01-01 | ChatGPT — Scenario unit names | USS Napier selection (GR-111), PR #309; existing scenarios unchanged. |
 | 2026-12-31 | ChatGPT — Norway 1940 | N0 merged in #281: four-day dispersed scenario and 57 credited platform images; N1 research and source list in catalogue notes. All non-build checks passed; CI pending. N0 ownership released. |
 | 2026-12-31 | ChatGPT — Server modernization | SM1 complete in PR #267 (`server-paths`); path discovery and log anchoring confined to `server/main.cpp`. Nine live Linux startup checks passed, including hunt and resume. SM8 remains gated on #256 and #259. |

@@ -274,6 +274,7 @@ void Simulation::settle_losses() {
     for (Entity& e : entities) {
         if (e.alive || e.loss_settled) continue;
         e.loss_settled = true;
+        record_survivors(e);
         for (const Side side : {Side::Blue, Side::Red, Side::Neutral}) {
             const bool own = e.side == side;
             const auto known = own ? contacts_of(side).end() : contacts_of(side).find(e.id);
