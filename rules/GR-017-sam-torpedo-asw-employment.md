@@ -48,6 +48,7 @@ that would not reach the target on its present course. A shot ordered by hand is
 - The seeker has no identification. It may take a neutral or friendly ship. The launching ship is excluded.
 - Wire-guided torpedoes follow the side's updated track until they acquire or the wire breaks (GR-087). Wake homers find only surface ships moving at 5 kt or more.
 - An aircraft can drop a torpedo only at 150 m or lower (provisional). It needs a positional track, which any friendly unit may supply.
+- A homing torpedo leaves only at half the aircraft's speed at full military power down low, or slower (Harpoon V 9.7.1): a P-3C at 175 kt, a May at 160, a Seahawk at 72. Helicopters may hover. The limit is never below 1.05 times the slowest the aircraft can fly (PROVISIONAL). An order given too fast is refused and names the speed; an aircraft free to fire waits until it is slow enough. The computer's pilots slow down for the last 5 nm. Straight-running torpedoes against ships, as of the Swordfish, are not under this rule, which the book gives for attacks on submarines.
 - A torpedo in the water can be heard by enemy sonar.
 
 ## Anti-submarine weapons

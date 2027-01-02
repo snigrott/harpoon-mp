@@ -729,6 +729,8 @@ Simulation::WeaponReach Simulation::weapon_reach(const Entity& ship, const Weapo
         if (ship.vertical.domain == OperatingDomain::Air &&
             ship.vertical.altitude_m.value_or(0.0) > game_weapon_employment::TORPEDO_DROP_ALTITUDE_M)
             return {0.0, WeaponLimit::TooHigh};
+        if (ship.vertical.domain == OperatingDomain::Air && !weapon.payload.straight && ship.speed_kts > game_flight::torpedo_drop_kts(ship.flight.spec) + 0.5)
+            return {0.0, WeaponLimit::TooFast};
     } else if (gun || weapon.surface_to_air || weapon.role == "asw") {
         if (under_water) return {0.0, WeaponLimit::Submerged};
     } else if (ship.vertical.depth_m > game_vertical_motion::MAX_MISSILE_LAUNCH_DEPTH_M) {

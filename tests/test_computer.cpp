@@ -1030,6 +1030,22 @@ int main(int argc, char** argv) {
         for (const auto& o : c.think(view)) CHECK(!o.fire_missile && !o.doctrine_set && !o.doctrine_reset && o.fire_hold == SwitchOrder::Preserve);
     }
 
+    // GR-017: low and slow for the torpedo, and not before the last miles.
+    {
+        const auto ordered = [](float away) {
+            ComputerCommander c;
+            auto plane = own_ship(1, 0, 0); plane.is_aircraft = 1; plane.speed_kts = plane.ordered_speed_kts = plane.cruise_kts = 206; plane.military_kts = 350; plane.minimum_kts = 133;
+            plane.heading_deg = plane.ordered_heading_deg = 0; plane.elevation_controllable = 1; plane.ordered_elevation_m = 1000;
+            plane.fuel_pct = 80; plane.max_elevation_m = 9000; plane.weapons[0].weapon_type = 4;
+            auto boat = contact(601, away, 0, ContactAffiliation::Hostile); boat.platform_domain = PlatformDomain::Subsurface;
+            for (const auto& o : c.think(picture(10, {plane, boat}))) if (o.controlled_id == 1 && o.new_course) return std::pair<float, float>{o.target_speed_kts, o.target_elevation_m};
+            return std::pair{-1.0f, -1.0f};
+        };
+        const auto near = ordered(3), far = ordered(20);
+        CHECK(near.first == 175.0f && near.second == 60.0f);
+        CHECK(far.first != -1.0f && far.first != 175.0f && far.second != 60.0f);
+    }
+
     // Turns away from a torpedo, and withdraws when badly damaged.
     {
         ComputerCommander c;

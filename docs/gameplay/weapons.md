@@ -35,6 +35,8 @@ Some aircraft can be loaded with bombs. Engage the target from any distance: the
 
 ## Torpedoes
 
+Aircraft drop homing torpedoes only at 150 m or lower, and at no more than half their full speed: about 70 kt for a helicopter, 175 kt for a P-3C. Slow down before the drop; the order is refused otherwise and tells you the speed ([GR-017](../../rules/GR-017-sam-torpedo-asw-employment.md)).
+
 Some torpedoes have two or three speeds; slower ones run farther and are harder to hear ([GR-040](../../rules/GR-040-two-speed-torpedoes.md)). Choose one in the Engage window. **Search depth** there sends a torpedo above or below the thermal layer ([GR-087](../../rules/GR-087-torpedo-wires-and-searches.md)). While it is still on its wire, right-click the torpedo to change it.
 
 ## Mines
