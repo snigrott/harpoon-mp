@@ -779,6 +779,7 @@ public:
     void hit_weapon(Entity& e, double& secondary_dp, std::vector<std::string>& report, double penetration_cm = 1000.0, bool may_explode = true);
     void update_damage(Entity& e, double dt_sec);
     void repair_equipment(Entity& e);
+    void update_damage_assistance(Entity& e);
     void record_survivors(const Entity& e);
     void recover_survivors();
     void run_scripted_damage();
