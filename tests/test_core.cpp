@@ -22,6 +22,22 @@ static double angular_error_deg(double a, double b) {
 int main() {
     {
         Simulation sim;
+        Entity a{}; a.id = 701; a.side = Side::Blue; a.dp = a.max_dp = 100;
+        a.vertical.domain = OperatingDomain::Surface;
+        check(sim.radio_works(a));
+        a.damage.radio_disabled = true; check(!sim.radio_works(a) && !sim.hears_broadcasts(a));
+        a.damage.fire_pct = 5.0;
+        Entity b{}; b.id = 702; b.side = Side::Blue; b.dp = b.max_dp = 100;
+        b.vertical.domain = OperatingDomain::Surface;
+        sim.entities.push_back(b);
+        sim.update_damage_assistance(a);
+        check(a.damage.damage_helper_id == 702 && a.damage.assistance_since_sec == 0.0);
+        sim.entities.front().speed_kts = 10.0;
+        sim.update_damage_assistance(a);
+        check(a.damage.damage_helper_id == 0 && a.damage.assistance_since_sec < 0.0);
+    }
+    {
+        Simulation sim;
         sim.search_and_rescue = true;
         Entity lost{}; lost.id = 801; lost.side = Side::Blue; lost.alive = false;
         lost.vertical.domain = OperatingDomain::Surface;

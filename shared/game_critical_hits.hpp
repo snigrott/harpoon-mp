@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <vector>
 #include "game_damage.hpp"
 
@@ -151,6 +152,9 @@ struct State {
     bool bridge_degraded = false;
     double next_repair_sec = -1.0;
     bool cic_destroyed = false;
+    bool radio_disabled = false;
+    uint32_t damage_helper_id = 0;
+    double assistance_since_sec = -1.0;
     game_damage::HelmDelay bridge_helm;
     bool rudder_jammed = false, rudder_disabled = false;
     int bows_damaged = 0;        // GR-035: each costs a quarter of the speed.
