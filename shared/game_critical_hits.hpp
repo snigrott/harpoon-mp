@@ -151,6 +151,8 @@ struct State {
     bool bridge_out = false;
     bool bridge_degraded = false;
     double next_repair_sec = -1.0;
+    double next_breakdown_sec = 0.0;
+    double fragment_credit = 0.0;
     bool cic_destroyed = false;
     bool radio_disabled = false;
     uint32_t damage_helper_id = 0;
