@@ -37,7 +37,11 @@ int main() {
         Entity a{}; a.id = 701; a.side = Side::Blue; a.dp = a.max_dp = 100;
         a.vertical.domain = OperatingDomain::Surface;
         check(sim.radio_works(a));
-        a.damage.radio_disabled = true; check(!sim.radio_works(a) && !sim.hears_broadcasts(a));
+        double secondary = 0.0; std::vector<std::string> report;
+        const int sensors = Simulation::sensor_count(a);
+        sim.apply_critical_hit(a, game_critical_hits::Hit::Communications, 1.0, false, secondary, report);
+        check(!sim.radio_works(a) && !sim.hears_broadcasts(a));
+        check(Simulation::sensor_count(a) == sensors && report.size() == 1);
         a.damage.fire_pct = 5.0;
         Entity b{}; b.id = 702; b.side = Side::Blue; b.dp = b.max_dp = 100;
         b.vertical.domain = OperatingDomain::Surface;

@@ -256,6 +256,8 @@ void Simulation::roll_critical_hits(Entity& tgt, double damage, const game_criti
             shielded(tgt, hit, source.penetration_cm)) continue;
         const double share = (crit::light_gun(caliber) ? 0.5 : 1.0) * (source.penetrates ? 1.0 : 0.5);
         if (hit == Hit::Weapon) hit_weapon(tgt, secondary_dp, report, source.penetration_cm);
+        else if (hit == Hit::Sensor && tgt.displacement_t > 0.0 && !tgt.damage.radio_disabled && damage_die(tgt, 8) == 1)
+            apply_critical_hit(tgt, Hit::Communications, share, underwater, secondary_dp, report);
         else apply_critical_hit(tgt, hit, share, underwater, secondary_dp, report);
     }
     if (!tgt.alive) return;
@@ -269,7 +271,7 @@ void Simulation::roll_critical_hits(Entity& tgt, double damage, const game_criti
 }
 
 int Simulation::sensor_count(const Entity& e) {
-    return static_cast<int>(e.radars.size() + e.sonars.size() + e.esm_receivers.size() + e.detectors.infrared.size()) + (has_decoys(e) ? 1 : 0) + (e.optical_director || has_cameras(e) ? 1 : 0) + (e.displacement_t > 0.0 && !e.damage.radio_disabled ? 1 : 0);
+    return static_cast<int>(e.radars.size() + e.sonars.size() + e.esm_receivers.size() + e.detectors.infrared.size()) + (has_decoys(e) ? 1 : 0) + (e.optical_director || has_cameras(e) ? 1 : 0);
 }
 
 bool Simulation::has_cameras(const Entity& e) {
@@ -361,12 +363,7 @@ void Simulation::apply_critical_hit(Entity& e, game_critical_hits::Hit hit, doub
         };
         if (!take(e.radars, e.repair_radars) && !take(e.sonars, e.repair_sonars) && !take(e.esm_receivers, e.repair_esm) && !take(e.detectors.infrared, e.repair_infrared)) {
             const bool decoys = has_decoys(e);
-            const bool optics = e.optical_director || has_cameras(e);
-            if (e.displacement_t > 0.0 && !e.damage.radio_disabled && pick == static_cast<size_t>(decoys + optics)) {
-                e.damage.radio_disabled = true;
-                e.radio_until_sec = -1.0;
-                report.push_back("radio equipment disabled");
-            } else if (pick == 0 && decoys) {
+            if (pick == 0 && decoys) {
                 e.chaff_count = 0;
                 for (auto& store : e.countermeasure_inventory) store.quantity = 0;
                 report.push_back("decoys lost");
@@ -379,6 +376,11 @@ void Simulation::apply_critical_hit(Entity& e, game_critical_hits::Hit hit, doub
         sensors_changed(e);
         return;
     }
+    case Hit::Communications:
+        e.damage.radio_disabled = true;
+        e.radio_until_sec = -1.0;
+        report.push_back("radio equipment disabled");
+        return;
     case Hit::Cic:
         if (!e.cargo.empty()) { apply_critical_hit(e, Hit::Cargo, share, underwater, secondary_dp, report); return; }
         // Only guns that aim themselves and the bridge radar still work.
