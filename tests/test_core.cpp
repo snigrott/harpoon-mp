@@ -20,6 +20,31 @@ static double angular_error_deg(double a, double b) {
 }
 
 int main() {
+    // Damage: real-time degraded helm, damaged low-observable hull and shared airburst protection.
+    {
+        game_damage::HelmDelay helm;
+        check(helm.course(350.0, 30.0, 10.0) == 350.0);
+        check(helm.course(350.0, 50.0, 129.0) == 350.0);
+        check(helm.course(350.0, 50.0, 130.0) == 50.0);
+        check(helm.course(20.0, 50.0, 131.0) == 50.0);
+        check(game_damage::damaged_signature_step(true, 99, 100) == 1);
+        check(game_damage::damaged_signature_step(true, 100, 100) == 0);
+        check(game_damage::damaged_signature_step(false, 99, 100) == 0);
+
+        Simulation sim;
+        Entity ship{};
+        ship.id = 901;
+        ship.max_dp = ship.dp = 100;
+        ship.armor.belt_cm = ship.armor.deck_cm = 5.0;
+        WeaponInventoryItem weapon{};
+        weapon.mounts = weapon.mounts_left = weapon.quantity = 1;
+        ship.weapon_inventory.push_back(weapon);
+        sim.fragments(ship, 200, {});
+        check(ship.alive && ship.dp == 100);
+        check(ship.weapon_inventory.front().mounts_left == 1);
+        check(ship.damage.engineering == 0);
+        check(ship.damage.fire_pct == 0.0 && ship.damage.flood_pct == 0.0);
+    }
     {
         TrackState goblin{};
         std::snprintf(goblin.label, sizeof(goblin.label), "GOBLIN-001");

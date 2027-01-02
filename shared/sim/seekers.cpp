@@ -68,27 +68,6 @@ void Simulation::burst_over_radar(Entity& missile, Entity& target) {
 }
 
 // What bursts above a unit or sweeps over it breaks what stands in the open.
-void Simulation::fragments(Entity& target, int hits, std::vector<std::string> report) {
-    using game_critical_hits::Hit;
-    if (target.damage.sensors_fitted < 0) target.damage.sensors_fitted = sensor_count(target);
-    double secondary_dp = 0.0;
-    for (int n = 0; n < hits && target.alive; ++n) {
-        const Hit what = game_critical_hits::roll(game_critical_hits::Column::Airburst, damage_die(target, 100));
-        if (target.land_base) { // GR-052: a base has nothing else yet that fragments could break.
-            if (what != Hit::Sensor || target.radars.empty()) continue;
-            report.push_back(std::string(target.radars.back().name) + " lost");
-            target.radars.pop_back();
-            sensors_changed(target);
-        } else if (what == Hit::Weapon || (what == Hit::FlightDeck && !target.aviation_ship())) hit_weapon(target, secondary_dp, report);
-        else apply_critical_hit(target, what, 1.0, false, secondary_dp, report);
-    }
-    std::string text;
-    for (auto item = report.begin(); item != report.end(); ++item)
-        if (std::find(report.begin(), item, *item) == item) text += (text.empty() ? "" : ", ") + *item;
-    tell_damage(target, "DAMAGE", "fragments: " + (text.empty() ? std::string("nothing important hit") : text));
-    if (secondary_dp > 0.0) apply_hull_damage(target, secondary_dp, "Explosions");
-}
-
 // ---- GR-116: one of a salvo flies ahead ----
 
 // The leader has its radar on from early on, high up. What it sees goes to the others, which stay silent until they are

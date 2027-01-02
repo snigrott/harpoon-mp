@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <vector>
+#include "game_damage.hpp"
 
 // GR-027: Harpoon V critical hits, fire and flooding (14.1.2-14.5) with the
 // publisher's Expanded Critical Hit Tables, 1 March 2026 (c) Admiralty Trilogy Group.
@@ -147,6 +148,8 @@ struct State {
     bool power_out = false;
     double bridge_out_until_sec = -1.0;
     bool bridge_out = false;
+    bool bridge_degraded = false;
+    game_damage::HelmDelay bridge_helm;
     bool rudder_jammed = false, rudder_disabled = false;
     int bows_damaged = 0;        // GR-035: each costs a quarter of the speed.
     bool jammed_by_helm = false; // Easier to free than battle damage.

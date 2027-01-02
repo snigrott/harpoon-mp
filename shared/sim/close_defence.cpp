@@ -209,23 +209,7 @@ void Simulation::strike_with_debris(const Entity& missile, double caliber_mm) {
     const int chance = game_point_defense::debris_pct(caliber_mm, missile.speed_kts);
     if (chance <= 0 || damage_die(*ship, 100) > chance) return;
     const int hits = crit::missile_extra(missile.missile_damage_dp, damage_die(*ship, 6)) / 2;
-    std::vector<std::string> report;
-    double secondary_dp = 0.0;
-    if (ship->damage.sensors_fitted < 0) ship->damage.sensors_fitted = sensor_count(*ship);
-    for (int n = 0; n < hits && ship->alive; ++n) {
-        auto hit = crit::roll(crit::Column::Airburst, damage_die(*ship, 100));
-        if (hit == crit::Hit::FlightDeck && !ship->aviation_ship()) hit = crit::Hit::Weapon;
-        // Any armor stops fragments. Sensors stand above it, unless they have their own.
-        if ((ship->armor.any() && hit != crit::Hit::Sensor) || shielded(*ship, hit, 0.0)) continue;
-        if (hit == crit::Hit::Weapon) hit_weapon(*ship, secondary_dp, report, 0.0, false);
-        else apply_critical_hit(*ship, hit, 1.0, false, secondary_dp, report);
-    }
-    if (!ship->alive) return;
-    update_speed_limit(*ship);
-    std::string text = "struck by fragments of a missile";
-    for (const auto& item : report) text += ", " + item;
-    tell_damage(*ship, "DAMAGE", text);
-    if (secondary_dp > 0.0) apply_hull_damage(*ship, secondary_dp, "Fragments");
+    fragments(*ship, hits, {"struck by fragments of a missile"});
 }
 
 // GR-059.

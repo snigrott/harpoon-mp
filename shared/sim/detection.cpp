@@ -70,6 +70,10 @@ GameDetectionEnvironment Simulation::evaluate_detection_environment(
         result.radar_size_step = company >= 9 ? 2 : company >= 3 ? 1 : 0;
         result.visual_group = 1 + result.radar_size_step;
     }
+    if (target.vertical.domain == OperatingDomain::Surface && !target.land_base && !target.is_missile)
+        result.radar_size_step = game_damage::damaged_signature_step(
+            target.displacement_t > 0.0 && target.radar_signature > radar_signature_for_hull(target.displacement_t, target.is_submarine),
+            target.dp, target.max_dp);
     radar_conditions(observer, target, horizon, result);
     if (!jammers_on.empty() && !observer.radars.empty()) { // GR-123.
         result.jamming_noise = radar_noise(observer, geo::bearing(observer, target));
