@@ -22,12 +22,13 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 
 | Session | Has | Branch | State |
 |---|---|---|---|
+| **ChatGPT — Damage rules** | D1–D5; Chapter 14 damage, verified source review first | `damage-chapter14` | Owner directs damage work first; D2 transferred from rulebook queue, coordinate W5 separately |
 | **ChatGPT — Server startup** | Nothing open | None | SM1–SM8 complete; startup modernization done |
 | **ChatGPT — Norway 1940** | N1; period Norwegian naval catalogue, linked records, images and scenario data; IDs 999000579–599 reserved | `catalogue/norway-naval-n1` | First batch in PR #289; remaining six hull profiles pending; no shared engine changes; N2/N3 follow N1 |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
 | **Mines** | Nothing at the moment | None open | X4 is done: all three stages |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
-| **Rulebook** (Dale's chat on the rulebook) | A9, then X5, W26 and W5 with D2. Agreed with the owner | None open | A12, A13, W24, W27 and W28 are done |
+| **Rulebook** (Dale's chat on the rulebook) | A9, then X5, W26 and W5. D2 transferred to Damage session by owner direction | None open | A12, A13, W24, W27 and W28 are done |
 
 **Numbers in use:** rule pages up to GR-129. Take GR-130 next, and add a line here before you use a number:
 
@@ -144,11 +145,11 @@ Detection, classification and identification change only where they break the ga
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
-| D1 | Repairs | 14.6 | M |  | Fire, flooding and power are fought already |
-| D2 | Damage to small craft; more visible damaged ships; time to sink | 14.1, 14.2.2, 14.2.5, 14.3 | M | Rulebook, later |  |
-| D3 | Search and rescue, nuclear effects (optional rules, low priority) | 14.1.8, 14.8 | L |  |  |
-| D4 | Communications knocked out, slow helm after a bridge hit, help from other ships (GR-027) | 14.4, 14.5 | M |  | GR-082 has the radio rules it needs |
-| D5 | Airburst shells and bombs, beached ships that are harder to destroy, equipment that breaks down (optional) | 14.1.4, 14.2.4, 14.7 | S |  |  |
+| D1 | Repairs | 14.6 | M | ChatGPT — Damage rules | Fire, flooding and power are fought already |
+| D2 | Damage to small craft; more visible damaged ships; time to sink | 14.1, 14.2.2, 14.2.5, 14.3 | M | ChatGPT — Damage rules |  |
+| D3 | Search and rescue, nuclear effects (optional rules, low priority) | 14.1.8, 14.8 | L | ChatGPT — Damage rules |  |
+| D4 | Communications knocked out, slow helm after a bridge hit, help from other ships (GR-027) | 14.4, 14.5 | M | ChatGPT — Damage rules | GR-082 has the radio rules it needs |
+| D5 | Airburst shells and bombs, beached ships that are harder to destroy, equipment that breaks down (optional) | 14.1.4, 14.2.4, 14.7 | S | ChatGPT — Damage rules |  |
 
 ### Computer players and doctrine
 
