@@ -20,6 +20,25 @@ static double angular_error_deg(double a, double b) {
 }
 
 int main() {
+    {
+        double next = -1.0;
+        check(!game_damage::repair_ready(0.0, next, true, true, 1.0));
+        check(!game_damage::repair_ready(7199.0, next, true, true, 1.0));
+        check(game_damage::repair_ready(7200.0, next, true, true, 1.0));
+        check(!game_damage::repair_ready(7201.0, next, false, true, 1.0) && next < 0.0);
+        Simulation sim;
+        Entity ship{};
+        ship.dp = ship.max_dp = 100;
+        ship.damage.bridge_degraded = true;
+        ship.damage.engineering = 1;
+        sim.repair_equipment(ship);
+        sim.sim_time = 7200.0;
+        sim.repair_equipment(ship);
+        check(ship.damage.engineering == 0 && ship.damage.bridge_degraded && ship.dp == 100);
+        sim.sim_time = 14400.0;
+        sim.repair_equipment(ship);
+        check(!ship.damage.bridge_degraded && ship.dp == 100);
+    }
     // Damage: real-time degraded helm, damaged low-observable hull and shared airburst protection.
     {
         game_damage::HelmDelay helm;

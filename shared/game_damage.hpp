@@ -66,6 +66,18 @@ inline int damaged_signature_step(bool reduced_signature, int dp, int max_dp) {
     return reduced_signature && max_dp > 0 && dp < max_dp ? 1 : 0;
 }
 
+// Harpoon-MP campaign repairs: one repair team undertakes one equipment
+// job at a time. A new casualty or renewed fire resets the quiet clock.
+inline constexpr double REPAIR_INTERVAL_SEC = 2.0 * 3600.0;
+inline bool repair_ready(double now, double& next, bool quiet, bool work, double integrity) {
+    if (!work || !quiet) { next = -1.0; return false; }
+    const double interval = REPAIR_INTERVAL_SEC / std::clamp(integrity, 0.25, 1.0);
+    if (next < 0.0) { next = now + interval; return false; }
+    if (now < next) return false;
+    next = now + interval;
+    return true;
+}
+
 // One burst's share of the three-minute figure for the band the target is in.
 inline double gun_burst_damage(const std::vector<GunDamageBand>& bands, double range_nm, double reload_sec) {
     if (bands.empty() || !(reload_sec > 0.0)) return 0.0;
