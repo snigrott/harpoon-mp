@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <vector>
 #include "game_damage.hpp"
 
@@ -11,7 +12,7 @@ namespace game_critical_hits {
 
 enum class Hit { None, Weapon, Sensor, Cic, Engineering, Flooding, Fire, Bridge, Rudder, Cargo,
                  HullPenetration, Battery, Control,
-                 FlightDeck, Hangar, AviationStores, AirPlot };
+                 FlightDeck, Hangar, AviationStores, AirPlot, Communications };
 enum class Column { Pre1955Combatant, Combatant, GuidedVsCombatant, Underwater, Merchant, SubmarineMajor, Airburst, Aviation };
 enum class Cause { None, Gun, Missile, Torpedo, Rocket, Burning, Collision };
 
@@ -150,7 +151,12 @@ struct State {
     bool bridge_out = false;
     bool bridge_degraded = false;
     double next_repair_sec = -1.0;
+    double next_breakdown_sec = 0.0;
+    double fragment_credit = 0.0;
     bool cic_destroyed = false;
+    bool radio_disabled = false;
+    uint32_t damage_helper_id = 0;
+    double assistance_since_sec = -1.0;
     game_damage::HelmDelay bridge_helm;
     bool rudder_jammed = false, rudder_disabled = false;
     int bows_damaged = 0;        // GR-035: each costs a quarter of the speed.

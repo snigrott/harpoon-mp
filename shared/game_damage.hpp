@@ -85,6 +85,14 @@ inline double afloat_sec(int roll, double flooding_pct) {
     return std::clamp(1200.0 + 180.0 * std::clamp(roll, 1, 6) - 30.0 * flooding_pct, 180.0, 2400.0);
 }
 
+// Scenario-authored special effects, independent of the damage tables.
+inline double grounded_damage(double points, bool grounded) { return grounded ? points * 0.6 : points; }
+inline int fragment_credit(double& credit, double effort) {
+    credit += std::max(0.0, effort);
+    const int hits = static_cast<int>(std::min(20.0, std::floor(credit)));
+    credit = std::max(0.0, credit - hits);
+    return hits;
+}
 // One burst's share of the three-minute figure for the band the target is in.
 inline double gun_burst_damage(const std::vector<GunDamageBand>& bands, double range_nm, double reload_sec) {
     if (bands.empty() || !(reload_sec > 0.0)) return 0.0;

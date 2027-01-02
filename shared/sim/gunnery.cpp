@@ -137,7 +137,9 @@ void Simulation::land_shells(Entity& target, const WeaponInventoryItem& gun, gam
     source.penetration_cm = armor_piercing ? (source.on_deck ? gun.penetrating.deck_cm[i] : gun.penetrating.belt_cm[i])
         : source.on_deck ? he.deck_cm : he.belt_cm;
     if (caliber >= game_armor::DECK_SHELL_MM) source.deck_pct = deck_pct;
-    apply_hull_damage(target, turn * multiplier, gun.name.c_str(), source);
+    if (!armor_piercing && gun.catalogue_attributes.value("airburst", false))
+        airburst_damage(target, turn * multiplier);
+    else apply_hull_damage(target, turn * multiplier, gun.name.c_str(), source);
 }
 
 // One salvo from every mount that bears. The rules throw once for three minutes of

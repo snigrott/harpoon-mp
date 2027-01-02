@@ -15,12 +15,12 @@ EmconMode radio_of(const Entity& e) { return e.land_base ? EmconMode::Active : s
 
 // It has power and an aerial above the water.
 bool Simulation::radio_works(const Entity& e) const {
-    return e.alive && !e.is_missile && !e.damage.power_out && !e.damage.abandoned() && e.radio_up() && (!e.unmanned.fitted || e.unmanned.link);
+    return e.alive && !e.is_missile && !e.damage.power_out && !e.damage.radio_disabled && !e.damage.abandoned() && e.radio_up() && (!e.unmanned.fitted || e.unmanned.link);
 }
 
 // A submerged boat can hear, but not send, by a wire that floats up from it.
 bool Simulation::hears_broadcasts(const Entity& e) const {
-    if (e.radio_drowned) return false; // GR-124.
+    if (e.radio_drowned || e.damage.radio_disabled || e.damage.abandoned()) return false; // GR-124.
     return radio_works(e) || (e.alive && e.submerged() && !e.damage.power_out && e.wire.hears(sim_time, e.speed_kts, e.vertical.depth_m));
 }
 

@@ -220,7 +220,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
     game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
     game_surface_horizon_scale_nm = 0.0;
     sea_state = 0;
-    search_and_rescue = false; survivors.clear(); scripted_special_damage.clear();
+    search_and_rescue = equipment_breakdowns = false; survivors.clear(); scripted_special_damage.clear();
     wind_from_deg.reset(); wind_kts = 0.0;
     sonar_conditions = {};
     sonar_memory.clear();
@@ -352,6 +352,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
             }
         const auto environment = root.value("environment", nlohmann::json::object());
         search_and_rescue = environment.value("search_and_rescue", false);
+        equipment_breakdowns = environment.value("equipment_breakdowns", false);
         if (environment.contains("scripted_special_damage")) {
             const auto& events = environment.at("scripted_special_damage");
             if (!events.is_array()) throw std::runtime_error("scripted_special_damage must be an array");

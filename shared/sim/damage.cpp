@@ -141,7 +141,10 @@ void Simulation::apply_hull_damage(Entity& tgt, double damage, const char* sourc
     if (source.cause != Cause::None && source.cause != Cause::Collision && damage > 0.0 && !tgt.submerged()) note_fight(tgt.lon, tgt.lat); // GR-105: fire and smoke.
     const bool aircraft = tgt.vertical.domain == OperatingDomain::Air && !tgt.is_missile;
     int dmg_dp = 0;
-    if (!aircraft && !tgt.land_base && !source.keel_broken) damage = damage_past_armor(tgt, damage, source);
+    if (!aircraft && !tgt.land_base && !source.keel_broken) {
+        damage = damage_past_armor(tgt, damage, source);
+        if (source.cause != Cause::Collision) damage = game_damage::grounded_damage(damage, tgt.aground_until_sec >= 0.0);
+    }
     if (source.cause == Cause::Gun && !aircraft && !tgt.land_base) {
         // Published gunfire critical hits are rolled for three minutes of fire.
         auto& state = tgt.damage;
@@ -253,6 +256,8 @@ void Simulation::roll_critical_hits(Entity& tgt, double damage, const game_criti
             shielded(tgt, hit, source.penetration_cm)) continue;
         const double share = (crit::light_gun(caliber) ? 0.5 : 1.0) * (source.penetrates ? 1.0 : 0.5);
         if (hit == Hit::Weapon) hit_weapon(tgt, secondary_dp, report, source.penetration_cm);
+        else if (hit == Hit::Sensor && tgt.displacement_t > 0.0 && !tgt.damage.radio_disabled && damage_die(tgt, 8) == 1)
+            apply_critical_hit(tgt, Hit::Communications, share, underwater, secondary_dp, report);
         else apply_critical_hit(tgt, hit, share, underwater, secondary_dp, report);
     }
     if (!tgt.alive) return;
@@ -371,6 +376,11 @@ void Simulation::apply_critical_hit(Entity& e, game_critical_hits::Hit hit, doub
         sensors_changed(e);
         return;
     }
+    case Hit::Communications:
+        e.damage.radio_disabled = true;
+        e.radio_until_sec = -1.0;
+        report.push_back("radio equipment disabled");
+        return;
     case Hit::Cic:
         if (!e.cargo.empty()) { apply_critical_hit(e, Hit::Cargo, share, underwater, secondary_dp, report); return; }
         // Only guns that aim themselves and the bridge radar still work.
@@ -381,6 +391,7 @@ void Simulation::apply_critical_hit(Entity& e, game_critical_hits::Hit hit, doub
         }
         weapons_changed(e);
         e.damage.cic_destroyed = true; // A destroyed command center requires dockyard work.
+        e.damage.radio_disabled = true; e.radio_until_sec = -1.0;
         e.jammer_fitted = false;
         e.sonars.clear(); e.esm_receivers.clear();
         lose_radars(e, false);
@@ -500,6 +511,7 @@ void Simulation::hit_weapon(Entity& e, double& secondary_dp, std::vector<std::st
 void Simulation::update_damage(Entity& e, double dt_sec) {
     namespace crit = game_critical_hits;
     auto& state = e.damage;
+    check_equipment_breakdown(e);
     if (state.abandoned() && sim_time >= state.sinking_at_sec) { sink(e, "went down"); return; }
     if (state.abandoned() && e.dp <= 0) return;
     if (state.gun_until_sec >= 0.0 && sim_time >= state.gun_until_sec) {
@@ -539,6 +551,7 @@ void Simulation::update_damage(Entity& e, double dt_sec) {
         } else if (state.unjam_attempts == 3 && !state.jammed_by_helm) tell_damage(e, "DAMAGE CONTROL", "rudder cannot be freed");
     }
     repair_equipment(e);
+    update_damage_assistance(e);
     if (state.burns.empty() && state.next_control_sec < 0.0) return;
 
     double finished = 0.0;
@@ -575,6 +588,7 @@ void Simulation::fight_casualties(Entity& e) {
     namespace crit = game_critical_hits;
     auto& state = e.damage;
     const auto level = e.severity(state.fire_pct + state.flood_pct);
+    const int assisted = state.assistance_since_sec >= 0.0 && sim_time - state.assistance_since_sec >= 300.0 ? 1 : 0;
     const auto fight = [&](double percent, int modifier) {
         if (percent <= 0.0) return 0.0;
         const int dice = crit::control_dice(level, damage_die(e, 10) + modifier);
@@ -584,7 +598,7 @@ void Simulation::fight_casualties(Entity& e) {
     const int no_power = state.power_out ? 2 : 0;
     // A serious fire is fanned by speed unless the ship slows down.
     const int fanned = !e.is_submarine && e.speed_kts > 15.0 && e.severity(state.fire_pct) >= crit::Severity::Major ? 2 : 0;
-    state.fire_pct = fight(state.fire_pct, no_power + fanned + (state.fuel_fire ? 2 : 0));
+    state.fire_pct = fight(state.fire_pct, no_power + fanned + (state.fuel_fire ? 2 : 0) - assisted);
     if (state.fuel_fire && e.severity(state.fire_pct) == crit::Severity::Overwhelmed) {
         state.fuel_purged = true; // The last resort against burning aviation fuel.
         state.fire_pct = 0.0;
@@ -647,7 +661,7 @@ void Simulation::fragments(Entity& target, int hits, std::vector<std::string> re
 void Simulation::repair_equipment(Entity& e) {
     auto& state = e.damage;
     const bool sensor_work = !state.cic_destroyed && (!e.repair_radars.empty() || !e.repair_sonars.empty() ||
-        !e.repair_esm.empty() || !e.repair_infrared.empty() || !e.repair_mounts.empty());
+        !e.repair_esm.empty() || !e.repair_infrared.empty() || !e.repair_mounts.empty() || state.radio_disabled);
     const bool pending = state.engineering > 0 || state.bridge_degraded || state.rudder_disabled ||
         (state.rudder_jammed && state.next_unjam_sec < 0.0) || sensor_work;
     const bool quiet = e.alive && !e.is_missile && !e.land_base && e.vertical.domain == OperatingDomain::Surface &&
@@ -660,7 +674,8 @@ void Simulation::repair_equipment(Entity& e) {
     else if (state.bridge_degraded) { state.bridge_degraded = false; state.bridge_helm = {}; restored = "bridge"; }
     else if (state.rudder_disabled || state.rudder_jammed) {
         state.rudder_disabled = state.rudder_jammed = false; state.next_unjam_sec = -1.0; restored = "steering";
-    } else {
+    } else if (!state.cic_destroyed && state.radio_disabled) { state.radio_disabled = false; restored = "radio equipment"; }
+    else {
         const auto put_back = [&](auto& live, auto& disabled) {
             if (disabled.empty()) return false;
             restored = disabled.back().name;
@@ -747,5 +762,79 @@ void Simulation::run_scripted_damage() {
         event.applied = true;
         if (Entity* e = find_by_id(event.target_id); e && e->alive && !e->is_missile)
             apply_hull_damage(*e, std::min(event.points, static_cast<double>(std::max(0, e->dp))), "Scenario event");
+    }
+}
+
+void Simulation::update_damage_assistance(Entity& e) {
+    auto& state = e.damage;
+    if (state.fire_pct <= 0.0 || e.is_submarine || e.vertical.domain != OperatingDomain::Surface ||
+        state.abandoned() || e.speed_kts > 8.0) {
+        state.damage_helper_id = 0; state.assistance_since_sec = -1.0; return;
+    }
+    const auto eligible = [&](const Entity& other) {
+        return other.id != e.id && other.side == e.side && other.alive && !other.is_missile &&
+            !other.land_base && !other.is_submarine && other.vertical.domain == OperatingDomain::Surface &&
+            !other.damage.abandoned() && !other.damage.power_out && other.damage.fire_pct <= 0.0 &&
+            other.damage.flood_pct <= 0.0 && other.max_dp > 0 && other.dp > other.max_dp / 2 &&
+            other.speed_kts <= 8.0 && std::abs(e.speed_kts - other.speed_kts) <= 1.0 &&
+            (e.speed_kts < 1.0 || std::abs(std::remainder(e.heading_deg - other.heading_deg, 360.0)) <= 15.0) &&
+            geo::distance(e, other) <= 0.12;
+    };
+    const Entity* helper = state.damage_helper_id ? find_by_id(state.damage_helper_id) : nullptr;
+    if (helper && eligible(*helper)) return;
+    state.damage_helper_id = 0; state.assistance_since_sec = -1.0;
+    for (const auto& other : entities) if (eligible(other)) {
+        state.damage_helper_id = other.id; state.assistance_since_sec = sim_time;
+        tell_damage(e, "DAMAGE CONTROL", std::string(other.name) + " alongside, preparing firefighting assistance");
+        break;
+    }
+}
+
+void Simulation::airburst_damage(Entity& e, double effort) {
+    if (!e.alive || e.damage.abandoned()) return;
+    const int hits = game_damage::fragment_credit(e.damage.fragment_credit, effort);
+    if (hits > 0) fragments(e, hits, {"airburst"});
+}
+
+void Simulation::check_equipment_breakdown(Entity& e) {
+    auto& state = e.damage;
+    if (!equipment_breakdowns || e.land_base || e.is_missile || !e.alive || state.abandoned() ||
+        e.vertical.domain == OperatingDomain::Air || sim_time < state.next_breakdown_sec) return;
+    state.next_breakdown_sec = sim_time + 24.0 * 3600.0;
+    std::vector<std::string> report;
+    // One daily check for each working system. A breakdown disables hardware
+    // without exploding ammunition or inflicting structural damage.
+    if (e.base_max_speed_kts > 0.0 && state.engineering == 0 && damage_die(e, 100) == 1)
+        engineering_hit(e, report);
+    const auto disable = [&](auto& live, auto& disabled) {
+        for (size_t i = 0; i < live.size();) {
+            if (damage_die(e, 100) != 1) { ++i; continue; }
+            report.push_back(std::string(live[i].name) + " unavailable");
+            disabled.push_back(std::move(live[i]));
+            live.erase(live.begin() + static_cast<std::ptrdiff_t>(i));
+        }
+    };
+    if (state.sensors_fitted < 0) state.sensors_fitted = sensor_count(e);
+    disable(e.radars, e.repair_radars);
+    disable(e.sonars, e.repair_sonars);
+    disable(e.esm_receivers, e.repair_esm);
+    disable(e.detectors.infrared, e.repair_infrared);
+    for (size_t i = 0; i < e.weapon_inventory.size(); ++i) {
+        auto& item = e.weapon_inventory[i];
+        if (item.mounts_left <= 0 || damage_die(e, 100) != 1) continue;
+        int mount = item.mounts_left - 1;
+        if (!item.arcs.empty()) {
+            const auto it = std::find_if(item.arcs.begin(), item.arcs.end(), [](const auto& arc) { return !arc.wrecked; });
+            if (it == item.arcs.end()) continue;
+            mount = static_cast<int>(it - item.arcs.begin()); it->wrecked = true;
+        }
+        --item.mounts_left;
+        e.repair_mounts.emplace_back(static_cast<int>(i), mount);
+        report.push_back(item.name + " mount unavailable");
+    }
+    if (!report.empty()) {
+        state.next_repair_sec = -1.0;
+        sensors_changed(e); weapons_changed(e); update_speed_limit(e);
+        for (const auto& message : report) tell_damage(e, "BREAKDOWN", message);
     }
 }
