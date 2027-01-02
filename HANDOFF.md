@@ -96,7 +96,6 @@ Detection, classification and identification change only where they break the ga
 | S10 | Aircraft that find the place of a radar by themselves. No such set is in the catalogue yet. | 5.3.1 | M |  |  |
 | S11 | Height limits of airborne radars; over-the-horizon radars. W6 needs the second. | 5.2.5, 5.2.6 | M |  |  |
 | S12 | Sighting targets on land, local squalls, smoke from funnels. X1 needs the first. | 5.8.5, 5.8.6.3, 5.8.11 | S |  |  |
-| S13 | Sonar hears through islands and headlands on its direct path (found while S4 was built). `LandSight` in `shared/game_land_sight.hpp` knows where land lies. | 5.4 | S |  | Changes submarine play near the coast |
 
 ### Movement
 
@@ -315,7 +314,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 |---|---|---|---|
 | 2–3 Turn, ships and submarines | Yes | Nearly all | M1–M3 |
 | 4 Aircraft and missile movement | Yes | Most | A6–A8, A26 |
-| 5 Detection | Yes | Most | S5–S8, S10–S13 |
+| 5 Detection | Yes | Most | S5–S8, S10–S12 |
 | 6 Combat systems and fire control | Yes | All of it that fits real time: GR-082 to GR-084 | F5 |
 | 7 Weapons | Yes | Guidance, arcs, waypoints, pop-up, wakes, reattack and speeds of torpedoes | W22, W23 |
 | 8 Surface warfare | First look | Point defense, gunnery, missiles, torpedoes | W3–W6, W25, W26 |
@@ -541,6 +540,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2027-01-01 | Claude, for Dale (Harpoon sources) | A12 (GR-017): aircraft drop homing torpedoes at no more than half their full speed, and the computer's pilots slow down for it. Protocol 110. |
 | 2027-01-01 | Claude, for Dale (Harpoon sources) | W28 (GR-018): submerged boats fire missiles only at 3 to 10 kt, and computer captains slow down for it. Protocol 111. |
 | 2027-01-02 | Claude, for Lunhoa (mines session) | Mines, stage 3 (X4, GR-129), and with it all of X4: torpedo, rocket, mobile and antenna mines, controlled fields, `mine_work` in scenarios, the computer sweeps ahead and switches fields, minefields in the Scenario Editor, *Mines off Kildin, 1989*. Ships wait where land leaves no way round mines. Protocol 112. Catalogue ids 999000310 to 999000312. |
+| 2027-01-02 | Claude, for Dale (Harpoon sources) | S13 (GR-022): land stops sound, for every sonar and sonobuoy. |
 
 - Norway aviation follow-up (PR #269): IDs 999000536–999000578 allocated; unused 579–599 released on merge. Historical period carrier, land and maritime aircraft, facilities, four submarine classes, mine and free bombs added; depth-charge runtime omitted pending ASW engine work. Sources and limitations in [catalogue notes](docs/NORWAY_1940_CATALOG.md). No shared engine code changed.
 

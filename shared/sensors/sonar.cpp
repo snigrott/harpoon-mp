@@ -10,6 +10,7 @@ void Simulation::sonar_conditions_between(const Entity& observer, const Entity& 
     result.thermal_layer = thermal_layer;
     result.sonar = sonar_conditions;
     set_water_between(result.sonar, observer.lon, observer.lat, target.lon, target.lat);
+    result.sonar.land_between = !observer.sonars.empty() && !target.land_base && land_stops_sound(geo::place(observer), geo::place(target));
     if (const auto memory = sonar_memory.find({observer.id, target.id}); memory != sonar_memory.end()) {
         const auto turn = [&](double time) {
             return sonar_sensor::turn_of(target.id, observer.id, time);

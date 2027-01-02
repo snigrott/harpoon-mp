@@ -110,6 +110,10 @@ is reported as a torpedo.
 - The Ka-27 sonar uses CMO record 2397, as listed in a search result; the site
   itself had closed.
 
+## Land
+
+Land stops sound, on every path and both ways: no passive contact, no echo, no intercepted ping, for ships, boats, dipping sonars and sonobuoys alike. Height does not count, as it does for radar ([GR-120](GR-120-land-that-blocks-radar.md)). The land has to be half a mile wide on the line between the two (PROVISIONAL): sound bends round rocks and islets, and the map is no finer. Harpoon V has no rule for it. Sonar range rings do not show the gaps, and torpedoes are not covered.
+
 ## Not modelled
 
 Sonobuoys, MAD, wake sensors, noise jammers, explosions, mobile decoys, passive

@@ -30,6 +30,7 @@ inline constexpr int PINGING_NOISE = 8;
 // and gives no convergence zones or bottom bounce.
 struct Conditions {
     double water_depth_m = 0.0;
+    bool land_between = false;   // Then nothing is heard, on any path.
     double path_depth_m = -1.0; // Shallowest on the way of a long path; below zero, as water_depth_m.
     int shipping = 0; // 0 light, 1 moderate, 2 heavy.
     int rain = 0;     // 0 none to 4 torrential.

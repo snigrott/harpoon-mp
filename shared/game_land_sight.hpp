@@ -1,5 +1,5 @@
 #pragma once
-// GR-120: whether land stands between two places, for radar, radio and eyes. Heights come from the map of
+// GR-120: whether land stands between two places, for radar, radio and eyes, and for sound in the water (GR-022). Heights come from the map of
 // GR-053, one value for each square mile, and the coastline says what of it is sea: it knows fjords and
 // sounds that the heights call land.
 #include "game_coastline.hpp"
@@ -61,6 +61,26 @@ public:
             if (tile.highest_m <= std::max(0.0, lowest)) { at += std::max(STEP_NM, tile.to_edge_nm(here)); continue; }
             const double ground = tile.cells[tile.cell(here)];
             if (ground > 0.0 && ground > line_m(at)) return true;
+            at += STEP_NM;
+        }
+        return false;
+    }
+
+    // Sound in the water: height does not matter, any land stops it. It bends round rocks and islets, which the map does not
+    // know well either, so the land has to be this wide on the way.
+    static constexpr double STOPS_SOUND_NM = 0.5;
+    bool stops_sound(geo::Place from, geo::Place to) const {
+        const double nm = geo::distance(from, to);
+        const double begin = ground_m(from) > 0.0 ? OVER_LAND_NM : AT_SEA_NM, end = nm - (ground_m(to) > 0.0 ? OVER_LAND_NM : AT_SEA_NM);
+        const auto way = geo::offset(from, to);
+        double land_since = -1.0;
+        for (double at = begin; at <= end;) {
+            const geo::Place here = geo::moved(from, way * (at / nm));
+            const Tile& tile = tile_at(here);
+            if (tile.cells.empty()) { land_since = -1.0; at += std::max(STEP_NM, tile.to_edge_nm(here)); continue; }
+            if (tile.cells[tile.cell(here)] == 0) land_since = -1.0;
+            else if (land_since < 0.0) land_since = at;
+            else if (at - land_since >= STOPS_SOUND_NM) return true;
             at += STEP_NM;
         }
         return false;

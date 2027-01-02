@@ -30,4 +30,4 @@ The code is in [game_land_sight.hpp](../shared/game_land_sight.hpp), and `Simula
 - Ground clutter behind a target near the shore (5.2.9.3) still comes only from the screens of a scenario ([GR-004](GR-004-sensor-environment.md)). Those screens still work, besides the real land.
 - Range rings do not show the gaps ([GR-023](GR-023-range-rings.md)).
 - The computer does not hide behind land on purpose.
-- Sonar is not covered: on the direct path it still hears through land.
+- Sonar has a rule of its own: any land stops it ([GR-022](GR-022-sonar-detection.md#land)).

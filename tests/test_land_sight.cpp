@@ -1,3 +1,4 @@
+// GR-022: land stops sound.
 // GR-120: land hides what is behind it from radar, radar warning receivers, radio and eyes.
 #include "miles.hpp"
 #include "sim_core.hpp"
@@ -102,14 +103,14 @@ Json unit(int id, int record, const char* side, double x, double altitude = -1.0
     if (altitude >= 0.0) j["altitude_m"] = altitude;
     return j;
 }
-void load(Simulation& sim, Json units, bool land = true) {
+void load(Simulation& sim, Json units, bool land = true, bool deaf = true) {
     miles::map = {};
     const Json rules{{"weapons_air", "hold"}, {"weapons_surface", "hold"}, {"weapons_subsurface", "hold"}, {"radar", "active"}};
     const Json file{{"schema_version", "1.1"}, {"time", {{"start_time_utc", "2026-06-09T12:00:00Z"}}},
         {"environment", {{"sea_state", 1}, {"game_surface_horizon_scale_nm", HORIZON_NM}}}, {"units", std::move(units)}, {"sides", Json::array({
         {{"id", "BLUE"}, {"relations", {{"RED", "hostile"}}}, {"rules_of_engagement", rules}}, {{"id", "RED"}, {"relations", {{"BLUE", "hostile"}}}, {"rules_of_engagement", rules}}})}};
     if (!miles::load_json(sim, file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
-    for (auto& e : sim.entities) e.sonars.clear(); // Sound is not what this is about.
+    if (deaf) for (auto& e : sim.entities) e.sonars.clear(); // Sound is not what this is about.
     if (land) sim.use_land_heights(ridge());
 }
 const Entity& at(const Simulation& sim, uint32_t id) { for (const auto& e : sim.entities) if (e.id == id) return e; CHECK(false); std::abort(); }
@@ -142,6 +143,35 @@ void aircraft() {
     }
 }
 
+// GR-022: sound goes round nothing wider than half a mile, however high it is or deep the boat.
+void sound() {
+    miles::map = {};
+    const LandSight sight(ridge(), nullptr);
+    const auto at = [](double x, double y = 0.5) { return miles::at(x, y); };
+    CHECK(sight.stops_sound(at(35), at(50)) && sight.stops_sound(at(50), at(35)) && sight.stops_sound(at(0), at(200)));
+    CHECK(!sight.stops_sound(at(10), at(39)) && !sight.stops_sound(at(46), at(80)) && !sight.stops_sound(at(30), at(30)));
+    CHECK(!LandSight(nullptr, nullptr).stops_sound(at(35), at(50)));
+    const LandSight norway(world(), coast());
+    CHECK(norway.stops_sound({3.0, 61.1}, {7.15, 62.12}) && !norway.stops_sound({3.0, 61.1}, {2.5, 61.5}));
+    CHECK(!norway.stops_sound({6.0, 61.13}, {6.2, 61.12})); // Along the Sognefjord.
+    for (const bool land : {false, true}) {
+        Simulation sim;
+        load(sim, Json::array({unit(1, PERRY, "BLUE", 39), unit(2, SLAVA, "RED", 46)}), land, false);
+        auto& hunter = const_cast<Entity&>(::at(sim, 1)); auto& cruiser = const_cast<Entity&>(::at(sim, 2));
+        cruiser.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Noisy;
+        CHECK(!hunter.sonars.empty());
+        const auto water = sim.evaluate_detection_environment(hunter, cruiser);
+        CHECK(water.sonar.land_between == land);
+        double heard = 0.0, echo = 0.0;
+        for (auto sonar : hunter.sonars) {
+            sonar.mounting = game_sonar::Mounting::AllRound;
+            if (sonar.passive_capable) { const auto look = sonar_sensor::passive_look(hunter, cruiser, sonar, 7.0, 0.0, water, {}); heard = std::max({heard, look.direct, look.zone}); }
+            if (sonar.active_capable) echo = std::max(echo, sonar_sensor::active_chance(hunter, cruiser, sonar, 7.0, water));
+        }
+        CHECK((heard > 0.0) == !land && (echo > 0.0) == !land);
+    }
+}
+
 void speed() {
     const LandSight sight(world(), coast());
     const auto run = [&](int count) {
@@ -154,6 +184,12 @@ void speed() {
     const double first = run(2000), later = run(20000);
     std::printf("a look: %.1f us, the first ones %.1f us\n", later, first);
     CHECK(later < 500.0);
+    const auto begin = std::chrono::steady_clock::now();
+    int stopped = 0;
+    for (int i = 0; i < 20000; ++i) stopped += sight.stops_sound({2.0 + (i % 37) * 0.1, 60.0 + (i % 53) * 0.05}, {4.0 + (i % 41) * 0.05, 60.5 + (i % 29) * 0.05});
+    const double sound_us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - begin).count() / 20000;
+    std::printf("sound: %.1f us, %d stopped\n", sound_us, stopped);
+    CHECK(stopped > 0 && sound_us < 500.0);
 }
 }
 
@@ -164,6 +200,7 @@ int main() {
     bases();
     ships();
     aircraft();
+    sound();
     speed();
     std::puts("land sight: ok");
 }
