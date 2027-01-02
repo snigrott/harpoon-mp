@@ -146,6 +146,86 @@ void refused_torpedoes() {
     }
 }
 
+// GR-070: a failed fire order must not disclose the true domain. The
+// sensor picture is held constant while the target's actual domain differs.
+void domain_rejection_privacy() {
+    const int slava = ship_named("slava_project_1164_atlant.json"), tanker = ship_named("generic_large_oil_tanker.json");
+    for (const Side side : {Side::Red, Side::Blue}) {
+        const bool red = side == Side::Red;
+        Game g(Json::array({unit(1, slava, red ? "RED" : "BLUE", 0, 0, 90, 0),
+                            unit(2, tanker, red ? "BLUE" : "RED", 4, 0, 0, 0)}));
+        g.run(120.0);
+        Entity& ship = g.at(1);
+        Entity& target = g.at(2);
+        auto& c = (red ? g.sim.red_contacts : g.sim.blue_contacts).at(2);
+        CHECK(c.fcs_quality >= FireControlQuality::Positional);
+        target.land_base = true; // Hidden, contrary to the existing sensor picture.
+        const Side opposing = red ? Side::Blue : Side::Red;
+        const size_t opponent_count = g.sim.events_for_side(opposing).size(), neutral_count = g.sim.events_for_side(Side::Neutral).size();
+        auto anti_ship = std::find_if(ship.weapon_inventory.begin(), ship.weapon_inventory.end(), [](const auto& w) {
+            return w.category == WeaponInventoryCategory::Missile && !w.surface_to_air && w.role != "asw";
+        });
+        CHECK(anti_ship != ship.weapon_inventory.end());
+        auto& missile = *anti_ship;
+        missile.target_domains = {"surface"};
+        auto verify = [&](const char* expected, const auto& fire) {
+            const auto before = g.sim.events_for_side(side).size();
+            const auto server_before = g.sim.event_log.size();
+            fire();
+            const auto& events = g.sim.events_for_side(side);
+            CHECK(events.size() == before + 1 && g.sim.event_log.size() == server_before + 1);
+            CHECK(events.back().text.find(expected) != std::string::npos);
+            CHECK(events.back().text.find("land targets") == std::string::npos);
+            CHECK(g.sim.event_log.back().find("is not rated for land targets") != std::string::npos);
+            CHECK(g.sim.events_for_side(opposing).size() == opponent_count && g.sim.events_for_side(Side::Neutral).size() == neutral_count);
+        };
+        const auto launch = [&] { CHECK(!g.sim.launch_single_missile(ship, target, missile, false)); };
+        c.classified = false; c.contact_type = "unknown";
+        verify("no valid firing solution", launch);
+        c.classified = true; c.contact_type = "surface";
+        verify("no valid firing solution", launch); // Wrong assessment does not reveal what the target really is.
+        c.contact_type = "air";
+        verify("contact classified air", launch); // Explain the side's assessment, not land.
+        c.contact_type = "land";
+        verify("contact classified land", launch); // Already known, so not a leak.
+        c.contact_type = "unknown"; c.classified = false;
+        // The GR-017 path for torpedoes and SAMs must use the same reporting boundary.
+        WeaponInventoryItem torpedo = missile;
+        torpedo.category = WeaponInventoryCategory::Torpedo;
+        torpedo.target_domains = {"surface"};
+        torpedo.supported_by_current_employment_model = true;
+        verify("no valid firing solution", [&] {
+            CHECK(!g.sim.launch_gr017_weapon(ship, target, torpedo, Munition::Torpedo, false));
+        });
+        // Direct gun order, selecting the actual gun through its client slot.
+        auto gun = std::find_if(ship.weapon_inventory.begin(), ship.weapon_inventory.end(), [&](const auto& w) {
+            return w.category == WeaponInventoryCategory::Gun && w.catalogue_id == ship.gun_catalogue_id;
+        });
+        CHECK(gun != ship.weapon_inventory.end());
+        gun->target_domains = {"surface"}; gun->cooldown_sec = 0.0;
+        CommandPacket cmd{}; cmd.controlled_id = ship.id; cmd.target_contact_handle = c.public_handle;
+        cmd.fire_missile = 1; cmd.weapon_slot = 2;
+        const auto before = g.sim.events_for_side(side).size();
+        const auto server_before = g.sim.event_log.size();
+        CHECK(g.sim.give_order(side, cmd));
+        g.sim.tick(0.25);
+        const auto& events = g.sim.events_for_side(side);
+        bool gun_rejected = false, truth_logged = false;
+        for (size_t i = before; i < events.size(); ++i)
+            if (events[i].text.find("GUNFIRE REJECTED") != std::string::npos) {
+                CHECK(events[i].text.find("land targets") == std::string::npos);
+                gun_rejected = true;
+            }
+        for (size_t i = server_before; i < g.sim.event_log.size(); ++i)
+            if (g.sim.event_log[i].find("GUNFIRE REJECTED") != std::string::npos)
+                truth_logged |= g.sim.event_log[i].find("is not rated for land targets") != std::string::npos;
+        CHECK(gun_rejected && truth_logged);
+        const auto orders = g.sim.player_orders.since(side, 0);
+        CHECK(!orders.empty() && orders.back().status == order_log::Status::Refused &&
+              orders.back().result.find("land targets") == std::string::npos);
+    }
+}
+
 void mirrored_esm() {
     const int krivak = ship_named("krivak_i_project_1135.json");
     std::vector<double> errors[2];
@@ -313,7 +393,7 @@ void breaking_up() {
 } // namespace
 
 int main() {
-    command_guidance(); ship_torpedo(); refused_torpedoes(); mirrored_esm(); same_moment(); losses(); breaking_up();
+    command_guidance(); ship_torpedo(); refused_torpedoes(); domain_rejection_privacy(); mirrored_esm(); same_moment(); losses(); breaking_up();
     std::puts("weapon guidance: ok");
     return 0;
 }

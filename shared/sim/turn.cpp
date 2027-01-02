@@ -178,9 +178,17 @@ void Simulation::log_event(const char* fmt, ...) {
     std::snprintf(full, sizeof(full), "[T+%06.1fs] %s", sim_time, msg);
     event_log.emplace_back(full);
     last_event_line = full;
-    if (answer && std::string_view(msg).rfind("HELM", 0) == 0 &&
-        std::string_view(msg).find(std::string("[") + side_str(answer->side) + "]") != std::string_view::npos) answer->hear(msg); // About the unit itself.
-    else if (answer && std::string_view(msg).find("REJECTED: ") != std::string_view::npos) answer->refused = true;
+    // Ownership is the tag immediately following the event category, never
+    // a substring of a unit name, weapon name or other report text.
+    const std::string_view body_view(msg);
+    const auto separator = body_view.find(": ");
+    const auto owner = separator == std::string_view::npos ? std::string_view{} : body_view.substr(separator + 2);
+    const auto belongs_to = [&](Side side) {
+        return owner.starts_with(std::string("[") + side_str(side) + "] ");
+    };
+    if (answer && belongs_to(answer->side) && body_view.starts_with("HELM")) answer->hear(msg);
+    else if (answer && belongs_to(answer->side) && body_view.find("REJECTED: ") != std::string_view::npos)
+        answer->refused = true;
 
     // Only side-owned, non-target-disclosing system messages may be
     // forwarded verbatim. Enemy launches, impacts, seeker identities and
@@ -198,8 +206,7 @@ void Simulation::log_event(const char* fmt, ...) {
         body.rfind("LAUNCH REJECTED:", 0) == 0;
     if (safe_own_event) {
         for (Side side : {Side::Blue, Side::Red, Side::Neutral}) {
-            const std::string tag = std::string("[") + side_str(side) + "]";
-            if (body.find(tag) != std::string::npos) {
+            if (belongs_to(side)) {
                 // Rejection diagnostics may mention an authoritative
                 // "target #<entity-id>". Replace it with the viewer's
                 // side-local designation before forwarding.
@@ -225,6 +232,7 @@ void Simulation::log_event(const char* fmt, ...) {
                     }
                 }
                 queue_side_event(side, client_line);
+                break;
             }
         }
     }
@@ -241,9 +249,12 @@ void Simulation::log_side_sensor_event(Side viewer_side,
                   sim_time, server_message.c_str());
     event_log.emplace_back(server_full);
     last_event_line = server_full;
-    if (viewer_side == Side::Blue) blue_client_event_line = client_full;
-    else if (viewer_side == Side::Red) red_client_event_line = client_full;
-    else neutral_client_event_line = client_full;
+    // The legacy snapshot field must not bypass the routine-event filter.
+    if (!player_log::routine(client_full)) {
+        if (viewer_side == Side::Blue) blue_client_event_line = client_full;
+        else if (viewer_side == Side::Red) red_client_event_line = client_full;
+        else neutral_client_event_line = client_full;
+    }
     queue_side_event(viewer_side, client_full);
 }
 

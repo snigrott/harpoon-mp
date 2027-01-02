@@ -1058,8 +1058,7 @@ void Simulation::apply_planned_actions(Side side, const CommandPacket& cmd) {
                               side_str(side), selected->name.c_str());
                 else if (!game_weapon_employment::lists(selected->target_domains,
                                                         target_domain(*target)))
-                    log_event("GUNFIRE REJECTED: [%s] %s is not rated for %s targets",
-                              side_str(side), selected->name.c_str(), target_domain(*target));
+                    log_weapon_domain_rejection("GUNFIRE REJECTED", *ship, *selected, *target);
                 else if (const auto aim = aim_gun(*ship, *selected, *target, d); !aim.possible())
                     log_event("GUNFIRE REJECTED: [%s] %s %s", side_str(side), selected->name.c_str(), aim.refusal.c_str());
                 else if (const auto refusal = arc_refusal(*ship, *selected, target->id); !refusal.empty())

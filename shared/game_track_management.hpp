@@ -759,7 +759,8 @@ void process(Side viewer_side, const char* side_label,
             std::snprintf(client_msg, sizeof(client_msg), observation.magnetic ? "MAGNETIC CONTACT [%s]: %s" : "ACTIVE SONAR ECHO [%s]: %s — sensor %d",
                 side_label, designation.c_str(), observation.sensor_id);
             std::snprintf(server_msg, sizeof(server_msg),
-                "ACTIVE SONAR ECHO [%s]: %s — observer #%u sensor %d [ENTITY #%u TRUE: %s]",
+                observation.magnetic ? "MAGNETIC CONTACT [%s]: %s — observer #%u sensor %d [ENTITY #%u TRUE: %s]" :
+                    "ACTIVE SONAR ECHO [%s]: %s — observer #%u sensor %d [ENTITY #%u TRUE: %s]",
                 side_label, designation.c_str(), observation.observer_id,
                 observation.sensor_id, target.id, target.name);
             log_side_sensor_event(viewer_side, client_msg, server_msg);
@@ -1061,11 +1062,33 @@ void process(Side viewer_side, const char* side_label,
                     target.id, nato.c_str(), target.name, radar_range);
             } else if (contact.kind == ContactKind::SonarFix && sonar_fix.valid) {
                 std::snprintf(client_msg, sizeof(client_msg),
-                    "PASSIVE SONAR [%s]: ACQUIRED POSITIONAL FIX (2 observing platforms)", side_label);
+                    "SONAR FIX [%s]: ACQUIRED %s via PASSIVE SONAR FIX (2 bearings)", side_label, client_target.c_str());
                 std::snprintf(server_msg, sizeof(server_msg),
                     "PASSIVE SONAR [%s]: POSITIONAL FIX observers #%u and #%u [ENTITY #%u TRUE: %s]",
                     side_label, sonar_fix.first.observer_id, sonar_fix.second.observer_id,
                     target.id, target.name);
+            } else if (contact.kind == ContactKind::ActiveSonarEcho && active_echo) {
+                // Magnetic and active sonar positions share a track kind, but
+                // neither is an ESM bearing. Use the actual reporting evidence.
+                const char* platform_name = "Own sensor";
+                const char* sensor_name = active_echo->magnetic ? "Magnetic detector" :
+                    active_echo->buoy ? "Active sonobuoy" : "Sonar";
+                for (const auto& entity : entities) {
+                    if (entity.id != active_echo->observer_id || entity.side != viewer_side) continue;
+                    platform_name = entity.name;
+                    if (!active_echo->magnetic && !active_echo->buoy)
+                        for (const auto& fitted : entity.sonars)
+                            if (fitted.sensor_id == active_echo->sensor_id && fitted.name[0]) sensor_name = fitted.name;
+                    break;
+                }
+                const char* method = active_echo->magnetic ? "MAGNETIC DETECTION" : "ACTIVE SONAR";
+                std::snprintf(client_msg, sizeof(client_msg),
+                    "%s / %s: ACQUIRED %s via %s",
+                    platform_name, sensor_name, client_target.c_str(), method);
+                std::snprintf(server_msg, sizeof(server_msg),
+                    "%s / %s [SENSOR ID %d]: ACQUIRED #%u %s [TRUE: %s] via %s",
+                    platform_name, sensor_name, active_echo->sensor_id, target.id,
+                    nato.c_str(), target.name, method);
             } else if (contact.kind == ContactKind::VisualSighting && prepared.visual) {
                 const auto& sighting = *prepared.visual;
                 const char* platform_name = "UNKNOWN PLATFORM";
@@ -1112,7 +1135,7 @@ void process(Side viewer_side, const char* side_label,
                     "%s / %s: ACQUIRED #%u %s [TRUE: %s] via %s (LOB %.1f deg)",
                     platform_name, sonar_name, target.id, nato.c_str(), target.name, method,
                     observation.measured_bearing_deg);
-            } else {
+            } else if ((contact.kind == ContactKind::EsmLob || contact.kind == ContactKind::PassiveFix) && esm_count > 0) {
                 const Entity* esm1 = nullptr;
                 const Entity* esm2 = nullptr;
                 for (const auto& entity : entities) {
@@ -1146,6 +1169,11 @@ void process(Side viewer_side, const char* side_label,
                         "%s / %s: ACQUIRED #%u %s [TRUE: %s] via PASSIVE ESM (LOB %.1f deg)",
                         p1, s1, target.id, nato.c_str(), target.name, br1);
                 }
+            } else {
+                // Never manufacture a bearing or name a sensor without evidence.
+                std::snprintf(client_msg, sizeof(client_msg), "ACQUIRED [%s]: %s", side_label, client_target.c_str());
+                std::snprintf(server_msg, sizeof(server_msg), "ACQUIRED [%s]: #%u %s [TRUE: %s]",
+                    side_label, target.id, nato.c_str(), target.name);
             }
             log_side_sensor_event(viewer_side, client_msg, server_msg);
         }

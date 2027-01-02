@@ -26,7 +26,6 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | **ChatGPT — Helicopter sonobuoys** | GR-110 loadout follow-up; shared Ka-27 training/default profile and regression check | `catalogue/active-helicopter-sonobuoys` | Data and sonobuoy test only; no ASW engine changes |
 | **ChatGPT — Server startup** | Nothing open | None | SM1–SM8 complete; startup modernization done |
 | **ChatGPT — Norway 1940** | N1; period Norwegian naval catalogue, linked records, images and scenario data; IDs 999000579–599 reserved | `catalogue/norway-naval-n1` | First batch in PR #289; remaining six hull profiles pending; no shared engine changes; N2/N3 follow N1 |
-| **ChatGPT — Fog of war** | Player event privacy and rejection-information leak (GR-070) | `player-event-privacy` | Reviewing event routing and adding regression coverage; coordinate launch/orders changes with other work |
 | **Weapons** (Dale's chat "Version 2.7 fixes") | Nothing at the moment | None open | A4, E1 and E4 are done |
 | **Mines** | Nothing at the moment | None open | X4 is done: all three stages |
 | **Lunhoa's Claude** | Sounds, see [below](#sounds) | None open | Waits for the recordings |
@@ -168,6 +167,8 @@ Detection, classification and identification change only where they break the ga
 | C11 | Use groups, for example to attack together (GR-098) |  |  |  |  |
 
 ### Playing the game
+
+- Player event privacy (GR-070): the `player-event-privacy` PR fixes true-domain rejection text, exact side routing, repeated sonar/magnetic reports and incorrect ESM acquisition messages.
 
 | Item | What is left | Rule | Size | Who | Notes |
 |---|---|---|---|---|---|
@@ -508,6 +509,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 ## Log
 
+
 | Date | Who | What |
 |---|---|---|
 | 2027-01-01 | ChatGPT — Scenario unit names | USS Napier selection (GR-111), PR #309; existing scenarios unchanged. |
@@ -544,6 +546,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 | 2027-01-01 | Claude, for Dale (Harpoon sources) | W28 (GR-018): submerged boats fire missiles only at 3 to 10 kt, and computer captains slow down for it. Protocol 111. |
 | 2027-01-02 | Claude, for Lunhoa (mines session) | Mines, stage 3 (X4, GR-129), and with it all of X4: torpedo, rocket, mobile and antenna mines, controlled fields, `mine_work` in scenarios, the computer sweeps ahead and switches fields, minefields in the Scenario Editor, *Mines off Kildin, 1989*. Ships wait where land leaves no way round mines. Protocol 112. Catalogue ids 999000310 to 999000312. |
 | 2027-01-02 | Claude, for Dale (Harpoon sources) | S13 (GR-022): land stops sound, for every sonar and sonobuoy. |
+| 2027-01-02 | ChatGPT — Fog of war | GR-070: corrected active sonar acquisitions and diagnostic-only echoes; scoped event routing and weapon rejection reports. Focused order_log and weapon_guidance tests passed before latest D3 merge; quick CI verifies combined branch. |
 
 - Norway aviation follow-up (PR #269): IDs 999000536–999000578 allocated; unused 579–599 released on merge. Historical period carrier, land and maritime aircraft, facilities, four submarine classes, mine and free bombs added; depth-charge runtime omitted pending ASW engine work. Sources and limitations in [catalogue notes](docs/NORWAY_1940_CATALOG.md). No shared engine code changed.
 

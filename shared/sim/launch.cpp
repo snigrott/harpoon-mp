@@ -12,6 +12,25 @@ bool Simulation::rated_against(const Entity& ship, const WeaponInventoryItem& we
         contact->estimated_speed_kts <= 3.0 * game_low_flight::HOVER_KTS && game_weapon_employment::lists(weapon.target_domains, "surface");
 }
 
+// GR-070: the actual target domain is a server diagnostic, not a player's
+// firing report. Even a wrong classification must not be corrected by the
+// text of a refused order. Explain only incompatibility with an assessed domain.
+void Simulation::log_weapon_domain_rejection(const char* action, const Entity& ship,
+                                             const WeaponInventoryItem& weapon, const Entity& target) {
+    const SideContact* contact = contact_for(ship.side, target.id);
+    const std::string prefix = std::string(action) + ": [" + side_str(ship.side) + "] " + weapon.name;
+    std::string why = " has no valid firing solution for this contact";
+    if (contact && contact->classified) {
+        const std::string domain = game_auto_classification::domain_of(contact->contact_type);
+        const std::string assessed = domain == "submarine" ? "subsurface" : domain;
+        if ((assessed == "surface" || assessed == "subsurface" || assessed == "air" || assessed == "land") &&
+            !game_weapon_employment::lists(weapon.target_domains, assessed.c_str()))
+            why = " is not rated for a contact classified " + contact->contact_type;
+    }
+    log_side_sensor_event(ship.side, prefix + why,
+        prefix + " is not rated for " + target_domain(target) + " targets");
+}
+
 // 4.5.2, 4.5.3: what an aircraft cannot let go of so near the ground.
 const char* Simulation::low_launch_refusal(const Entity& e, const WeaponInventoryItem& weapon) {
     using game_low_flight::Where;
@@ -177,7 +196,8 @@ std::string Simulation::tube_refusal(const Entity& ship, const WeaponInventoryIt
 }
 
 std::string Simulation::gr017_refusal(const Entity& ship, const Entity& target,
-                          const WeaponInventoryItem& weapon, Munition kind, bool bearing_only, bool plotted) const {
+                          const WeaponInventoryItem& weapon, Munition kind, bool bearing_only, bool plotted, bool* domain_mismatch) const {
+    if (domain_mismatch) *domain_mismatch = false;
     namespace rules = game_weapon_employment;
     if (ship.crash_diving) return "cannot fire during a crash dive";
     if (ship.weapons_out() || weapon.mounts_left <= 0) return "is out of action";
@@ -205,8 +225,10 @@ std::string Simulation::gr017_refusal(const Entity& ship, const Entity& target,
             return "is not rated for a contact classified " + contact->contact_type;
         return arc_refusal(ship, weapon, target.id);
     }
-    if (!rules::lists(weapon.target_domains, target_domain(target)))
+    if (!rules::lists(weapon.target_domains, target_domain(target))) {
+        if (domain_mismatch) *domain_mismatch = true;
         return std::string("is not rated for ") + target_domain(target) + " targets";
+    }
     if (contact->fcs_quality < FireControlQuality::Positional) return "needs a positional track";
     const double range = contact_range_nm(ship.side, ship, target);
     if (range > (kind != Munition::Sam ? weapon.max_range_nm : target.vertical.domain == OperatingDomain::Air
@@ -298,7 +320,8 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
     const bool bearing_only = kind == Munition::Torpedo && weapon.bearing_only_launch && contact &&
         contact->fcs_quality == FireControlQuality::BearingOnly;
     const bool plotted = game_weapon_path::given(path);
-    std::string refusal = gr017_refusal(ship, target, weapon, kind, bearing_only, plotted);
+    bool domain_mismatch = false;
+    std::string refusal = gr017_refusal(ship, target, weapon, kind, bearing_only, plotted, &domain_mismatch);
     if (refusal.empty() && weapon.wire_guided && !bearing_only) { // 6.4.
         const int limit = ship.wire_torpedoes >= 0 ? ship.wire_torpedoes : tracking.wire_torpedoes_of(ship.combat_generation);
         const auto on_wire = std::count_if(entities.begin(), entities.end(), [&](const Entity& e) {
@@ -345,8 +368,10 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
     game_firing_arcs::Mount* tubes = nullptr;
     if (refusal.empty() && straight) refusal = aim_spread(ship, target.id, weapon, *contact, setting, solution, auto_triggered, tubes);
     if (!refusal.empty()) {
-        if (!auto_triggered)
-            log_event("LAUNCH REJECTED: [%s] %s %s", side_str(ship.side), weapon.name.c_str(), refusal.c_str());
+        if (!auto_triggered) {
+            if (domain_mismatch) log_weapon_domain_rejection("LAUNCH REJECTED", ship, weapon, target);
+            else log_event("LAUNCH REJECTED: [%s] %s %s", side_str(ship.side), weapon.name.c_str(), refusal.c_str());
+        }
         return false;
     }
 
@@ -561,10 +586,8 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
         solution.bearing_sigma_deg = bearing->sigma_deg;
     }
 
-    const char* rated_for = target_domain(enemy);
     if (!bearing_only && !rated_against(ship, weapon, enemy)) {
-        if (!auto_triggered) log_event("LAUNCH REJECTED: [%s] %s is not rated for %s targets",
-                  side_str(ship.side), weapon.name.c_str(), rated_for);
+        if (!auto_triggered) log_weapon_domain_rejection("LAUNCH REJECTED", ship, weapon, enemy);
         return false;
     }
 
