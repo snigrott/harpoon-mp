@@ -15,8 +15,10 @@ A sonobuoy is a sonar that stays where it is dropped. It is heard as any other s
 | SH-2F | 10 DIFAR | 5 DICASS |
 | SH-3H | 8 DIFAR | 4 DICASS |
 | Il-38 | 100 RGB-1, 10 RGB-2 | 3 RGB-3 |
-| Ka-27 | 36 RGB-NM-1 | |
+| Ka-27 (also the Chinese tutorial proxy) | 32 RGB-NM-1 | 4 generic active (game proxy) |
 | Ka-25 | 24 RGB-1 | |
+
+The Ka-27 mixed rack is a provisional playability choice, preserving its previously documented 36-buoy total. No specific active model or real-world fit is asserted. Tutorial 3 uses the Ka-27 record as the existing Chinese helicopter proxy, so the shared profile provides the same active-buoy option there and on the Russian helicopter in the default scenario. SH-60B retains its existing active DICASS inventory.
 
 - **With a direction** (DIFAR, VLAD, RGB-2): a bearing, good to about 8°. Two buoys that hear the same boat give its position.
 - **Without a direction** (RGB-1, RGB-NM-1): only that something is near. The contact is drawn beside the buoy with an ellipse as wide as the buoy hears.
