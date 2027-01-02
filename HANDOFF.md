@@ -23,7 +23,6 @@ As of December 31, 2026, 11:15 (Phoenix). GitHub shows one account for all sessi
 | Session | Has | Branch | State |
 |---|---|---|---|
 | **ChatGPT — Helicopter sonobuoys** | GR-110 loadout follow-up; shared Ka-27 training/default profile and regression check | `catalogue/active-helicopter-sonobuoys` | Data and sonobuoy test only; no ASW engine changes |
-| **ChatGPT — Ship sonobuoys and patterns** | GR-110 ship-based buoy receivers and automated aircraft buoy-pattern deployment | `feature/ship-buoy-receivers-patterns` | Shared ASW sensor engine, command/protocol/UI and regression tests |
 | **ChatGPT — Server startup** | Nothing open | None | SM1–SM8 complete; startup modernization done |
 | **ChatGPT — Norway 1940** | N1; period Norwegian naval catalogue, linked records, images and scenario data; IDs 999000579–599 reserved | `catalogue/norway-naval-n1` | First batch in PR #289; remaining six hull profiles pending; no shared engine changes; N2/N3 follow N1 |
 | **ChatGPT — Fog of war** | Player event privacy and rejection-information leak (GR-070) | `player-event-privacy` | Reviewing event routing and adding regression coverage; coordinate launch/orders changes with other work |
@@ -512,6 +511,7 @@ Chapters 2 to 7, 9 and 10 were compared with the code section by section. All 14
 
 | Date | Who | What |
 |---|---|---|
+| 2027-01-02 | ChatGPT — Ship sonobuoys and patterns | Released GR-110 ship-based buoy receivers and automated aircraft buoy-pattern deployment for other agents. No implementation was committed; existing manual aircraft buoy deployment is unchanged. The exploratory branch `feature/ship-buoy-receivers-patterns` is available to reuse or replace. Before implementation, define a data-driven ship receiver fit and multi-receiver report semantics; preserve server-authoritative validation and add pattern-order protocol/UI/tests. |
 | 2027-01-02 | ChatGPT — Damage rules | D1–D5 engine batch merged (#316, #317, #319, #320, #321); earlier #315 also merged. All quick checks passed after radio casualty accounting fix. Ownership released; follow-up limitations listed under Damage. |
 | 2027-01-01 | ChatGPT — Scenario unit names | USS Napier selection (GR-111), PR #309; existing scenarios unchanged. |
 | 2026-12-31 | ChatGPT — Norway 1940 | N0 merged in #281: four-day dispersed scenario and 57 credited platform images; N1 research and source list in catalogue notes. All non-build checks passed; CI pending. N0 ownership released. |
