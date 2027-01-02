@@ -252,7 +252,7 @@ std::string Simulation::gr017_refusal(const Entity& ship, const Entity& target,
     return arc_refusal(ship, weapon, target.id);
 }
 
-// GR-127: aircraft fire at once, and so does a man with a missile on his shoulder. The rest start when their side first has the target.
+// GR-128: aircraft fire at once, and so does a man with a missile on his shoulder. The rest start when their side first has the target.
 double Simulation::reaction_left_sec(const Entity& ship, uint32_t target_id, const WeaponInventoryItem& weapon) const {
     const SideContact* contact = contact_for(ship.side, target_id);
     if (!contact || ship.vertical.domain == OperatingDomain::Air || weapon.payload.man_aimed || !weapon.payload.air_rating) return 0.0;
@@ -385,7 +385,7 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
     shot.munition.intended_target_id = target.id;
     shot.munition.target_domains = weapon.target_domains;
     shot.munition.radar_generation = fighter_radar_generation(ship);
-    if (kind == Munition::Sam && ship.vertical.domain != OperatingDomain::Air) { // GR-127.
+    if (kind == Munition::Sam && ship.vertical.domain != OperatingDomain::Air) { // GR-128.
         shot.munition.from_surface = true;
         shot.munition.bearing_shift_deg = bearing_shift_deg(ship, geo::place(target), target.heading_deg, target.speed_kts);
     }

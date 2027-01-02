@@ -8,7 +8,7 @@
     "url": "https://en.wikipedia.org/wiki/S-125_Neva/Pechora"
   },
   "description": "Medium-range surface-to-air missile of a land battery.",
-  "notes": "Range up to 35 km, usually given as 25 km, and up to 18 km high; warhead 70 kg (Wikipedia, S-125). ESTIMATED: speed as an average of about Mach 2.5, smallest range, chance of a hit as in GR-017, damage by the formula of GR-026. 2027-01-01 (GR-127): rating 1.0 and generation 2 ESTIMATED, like the Terrier and Tartar of its years.",
+  "notes": "Range up to 35 km, usually given as 25 km, and up to 18 km high; warhead 70 kg (Wikipedia, S-125). ESTIMATED: speed as an average of about Mach 2.5, smallest range, chance of a hit as in GR-017, damage by the formula of GR-026. 2027-01-01 (GR-128): rating 1.0 and generation 2 ESTIMATED, like the Terrier and Tartar of its years.",
   "game_attributes": {
     "target_domains": [
       "air"

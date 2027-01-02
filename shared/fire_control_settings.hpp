@@ -20,7 +20,7 @@ struct Settling {
         return sec_per_nm * std::max(0.0, range_nm - free_nm) * by_generation[static_cast<size_t>(std::clamp(generation, 1, NEWEST_GENERATION) - 1)];
     }
 };
-// GR-127: from the first plot of an aircraft or missile to the first missile fired at it from the surface.
+// GR-128: from the first plot of an aircraft or missile to the first missile fired at it from the surface.
 struct Reaction {
     std::array<double, NEWEST_GENERATION> normal{}, slowest{}, quickest{};
     double automatic_sec = 0.0;

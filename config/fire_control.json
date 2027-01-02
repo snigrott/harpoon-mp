@@ -15,7 +15,7 @@
     "by_generation": [1.6, 1.6, 1.3, 1.0, 0.8, 0.6]
   },
   "reaction": {
-    "_comment": "GR-127: how long a ship or base needs from the first plot of an aircraft or missile to the first missile at it. By generation 1 to 6 of the combat system; automatic_sec for one that fires by itself. Good and bad luck take off or add up to quickest_sec and slowest_sec; the most often it is the normal time.",
+    "_comment": "GR-128: how long a ship or base needs from the first plot of an aircraft or missile to the first missile at it. By generation 1 to 6 of the combat system; automatic_sec for one that fires by itself. Good and bad luck take off or add up to quickest_sec and slowest_sec; the most often it is the normal time.",
     "normal_sec": [240, 180, 90, 60, 30, 30],
     "automatic_sec": 0,
     "slowest_sec": [120, 120, 120, 120, 120, 90],

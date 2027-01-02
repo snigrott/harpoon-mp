@@ -10,7 +10,7 @@
   },
   "description": "CMO DB3000 sensor record 3789.",
   "game_attributes": {
-    "max_range_nm": 120.0,
+    "max_range_nm": 105.0,
     "active": true,
     "passive": false,
     "radar_generation": 3
@@ -28,17 +28,18 @@
   },
   "derived_attributes": {
     "status": "calculated",
-    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
-    "model_version": "harpoon-mp-radar-v2",
+    "method": "CMO max_detection_range_nm spread over target sizes as in published Harpoon V radars, up to the radar's own maximum (GR-020)",
+    "model_version": "harpoon-mp-radar-v3",
     "reference_size": "medium",
     "air_detection_range_nm": {
-      "large": 120.0,
-      "medium": 100.0,
-      "small": 71.3,
-      "very_small": 28.7,
-      "stealthy": 8.5
+      "large": 105.0,
+      "medium": 92.0,
+      "small": 65.6,
+      "very_small": 26.4,
+      "stealthy": 7.8
     },
-    "notes": "Harpoon-MP calculation, not CMO values."
+    "notes": "Harpoon-MP calculation, not CMO values.",
+    "air_maximum_nm": 105.0
   },
   "notes": "2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third)."
 }

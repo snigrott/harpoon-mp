@@ -253,7 +253,7 @@ void Simulation::run_jammers() {
 // GR-059. One throw when the missile arrives. True when it hits.
 bool Simulation::missile_hits(Entity& missile, const Entity& ship) {
     if (ship.land_base) return true; // Its error is where it lands (GR-117).
-    if (missile.missile_guidance != MissileGuidance::Terminal) { // GR-127: no radar seeker to deceive. Flares go up with the chaff, and draw a seeker of heat.
+    if (missile.missile_guidance != MissileGuidance::Terminal) { // GR-128: no radar seeker to deceive. Flares go up with the chaff, and draw a seeker of heat.
         const auto& m = missile.munition;
         const bool flares = m.infrared && ship.chaff_timer_sec > 0.0;
         const double chance = game_countermeasures::hit_chance(static_cast<int>(ship.radar_signature), m.guidance_generation, ship.ecm_generation, false, flares);

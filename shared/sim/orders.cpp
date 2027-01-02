@@ -574,7 +574,7 @@ void Simulation::take_orders() {
     std::deque<PendingOrder> orders;
     orders.swap(pending_orders);
     for (auto& order : orders) {
-        if (order.id && hold_order(order.side, order.command.torpedo_id || order.command.doctrine_scope == DoctrineScope::Side || order.command.doctrine_scope == DoctrineScope::Mission ? 0u : order.command.controlled_id, order.command, order.id)) continue; // GR-124: orders of players.
+        if (order.id && hold_order(order.side, order.command.torpedo_id || order.command.mark_mines || order.command.doctrine_scope == DoctrineScope::Side || order.command.doctrine_scope == DoctrineScope::Mission ? 0u : order.command.controlled_id, order.command, order.id)) continue; // GR-124: orders of players.
         listen(order);
         Entity* ship = apply_order_state(order.side, order.command);
         const bool waits = ship && (order.command.fire_missile || order.command.fire_gun || order.command.deploy_chaff);
@@ -590,7 +590,7 @@ void Simulation::take_orders() {
 // GR-066: what players order goes through these three and is written down.
 bool Simulation::give_order(Side side, const CommandPacket& cmd) {
     const Entity* unit = own_unit(side, cmd.torpedo_id ? cmd.torpedo_id : cmd.controlled_id);
-    const bool for_all = cmd.doctrine_scope == DoctrineScope::Side || cmd.doctrine_scope == DoctrineScope::Mission;
+    const bool for_all = cmd.mark_mines || cmd.doctrine_scope == DoctrineScope::Side || cmd.doctrine_scope == DoctrineScope::Mission;
     order_log::Before before;
     std::string weapon;
     if (unit) {
@@ -750,10 +750,12 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
     if (cmd.set_callsign) { order_callsign(side, cmd); return nullptr; }
     if (cmd.group_order != GroupOrder::None) { order_group(side, cmd); return nullptr; }
     if (cmd.ask_identity) { ask_identity(side, cmd); return nullptr; }
+    if (cmd.mark_mines) { if (cmd.mark_mines <= 3) mark_mines(side, cmd); return nullptr; }
     Entity* ship = cmd.controlled_id ? find_by_id(cmd.controlled_id) : find_ship(side);
     if (!ship || !ship->alive || ship->is_missile || ship->side != side) return nullptr;
     if (cmd.drop_buoy != BuoyKind::None) { drop_buoy(*ship, cmd.drop_buoy); return nullptr; }
     if (cmd.lay_mines) { if (cmd.lay_mines <= 2) order_mines(*ship, cmd); return nullptr; }
+    if (cmd.sweep_mines) { if (cmd.sweep_mines <= 2) order_sweep(*ship, cmd); return nullptr; }
     if (cmd.call_up) { if (ship->unmanned.fitted) call_up(*ship); return nullptr; }
     if (ship->unmanned.fitted && !ship->unmanned.link && !cmd.set_contact_affiliation) {
         if (!unattended.contains(side)) tell_damage(*ship, "HELM", "no control link, order not received");

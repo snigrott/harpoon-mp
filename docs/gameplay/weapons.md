@@ -25,7 +25,7 @@ A runway that is cut gets shorter, and heavy aircraft are the first that can no 
 - **How well they hit** depends on the missile, the ship's combat system and the target: fast, small, weaving or sea-skimming ones are harder, and so is one that flies past to another ship. Fire two at each.
 - **A ship needs time** before her first shot at a new aircraft or missile: about a minute for a Perry, several for a ship of the sixties, none for Aegis. So find attackers early, with radar or aircraft far out. An order that comes too early says how many seconds are missing.
 
-The numbers are in [GR-127](../../rules/GR-127-air-defense-of-ships.md).
+The numbers are in [GR-128](../../rules/GR-128-air-defense-of-ships.md).
 
 ## Bombs
 
@@ -45,9 +45,28 @@ Some units carry mines, if the scenario says so. Right-click the unit, choose **
 - Submarines lay slowly and close to where you want them: count on half an hour or more for a mile. Aircraft are quick, but scatter theirs.
 - **One mine can be enough.** If it is worth 60% of a ship, it usually breaks her keel. Large ships are crippled rather than sunk.
 - They start to work after six minutes, or nine if they lie deep, and then on everybody. Your fields are the shaded boxes on the map, dashed until they work. The computer's ships go round their own side's fields; yours go where you send them, with a warning.
-- You never see an enemy field. A ship that hits a mine says so, but not where the others are. Mines cannot be swept yet.
+- You never see an enemy field. A ship that hits a mine reports it, and the place is marked on the map with hatching. Ships on a route then keep clear of it.
 
 Exact numbers: [GR-113](../../rules/GR-113-mines.md).
+
+### Sweeping mines
+
+Minesweepers and some helicopters clear a lane. Right-click the unit, choose **Sweep or Hunt Mines**, the gear and the number of passes, then click both ends of the lane, a little outside the mines. Or choose a lane that is there already: passes of several units add up.
+
+| Gear | Works against | Good to know |
+|---|---|---|
+| Wire | Moored mines | An hour to stream, and 24 minutes for every turn. Helicopters are much quicker |
+| Magnetic, acoustic | Bottom mines with that fuze | Most have both fuzes and need both sweeps at once. Then 7 knots at most |
+| Hunting | Every mine | Nothing is left in the lane, but each mine takes half an hour to three hours |
+
+- **No sweep gets them all.** Each pass lowers the chance of a hit, down to a quarter at best. Three or four passes are usual, more against newer mines.
+- **Sweepers run risks too**, above all on the first pass. Helicopters do not.
+- **When the work is done the lane counts as safe** and its sides are drawn solid. Ships on a route take it by themselves if it is the shorter way.
+- **Gear in the water holds a ship back** until she has taken it in: choose **Stop Sweeping and Take In Gear**.
+
+**Your own marks:** right-click the empty sea and choose **Mines on the Map** to mark a mined area or a safe lane for all of your ships, or to remove a mark. Your own fields, marked areas and lanes count for ships on a route and for those the computer steers. Steered by hand, a ship goes where you tell her, after a warning.
+
+Exact numbers: [GR-127](../../rules/GR-127-minesweeping.md).
 
 ## Weapon paths
 

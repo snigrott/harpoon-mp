@@ -1514,8 +1514,7 @@ int main() {
     try { (void)resolve_game_horizon_category(gameAttrs, {{"game_horizon_elevation", 1.0}}); }
     catch (const std::runtime_error&) { oldElevationRejected = true; }
     check(badHorizonCategory && oldElevationRejected);
-    const auto horizonCatalogPath = std::filesystem::path(HARPOON_TEST_DATABASE)
-        .parent_path().parent_path() / "database" / "game_horizon_classes.json";
+    const auto horizonCatalogPath = std::filesystem::path(HARPOON_SOURCE_DIR) / "database" / "game_horizon_classes.json";
     GameHorizonCatalog catalog;
     catalog.load(horizonCatalogPath);
     std::ifstream horizonCatalogInput(horizonCatalogPath);
@@ -1882,7 +1881,7 @@ int main() {
     // coordinates, affiliations, platform names, force counts, or doctrine
     // from the repository's default scenario.
     Simulation scenario; miles::map = {};
-    if (!miles::load(scenario, HARPOON_TEST_DATABASE))
+    if (!miles::load(scenario, HARPOON_TEST_DATABASE, std::filesystem::path(HARPOON_SOURCE_DIR)))
         std::fprintf(stderr, "scenario load error: %s\n", scenario.load_error.c_str());
     check(!scenario.load_error.size());
     check(!scenario.entities.empty());
@@ -1919,7 +1918,7 @@ int main() {
           (scale == environmentConfig.end() || scale->is_null() ? 0.0 : scale->get<double>()));
 
     Simulation categoryFixture; miles::map = {};
-    const auto projectRoot = std::filesystem::path(HARPOON_TEST_DATABASE).parent_path().parent_path();
+    const auto projectRoot = std::filesystem::path(HARPOON_SOURCE_DIR);
     // GR-013 Step 2: target acoustic properties load independently of
     // sonar ranges; unknown anechoic fit remains explicitly unknown.
     Simulation sonarAcoustic; miles::map = {};
@@ -2170,8 +2169,28 @@ int main() {
     check(palmFrond != nullptr);
     check(palmFrond->surface_search);
     check(std::abs(palmFrond->scan_interval_sec - 3.0) < 1e-9);
-    check(std::abs(palmFrond->surface_detection_nm[0] - 32.0) < 1e-9);
+    check(std::abs(palmFrond->surface_maximum_nm - 30.0) < 1e-9);
+    check(std::abs(palmFrond->surface_detection_nm[0] - 1.78 * 25.0) < 1e-9); // The echo carries farther than the set shows.
     check(std::abs(palmFrond->surface_detection_nm[1] - 25.0) < 1e-9);
+    { // GR-020: what weakens the echo comes first, then the set's maximum, then the horizon.
+        const auto near = [](double a, double b) { return std::abs(a - b) < 1e-6; };
+        GameDetectionEnvironment clear{}; clear.radar_terrain = 1.0; clear.horizon_nm = 1000.0; clear.radar_visibility_scale = 1.0; clear.radar_visibility_limit_nm = 1000.0;
+        const auto reach = [&](const RadarSensorRuntime& radar, size_t size, bool air, const GameDetectionEnvironment& e) { return radar_sensor::reach_in(radar, size, air, e).envelope_nm; };
+        check(near(reach(*palmFrond, 0, false, clear), 30.0) && near(reach(*palmFrond, 1, false, clear), 25.0)); // As in the table.
+        auto weak = clear; weak.radar_terrain = 0.8;
+        check(near(reach(*palmFrond, 0, false, weak), 30.0) && near(reach(*palmFrond, 1, false, weak), 20.0)); // Echo to spare.
+        weak.radar_terrain = 0.5;
+        check(near(reach(*palmFrond, 0, false, weak), 0.5 * 1.78 * 25.0)); // None left.
+        auto jammed = clear; jammed.jamming_noise = 15.0; jammed.noise_per_generation = 1.0; // Half the range.
+        check(near(reach(*palmFrond, 0, false, jammed), 0.5 * 1.78 * 25.0) && near(reach(*palmFrond, 1, false, jammed), 12.5));
+        check(radar_sensor::reach_in(*palmFrond, 0, false, clear).ground_nm(0.0) <= 30.0);
+        // A table whose large target was not cut stays as it is; one whose medium target was cut too gets it back from the small one.
+        double whole[5]{56.0, 25.0, 14.0, 8.0, 4.5}, cut[5]{40.0, 40.0, 31.35, 14.0, 7.9}, air[5]{260.0, 210.0, 150.0, 60.0, 18.0};
+        const double none = std::numeric_limits<double>::infinity();
+        check(separate_maximum(whole, false, none) == none && whole[0] == 56.0);
+        check(separate_maximum(cut, false, none) == 40.0 && near(cut[1], 55.0) && near(cut[0], 1.78 * 55.0) && cut[2] == 31.35);
+        check(separate_maximum(air, true, none) == 260.0 && near(air[0], 1.43 * 210.0) && air[1] == 210.0);
+    }
     // CMO platform 593 lists the MGK-335 Platina hull sonar and Rum Tub ESM.
     check(slava.sonars.size() == 1 && slava.sonars.front().sensor_id == 1362);
     check(slava.active_sonar_range_nm == 4.3);
@@ -3600,7 +3619,7 @@ int main() {
     // in uint16_t. Use the exact ID published by the side snapshot, as the
     // client does, to issue independent neutral sensor orders.
     Simulation merchantOrders; miles::map = {};
-    check(miles::load(merchantOrders, HARPOON_TEST_DATABASE));
+    check(miles::load(merchantOrders, HARPOON_TEST_DATABASE, std::filesystem::path(HARPOON_SOURCE_DIR)));
     const auto merchantPicture = merchantOrders.build_snapshot(Side::Neutral);
     std::vector<uint32_t> merchantIds;
     for (size_t i = 0; i < merchantPicture.track_count; ++i) {
@@ -4353,7 +4372,7 @@ int main() {
         for (const bool night : {false, true}) for (const uint32_t ship_id : {5u, 3u}) for (const double nm : {0.5, 4.0}) for (const uint32_t helicopter_id : {100u, 101u, 102u, 103u}) {
             Simulation sim; miles::map = {};
             const std::filesystem::path root = HARPOON_SOURCE_DIR;
-            check(miles::load(sim, (root / "scenarios/default.json").string().c_str(), root));
+            check(miles::load(sim, (root / "tests/scenarios/norwegian_sea_large.json").string().c_str(), root));
             sim.sighting.night = night;
             if (night) sim.sighting.visibility_percent = 30.0;
             Entity helicopter, ship;
@@ -4472,8 +4491,8 @@ int main() {
     {
         const std::filesystem::path root(HARPOON_SOURCE_DIR);
         Simulation loaded; miles::map = {};
-        const auto scenario = root / "scenarios" / "default.json";
-        check(miles::load(loaded, scenario.string().c_str()));
+        const auto scenario = root / "tests/scenarios/norwegian_sea_large.json";
+        check(miles::load(loaded, scenario.string().c_str(), std::filesystem::path(HARPOON_SOURCE_DIR)));
         int hf_only = 0, intercept_receivers = 0, optics = 0;
         for (const auto& entity : loaded.entities) {
             check(!entity.visual_sensors.empty() && entity.visual_sensors[0].lookout);
@@ -6002,7 +6021,7 @@ int main() {
         const auto track = [](Simulation& sim, Side side, const Entity& target, FireControlQuality quality) {
             auto& contacts = side == Side::Blue ? sim.blue_contacts : sim.red_contacts;
             auto& contact = contacts[target.id];
-            contact.created_sec = -1.0e4; // Long enough ago for any combat system (GR-127).
+            contact.created_sec = -1.0e4; // Long enough ago for any combat system (GR-128).
             contact.target_id = target.id;
             contact.public_handle = 0x100000000ULL + target.id;
             contact.kind = quality == FireControlQuality::Positional ? ContactKind::PassiveFix : ContactKind::EsmLob;
@@ -6674,7 +6693,7 @@ int main() {
             check(motion::deepest_above_bottom(30.0, true) > 18.0 && motion::deepest_above_bottom(350.0, false) < 350.0);
             check(motion::blow_speed_kts(5.0) == 15.0 && motion::blow_speed_kts(28.0) == 31.0 && motion::blow_speed_kts(33.0) == 33.0);
             Simulation sim; miles::map = {};
-            check(miles::load(sim, (std::string(HARPOON_SOURCE_DIR) + "/scenarios/default.json").c_str()));
+            check(miles::load(sim, (std::string(HARPOON_SOURCE_DIR) + "/tests/scenarios/norwegian_sea_large.json").c_str(), std::filesystem::path(HARPOON_SOURCE_DIR)));
             Entity& boat = *std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.surfaced_max_speed_kts > 0.0; });
             std::erase_if(sim.entities, [&](const Entity& e) { return e.id != boat.id; });
             Entity& sub = sim.entities.front();
@@ -7301,7 +7320,7 @@ int main() {
 
             const auto dive = [&](bool unattended, double depth_m, double seconds, auto each) {
                 Simulation sim; miles::map = {};
-                check(miles::load(sim, (std::string(HARPOON_SOURCE_DIR) + "/scenarios/default.json").c_str()));
+                check(miles::load(sim, (std::string(HARPOON_SOURCE_DIR) + "/tests/scenarios/norwegian_sea_large.json").c_str(), std::filesystem::path(HARPOON_SOURCE_DIR)));
                 const uint32_t id = std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.surfaced_max_speed_kts > 0.0; })->id;
                 std::erase_if(sim.entities, [&](const Entity& e) { return e.id != id; });
                 Entity& boat = sim.entities.front();
@@ -7869,9 +7888,11 @@ int main() {
             check(we::evades_torpedo(20, 5.0, -45, false) && we::evades_torpedo(25, 5.0, 0, true) && we::evades_torpedo(5, 5.0, 60, true));
             const auto hits = [&](bool evade) {
                 int count = 0;
+                Simulation sim; miles::map = {};
+                setup(sim, 685, 593, 2.0);
+                const auto fresh = sim.entities; // Loading it 600 times took twenty seconds.
                 for (int trial = 0; trial < 300; ++trial) {
-                    Simulation sim; miles::map = {};
-                    setup(sim, 685, 593, 2.0);
+                    sim.entities = fresh;
                     sim.sim_time = trial * 7.0;
                     Entity& target = sim.entities[1];
                     target.speed_kts = 24.0; target.ordered_speed_kts.reset();
@@ -8421,16 +8442,17 @@ int main() {
 
     // GR-031: neutrals get a random nationality, seen by others only once identified.
     {
-        const auto scenario = std::filesystem::path(HARPOON_SOURCE_DIR) / "scenarios" / "default.json";
+        const auto scenario = std::filesystem::path(HARPOON_SOURCE_DIR) / "tests/scenarios/norwegian_sea_large.json";
         std::set<std::string> drawn;
         for (int game = 0; game < 12; ++game) {
             Simulation sim; miles::map = {};
-            check(miles::load(sim, scenario.string().c_str()));
+            check(miles::load(sim, scenario.string().c_str(), std::filesystem::path(HARPOON_SOURCE_DIR)));
             for (const auto& e : sim.entities) {
                 check((e.nationality[0] != 0) == (e.side == Side::Neutral));
                 if (e.side == Side::Neutral) drawn.insert(e.nationality);
             }
             if (game) continue;
+            miles::only_near(sim, 1);
             bool hidden = false, shown = false;
             for (int i = 0; i < 2400; ++i) {
                 sim.tick(0.1);
@@ -8451,9 +8473,10 @@ int main() {
     // GR-014: a sea-skimmer known only by its seeker. The plot must keep up with it,
     // and the warning must hold. The ships and the shot are those of a played game.
     {
-        const auto scenario = std::filesystem::path(HARPOON_SOURCE_DIR) / "scenarios" / "default.json";
+        const auto scenario = std::filesystem::path(HARPOON_SOURCE_DIR) / "tests/scenarios/norwegian_sea_large.json";
         Simulation sim; miles::map = {};
-        check(miles::load(sim, scenario.string().c_str()));
+        check(miles::load(sim, scenario.string().c_str(), std::filesystem::path(HARPOON_SOURCE_DIR)));
+        std::erase_if(sim.entities, [](const Entity& e) { return e.side == Side::Neutral; });
         const auto unit = [&](uint32_t id) -> Entity& {
             return *std::find_if(sim.entities.begin(), sim.entities.end(), [id](const Entity& e) { return e.id == id; });
         };
@@ -8502,12 +8525,13 @@ int main() {
     // GR-028, GR-029: ships attacked from beyond the range their orders allow, or by missiles
     // first seen over the horizon, answer the ship that fired. As in a played game.
     {
-        const auto scenario = std::filesystem::path(HARPOON_SOURCE_DIR) / "scenarios" / "default.json";
+        const auto scenario = std::filesystem::path(HARPOON_SOURCE_DIR) / "tests/scenarios/norwegian_sea_large.json";
         Simulation sim; miles::map = {};
-        check(miles::load(sim, scenario.string().c_str()));
+        check(miles::load(sim, scenario.string().c_str(), std::filesystem::path(HARPOON_SOURCE_DIR)));
         const auto unit = [&](uint32_t id) -> Entity& {
             return *std::find_if(sim.entities.begin(), sim.entities.end(), [id](const Entity& e) { return e.id == id; });
         };
+        std::erase_if(sim.entities, [](const Entity& e) { return e.id > 10 && e.id != 40 && e.id != 41; }); // The two fights below.
         bool new_jersey = false, slava = false;
         for (int i = 0; i < 6500 && !(new_jersey && slava); ++i) {
             sim.tick(0.1);

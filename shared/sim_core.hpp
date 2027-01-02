@@ -359,7 +359,7 @@ public:
     std::optional<DepthBand> water_at(geo::Place at) const;
     double water_depth_m(double lon, double lat) const;
     void mind_sea_floor(Entity& e, bool under_way = true);
-    double room_nm(const Entity& e, double course_deg, double reach_nm) const;
+    double room_nm(const Entity& e, double course_deg, double reach_nm, bool mines = true) const;
     void get_underway(Entity& e);
     void keep_lookout(Entity& e);
     void meet_shore(Entity& e, double from_x, double from_y);
@@ -448,7 +448,34 @@ public:
     void stop_laying(Entity& e, const char* why);
     void mind_laying(Entity& e);
     double own_field_ahead_nm(const Entity& e, double course_deg, double reach_nm) const;
-    double course_round_own_fields(const Entity& e, double wanted_deg) const;
+    // GR-127, sim/minesweeping.cpp.
+    game_mines::SweepRules sweep_rules;
+    std::vector<game_mines::Lane> mine_lanes;
+    std::vector<game_mines::Area> mine_areas;
+    uint32_t next_mine_mark = 1;
+    const game_mines::Lane* find_lane(uint32_t id) const;
+    void read_passages(const nlohmann::json& field, Side side);
+    void mark_mines(Side side, const CommandPacket& cmd);
+    bool can_tell_side(const Entity& e) const;
+    void note_mine(const Entity& finder, geo::Place at);
+    void report_mines();
+    std::vector<game_mines::Box> mined_places(const Entity& e) const;
+    std::optional<double> mined_at(const Entity& e, const game_mines::Box& box, geo::Place here, geo::Place there, double margin_nm) const;
+    struct MineCourse { double course_deg = 0.0; bool in_lane = false, turns = false; };
+    MineCourse course_clear_of_mines(const Entity& e, double wanted_deg) const;
+    bool mines_known() const { return !minefields.empty() || !mine_areas.empty(); }
+    double lane_share(const game_mines::Field& f, size_t line, geo::Place at) const;
+    double sweep_limit_kts(const Entity& e) const;
+    double stream_sec(const Entity& e, uint8_t gear) const;
+    void order_sweep(Entity& e, const CommandPacket& cmd);
+    void place_run(game_mines::Sweeping& work) const;
+    void begin_run(Entity& e);
+    void end_sweep(Entity& e, const std::string& why);
+    void finish_pass(Entity& e);
+    void mind_sweeping(Entity& e, double dt_sec);
+    void work_on_mine(Entity& e);
+    bool hunts_here(const Entity& e, geo::Place at) const;
+    void find_by_sonar(Entity& e, const game_mines::Field& f, size_t line, geo::Place at);
     void sail_among_mines(Entity& e, geo::Place from);
     void attack_by_mine(Entity& e, game_mines::Field& f, size_t line, geo::Place at);
     std::map<std::pair<uint32_t, uint32_t>, double> magnetic_told;
@@ -638,7 +665,7 @@ public:
     bool sea_stops(const Entity& ship, const WeaponInventoryItem& weapon) const;
     double air_missile_chance(const Entity& missile, const Entity& target) const;
     static int fighter_radar_generation(const Entity& aircraft);
-    double reaction_left_sec(const Entity& ship, uint32_t target_id, const WeaponInventoryItem& weapon) const; // GR-127.
+    double reaction_left_sec(const Entity& ship, uint32_t target_id, const WeaponInventoryItem& weapon) const; // GR-128.
     static double bearing_shift_deg(const Entity& from, geo::Place target, double course_deg, double speed_kts);
     const Entity* friendly_beside(const Entity& ship, const WeaponInventoryItem& sam, const Entity& target) const;
     bool land_draws(const MissileSeekerRuntime& seeker, geo::Place from, double heading_deg, geo::Place target) const;

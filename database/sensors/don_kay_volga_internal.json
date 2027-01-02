@@ -9,7 +9,7 @@
   "description": "CMO platform 664 names this system, but a sensor-record ID could not be verified; internal representation only.",
   "notes": "Bespoke catalogue ID; source model is identified in the cited CMO platform profile, but no verified CMO sensor-record ID is asserted. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third). 2026-12-28 radar review: Generation 2 (was 3) from its year in service, 1969, with the lag of Soviet sets (GR-032).",
   "game_attributes": {
-    "max_range_nm": 32.0,
+    "max_range_nm": 30.0,
     "active": true,
     "passive": false,
     "radar_generation": 2
@@ -28,16 +28,17 @@
   },
   "derived_attributes": {
     "status": "calculated",
-    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
-    "model_version": "harpoon-mp-radar-v2",
+    "method": "CMO max_detection_range_nm spread over target sizes as in published Harpoon V radars, up to the radar's own maximum (GR-020)",
+    "model_version": "harpoon-mp-radar-v3",
     "reference_size": "medium",
     "surface_detection_range_nm": {
-      "large": 32.0,
+      "large": 30.0,
       "medium": 25.0,
       "small": 14.3,
       "very_small": 8.0,
       "stealthy": 4.5
     },
-    "notes": "Harpoon-MP calculation, not CMO values."
+    "notes": "Harpoon-MP calculation, not CMO values.",
+    "surface_maximum_nm": 30.0
   }
 }

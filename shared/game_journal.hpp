@@ -36,6 +36,7 @@ public:
         return good();
     }
     bool good() const { return out_.is_open() && out_.good(); }
+    bool finish() { if (!good()) return false; out_.close(); return !out_.fail(); }
 
     // Call these with what a player sent, before the simulation gets it.
     void order(Side side, const CommandPacket& packet, const std::string& by = {}) { packet_line("order", side, packet, by); }
@@ -76,7 +77,8 @@ public:
     // Plays the file on a simulation that has just loaded its scenario and maps, then goes on
     // writing to it. False, with the file untouched, if it does not lead to the same game.
     bool resume(const std::filesystem::path& path, Simulation& sim, ComputerPlayers& computer, std::string& problem,
-                const std::function<void(const Simulation&)>& after_step = {}) {
+                const std::function<void(const Simulation&)>& after_step = {},
+                const std::function<bool()>& cancelled = {}) {
         std::ifstream in(path, std::ios::binary);
         std::string line;
         std::getline(in, line); // The start.
@@ -84,6 +86,7 @@ public:
         size_t number = 1;
         next_check_ = CHECK_SEC;
         while (std::getline(in, line)) {
+            if (cancelled && cancelled()) { problem = "resume cancelled"; return false; }
             if (in.eof()) break; // Cut short when the server stopped.
             ++number;
             whole += line.size() + 1;
@@ -127,6 +130,7 @@ public:
                 return false;
             }
         }
+        if (cancelled && cancelled()) { problem = "resume cancelled"; return false; }
         in.close();
         std::error_code failed;
         if (std::filesystem::file_size(path, failed) > whole) std::filesystem::resize_file(path, whole, failed);

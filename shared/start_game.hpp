@@ -3,6 +3,7 @@
 #include "decision_windows.hpp"
 #include "sensors/visual_rules.hpp"
 #include "protocol.hpp"
+#include "network_settings.hpp"
 #include "scenario_files.hpp"
 #include <algorithm>
 #include <array>
@@ -153,34 +154,57 @@ inline Details details(const fs::path& root, const std::string& file, Side side)
     return result;
 }
 
-// Empty when the scenario is not there any more.
-inline std::vector<std::string> server_arguments(const Choice& choice, const fs::path& root) {
+// The same binary/data root and shutdown policy for either kind of local server.
+inline std::vector<std::string> base_arguments(const fs::path& root, bool dedicated) {
+    return {"--color=never", dedicated ? "--keep-running" : "--stop-with-input",
+        "--data-root=" + scenario_files::utf8(root)};
+}
+inline std::vector<std::string> dedicated_arguments(const fs::path& root, const fs::path& control) {
+    auto args = base_arguments(root,true);
+    args.push_back("--control-dir=" + scenario_files::utf8(control));
+    return args;
+}
+inline std::string listen_address(const NetworkSettings& network, bool others) {
+    return others ? network.listen_on : "127.0.0.1";
+}
+inline std::string local_endpoint(const NetworkSettings& network, bool others) {
+    auto address = listen_address(network,others);
+    if (address == "0.0.0.0") address = "127.0.0.1";
+    return address + ":" + std::to_string(network.port);
+}
+inline void local_arguments(std::vector<std::string>& args, const NetworkSettings& network, bool others, bool debug_view) {
+    args.push_back("--bind=" + listen_address(network,others));
+    args.push_back("--port=" + std::to_string(network.port));
+    args.push_back(debug_view ? "--debug-view" : "--no-debug-view");
+}
+// Empty when the scenario is not there any more. Explicit window choices
+// override dedicated defaults without writing any administrator settings.
+inline std::vector<std::string> server_arguments(const Choice& choice, const fs::path& root, const NetworkSettings& network) {
     const auto path = scenario_files::find(root, choice.file);
     if (!path) return {};
-    std::vector<std::string> arguments{"--color=never", "--stop-with-input",
-        choice.computer ? "--computer=on" : "--computer=off", "--data-root=" + scenario_files::utf8(root)};
-    if (!choice.others) arguments.push_back("--bind=127.0.0.1"); // Local play needs no firewall permission. Else network.json says where.
-    if (choice.lobby) arguments.push_back("--lobby");
-    if (!choice.styles[0].empty()) arguments.push_back("--style-blue=" + choice.styles[0]);
-    if (!choice.styles[1].empty()) arguments.push_back("--style-red=" + choice.styles[1]);
-    if (choice.limit_min > 0) arguments.push_back("--time-limit=" + std::to_string(choice.limit_min));
-    if (choice.debug_view) arguments.push_back("--debug-view");
+    auto arguments = base_arguments(root,false);
+    local_arguments(arguments, network, choice.others, choice.debug_view);
+    arguments.push_back(choice.computer || !choice.others ? "--computer=on" : "--computer=off");
+    arguments.push_back(choice.others && choice.lobby ? "--lobby" : "--no-lobby");
+    arguments.push_back("--style-blue=" + choice.styles[0]);
+    arguments.push_back("--style-red=" + choice.styles[1]);
+    arguments.push_back(choice.limit_min > 0 ? "--time-limit=" + std::to_string(choice.limit_min) : "--scenario-time-limit");
     if (choice.turns.on()) {
         const auto number = [](double value) { char text[32]; std::snprintf(text, sizeof(text), "%.0f", value); return std::string(text); };
         arguments.push_back("--turns=" + number(choice.turns.game_min));
         arguments.push_back("--deadline=" + number(choice.turns.deadline_min));
         arguments.push_back(std::string("--missed-deadline=") + DecisionWindows::name(choice.turns.missed));
-    }
+    } else arguments.push_back("--live");
     arguments.push_back("--scenario");
     arguments.push_back(scenario_files::utf8(*path));
     return arguments;
 }
 
 // GR-063. Scenario, seed, turns and the computer's part are in the file.
-inline std::vector<std::string> resume_arguments(const fs::path& game, bool others, bool debug_view, const fs::path& root) {
-    std::vector<std::string> arguments{"--color=never", "--stop-with-input", "--data-root=" + scenario_files::utf8(root), "--resume=" + scenario_files::utf8(game)};
-    if (!others) arguments.push_back("--bind=127.0.0.1");
-    if (debug_view) arguments.push_back("--debug-view");
+inline std::vector<std::string> resume_arguments(const fs::path& game, bool others, bool debug_view, const fs::path& root, const NetworkSettings& network) {
+    auto arguments = base_arguments(root,false);
+    local_arguments(arguments,network,others,debug_view);
+    arguments.push_back("--resume=" + scenario_files::utf8(game));
     return arguments;
 }
 

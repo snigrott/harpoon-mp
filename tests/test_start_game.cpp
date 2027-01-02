@@ -42,24 +42,35 @@ int main() {
     for (const auto& s : list) { CHECK(!s.contains("briefing")); CHECK(s["user"] == true || !details(root, s["file"], Side::Blue).place.empty()); }
 
     // The command line of the server.
+    std::string problem;
+    auto network = NetworkSettings::load(root,problem);
+    CHECK(problem.empty());
     Choice choice{"tutorial_2_submarines.json", Side::Red};
     const auto contains = [&](const char* option) {
-        const auto arguments = server_arguments(choice, root);
+        const auto arguments = server_arguments(choice, root, network);
         return std::find(arguments.begin(), arguments.end(), option) != arguments.end(); };
-    CHECK(!contains("--bind=0.0.0.0") && !contains("--bind=127.0.0.1") && !contains("--lobby") && contains("--computer=on") && contains("--stop-with-input") && !contains("--debug-view"));
-    const auto arguments = server_arguments(choice, root);
+    CHECK(contains("--bind=0.0.0.0") && !contains("--bind=127.0.0.1") && contains("--no-lobby") && contains("--computer=on") && contains("--stop-with-input") && contains("--no-debug-view") && contains("--port=28150"));
+    const auto arguments = server_arguments(choice, root, network);
     CHECK(arguments[arguments.size() - 2] == "--scenario" && fs::equivalent(scenario_files::from_utf8(arguments.back()), root / "scenarios" / "tutorial_2_submarines.json"));
-    CHECK(!contains("--turns=0") && !contains("--deadline=5"));
+    CHECK(contains("--live") && !contains("--deadline=5") && contains("--scenario-time-limit"));
     choice.turns = {10.0, 1440.0, DecisionWindows::Missed::Computer};
     CHECK(contains("--turns=10") && contains("--deadline=1440") && contains("--missed-deadline=computer"));
     choice.others = choice.computer = false;
     choice.debug_view = choice.lobby = true;
-    CHECK(contains("--bind=127.0.0.1") && contains("--computer=off") && contains("--debug-view") && contains("--lobby"));
-    CHECK(!contains("--style-blue=") && !contains("--style-red="));
+    CHECK(contains("--bind=127.0.0.1") && contains("--computer=on") && contains("--debug-view") && contains("--no-lobby"));
+    CHECK(contains("--style-blue=") && contains("--style-red="));
     choice.styles = {"", "sneaky"};
-    CHECK(contains("--style-red=sneaky") && !contains("--style-blue="));
+    CHECK(contains("--style-red=sneaky") && contains("--style-blue="));
+    network.port = 29152; network.listen_on = "192.0.2.1";
+    CHECK(local_endpoint(network,false) == "127.0.0.1:29152");
+    CHECK(local_endpoint(network,true) == "192.0.2.1:29152");
+    const auto resumed = resume_arguments(root/"example.hgame",false,false,root,network);
+    CHECK(std::find(resumed.begin(),resumed.end(),"--bind=127.0.0.1") != resumed.end());
+    CHECK(std::find(resumed.begin(),resumed.end(),"--live") == resumed.end());
+    const auto dedicated = dedicated_arguments(root,root/"test-control");
+    CHECK(std::find(dedicated.begin(),dedicated.end(),"--keep-running") != dedicated.end());
     choice.file = "../README.md";
-    CHECK(server_arguments(choice, root).empty());
+    CHECK(server_arguments(choice, root, network).empty());
     CHECK(has(computer_text(Side::Blue), "commands RED") && has(computer_text(Side::Red), "commands BLUE") && has(computer_text(Side::Neutral), "BLUE and RED"));
 
     // What the server says.

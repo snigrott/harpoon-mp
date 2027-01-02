@@ -505,7 +505,7 @@ void nothing_to_guide_on() {
         auto& plane = g.at(2);
         to_north(plane.lat) = claimed_nm < 0.0 ? 15.0 : 150.0;
         auto& c = g.sim.blue_contacts[2];
-        c.created_sec = -1.0e4; // Long enough ago for the combat system (GR-127).
+        c.created_sec = -1.0e4; // Long enough ago for the combat system (GR-128).
         c.target_id = 2; c.contact_type = "air"; c.classified = true; c.kind = ContactKind::PassiveFix; c.fcs_quality = FireControlQuality::Positional;
         to_east(c.estimated_lon) = 0.0; to_north(c.estimated_lat) = 15.0; c.last_update_sec = c.last_evidence_sec = g.sim.sim_time; c.affiliation = ContactAffiliation::Hostile;
         for (const auto& w : ship.weapon_inventory)

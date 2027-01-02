@@ -37,9 +37,9 @@ struct MunitionProfile {
     std::vector<std::string> target_domains;
     std::vector<std::string> director_roles; // Non-empty: director support needed until intercept.
     bool own_radar = false;    // Ends its flight on a radar of its own.
-    std::optional<double> air_rating; // GR-090, GR-127: it hits aircraft and missiles by this rating.
-    bool from_surface = false, man_aimed = false; // GR-127: fired by a ship or base; aimed by eye, from the shoulder.
-    double bearing_shift_deg = 0.0;               // GR-127: of its target in three minutes, when it was fired.
+    std::optional<double> air_rating; // GR-090, GR-128: it hits aircraft and missiles by this rating.
+    bool from_surface = false, man_aimed = false; // GR-128: fired by a ship or base; aimed by eye, from the shoulder.
+    double bearing_shift_deg = 0.0;               // GR-128: of its target in three minutes, when it was fired.
     double off_nose_deg = 180.0;      // GR-096: how far to the side of its nose an aircraft can fire it.
     int radar_generation = 0;  // Of the fighter's radar when it was fired.
     double hit_probability = 0.0;

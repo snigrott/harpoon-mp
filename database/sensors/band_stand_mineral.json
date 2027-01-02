@@ -32,7 +32,8 @@
       "very_small": 34,
       "stealthy": 19
     },
-    "notes": "Estimates, not published figures."
+    "notes": "Estimates, not published figures.",
+    "surface_maximum_nm": 80
   },
   "notes": "ESTIMATED (GR-032). The public 250 km figure needs a surface duct, so it is not used. Ranges are those of the Monolit-T (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group). Generation 4 is an estimate for the 1980s to 2000s. 2026-12-28 radar review: Generation 3 (was 4) from its year in service, 1980, with the lag of Soviet sets (GR-032)."
 }

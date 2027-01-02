@@ -72,7 +72,7 @@ public:
         at.low = contact.height_time_sec >= 0.0 ? contact.height_m < game_weapon_employment::SAM_LOW_TARGET_M : !flies; // Unmeasured, one that comes at ships skims the sea.
         game_air_combat::Shot shot{*weapon.payload.air_rating, weapon.payload.guidance_generation, weapon.payload.infrared,
             Simulation::fighter_radar_generation(ship_), weapon.sea_skimmer_capable ? 0 : weapon.sea_skimmer_partial ? 1 : 2};
-        if (!flies) { // GR-127.
+        if (!flies) { // GR-128.
             shot.from_surface = true;
             shot.combat_generation = weapon.payload.man_aimed ? 0 : ship_.combat_generation;
             shot.automatic = !weapon.payload.man_aimed && ship_.automatic_combat;

@@ -50,6 +50,9 @@ struct Settings {
     double least_yd(const Type& t) const { return t.contact() ? least_contact_yd : least_influence_yd; }
 };
 
+// Around the line from one place to the other: so far to each side, and so far beyond the ends.
+struct Box { geo::Place from, to; double half = 0.0, end = 0.0; };
+
 // Parallel lines from one end to the other, in a box around the middle one.
 struct Field {
     uint32_t id = 0;
@@ -69,6 +72,7 @@ struct Field {
     double depth_nm() const { return nm((static_cast<double>(lines()) + 1.0) * gap_yd); }
     double stretch_nm() const { return depth_nm() / static_cast<double>(std::max<size_t>(1, lines())); } // Between two attacks.
     double end_nm() const { return nm(spacing_yd) / 2.0; } // The outermost mines reach as far beyond the ends.
+    Box box() const { return {from, to, depth_nm() / 2.0, end_nm()}; }
     double depth_of(double water_m) const { return type.moored ? case_depth_m : water_m; } // Of the mine itself.
 };
 
@@ -76,9 +80,9 @@ inline int in_line(double length_nm, double spacing_yd) { return static_cast<int
 
 // The part of a way that lies in the field: 0 is its beginning, 1 its end.
 struct Part { double enters = 0.0, leaves = 1.0; };
-inline std::optional<Part> crossing(const Field& f, geo::Place from, geo::Place to, double margin_nm = 0.0) {
-    const double length = f.length_nm(), course = length > 0.0 ? geo::bearing(f.from, f.to) : 0.0;
-    const double half = f.depth_nm() / 2.0 + margin_nm, end = f.end_nm() + margin_nm;
+inline std::optional<Part> crossing(const Box& f, geo::Place from, geo::Place to, double margin_nm = 0.0) {
+    const double length = geo::distance(f.from, f.to), course = length > 0.0 ? geo::bearing(f.from, f.to) : 0.0;
+    const double half = f.half + margin_nm, end = f.end + margin_nm;
     if (std::min(geo::distance(from, f.from), geo::distance(to, f.from)) > length + half + end + geo::distance(from, to)) return std::nullopt;
     const auto a = geo::seen_from(f.from, course, from), b = geo::seen_from(f.from, course, to);
     Part part;
@@ -92,21 +96,24 @@ inline std::optional<Part> crossing(const Field& f, geo::Place from, geo::Place 
     if (!clip(a.ahead, b.ahead - a.ahead, -end, length + end) || !clip(a.right, b.right - a.right, -half, half)) return std::nullopt;
     return part;
 }
-inline bool inside(const Field& f, geo::Place at, double margin_nm = 0.0) {
-    const double length = f.length_nm(), half = f.depth_nm() / 2.0 + margin_nm, end = f.end_nm() + margin_nm;
+inline std::optional<Part> crossing(const Field& f, geo::Place from, geo::Place to, double margin_nm = 0.0) { return crossing(f.box(), from, to, margin_nm); }
+inline bool inside(const Box& f, geo::Place at, double margin_nm = 0.0) {
+    const double length = geo::distance(f.from, f.to), half = f.half + margin_nm, end = f.end + margin_nm;
     if (geo::distance(at, f.from) > length + half + end) return false;
     const auto seen = geo::seen_from(f.from, length > 0.0 ? geo::bearing(f.from, f.to) : 0.0, at);
     return seen.ahead >= -end && seen.ahead <= length + end && std::abs(seen.right) <= half;
 }
-// The first course of the shortest way round the field to a place, or nothing if the way there is free.
-inline std::optional<double> way_round(const Field& f, geo::Place here, geo::Place there, double margin_nm) {
+inline bool inside(const Field& f, geo::Place at, double margin_nm = 0.0) { return inside(f.box(), at, margin_nm); }
+// The first course of the shortest way round it to a place and how long that is, or nothing if the way there is free.
+struct Way { double course = 0.0, nm = 0.0; };
+inline std::optional<Way> way_round(const Box& f, geo::Place here, geo::Place there, double margin_nm) {
     if (!crossing(f, here, there, margin_nm)) return std::nullopt;
-    const double course = f.length_nm() > 0.0 ? geo::bearing(f.from, f.to) : 0.0, wide = 1.5 * margin_nm; // The corners it steers for lie a little further out.
+    const double course = geo::distance(f.from, f.to) > 0.0 ? geo::bearing(f.from, f.to) : 0.0, wide = 1.5 * margin_nm; // The corners it steers for lie a little further out.
     std::array<geo::Place, 4> corners; // One after the other round the box.
     for (size_t i = 0; i < 4; ++i) {
         const bool far_end = i == 1 || i == 2;
-        const auto end = far_end ? geo::ahead(f.to, course, f.end_nm() + wide) : geo::ahead(f.from, course, -(f.end_nm() + wide));
-        corners[i] = geo::ahead(end, course + (i < 2 ? -90.0 : 90.0), f.depth_nm() / 2.0 + wide);
+        const auto end = far_end ? geo::ahead(f.to, course, f.end + wide) : geo::ahead(f.from, course, -(f.end + wide));
+        corners[i] = geo::ahead(end, course + (i < 2 ? -90.0 : 90.0), f.half + wide);
     }
     double shortest = 1.0e9, first = 0.0;
     for (const bool only_in_sight : {true, false}) {
@@ -121,7 +128,7 @@ inline std::optional<double> way_round(const Field& f, geo::Place here, geo::Pla
         }
         if (shortest < 1.0e9) break;
     }
-    return first;
+    return Way{first, shortest};
 }
 // Which line lies nearest to the middle of the stretch that has just been sailed.
 inline size_t line_at(const Field& f, geo::Place middle) {

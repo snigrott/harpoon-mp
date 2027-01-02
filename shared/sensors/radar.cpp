@@ -70,9 +70,9 @@ double Simulation::radar_ring_nm(const Entity& e, const RadarSensorRuntime& rada
 Simulation::RingRange Simulation::radar_ring(const Entity& e, const RadarSensorRuntime& radar) const {
     constexpr size_t medium = static_cast<size_t>(RadarSignature::Medium);
     if (radar.surface_search && radar.surface_detection_nm[medium] > 0.0)
-        return {radar_ring_nm(e, radar, medium, false), radar.surface_detection_nm[medium], RangeBasis::Ship};
+        return {radar_ring_nm(e, radar, medium, false), std::min(radar.surface_detection_nm[medium], radar.surface_maximum_nm), RangeBasis::Ship};
     if (radar.air_search && radar.air_detection_nm[medium] > 0.0)
-        return {radar_ring_nm(e, radar, medium, true), radar.air_detection_nm[medium], RangeBasis::Aircraft};
+        return {radar_ring_nm(e, radar, medium, true), std::min(radar.air_detection_nm[medium], radar.air_maximum_nm), RangeBasis::Aircraft};
     // Directors: the weapon checks use this range unchanged.
     return {e.vertical.electromagnetic_exposed() ? radar.nominal_range_nm : 0.0, radar.nominal_range_nm, RangeBasis::None};
 }
@@ -176,9 +176,15 @@ void fit(Entity& ent, int ship_id, const nlohmann::json& ref, const nlohmann::js
                 throw std::runtime_error("invalid game radar envelope for sensor " + std::to_string(sensor_id));
         }
     };
+    const auto maximum_of = [&](const char* field) {
+        const auto found = derived.find(field);
+        const double nm = found != derived.end() && found->is_number() ? found->get<double>() : 0.0;
+        return nm > 0.0 ? nm : std::numeric_limits<double>::infinity();
+    };
     if (runtime.surface_search && rated && !table.empty()) {
         // Preserve the existing provisional gameplay envelope; do not recalibrate source data.
         read_envelope(table, runtime.surface_detection_nm);
+        runtime.surface_maximum_nm = separate_maximum(runtime.surface_detection_nm, false, maximum_of("surface_maximum_nm"));
     } else if (runtime.surface_search) {
         std::fprintf(stderr, "SENSOR DATA WARNING: ship %d (%s) carries %s without a surface detection envelope; it cannot find ships\n",
             ship_id, ent.name, runtime.name);
@@ -188,18 +194,20 @@ void fit(Entity& ent, int ship_id, const nlohmann::json& ref, const nlohmann::js
     // game_attributes contains operational settings only.
     if (runtime.air_search && rated &&
         derived.contains("air_detection_range_nm") &&
-        derived["air_detection_range_nm"].is_object())
+        derived["air_detection_range_nm"].is_object()) {
         read_envelope(derived["air_detection_range_nm"], runtime.air_detection_nm);
-    else if (rated && derived.contains("low_altitude_detection_range_nm") && !runtime.air_search) {
+        runtime.air_maximum_nm = separate_maximum(runtime.air_detection_nm, true, maximum_of("air_maximum_nm"));
+    } else if (rated && derived.contains("low_altitude_detection_range_nm") && !runtime.air_search) {
         // 5.2.4: finds low and medium flyers, and sea-skimmers without extra clutter.
         read_envelope(derived["low_altitude_detection_range_nm"], runtime.air_detection_nm);
+        runtime.air_maximum_nm = separate_maximum(runtime.air_detection_nm, true, std::numeric_limits<double>::infinity());
         runtime.air_search = runtime.low_altitude_search = true;
         runtime.air_ceiling_m = game_flight::MEDIUM_M;
     } else if (runtime.air_search)
         std::fprintf(stderr, "SENSOR DATA WARNING: ship %d (%s) carries %s without an air detection envelope; it cannot find aircraft\n",
             ship_id, ent.name, runtime.name);
     if (runtime.surface_search)
-        ent.radar_range_nm = std::max(ent.radar_range_nm, runtime.surface_detection_nm[0]);
+        ent.radar_range_nm = std::max(ent.radar_range_nm, std::min(runtime.surface_detection_nm[0], runtime.surface_maximum_nm));
     // GR-017: one platform entry may stand for several identical
     // directors, each able to guide on several targets at once.
     const int channels = optional_number(ga, "engagement_channels", 1);

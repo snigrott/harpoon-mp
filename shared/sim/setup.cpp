@@ -1312,7 +1312,7 @@ void Simulation::load_employment_data(WeaponInventoryItem& item, const nlohmann:
     item.payload.wake_homing = listed("terminal_seeker", "wake");
     item.payload.guidance_generation = ga.value("guidance_generation", 3);
     item.payload.man_aimed = ga.value("man_aimed", false);
-    const char* rated_as = item.role == "surface_to_air" ? "surface_to_air_rating" : "air_to_air_rating"; // GR-127, GR-090.
+    const char* rated_as = item.role == "surface_to_air" ? "surface_to_air_rating" : "air_to_air_rating"; // GR-128, GR-090.
     if (const auto rating = ga.find(rated_as); rating != ga.end() && !rating->is_null()) {
         item.payload.air_rating = rating->get<double>();
         if (!std::isfinite(*item.payload.air_rating) || std::abs(*item.payload.air_rating) > 10.0) throw std::runtime_error(std::string("invalid weapon field: ") + rated_as);

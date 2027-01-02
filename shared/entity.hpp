@@ -34,7 +34,7 @@
 #include "game_dogfight.hpp"
 #include "sensors/detectors.hpp"
 #include "game_sonobuoys.hpp"
-#include "game_mines.hpp"
+#include "game_minesweeping.hpp"
 #include "naming.hpp"
 #include "strike_settings.hpp"
 #include "game_jamming.hpp"
@@ -206,7 +206,7 @@ struct Entity {
     std::string contact_type = "surface";
     bool radar_active = false;
     int combat_generation = 4;          // GR-083: 1 to 6, of the combat system.
-    bool automatic_combat = false;      // GR-127: it fires at missiles by itself, as Aegis does.
+    bool automatic_combat = false;      // GR-128: it fires at missiles by itself, as Aegis does.
     int wire_torpedoes = -1;            // How many it can control at once; -1: by its generation.
     struct SonarContact { uint32_t target_id = 0; double last_sec = 0.0, range_nm = 0.0; };
     std::vector<SonarContact> sonar_contacts; // Those its operators follow.
@@ -362,6 +362,9 @@ struct Entity {
     std::vector<game_mines::Stock> mines; // GR-113, with the next two.
     game_mines::Layer mine_layer = game_mines::Layer::Other;
     game_mines::Laying laying;
+    uint8_t sweep_fit = 0;         // GR-127: its gear against mines, with the next two.
+    bool sweeps_both = false, mines_reported = false;
+    game_mines::Sweeping sweeping;
     double next_buoy_sec = 0.0, ping_until_sec = -1.0, ping_bearing_deg = 0.0;
     detectors::Fit detectors; // GR-108, GR-109.
     game_dogfight::State dogfight; // GR-094, GR-096.

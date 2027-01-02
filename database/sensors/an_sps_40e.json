@@ -29,7 +29,8 @@
       "small": 141,
       "very_small": 57,
       "stealthy": 17
-    }
+    },
+    "air_maximum_nm": 225
   },
   "notes": "Ranges and generation: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Biddle sheet. The 4 s scan interval is an estimate."
 }

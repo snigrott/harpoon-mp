@@ -54,5 +54,5 @@
     "sea_skimmer_capable": true,
     "target_altitude_max_m": 50000
   },
-  "notes": "ESTIMATED (GR-032). Range 260 km, 50 km ceiling, Mach 4 and a 180 kg warhead (Wikipedia). PROVISIONAL: 6 km minimum range; able to engage sea-skimmers. 2026-12-28 (GR-032): the Mach number is now taken at height, like that of every missile with a ceiling above 11 km. 2027-01-01 (GR-127): rating 3.5 and generation 4 ESTIMATED, like the later SM-2MR with a seeker of generation 4."
+  "notes": "ESTIMATED (GR-032). Range 260 km, 50 km ceiling, Mach 4 and a 180 kg warhead (Wikipedia). PROVISIONAL: 6 km minimum range; able to engage sea-skimmers. 2026-12-28 (GR-032): the Mach number is now taken at height, like that of every missile with a ceiling above 11 km. 2027-01-01 (GR-128): rating 3.5 and generation 4 ESTIMATED, like the later SM-2MR with a seeker of generation 4."
 }

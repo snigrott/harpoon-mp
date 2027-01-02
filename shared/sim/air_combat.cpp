@@ -252,7 +252,7 @@ void Simulation::mind_gunners(Entity& e) {
     }
 }
 
-// ---- GR-090, GR-127: missiles against aircraft and missiles ----
+// ---- GR-090, GR-128: missiles against aircraft and missiles ----
 
 // The best radar that is on and can guide missiles. Zero without one.
 int Simulation::fighter_radar_generation(const Entity& aircraft) {

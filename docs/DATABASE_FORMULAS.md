@@ -142,9 +142,24 @@ Start from one range and spread it over the target sizes with the ratios of the 
 - **Range against a target of known size in m² (radar cross-section):** first convert it to a fighter of 3 m²:
   fighter range = range × (3 ÷ m²)^¼
 - **Range against a medium target known:** use it as it is.
-- **Only a maximum known:** ship and submarine radars take it as the range against a medium target, airborne radars as
-  against a large one. In the record this is `reference_size`.
-- If a fighter or medium range and a maximum are both known, no size goes beyond the maximum.
+- **One of these and the maximum known:** a large target is seen 1.78 times as far as a medium one (ship) or 1.43 times
+  (aircraft), and no size goes beyond the maximum. 1.28 and 1.2 in the table are averages that already hold the maximum in.
+- **Only the CMO maximum known:**
+
+| Radar | Medium target | Maximum, and limit for every size |
+|---|---|---|
+| Ship or submarine, against ships | CMO × 1.00 | CMO × 1.20 |
+| Ship or submarine, against aircraft | CMO × 0.92 | CMO × 1.05 |
+| Airborne | CMO ÷ 1.28 or 1.2 | CMO (not tested: the book has ship radars only) |
+
+  In the record, `reference_size` is `medium` for the first two and `large` for airborne radars.
+
+**The maximum** (`surface_maximum_nm`, `air_maximum_nm`) is how long the radar listens for an echo and how far its display goes.
+It has nothing to do with power or with the horizon, which the game works out by itself. Where a published large range is less
+than 1.70 (ship) or 1.38 (aircraft) times the medium one, the maximum has cut it off, so that range is the maximum. Leave the
+field out when nothing tells. The ranges in the table are those of clear conditions, so they keep within it. From them the game
+works out how far the echo itself carries, shortens that by clutter, jamming and weather, and then cuts it off at the maximum
+([GR-020](../rules/GR-020-radar-and-esm-detection.md)).
 
 - `max_range_nm` is the longest rating in the table. For a weapon director it is the range at which it can track.
 
@@ -160,7 +175,9 @@ Checked on December 28, 2026 against figures that the publisher has made public:
 |---|---|
 | Spread, AN/SPS-39/42 (publisher's errata): 115 medium, 82, 33, 10 | 0.713, 0.287, 0.087: the formula's own ratios |
 | Spread, the other published air-search radars | The same from medium down, within rounding |
-| Range against large targets | Published 1.10 to 1.39 times medium for air search, 1.07 to 1.52 for surface search: often cut off by the radar's maximum |
+| Range against large targets, 100 rows of Annex J1, January 1, 2027 | 1.43 times medium for air search and 1.8 for surface search where nothing cuts it off; less where the maximum does |
+| CMO maximum, 22 American air-search rows, each left out of its own fit | Large: typically 9% off (17% before). Medium: 20% (18% before), but 15 instead of 12 within 25% |
+| CMO maximum, 14 American surface-search rows, the same way | Large: typically 20% off (24% before). Medium: 27%, as before. Two are far off: BPS-15 and SPS-73, whose CMO maximum is three times the published range |
 | Missile targeting complexes (Dubrava, Monolit-T) | Small targets are seen about a third farther than the formula gives. Copy a published one instead |
 | Generation, five American radars from 1971 to 1987 | All exact |
 | Generation, four Soviet radars from 1969 to 1977 | One exact without the lag. With it three exact, and Pechora 1 one too high |
@@ -310,6 +327,7 @@ The `estimates` test runs these commands and compares the results with this page
 | `ship --standard 2905 --modifier soviet --modifier amphibious` | `{"standard_t": 2905, "size_class": "C", "damage_points": 113}` |
 | `radar --kind air --fighter-km 230 --max-km 300 --year 1985 --soviet` | `{"ranges_nm": {"large": 162, "medium": 162, "small": 124, "very_small": 50, "stealthy": 15}, "generation": 3}` |
 | `radar --kind air --target-km 200 --target-m2 19 --year 1981 --soviet` | `{"ranges_nm": {"large": 115, "medium": 95, "small": 68, "very_small": 27, "stealthy": 8.1}, "generation": 3}` |
+| `radar --kind surface --cmo-nm 25` | `{"ranges_nm": {"large": 30.0, "medium": 25.0, "small": 14.3, "very_small": 8.0, "stealthy": 4.5}, "maximum_nm": 30.0}` |
 | `missile --warhead-kg 221` | `{"damage_dp": 39}` |
 | `sam --range-nm 90 --mach 3.5 --ceiling-m 25000 --warhead-kg 62` | `{"max_range_nm": 90.0, "surface_range_nm": 25, "speed_kts": 2009, "damage_dp": 26}` |
 | `torpedo --charge-kg 300 --explosive soviet --fuze influence` | `{"damage_dp": 159, "submarine_damage_dp": 112}` |

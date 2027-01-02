@@ -8,7 +8,7 @@ These turn by their maneuver rating and burn fuel by the rulebook's factors, as 
 
 | Aircraft | Engine | Not in the record |
 |---|---|---|
-| None | | |
+| MH-53E Sea Dragon | turboshaft | rotor, fuel weight, g limit, fuel use of the engine |
 
 ## Complete, but partly estimated
 

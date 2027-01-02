@@ -41,7 +41,7 @@ void shoot_down(OwnShip& own) {
     for (const auto& threat : threats) {
         // A ship takes the one that reaches farthest. A fighter takes the one most likely to hit, and only
         // evades if none has a real chance (GR-090). When it does both, it fires first. Neither wastes one on a
-        // missile it will hardly hit, such as one that flies past to another ship (GR-127).
+        // missile it will hardly hit, such as one that flies past to another ship (GR-128).
         WeaponInventoryItem* chosen = nullptr;
         double best = 0.0;
         for (auto& weapon : ship.weapon_inventory) {

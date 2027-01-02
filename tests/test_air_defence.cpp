@@ -1,4 +1,4 @@
-// GR-127: missiles of ships against aircraft and missiles: the chance to hit, and how long a ship needs to fire the first.
+// GR-128: missiles of ships against aircraft and missiles: the chance to hit, and how long a ship needs to fire the first.
 // And missiles against ships that are steered, or follow a laser or heat.
 #include "miles.hpp"
 #include "sim_core.hpp"

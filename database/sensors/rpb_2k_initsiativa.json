@@ -7,32 +7,33 @@
     "original_id": null
   },
   "description": "Ka-25 surface-search radar",
-  "notes": "2026-12-25 data review: Runtime record for equipment that was only listed descriptively in the aircraft sensor_fit. Range is the CMO figure already recorded there; exact CMO sensor ID unverified. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third); scan interval 1 s is the engine default made explicit, not a source value.",
+  "notes": "2026-12-25 data review: Runtime record for equipment that was only listed descriptively in the aircraft sensor_fit. The exact CMO sensor ID unverified. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third); scan interval 1 s is the engine default made explicit, not a source value. January 1, 2027: maximum range of 180 nm from CMO (https://command-index.com, January 1, 2027). Replaces the 130 nm recorded before.",
   "game_attributes": {
-    "max_range_nm": 130,
+    "max_range_nm": 180.0,
     "active": true,
     "passive": false,
     "radar_generation": 3
   },
   "source_parameters": {
     "scan_interval_sec": 1,
-    "max_detection_range_nm": 130,
+    "max_detection_range_nm": 180,
     "capabilities": [
       "surface_search"
     ]
   },
   "derived_attributes": {
     "status": "calculated",
-    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
-    "model_version": "harpoon-mp-radar-v2",
+    "method": "CMO max_detection_range_nm spread over target sizes as in published Harpoon V radars, up to the radar's own maximum (GR-020)",
+    "model_version": "harpoon-mp-radar-v3",
     "reference_size": "large",
     "surface_detection_range_nm": {
-      "large": 130.0,
-      "medium": 101.6,
-      "small": 57.9,
-      "very_small": 32.5,
-      "stealthy": 18.3
+      "large": 180.0,
+      "medium": 140.6,
+      "small": 80.2,
+      "very_small": 45.0,
+      "stealthy": 25.3
     },
-    "notes": "Harpoon-MP calculation, not CMO values."
+    "notes": "Harpoon-MP calculation, not CMO values.",
+    "surface_maximum_nm": 180.0
   }
 }

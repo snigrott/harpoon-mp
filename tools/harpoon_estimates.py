@@ -28,6 +28,11 @@ SIZES = ("large", "medium", "small", "very_small", "stealthy")
 
 # Range against each target size, as a share of the range against a medium one (GR-020).
 RADAR_SPREAD = {"surface": (1.28, 1.0, 0.57, 0.32, 0.18), "air": (1.2, 1.0, 0.713, 0.287, 0.085)}
+# A large target, when the radar's maximum is known and applied by itself: ten and four times the medium echo.
+LARGE_WITHIN_MAXIMUM = {"surface": 1.78, "air": 1.43}
+# A ship radar's range against a medium target and its real maximum, as shares of the CMO maximum (GR-020).
+CMO_MEDIUM = {"surface": 1.0, "air": 0.92}
+CMO_MAXIMUM = {"surface": 1.20, "air": 1.05}
 
 # From the publisher's Damage Point Summary (GR-026). Added together, never below -0.75.
 SHIP_MODIFIERS = {
@@ -117,7 +122,16 @@ def radar_ranges(kind, fighter_nm=None, medium_nm=None, maximum_nm=None):
     spread = RADAR_SPREAD[kind]
     medium = fighter_nm / spread[2] if fighter_nm else medium_nm or maximum_nm
     limit = maximum_nm or math.inf
+    if maximum_nm and (fighter_nm or medium_nm):
+        spread = (LARGE_WITHIN_MAXIMUM[kind], *spread[1:])
     return {size: tidy(min(limit, medium * share)) for size, share in zip(SIZES, spread)}
+
+
+def radar_ranges_from_cmo(kind, cmo_maximum_nm):
+    """A ship radar of which only the CMO maximum is known: its ranges and its own maximum."""
+    limit = round(cmo_maximum_nm * CMO_MAXIMUM[kind] + 1e-9, 1)
+    medium = cmo_maximum_nm * CMO_MEDIUM[kind]
+    return {size: min(limit, round(medium * share + 1e-9, 1)) for size, share in zip(SIZES, RADAR_SPREAD[kind])}, limit
 
 
 def missile_damage(warhead_kg):
@@ -204,6 +218,8 @@ def expected(kind, fact):
         if nm:
             out[f"derived_attributes.{fact['kind']}_detection_range_nm"] = radar_ranges(
                 fact["kind"], nm.get("fighter"), nm.get("medium"), nm.get("maximum"))
+            if "maximum" in nm:
+                out[f"derived_attributes.{fact['kind']}_maximum_nm"] = tidy(nm["maximum"])
         if "published_generation" in fact:  # The record keeps the published figure; check() compares the formula with it.
             out["game_attributes.radar_generation"] = fact["published_generation"]
         elif "year" in fact:
@@ -336,6 +352,7 @@ def main():
     radar.add_argument("--kind", choices=RADAR_SPREAD, required=True)
     for name in ("fighter", "medium", "max"):
         radar.add_argument(f"--{name}-km", type=float)
+    radar.add_argument("--cmo-nm", type=float, help="maximum in CMO, for a ship radar of which nothing else is known")
     radar.add_argument("--year", type=int, help="year in service")
     radar.add_argument("--target-km", type=float, help="range against a target of --target-m2")
     radar.add_argument("--target-m2", type=float, help="its radar cross-section in square metres")
@@ -387,9 +404,13 @@ def main():
             parser.error("--target-km and --target-m2 go together")
         fighter = fighter_range(args.target_km, args.target_m2) if args.target_km else args.fighter_km
         nm = [km / KM_PER_NM if km else None for km in (fighter, args.medium_km, args.max_km)]
-        if not any(nm):
+        if not any(nm) and not args.cmo_nm:
             parser.error("give at least one range")
-        result = {"ranges_nm": radar_ranges(args.kind, *nm)}
+        if any(nm):
+            result = {"ranges_nm": radar_ranges(args.kind, *nm)}
+        else:
+            ranges, limit = radar_ranges_from_cmo(args.kind, args.cmo_nm)
+            result = {"ranges_nm": ranges, "maximum_nm": limit}
         if args.year:
             result["generation"] = generation("radar", args.year, args.soviet)
     elif args.command == "missile":

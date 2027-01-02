@@ -43,7 +43,9 @@
       "very_small": 14,
       "stealthy": 7.9
     },
-    "notes": "Estimates, not published figures."
+    "notes": "Estimates, not published figures.",
+    "air_maximum_nm": 200,
+    "surface_maximum_nm": 40
   },
   "notes": "ESTIMATED (GR-032). The public 370 km is taken as both the instrumented maximum and the range against a medium target, as for the Type 346A, so the two ships are rated the same way. Surface ranges are those of the Type 346A, PROVISIONAL. It tracks; the AN/SPG-62 illuminates."
 }

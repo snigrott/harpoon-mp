@@ -1,4 +1,7 @@
 #include "chat.hpp"
+#include "startup.hpp"
+#include "lifecycle.hpp"
+#include "console.hpp"
 #include "network_settings.hpp"
 #include "picture_packing.hpp"
 #include "unit_command.hpp"
@@ -97,15 +100,17 @@ static void set_crash_checkpoint(CrashCheckpoint checkpoint) {
 }
 
 #ifdef _WIN32
-static void install_crash_handlers() {
-    windows_support::install_crash_handlers([] { return crash_checkpoint_name(crash_checkpoint); });
+static void install_crash_handlers(const std::filesystem::path& path) {
+    windows_support::install_crash_handlers([] { return crash_checkpoint_name(crash_checkpoint); }, path);
 }
 #else
+static std::string crash_log_storage;
+static const char* crash_log_path = nullptr;
 static void crash_signal_handler(int signal_number) {
     // open/write/close/_exit are async-signal-safe. backtrace() is best-effort
     // diagnostic support supplied by execinfo on macOS and Linux; it is not
     // used to resume execution.
-    const int fd = ::open("logs/harpoon-crash.log", O_WRONLY | O_CREAT | O_APPEND, 0644);
+    const int fd = ::open(crash_log_path, O_WRONLY | O_CREAT | O_APPEND, 0644);
     if (fd >= 0) {
         const char prefix[] = "\n=== HARPOON SERVER FATAL SIGNAL ===\nSignal: ";
         (void)::write(fd, prefix, sizeof(prefix) - 1);
@@ -138,7 +143,9 @@ static void crash_signal_handler(int signal_number) {
     _exit(128 + signal_number);
 }
 
-static void install_crash_handlers() {
+static void install_crash_handlers(const std::filesystem::path& path) {
+    crash_log_storage = path.native();
+    crash_log_path = crash_log_storage.c_str();
     struct sigaction action{};
     action.sa_handler = crash_signal_handler;
     sigemptyset(&action.sa_mask);
@@ -233,22 +240,26 @@ static constexpr double LIVE_LOG_WINDOW_SEC = 600.0; // 10 minutes
 static std::ofstream diagnostic_log;
 static std::filesystem::path diagnostic_log_path;
 static std::deque<std::pair<double, std::string>> rolling_log;
+static server_config::Settings output_settings{};
+static FILE* console_stream = stdout;
+static server_config::ConsoleMode actual_console_mode = server_config::ConsoleMode::Status;
+static void log_line(const std::string& line, double sim_time = 0.0);
 
 enum class ColorMode { Auto, Always, Never };
 static ColorMode color_mode = ColorMode::Auto;
 static bool terminal_ansi_supported = true;
 
-static bool stdout_is_terminal() {
+static bool console_is_terminal() {
 #ifdef _WIN32
-    return windows_support::stdout_is_terminal();
+    return windows_support::is_terminal(console_stream);
 #else
-    return isatty(STDOUT_FILENO);
+    return isatty(fileno(console_stream));
 #endif
 }
 
 static bool terminal_color_enabled() {
     return color_mode == ColorMode::Always ||
-           (color_mode == ColorMode::Auto && terminal_ansi_supported && stdout_is_terminal());
+           (color_mode == ColorMode::Auto && terminal_ansi_supported && console_is_terminal());
 }
 
 // Every style sets both text and background, so the console is readable on
@@ -295,10 +306,10 @@ static const char* terminal_style_for(const std::string& line) {
 static int terminal_rows() {
 #ifdef _WIN32
     int rows = 0, columns = 0;
-    if (windows_support::terminal_size(rows, columns)) return rows;
+    if (windows_support::terminal_size(console_stream, rows, columns)) return rows;
 #else
     struct winsize ws{};
-    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_row > 0) return ws.ws_row;
+    if (ioctl(fileno(console_stream), TIOCGWINSZ, &ws) == 0 && ws.ws_row > 0) return ws.ws_row;
 #endif
     return 24;
 }
@@ -306,10 +317,10 @@ static int terminal_rows() {
 static int terminal_columns() {
 #ifdef _WIN32
     int rows = 0, columns = 0;
-    if (windows_support::terminal_size(rows, columns)) return columns;
+    if (windows_support::terminal_size(console_stream, rows, columns)) return columns;
 #else
     struct winsize ws{};
-    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col > 0) return ws.ws_col;
+    if (ioctl(fileno(console_stream), TIOCGWINSZ, &ws) == 0 && ws.ws_col > 0) return ws.ws_col;
 #endif
     return 100;
 }
@@ -342,32 +353,32 @@ static std::string dashboard_panel_row(size_t width, size_t split,
 }
 
 static void setup_dashboard() {
-    // The interactive console uses fixed ANSI panels. Redirected output keeps
-    // the original plain-text, line-oriented logging behavior.
-    terminal_dashboard = terminal_ansi_supported && stdout_is_terminal() &&
-                         terminal_rows() >= 14 && terminal_columns() >= 80;
+    terminal_dashboard = actual_console_mode == server_config::ConsoleMode::Dashboard &&
+        terminal_ansi_supported && console_is_terminal() && terminal_rows() >= 14 && terminal_columns() >= 80;
+    if (actual_console_mode == server_config::ConsoleMode::Dashboard && !terminal_dashboard)
+        actual_console_mode = server_config::ConsoleMode::Events;
     if (!terminal_dashboard) return;
-    std::printf("\033[2J\033[H");
-    std::fflush(stdout);
+    std::fprintf(console_stream, "\033[2J\033[H");
+    std::fflush(console_stream);
 }
 
 static void update_status(const Simulation& sim, const std::unordered_map<ENetPeer*, ClientConnection>& peers,
                           const ComputerPlayers* computer = nullptr) {
-    if (!terminal_dashboard) return;
+    if (actual_console_mode == server_config::ConsoleMode::Events) return;
 
     static auto last_render = std::chrono::steady_clock::time_point{};
     const auto now = std::chrono::steady_clock::now();
     if (last_render.time_since_epoch().count() != 0 &&
-        now - last_render < std::chrono::milliseconds(200))
-        return;
+        now - last_render < std::chrono::duration<double>(output_settings.status_interval_sec)) return;
     last_render = now;
 
-    const size_t width = static_cast<size_t>(terminal_columns());
-    const int height = terminal_rows();
-    if (width < 80 || height < 14) {
+    const size_t width = terminal_dashboard ? static_cast<size_t>(terminal_columns()) : 0;
+    const int height = terminal_dashboard ? terminal_rows() : 0;
+    if (terminal_dashboard && (width < 80 || height < 14)) {
         terminal_dashboard = false;
-        std::printf("\033[2J\033[H");
-        std::printf("[INFO] Terminal too small for dashboard; continuing with plain event output.\n");
+        actual_console_mode = server_config::ConsoleMode::Events;
+        std::fprintf(console_stream, "\033[2J\033[H");
+        log_line("[WARN] Terminal too small for dashboard; continuing with plain event output.", sim.sim_time);
         return;
     }
 
@@ -394,6 +405,16 @@ static void update_status(const Simulation& sim, const std::unordered_map<ENetPe
         else ++neutral_clients;
     }
 
+    if (!terminal_dashboard) {
+        std::ostringstream status;
+        status << "STATUS UDP " << listening_port << " | T+" << std::fixed << std::setprecision(1) << sim.sim_time
+               << "s | clients " << peers.size() << " (BLUE " << blue_clients << ", RED " << red_clients
+               << ", NEUTRAL " << neutral_clients << ", pending " << unassigned << ") | units "
+               << (units[0] + units[1] + units[2]) << " | missiles " << (missiles[0] + missiles[1] + missiles[2])
+               << " | destroyed " << destroyed;
+        log_line(status.str(), sim.sim_time);
+        return;
+    }
     const size_t split = width / 2;
     std::vector<std::string> screen(static_cast<size_t>(height), std::string(width, ' '));
     auto put = [&](size_t row, const std::string& value) {
@@ -487,7 +508,7 @@ static void update_status(const Simulation& sim, const std::unordered_map<ENetPe
     for (size_t i = 0; i < screen.size(); ++i) {
         const std::string& line = screen[i];
         if (!terminal_color_enabled()) {
-            std::printf("\033[%zu;1H%s\033[K", i + 1, line.c_str());
+            std::fprintf(console_stream, "\033[%zu;1H%s\033[K", i + 1, line.c_str());
             continue;
         }
         const char* style = STYLE_NORMAL;
@@ -499,9 +520,9 @@ static void update_status(const Simulation& sim, const std::unordered_map<ENetPe
                    !(contacts_cut && i + 1 == event_top))
             style = affiliation_style(contacts[i - 9].affiliation);
         // Clear with the style active, so the background fills the row.
-        std::printf("\033[%zu;1H%s%s\033[K\033[0m", i + 1, style, line.c_str());
+        std::fprintf(console_stream, "\033[%zu;1H%s%s\033[K\033[0m", i + 1, style, line.c_str());
     }
-    std::fflush(stdout);
+    std::fflush(console_stream);
 }
 static std::string time_stamp() {
     const auto now = std::chrono::system_clock::now();
@@ -517,42 +538,52 @@ static std::string time_stamp() {
     return text.str();
 }
 
-static void init_diagnostic_log(const std::filesystem::path& root) {
-    const auto folder = root / "logs";
-    std::filesystem::create_directories(folder);
-    diagnostic_log_path = folder / ("harpoon-server-" + time_stamp() + ".log");
+static std::string utc_stamp() {
+    const auto stamp = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+    std::tm tm{};
+#ifdef _WIN32
+    gmtime_s(&tm, &stamp);
+#else
+    gmtime_r(&stamp, &tm);
+#endif
+    std::ostringstream text;
+    text << std::put_time(&tm, "%Y-%m-%dT%H:%M:%SZ");
+    return text.str();
+}
+static void init_diagnostic_log(const std::filesystem::path& folder) {
+    std::filesystem::create_directories(folder); // Crash reports remain available even if regular logging is disabled.
+    if (!output_settings.logging_enabled) return;
+    const auto extension = output_settings.log_format == server_config::LogFormat::JsonLines ? ".jsonl" : ".log";
+    const auto name = "harpoon-server-" + time_stamp();
+    diagnostic_log_path = folder / (name + extension);
+    for (int copy = 2; std::filesystem::exists(diagnostic_log_path); ++copy)
+        diagnostic_log_path = folder / (name + "-" + std::to_string(copy) + extension);
     diagnostic_log.open(diagnostic_log_path, std::ios::out | std::ios::app);
     if (!diagnostic_log) throw std::runtime_error("cannot open " + diagnostic_log_path.string());
 }
 
-static void log_to_file(const std::string& line) {
-    if (diagnostic_log.is_open()) {
-        diagnostic_log << line << '\n';
+static void log_to_file(const std::string& line, double sim_time = 0.0) {
+    if (diagnostic_log.is_open() && server_console::file_visible(line, output_settings)) {
+        diagnostic_log << server_console::record(server_console::one_line(line), sim_time,
+            output_settings.log_format == server_config::LogFormat::JsonLines ? utc_stamp() : "",
+            output_settings.log_format) << '\n';
         diagnostic_log.flush();
+        if (!diagnostic_log) {
+            diagnostic_log.close();
+            server_console::write(console_stream, "[WARN] Diagnostic log can no longer be written; game journal is separate.");
+        }
     }
 }
 
-// Periodic traces and per-scan observations would push real events off the console. The file has them.
-static bool is_file_only(const std::string& line) {
-    return line.rfind("CONTACT TRACE", 0) == 0 || line.find("] CONTACT TRACE") != std::string::npos ||
-        line.rfind("[PICTURE TX", 0) == 0 || line.find(" — observer #") != std::string::npos;
-}
-
-static void log_line(const std::string& line, double sim_time = 0.0) {
-    log_to_file(line);
-    if (is_file_only(line)) return;
-    rolling_log.emplace_back(sim_time, line);
-    while (!rolling_log.empty() && (sim_time - rolling_log.front().first > LIVE_LOG_WINDOW_SEC ||
-                                    rolling_log.size() > MAX_ROLLING_LOG_LINES))
-        rolling_log.pop_front();
-
-    if (!terminal_dashboard) {
-        const char* style = terminal_style_for(line);
-        if (style[0] != '\0')
-            std::printf("%s%s\033[0m\n", style, line.c_str());
-        else
-            std::printf("%s\n", line.c_str());
-        std::fflush(stdout);
+static void log_line(const std::string& line, double sim_time) {
+    log_to_file(line, sim_time);
+    if (!server_console::console_visible(line, output_settings, actual_console_mode)) return;
+    if (terminal_dashboard && !server_console::startup_message(line)) {
+        rolling_log.emplace_back(sim_time, server_console::one_line(line));
+        while (!rolling_log.empty() && (sim_time - rolling_log.front().first > LIVE_LOG_WINDOW_SEC ||
+                                       rolling_log.size() > MAX_ROLLING_LOG_LINES)) rolling_log.pop_front();
+    } else {
+        server_console::write(console_stream, line, terminal_style_for(line), terminal_dashboard);
     }
 }
 
@@ -660,160 +691,43 @@ static int open_start_window(const fs::path& executable) {
     return 1;
 }
 
-static constexpr const char* USAGE = "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--port=NUMBER] [--bind=IPv4] [--lobby] [--debug-view | --debug-view-remote] [--computer=on|off] [--style-blue=STYLE] [--style-red=STYLE] [--time-limit=GAME_MINUTES] [--turns=GAME_MINUTES [--deadline=MINUTES] [--missed-deadline=standing-orders|wait|computer]] [--time-rate=1|2|5|10|30] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json | --random-hunt[=any|convoy|ferry|patrol]]\n"
-    "   or: %s --resume=GAME_FILE [other options, but no scenario or seed]\n"
-    "   or: %s --start-window (choose the scenario and side in a window)\n";
-
 int main(int argc, char** argv) {
-    if (argc == 2 && std::string(argv[1]) == "--start-window") return open_start_window(executable_path(argv[0]));
-    bool stop_with_input = false;
-    std::optional<uint64_t> seed;
-    std::filesystem::path scenario_arg, data_root_arg, resume_arg;
-    double time_limit = 0.0; // GR-112. Minutes; zero: as the scenario says.
-    std::array<std::string, 2> styles; // GR-104: BLUE and RED. Empty: as the scenario says.
-    bool allow_debug_view = false, allow_remote_debug_view = false, computer = true;
-    std::string bind_address; // Without these two, player/network.json and config/network.json say (GR-101).
-    int port_arg = 0;
-    bool lobby_arg = false;
-    DecisionWindows::Options turns; // GR-065.
-    bool turn_options = false;
-    int fixed_rate = 0;
-    std::optional<scenario_hunt::Task> hunt; // GR-097.
-    const auto minutes = [](const std::string& text, double least, double most, double& value) {
-        char* end = nullptr;
-        const double number = std::strtod(text.c_str(), &end);
-        if (text.empty() || *end || !std::isfinite(number) || number < least || number > most) return false;
-        value = number;
-        return true;
-    };
-    for (int i = 1; i < argc; ++i) {
-        const std::string arg = argv[i];
-        if (arg == "--color=auto") color_mode = ColorMode::Auto;
-        else if (arg == "--color=always") color_mode = ColorMode::Always;
-        else if (arg == "--color=never") color_mode = ColorMode::Never;
-        else if (arg == "--debug-view") allow_debug_view = true;
-        else if (arg == "--debug-view-remote") allow_debug_view = allow_remote_debug_view = true;
-        else if (arg == "--computer=on") computer = true;
-        else if (arg == "--computer=off") computer = false;
-        else if (arg.rfind("--seed=", 0) == 0) {
-            uint64_t number = 0;
-            const char* const end = arg.data() + arg.size();
-            const auto parsed = std::from_chars(arg.data() + 7, end, number);
-            if (parsed.ec != std::errc{} || parsed.ptr != end) {
-                std::fprintf(stderr, "--seed needs a whole number from 0 to 18446744073709551615.\n");
-                return 2;
-            }
-            seed = number;
-        }
-        else if (arg.rfind("--turns=", 0) == 0) {
-            if (!minutes(arg.substr(8), DecisionWindows::SHORTEST_SEC / 60.0, DecisionWindows::LONGEST_MIN, turns.game_min)) {
-                std::fprintf(stderr, "--turns needs the length of a turn in minutes of game time, from 3 to 1440.\n");
-                return 2;
-            }
-            turn_options = true;
-        }
-        else if (arg.rfind("--deadline=", 0) == 0) {
-            if (!minutes(arg.substr(11), 0.0, DecisionWindows::LONGEST_DEADLINE_MIN, turns.deadline_min)) {
-                std::fprintf(stderr, "--deadline needs the time to plan in minutes, up to 43200, or 0 for no limit.\n");
-                return 2;
-            }
-            turn_options = true;
-        }
-        else if (arg.rfind("--missed-deadline=", 0) == 0) {
-            if (!DecisionWindows::parse(arg.substr(18), turns.missed)) {
-                std::fprintf(stderr, "--missed-deadline is standing-orders, wait or computer.\n");
-                return 2;
-            }
-            turn_options = true;
-        }
-        else if (arg.rfind("--time-rate=", 0) == 0) {
-            fixed_rate = std::atoi(arg.c_str() + 12);
-            if (!GameClock::valid(fixed_rate) || arg.substr(12) != std::to_string(fixed_rate)) {
-                std::fprintf(stderr, "--time-rate is a whole number from 1 to 30.\n");
-                return 2;
-            }
-        }
-        else if (arg == "--random-hunt") hunt.emplace();
-        else if (arg.rfind("--random-hunt=", 0) == 0) {
-            if (!scenario_hunt::parse(arg.substr(14), hunt.emplace())) {
-                std::fprintf(stderr, "--random-hunt is any, convoy, ferry or patrol.\n");
-                return 2;
-            }
-        }
-        else if (arg.rfind("--resume=", 0) == 0 && arg.size() > 9) resume_arg = arg.substr(9);
-        else if (arg == "--stop-with-input") stop_with_input = true;
-        else if (arg == "--start-window") {
-            std::fprintf(stderr, "--start-window takes no other options: choose them in the window.\n");
-            return 2;
-        }
-        else if (arg.rfind("--bind=", 0) == 0 && arg.size() > 7) bind_address = arg.substr(7);
-        else if (arg == "--lobby") lobby_arg = true;
-        else if (arg.rfind("--time-limit=", 0) == 0) {
-            if (!minutes(arg.substr(13), 1.0, 100000.0, time_limit)) {
-                std::fprintf(stderr, "--time-limit needs the length of the game in minutes of game time, from 1 to 100000.\n");
-                return 2;
-            }
-        }
-        else if (arg.rfind("--style-blue=", 0) == 0) styles[0] = arg.substr(13);
-        else if (arg.rfind("--style-red=", 0) == 0) styles[1] = arg.substr(12);
-        else if (arg.rfind("--port=", 0) == 0) {
-            port_arg = NetworkSettings::split("x:" + arg.substr(7), 0).port;
-            if (!port_arg) {
-                std::fprintf(stderr, "--port needs a number from 1 to 65535.\n");
-                return 2;
-            }
-        }
-        else if (arg == "--scenario" || arg.rfind("--scenario=", 0) == 0) {
-            if (!scenario_arg.empty()) {
-                std::fprintf(stderr, "Specify only one scenario path.\n");
-                return 2;
-            }
-            if (arg == "--scenario") {
-                if (i + 1 >= argc || argv[i + 1][0] == '-' || argv[i + 1][0] == '\0') {
-                    std::fprintf(stderr, "--scenario requires a path.\n");
-                    return 2;
-                }
-                scenario_arg = argv[++i];
-            } else {
-                if (arg.size() == 11) {
-                    std::fprintf(stderr, "--scenario requires a path.\n");
-                    return 2;
-                }
-                scenario_arg = arg.substr(11);
-            }
-        }
-        else if (arg.rfind("--data-root=", 0) == 0 && arg.size() > 12) data_root_arg = arg.substr(12);
-        else if (!arg.empty() && arg[0] == '-') {
-            std::fprintf(stderr, "Unknown option: %s\n", arg.c_str());
-            std::fprintf(stderr, USAGE, argv[0], argv[0], argv[0]);
-            return 2;
-        } else if (scenario_arg.empty()) scenario_arg = arg;
-        else {
-            std::fprintf(stderr, USAGE, argv[0], argv[0], argv[0]);
-            return 2;
-        }
-    }
-
-    if (turn_options && !turns.on()) {
-        std::fprintf(stderr, "--deadline and --missed-deadline need --turns.\n");
+    server_startup::Options options;
+    try { options = server_startup::parse(std::vector<std::string>(argv + 1, argv + argc)); }
+    catch (const std::exception& error) {
+        std::fprintf(stderr, "%s.\n", error.what());
+        std::fprintf(stderr, server_startup::USAGE, argv[0], argv[0], argv[0], argv[0]);
         return 2;
     }
-
-    if (hunt && (!scenario_arg.empty() || !resume_arg.empty())) {
-        std::fprintf(stderr, "--random-hunt makes its own scenario.\n");
-        return 2;
+    if (options.help) {
+        std::printf(server_startup::USAGE, argv[0], argv[0], argv[0], argv[0]);
+        return 0;
     }
-
-    if (!resume_arg.empty()) {
-        const char* conflict = nullptr;
-        if (!scenario_arg.empty() || seed) conflict = "a saved game has its own scenario and seed";
-        else if (time_limit > 0.0) conflict = "a saved game has its own time limit";
-        else if (turn_options || fixed_rate) conflict = "a saved game has its own turns and speed of time";
-        if (conflict) {
-            std::fprintf(stderr, "Cannot resume %s: %s.\n", resume_arg.string().c_str(), conflict);
-            return 2;
-        }
-    }
+    if (options.version) { std::printf("Harpoon MP %s (%s)\n", HARPOON_MP_VERSION, HARPOON_GIT_COMMIT); return 0; }
+    if (options.start_window) return open_start_window(executable_path(argv[0]));
+    server_lifecycle::install();
+    server_lifecycle::Control control;
+    try { if (!options.check) control.open(options.control_dir); }
+    catch (const std::exception& e) { std::fprintf(stderr, "%s\n", e.what()); return 2; }
+    server_config::Settings settings{};
+    const auto& stop_with_input = settings.stop_with_input;
+    auto& seed = settings.seed;
+    auto& scenario_arg = settings.scenario;
+    auto& resume_arg = settings.resume;
+    auto& hunt = settings.hunt;
+    auto& time_limit = settings.time_limit_min;
+    auto& computer = settings.computer;
+    auto& turns = settings.turns;
+    auto& fixed_rate = settings.time_rate;
+    std::array<std::string, 2> styles;
+    bool allow_debug_view = false, allow_remote_debug_view = false;
+    std::string bind_address = options.bind;
+    const auto port_arg = options.port;
+    const auto lobby_arg = options.lobby;
+    NetworkSettings network;
+    std::string network_problem;
+    std::vector<std::string> saved_overrides;
+    fs::path config_file;
 
     // One root for every startup mode. An explicit root wins; otherwise an
     // explicitly named scenario may belong to a different complete data tree.
@@ -822,10 +736,10 @@ int main(int argc, char** argv) {
     fs::path scenario_json_path;
     int moved = 0;
     try {
-        if (!data_root_arg.empty()) project_root = absolute_path(data_root_arg);
+        if (!options.data_root.empty()) project_root = absolute_path(options.data_root);
         else {
-            if (!scenario_arg.empty())
-                project_root = data_root_above(absolute_path(scenario_arg).parent_path());
+            if (!options.scenario.empty())
+                project_root = data_root_above(absolute_path(options.scenario).parent_path());
             if (project_root.empty()) project_root = default_data_root(executable_path(argv[0]));
         }
         if (project_root.empty() || !is_data_root(project_root)) {
@@ -837,6 +751,36 @@ int main(int argc, char** argv) {
         // particular an external player folder must keep its original meaning.
         if (!player_folder::elsewhere().empty())
             player_folder::elsewhere() = absolute_path(player_folder::elsewhere());
+        const auto loaded = server_config::load(project_root, options.config);
+        config_file = loaded.file;
+        settings = server_startup::apply(project_root, loaded.effective, options);
+        network = NetworkSettings::load(project_root, network_problem);
+        styles = {settings.style_blue, settings.style_red};
+        allow_debug_view = settings.debug_view != server_config::DebugView::Off;
+        allow_remote_debug_view = settings.debug_view == server_config::DebugView::Remote;
+        switch (settings.color) {
+            case server_config::Color::Auto: color_mode = ColorMode::Auto; break;
+            case server_config::Color::Always: color_mode = ColorMode::Always; break;
+            case server_config::Color::Never: color_mode = ColorMode::Never; break;
+        }
+        if (options.check) {
+            if (!network_problem.empty()) throw std::runtime_error(network_problem);
+            if (settings.resume.empty()) {
+                const auto catalog = game_strategy::Catalog::load(project_root);
+                for (const auto& style : styles)
+                    if (!catalog.style(style)) throw std::runtime_error("unknown play style '" + style + "'");
+            }
+            const auto address_text = bind_address.empty() ? (network.open_to_others ? network.listen_on : "127.0.0.1") : bind_address;
+            if (enet_initialize() != 0) throw std::runtime_error("ENet initialization failed");
+            ENetAddress check_address{};
+            const bool valid_address = enet_address_set_host_ip(&check_address, address_text.c_str()) == 0;
+            enet_deinitialize();
+            if (!valid_address) throw std::runtime_error("The address to listen on must be an IPv4 address: " + address_text);
+            std::printf("Configuration valid: %s (data root %s)\n", config_file.string().c_str(), project_root.string().c_str());
+            return 0;
+        }
+        if (stop_with_input)
+            std::thread([] { while (std::fgetc(stdin) != EOF) {} input_closed = true; }).detach();
         if (!scenario_arg.empty()) scenario_json_path = input_path(scenario_arg, project_root);
         else scenario_json_path = project_root / "scenarios" / "default.json";
         if (!resume_arg.empty()) resume_arg = input_path(resume_arg, project_root);
@@ -875,32 +819,35 @@ int main(int argc, char** argv) {
     if (!resume_arg.empty()) {
         std::string problem;
         if (GameJournal::read_start(resume_arg, start, problem)) {
-            try { if (!start.turns.is_null()) turns = DecisionWindows::load(start.turns); }
-            catch (const std::exception& error) { problem = std::string("its first line is damaged: ") + error.what(); }
-            if (start.time_rate != 0 && !GameClock::valid(start.time_rate)) problem = "its speed of time is not valid";
-            fixed_rate = start.time_rate;
+            try {
+                saved_overrides = server_startup::apply_saved(settings, start.scenario, start.seed, start.computer, start.turns, start.time_rate);
+                styles = {settings.style_blue, settings.style_red};
+            } catch (const std::exception& error) { problem = std::string("its first line is damaged: ") + error.what(); }
         }
         if (!problem.empty()) {
             std::fprintf(stderr, "Cannot resume %s: %s.\n", resume_arg.string().c_str(), problem.c_str());
             return 2;
         }
-        computer = start.computer;
         scenario_json_path = project_root / "scenarios" / start.scenario_file; // For its name; the file has the scenario.
     }
 
+    output_settings = settings;
+    actual_console_mode = settings.console_mode;
+    console_stream = settings.console_destination == server_config::Destination::Stderr ? stderr : stdout;
 #ifdef _WIN32
-    terminal_ansi_supported = windows_support::prepare_console();
+    terminal_ansi_supported = windows_support::prepare_console(console_stream);
 #endif
-    try { init_diagnostic_log(project_root); }
+    try {
+        init_diagnostic_log(settings.logs);
+    }
     catch (const std::exception& error) {
         std::fprintf(stderr, "Cannot prepare server logs: %s\n", error.what());
         return 2;
     }
-    install_crash_handlers();
+    install_crash_handlers(settings.logs / "harpoon-crash.log");
     set_crash_checkpoint(CrashCheckpoint::Startup);
     setup_dashboard();
-    if (!terminal_dashboard)
-        log_line(std::string("Harpoon MP Release ") + HARPOON_MP_VERSION +
+    log_line(std::string("Harpoon MP Release ") + HARPOON_MP_VERSION +
                  " | Commit " + HARPOON_GIT_COMMIT);
 #ifdef _WIN32
     const int process_id = _getpid();
@@ -909,24 +856,18 @@ int main(int argc, char** argv) {
 #endif
     log_line("Server process PID " + std::to_string(process_id) +
              " | normal simulation rate 1.0x real time");
-    log_line("Authoritative diagnostic log: " + diagnostic_log_path.string() +
+    if (diagnostic_log.is_open()) log_line("Authoritative diagnostic log: " + diagnostic_log_path.string() +
              " | live window: " + std::to_string(static_cast<int>(LIVE_LOG_WINDOW_SEC / 60.0)) + " minutes");
+    else log_line("Diagnostic logging disabled");
     log_line("Data root: " + project_root.string());
+    log_line("Server settings: " + config_file.string());
+    for (const auto& key : saved_overrides) log_line("[WARN] Saved game overrides setting " + key);
+    if (!network_problem.empty()) log_line("[WARN] " + network_problem);
     if (moved) log_line("Moved " + std::to_string(moved) + " files to " + player_folder::of(project_root).string());
 
     if (enet_initialize() != 0) {
         std::fprintf(stderr, "ENet initialization failed.\n");
         return 1;
-    }
-    NetworkSettings network;
-    try {
-        std::string problem;
-        network = NetworkSettings::load(project_root, problem);
-        if (!problem.empty()) log_line("[WARN] " + problem);
-    } catch (const std::exception& error) {
-        std::fprintf(stderr, "config/network.json cannot be used: %s\n", error.what());
-        enet_deinitialize();
-        return 2;
     }
     if (bind_address.empty()) bind_address = network.open_to_others ? network.listen_on : "127.0.0.1";
     listening_port = static_cast<uint16_t>(port_arg ? port_arg : network.port);
@@ -938,7 +879,7 @@ int main(int argc, char** argv) {
     }
     ENetHost* server = enet_host_create(&address, MAX_CONNECTIONS, 2, 0, 0);
     if (!server) {
-        std::fprintf(stderr, "Failed to create ENet server on UDP port %u. The port may already be in use or unavailable.\n", static_cast<unsigned>(listening_port));
+        log_line("Failed to create ENet server on UDP port " + std::to_string(listening_port) + ". The port may already be in use or unavailable.");
         enet_deinitialize();
         return 1;
     }
@@ -953,11 +894,11 @@ int main(int argc, char** argv) {
 
     nlohmann::json played_scenario; // With the styles chosen. It goes into the saved game.
     Simulation sim;
-    sim.trace_contact_pipeline = true;
+    sim.trace_contact_pipeline = settings.logging_enabled && settings.trace_contacts && settings.log_severity == server_config::Severity::Debug;
     if (seed) sim.use_seed(*seed);
     if (!resume_arg.empty()) sim.use_seed(start.seed);
     if (!(resume_arg.empty() ? load_styled(sim, scenario_json_path, project_root, styles, time_limit, played_scenario) : sim.load_scenario_json(start.scenario, project_root))) {
-        std::fprintf(stderr, "Failed to load scenario JSON: %s\n", sim.load_error.c_str());
+        log_line("Failed to load scenario JSON: " + sim.load_error);
         enet_host_destroy(server);
         enet_deinitialize();
         return 1;
@@ -1025,7 +966,6 @@ int main(int argc, char** argv) {
     };
     report_own_records();
     log_line("Random seed: " + std::to_string(sim.seed()));
-    log_line(std::string("Scenario ready: ") + scenario_json_path.string());
     if (allow_debug_view) log_line("[DEBUG] Server-truth view enabled for joined clients" +
         std::string(allow_remote_debug_view ? " on ANY address" : " on this computer only") + "; not for competitive play");
     update_status(sim, clients);
@@ -1065,16 +1005,18 @@ int main(int argc, char** argv) {
     if (!resume_arg.empty()) scenario_file = start.scenario_file;
 
     GameJournal journal;
+    fs::path journal_path;
     TurnReports turn_reports; // GR-068. Beside the game file.
     const auto save_game = [&] {
         GameJournal::Start now{scenario_file, std::string(HARPOON_MP_VERSION) + " " + HARPOON_GIT_COMMIT, {}, sim.seed(), computer,
             turns.on() ? DecisionWindows::save(turns) : nlohmann::json(), fixed_rate};
         std::error_code failed;
-        const auto games = player_folder::games(project_root);
+        const auto& games = settings.games;
         std::filesystem::create_directories(games, failed);
         const std::string name = "harpoon-game-" + time_stamp();
         auto path = games / (name + ".hgame");
         for (int copy = 2; std::filesystem::exists(path, failed); ++copy) path = games / (name + "-" + std::to_string(copy) + ".hgame");
+        journal_path = path;
         now.scenario = played_scenario;
         turn_reports = TurnReports{};
         if (turns.on()) turn_reports.open(TurnReports::beside(path));
@@ -1083,6 +1025,7 @@ int main(int argc, char** argv) {
     };
     if (resume_arg.empty()) save_game();
     else {
+        journal_path = resume_arg;
         if (start.program != std::string(HARPOON_MP_VERSION) + " " + HARPOON_GIT_COMMIT)
             log_line("[WARN] The game was saved by another build: " + start.program);
         log_line("Resuming " + resume_arg.string() + " ...");
@@ -1090,9 +1033,16 @@ int main(int argc, char** argv) {
         double told = 0.0;
         if (!journal.resume(resume_arg, sim, computer_players, problem, [&](const Simulation& at) {
                 if (at.sim_time - told >= 1800.0) { told = at.sim_time; log_line("Resuming: game time " + std::to_string(static_cast<int>(told / 60.0)) + " min", told); }
-            })) {
+            }, [&] { return server_lifecycle::requested || input_closed || control.stop(); })) {
+            if (problem == "resume cancelled") {
+                log_line("Server stopped: resume cancelled");
+                enet_host_destroy(server);
+                enet_deinitialize();
+                control.finish(0, "resume cancelled");
+                return 0;
+            }
             log_line("[WARN] Cannot resume: " + problem);
-            std::fprintf(stderr, "Cannot resume %s: %s.\n", resume_arg.string().c_str(), problem.c_str());
+            log_line("Cannot resume " + resume_arg.string() + ": " + problem + ".");
             enet_host_destroy(server);
             enet_deinitialize();
             return 1;
@@ -1106,9 +1056,10 @@ int main(int argc, char** argv) {
         last_tick_time = std::chrono::steady_clock::now();
         log_line("Game resumed at T+" + std::to_string(static_cast<int>(sim.sim_time)) + " s", sim.sim_time);
     }
+    if (resume_arg.empty()) log_line(std::string("Scenario ready: ") + scenario_json_path.string());
     bool journal_lost = !journal.good();
     // GR-101. Before the start and in a pause nobody's time runs.
-    bool waiting = (network.wait_in_lobby || lobby_arg) && resume_arg.empty();
+    bool waiting = lobby_arg.value_or(network.wait_in_lobby) && resume_arg.empty();
     std::string paused_by;
     bool end_told = sim.outcome && sim.outcome->at_sec < sim.sim_time - 1.0; // GR-112: resumed after they had gone on.
     uint64_t arrivals = 0;
@@ -1137,7 +1088,7 @@ int main(int argc, char** argv) {
         const auto path = scenario_files::find(project_root, file);
         if (!path) return "There is no scenario '" + file + "' on the server.";
         auto next = std::make_unique<Simulation>();
-        next->trace_contact_pipeline = true;
+        next->trace_contact_pipeline = settings.logging_enabled && settings.trace_contacts && settings.log_severity == server_config::Severity::Debug;
         if (seed) next->use_seed(*seed);
         nlohmann::json content;
         if (!load_styled(*next, *path, project_root, wanted, time_limit, content)) return next->load_error;
@@ -1160,7 +1111,7 @@ int main(int argc, char** argv) {
         shown_rate = 1;
         reported_progress.clear();
         paused_by.clear();
-        waiting = network.wait_in_lobby || lobby_arg;
+        waiting = lobby_arg.value_or(network.wait_in_lobby);
         end_told = false;
         unit_command.clear();
         next_contact_lineage_report_sec = 15.0;
@@ -1239,14 +1190,13 @@ int main(int argc, char** argv) {
     picture_packing::Packer packer;
     double next_picture = 0.0;
 
-    // The client keeps this pipe open. It closes even when the client crashes.
-    if (stop_with_input)
-        std::thread([] {
-            while (std::fgetc(stdin) != EOF) {}
-            input_closed = true;
-        }).detach();
-
-    while (!input_closed) {
+    server_lifecycle::Policy lifecycle;
+    const char* reason = nullptr;
+    double next_status = 0;
+    while (!reason) {
+        if (server_lifecycle::requested) { reason = "stop signal"; break; }
+        if (input_closed) { reason = "the program that started it has ended"; break; }
+        if (control.stop()) { reason = "local manager requested stop"; break; }
         set_crash_checkpoint(CrashCheckpoint::NetworkEvents);
         if (finder.arrived()) { show_addresses(); send_players(); }
         ENetEvent event;
@@ -1307,6 +1257,7 @@ int main(int argc, char** argv) {
                                 else if (result.result == JoinResultCode::Accepted) {
                                     it->second.side = request.side;
                                     it->second.joined = true;
+                                    lifecycle.had_players = true;
                                     it->second.arrived = ++arrivals;
                                     if (const auto seen = sim.map_effects.find(it->second.side); seen != sim.map_effects.end()) it->second.last_effect = seen->second.last(); // Not what happened before.
                                     name_player(event.peer);
@@ -1562,9 +1513,9 @@ int main(int argc, char** argv) {
         if (windows.on())
             if (auto state = windows.state(); state != saved_turn) { journal.turn(state); saved_turn = std::move(state); }
 
-        if (sim.sim_time + 1e-9 >= next_contact_lineage_report_sec) {
+        if (sim.trace_contact_pipeline && sim.sim_time + 1e-9 >= next_contact_lineage_report_sec) {
             for (const auto& lineage : sim.contact_lineage_diagnostics())
-                log_to_file(lineage);
+                log_to_file(lineage, sim.sim_time);
             next_contact_lineage_report_sec = sim.sim_time + 15.0;
         }
 
@@ -1657,8 +1608,10 @@ int main(int argc, char** argv) {
             ENetPacket* pkt = enet_packet_create(bytes.data(), bytes.size(), ENET_PACKET_FLAG_UNRELIABLE_FRAGMENT);
             if (pkt) {
                 if (enet_peer_send(peer, 0, pkt) != 0) enet_packet_destroy(pkt);
-                else if (const auto line = client.picture_diagnostics.sample(ready->picture); !line.empty())
-                    log_line("[PICTURE TX " + client_label(client) + "] " + line, sim.sim_time);
+                else if (settings.logging_enabled && settings.trace_network && settings.log_severity == server_config::Severity::Debug) {
+                    if (const auto line = client.picture_diagnostics.sample(ready->picture); !line.empty())
+                        log_line("[PICTURE TX " + client_label(client) + "] " + line, sim.sim_time);
+                }
             }
             if (client.debug_allowed && client.debug_truth) {
                 SnapshotPacket truth_picture = sim.build_debug_truth_snapshot();
@@ -1676,12 +1629,38 @@ int main(int argc, char** argv) {
         enet_host_flush(server);
         set_crash_checkpoint(CrashCheckpoint::Dashboard);
         update_status(sim, clients, &computer_players);
+        const int joined = players[0] + players[1] + players[2];
+        if (control.active() && real_sec >= next_status) {
+            next_status = real_sec + 1;
+            nlohmann::json names = nlohmann::json::array();
+            for (const auto& [peer, client] : clients)
+                if (client.joined) names.push_back({{"name",client.name},{"side",player_side_name(client.side)}});
+            control.publish({{"state","running"},{"pid",process_id},{"port",listening_port},
+                {"players",names},{"game_seconds",sim.sim_time},{"log",scenario_files::utf8(diagnostic_log_path)},
+                {"journal",scenario_files::utf8(journal_path)}});
+        }
+        reason = lifecycle.update(settings, joined, sim.outcome.has_value(), real_sec);
         std::this_thread::sleep_for(std::chrono::milliseconds(90));
     }
 
-    log_line("Server stopped: the program that started it has ended", sim.sim_time);
-    for (const auto& [peer, client] : clients) enet_peer_disconnect_now(peer, 0);
+    if (terminal_dashboard) {
+        terminal_dashboard = false;
+        std::fprintf(console_stream, "\033[%d;1H\n", terminal_rows());
+    }
+    const bool saved = !journal_lost && journal.finish();
+    if (!saved) log_line("[WARN] Game journal could not be finished", sim.sim_time);
+    log_line(std::string("Server stopped: ") + reason, sim.sim_time);
+    // Allow reliable game-over and disconnect messages to be delivered.
+    for (const auto& [peer, client] : clients) enet_peer_disconnect_later(peer, 0);
+    enet_host_flush(server);
+    const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
+    ENetEvent remaining;
+    while (std::chrono::steady_clock::now() < until && server->connectedPeers > 0) {
+        if (enet_host_service(server, &remaining, 10) > 0 && remaining.type == ENET_EVENT_TYPE_RECEIVE)
+            enet_packet_destroy(remaining.packet);
+    }
     enet_host_destroy(server);
     enet_deinitialize();
-    return 0;
+    control.finish(saved ? 0 : 1, reason);
+    return saved ? 0 : 1;
 }

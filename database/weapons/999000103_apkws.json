@@ -7,7 +7,7 @@
     "original_id": null
   },
   "description": "Laser-guided 70 mm rocket (AGR-20 APKWS)",
-  "notes": "Range 1,100 to 5,000 m from helicopters and speed 739 m/s from Wikipedia. Damage is an estimate: about one round of a 76 mm gun, as the 70 mm warhead is of the same size. The laser is not modelled: a rocket launched at a fixed contact flies to it. 2027-01-01 (GR-127): generation 4 ESTIMATED, a modern laser seeker; it decides the chance to hit a ship.",
+  "notes": "Range 1,100 to 5,000 m from helicopters and speed 739 m/s from Wikipedia. Damage is an estimate: about one round of a 76 mm gun, as the 70 mm warhead is of the same size. The laser is not modelled: a rocket launched at a fixed contact flies to it. 2027-01-01 (GR-128): generation 4 ESTIMATED, a modern laser seeker; it decides the chance to hit a ship.",
   "game_attributes": {
     "target_domains": [
       "surface"

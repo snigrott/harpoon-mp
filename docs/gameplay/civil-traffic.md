@@ -51,7 +51,7 @@ None of this is proof. **Identify before you fire.** To tell a merchant from an 
 
 ## Try it
 
-- **Norwegian Sea: Busy Waters** has 20 merchants around the fight, and the default scenario 38. None of the enemies there hides.
+- **Norwegian Sea: Busy Waters** has 20 merchants around the fight, and the default scenario three. None of the enemies there hides.
 - **[A hunt by chance](scenarios.md#a-hunt-by-chance)** has a RED convoy, ferry or patrol near a lane, somewhere in the world. It may hide, or it may not; the briefing does not say.
 - In the Scenario Editor, **Add Shipping…** puts merchants and fishing boats on the part of the map you see.
 

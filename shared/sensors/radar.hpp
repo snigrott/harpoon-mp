@@ -64,9 +64,24 @@ struct RadarSensorRuntime {
     double emcon_elapsed_sec = 0.0;
     bool active_emitting = false;
     game_esm::Emission emission = game_esm::Emission::Standard;
+    // How far the echo of a target of each size carries in clear conditions. Nothing is shown beyond the set's own maximum.
     double surface_detection_nm[5]{};
     double air_detection_nm[5]{}; // Explicit game envelope only; never copied from surface data.
+    double surface_maximum_nm = std::numeric_limits<double>::infinity();
+    double air_maximum_nm = std::numeric_limits<double>::infinity();
 };
+
+// GR-020: a table says what is seen in clear conditions, so the set's maximum may have cut its large target. Gives back the
+// range of the echo itself, which clutter, jamming and weather shorten, and returns the maximum. An echo ten (ship) or four
+// (aircraft) times as strong as a medium one carries 1.78 or 1.43 times as far; a table with clearly less was cut.
+inline double separate_maximum(double (&ranges)[5], bool air, double maximum_nm) {
+    const double whole = air ? 1.43 : 1.78, cut_below = air ? 1.38 : 1.70, small = air ? 0.713 : 0.57;
+    if (ranges[1] <= 0.0 || ranges[0] >= cut_below * ranges[1]) return maximum_nm;
+    maximum_nm = std::min(maximum_nm, ranges[0]);
+    if (ranges[1] >= ranges[0]) ranges[1] = std::max(ranges[1], ranges[2] / small); // Even the medium one was cut.
+    ranges[0] = whole * ranges[1];
+    return maximum_nm;
+}
 
 enum class MissileSeekerActivationPhase : uint8_t {
     Launch, Midcourse, TerminalAcquisition, Never, Unknown
@@ -265,7 +280,7 @@ inline bool due(const sensor_common::Pair& pair, const RadarSensorRuntime& radar
 // How far a radar reaches in the given conditions. Detection and the range
 // rings (GR-023) both use this, so they cannot disagree.
 struct Reach {
-    double envelope_nm = 0.0; // Slant range allowed by power, clutter and weather.
+    double envelope_nm = 0.0; // Slant range allowed by power, clutter and weather, and by the set's maximum.
     double horizon_nm = 0.0;  // Along the surface.
     double ground_nm(double height_difference_m) const {
         const double height_nm = height_difference_m / 1852.0;
@@ -290,24 +305,27 @@ inline Reach reach_in(const RadarSensorRuntime& radar, size_t signature, bool ai
     const double surface_clutter = clutter(surface_column
         ? rules::surface_search_sea_clutter(environment.sea_state)
         : rules::sea_clutter(environment.sea_state), surface_column, true);
-    double envelope = airborne_target
+    // What weakens the echo comes first. Then the set's maximum cuts off what is left, and the horizon after that.
+    double noise = 1.0;
+    if (environment.jamming_noise > 0.0) // GR-123.
+        noise = std::pow(1.0 + environment.jamming_noise * std::pow(environment.noise_per_generation, std::max(radar.generation, 1) - 3), -0.25);
+    if (environment.chaff_between) noise *= airborne_target && radar.generation >= environment.sees_through_chaff_from ? environment.through_chaff_share : 0.0;
+    const auto shown = [&](double echo_nm, double maximum_nm) {
+        return std::min(environment.radar_range(echo_nm * noise * environment.radar_terrain), maximum_nm);
+    };
+    const double echo = airborne_target
         ? (radar.air_search && environment.target_altitude_m <= radar.air_ceiling_m ? radar.air_detection_nm[signature] : 0.0)
         : radar.surface_detection_nm[signature];
     if (airborne_target) {
         const int sea = !environment.target_very_low ? 0 : rules::sea_clutter(environment.sea_state) *
             (airborne_radar || radar.low_altitude_search ? 1 : 2);
-        envelope *= clutter(sea, false, environment.target_low);
+        reach.envelope_nm = shown(echo * clutter(sea, false, environment.target_low), radar.air_maximum_nm);
         if (environment.target_very_low && radar.surface_search)
-            envelope = std::max(envelope, radar.surface_detection_nm[signature] *
-                rules::SURFACE_SEARCH_VERY_LOW_SCALE * surface_clutter);
+            reach.envelope_nm = std::max(reach.envelope_nm, shown(radar.surface_detection_nm[signature] *
+                rules::SURFACE_SEARCH_VERY_LOW_SCALE * surface_clutter, radar.surface_maximum_nm));
     } else {
-        envelope *= surface_clutter;
+        reach.envelope_nm = shown(echo * surface_clutter, radar.surface_maximum_nm);
     }
-    // GR-123.
-    if (environment.jamming_noise > 0.0)
-        envelope *= std::pow(1.0 + environment.jamming_noise * std::pow(environment.noise_per_generation, std::max(radar.generation, 1) - 3), -0.25);
-    if (environment.chaff_between) envelope *= airborne_target && radar.generation >= environment.sees_through_chaff_from ? environment.through_chaff_share : 0.0;
-    reach.envelope_nm = environment.radar_range(envelope * environment.radar_terrain);
     reach.horizon_nm = environment.radar_horizon(
         (radar.surface_search || radar.low_altitude_search) &&
         (!airborne_target || environment.target_very_low), radar.targeting);

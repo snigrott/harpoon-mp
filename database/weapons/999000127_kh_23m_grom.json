@@ -8,7 +8,7 @@
     "url": "https://en.wikipedia.org/wiki/Kh-23_Grom"
   },
   "description": "Short-range radio-guided air-to-surface missile.",
-  "notes": "ESTIMATED (GR-032). Wikipedia (Kh-23 Grom): 2 to 10 km, 2,160 to 2,700 km/h (the middle is used), 111 kg warhead, radio command guidance. The pilot's steering is not modelled: a missile launched at a fixed contact flies to it. 2027-01-01 (GR-127): generation 1 ESTIMATED, steered by eye over a radio link; it decides the chance to hit a ship.",
+  "notes": "ESTIMATED (GR-032). Wikipedia (Kh-23 Grom): 2 to 10 km, 2,160 to 2,700 km/h (the middle is used), 111 kg warhead, radio command guidance. The pilot's steering is not modelled: a missile launched at a fixed contact flies to it. 2027-01-01 (GR-128): generation 1 ESTIMATED, steered by eye over a radio link; it decides the chance to hit a ship.",
   "game_attributes": {
     "target_domains": [
       "surface"

@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-// GR-090, GR-127: whether a missile hits an aircraft or a missile, fired by an aircraft or from the surface. The values are in config/air_combat.json,
+// GR-090, GR-128: whether a missile hits an aircraft or a missile, fired by an aircraft or from the surface. The values are in config/air_combat.json,
 // with what player/air_combat.json changes in them.
 namespace game_air_combat {
 
@@ -35,7 +35,7 @@ struct Shot {
     bool infrared = false;
     int radar_generation = 0;     // Of the fighter that fired. Zero: it has none.
     int low_capability = 2;       // 0 hits sea-skimmers, 1 partly, 2 not.
-    // GR-127: from a ship or a base.
+    // GR-128: from a ship or a base.
     bool from_surface = false;
     int combat_generation = 0;    // Of its combat system. Zero: aimed by a man.
     bool automatic = false;       // That combat system fires by itself.
