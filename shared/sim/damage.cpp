@@ -120,6 +120,7 @@ void Simulation::damage_base(Entity& base, int damage) {
 
 // Engine damage without the fire that a weapon would start.
 void Simulation::engineering_hit(Entity& e, std::vector<std::string>& report) {
+    e.damage.next_repair_sec = -1.0;
     const int nth = ++e.damage.engineering;
     report.push_back("engineering hit");
     if (damage_die(e, 6) > (nth == 1 ? 1 : nth == 2 ? 3 : 5)) return;
@@ -135,6 +136,7 @@ void Simulation::engineering_hit(Entity& e, std::vector<std::string>& report) {
 void Simulation::apply_hull_damage(Entity& tgt, double damage, const char* source_name,
                        game_critical_hits::Source source) {
     if (!tgt.alive) return; // Fired at in the belief that it still is there (GR-079).
+    if (damage > 0.0) tgt.damage.next_repair_sec = -1.0;
     using game_critical_hits::Cause;
     if (source.cause != Cause::None && source.cause != Cause::Collision && damage > 0.0 && !tgt.submerged()) note_fight(tgt.lon, tgt.lat); // GR-105: fire and smoke.
     const bool aircraft = tgt.vertical.domain == OperatingDomain::Air && !tgt.is_missile;
@@ -309,8 +311,11 @@ void Simulation::start_casualty(Entity& e, bool fire, double percent, bool at_on
 }
 
 void Simulation::lose_radars(Entity& e, bool navigation) {
-    e.radars.erase(std::remove_if(e.radars.begin(), e.radars.end(),
-        [&](const RadarSensorRuntime& radar) { return radar.navigation == navigation; }), e.radars.end());
+    std::erase_if(e.radars, [&](const RadarSensorRuntime& radar) {
+        if (radar.navigation != navigation) return false;
+        e.repair_radars.push_back(radar);
+        return true;
+    });
     sensors_changed(e);
 }
 
@@ -326,6 +331,7 @@ void Simulation::rupture_pressure_hull(Entity& e, int rise_pct) {
 void Simulation::apply_critical_hit(Entity& e, game_critical_hits::Hit hit, double share, bool underwater,
                         double& secondary_dp, std::vector<std::string>& report) {
     using game_critical_hits::Hit;
+    if (hit != Hit::None) e.damage.next_repair_sec = -1.0;
     const auto small_fire = [&](int modifier) {
         start_casualty(e, true, (damage_die(e, 6) + modifier) * share, false, secondary_dp, report);
     };
@@ -339,13 +345,14 @@ void Simulation::apply_critical_hit(Entity& e, game_critical_hits::Hit hit, doub
         // Roll among everything first fitted: a hit on a wreck changes nothing.
         const int fitted = std::max(1, e.damage.sensors_fitted);
         size_t pick = static_cast<size_t>(damage_die(e, fitted) - 1);
-        const auto take = [&](auto& list) {
+        const auto take = [&](auto& list, auto& disabled) {
             if (pick >= list.size()) { pick -= list.size(); return false; }
             report.push_back(std::string(list[pick].name) + " lost");
+            disabled.push_back(list[pick]);
             list.erase(list.begin() + static_cast<std::ptrdiff_t>(pick));
             return true;
         };
-        if (!take(e.radars) && !take(e.sonars) && !take(e.esm_receivers) && !take(e.detectors.infrared)) {
+        if (!take(e.radars, e.repair_radars) && !take(e.sonars, e.repair_sonars) && !take(e.esm_receivers, e.repair_esm) && !take(e.detectors.infrared, e.repair_infrared)) {
             const bool decoys = has_decoys(e);
             if (pick == 0 && decoys) {
                 e.chaff_count = 0;
@@ -369,6 +376,7 @@ void Simulation::apply_critical_hit(Entity& e, game_critical_hits::Hit hit, doub
             item.mounts_left = item.quantity = 0;
         }
         weapons_changed(e);
+        e.damage.cic_destroyed = true; // A destroyed command center requires dockyard work.
         e.jammer_fitted = false;
         e.sonars.clear(); e.esm_receivers.clear();
         lose_radars(e, false);
@@ -453,6 +461,7 @@ void Simulation::hit_weapon(Entity& e, double& secondary_dp, std::vector<std::st
                 return game_fire_control::director_roles_match(radar, item.director_roles, 0.0); });
             if (director == e.radars.end()) return;
             report.push_back(std::string(director->name) + " lost");
+            e.repair_radars.push_back(*director);
             e.radars.erase(director);
             sensors_changed(e);
             return;
@@ -464,6 +473,8 @@ void Simulation::hit_weapon(Entity& e, double& secondary_dp, std::vector<std::st
             share = std::min(item.quantity, std::exchange(mount.rounds, 0));
             mount.wrecked = true;
         }
+        e.damage.next_repair_sec = -1.0;
+        e.repair_mounts.emplace_back(static_cast<int>(&item - e.weapon_inventory.data()), pick);
         item.quantity -= share;
         if (--item.mounts_left == 0) item.quantity = 0;
         report.push_back(item.name + (item.mounts_left > 0 ? " mount lost" : " lost"));
@@ -522,6 +533,7 @@ void Simulation::update_damage(Entity& e, double dt_sec) {
             tell_damage(e, "DAMAGE CONTROL", "rudder freed");
         } else if (state.unjam_attempts == 3 && !state.jammed_by_helm) tell_damage(e, "DAMAGE CONTROL", "rudder cannot be freed");
     }
+    repair_equipment(e);
     if (state.burns.empty() && state.next_control_sec < 0.0) return;
 
     double finished = 0.0;
@@ -621,4 +633,53 @@ void Simulation::fragments(Entity& target, int hits, std::vector<std::string> re
     tell_damage(target, "DAMAGE", "fragments: " + (text.empty() ? std::string("nothing important hit") : text));
     if (target.alive && !target.land_base) update_speed_limit(target);
     if (secondary_dp > 0.0) apply_hull_damage(target, secondary_dp, "Explosions");
+}
+
+void Simulation::repair_equipment(Entity& e) {
+    auto& state = e.damage;
+    const bool sensor_work = !state.cic_destroyed && (!e.repair_radars.empty() || !e.repair_sonars.empty() ||
+        !e.repair_esm.empty() || !e.repair_infrared.empty() || !e.repair_mounts.empty());
+    const bool pending = state.engineering > 0 || state.bridge_degraded || state.rudder_disabled ||
+        (state.rudder_jammed && state.next_unjam_sec < 0.0) || sensor_work;
+    const bool quiet = e.alive && !e.is_missile && !e.land_base && e.vertical.domain == OperatingDomain::Surface &&
+        !state.abandoned() && !state.power_out && !state.bridge_out && state.fire_pct <= 0.0 &&
+        state.flood_pct <= 0.0 && state.burns.empty() && e.dp > 0;
+    const double integrity = e.max_dp > 0 ? static_cast<double>(e.dp) / e.max_dp : 0.0;
+    if (!game_damage::repair_ready(sim_time, state.next_repair_sec, quiet, pending, integrity)) return;
+    std::string restored;
+    if (state.engineering > 0) { --state.engineering; restored = "propulsion"; }
+    else if (state.bridge_degraded) { state.bridge_degraded = false; state.bridge_helm = {}; restored = "bridge"; }
+    else if (state.rudder_disabled || state.rudder_jammed) {
+        state.rudder_disabled = state.rudder_jammed = false; state.next_unjam_sec = -1.0; restored = "steering";
+    } else {
+        const auto put_back = [&](auto& live, auto& disabled) {
+            if (disabled.empty()) return false;
+            restored = disabled.back().name;
+            live.push_back(std::move(disabled.back())); disabled.pop_back();
+            return true;
+        };
+        if (put_back(e.radars, e.repair_radars)) {
+            state.radars_lost = e.radar_damaged = false;
+            for (const auto& radar : e.radars) e.radar_range_nm = std::max(e.radar_range_nm, radar.nominal_range_nm);
+        } else if (put_back(e.sonars, e.repair_sonars)) {
+            for (const auto& sonar : e.sonars) e.active_sonar_range_nm = std::max(e.active_sonar_range_nm, sonar.active_range_nm);
+        } else if (put_back(e.esm_receivers, e.repair_esm)) {
+            for (const auto& receiver : e.esm_receivers) e.esm_range_nm = std::max(e.esm_range_nm, receiver.nominal_range_nm);
+        } else if (!put_back(e.detectors.infrared, e.repair_infrared) && !e.repair_mounts.empty()) {
+            const auto [index, mount] = e.repair_mounts.back();
+            e.repair_mounts.pop_back();
+            if (index >= 0 && static_cast<size_t>(index) < e.weapon_inventory.size()) {
+                auto& item = e.weapon_inventory[index];
+                item.mounts_left = std::min(item.mounts, item.mounts_left + 1);
+                if (mount >= 0 && static_cast<size_t>(mount) < item.arcs.size()) item.arcs[mount].wrecked = false;
+                restored = item.name + " mount (no ammunition restored)";
+                weapons_changed(e);
+            }
+        }
+    }
+    if (!restored.empty()) {
+        sensors_changed(e);
+        update_speed_limit(e);
+        tell_damage(e, "REPAIR", restored + " restored");
+    }
 }

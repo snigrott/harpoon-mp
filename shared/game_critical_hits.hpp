@@ -149,6 +149,8 @@ struct State {
     double bridge_out_until_sec = -1.0;
     bool bridge_out = false;
     bool bridge_degraded = false;
+    double next_repair_sec = -1.0;
+    bool cic_destroyed = false;
     game_damage::HelmDelay bridge_helm;
     bool rudder_jammed = false, rudder_disabled = false;
     int bows_damaged = 0;        // GR-035: each costs a quarter of the speed.

@@ -467,6 +467,13 @@ struct Entity {
     bool massive_damage() const { return game_damage::massive_damage(max_dp, dp); }
     // GR-027 critical hits.
     game_critical_hits::State damage;
+    // Disabled hardware remains here until repaired; lost ammunition does not.
+    decltype(radars) repair_radars;
+    decltype(sonars) repair_sonars;
+    decltype(esm_receivers) repair_esm;
+    decltype(detectors.infrared) repair_infrared;
+    std::vector<std::pair<int, int>> repair_mounts; // inventory index, mount index
+
     // GR-035: when it last lost speed or its rudder, and how it was sailing then.
     double mobility_seen_kts = -1.0, mobility_lost_sec = -1.0e9, steady_course_deg = 0.0, steady_speed_kts = 0.0;
     bool rudder_seen_ok = true;

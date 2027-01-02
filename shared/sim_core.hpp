@@ -764,6 +764,7 @@ public:
                             double& secondary_dp, std::vector<std::string>& report);
     void hit_weapon(Entity& e, double& secondary_dp, std::vector<std::string>& report, double penetration_cm = 1000.0, bool may_explode = true);
     void update_damage(Entity& e, double dt_sec);
+    void repair_equipment(Entity& e);
     void fight_casualties(Entity& e);
 
     // ---- Snapshots: sim/snapshot.cpp ----

@@ -82,3 +82,6 @@ attacker is told only that the weapon hit.
 Fragments from cluster weapons, anti-radiation bursts and intercepted missiles now share the same runtime. Armor protects internal compartments; exposed sensors remain vulnerable, and fragment hits cannot initiate a weapon magazine explosion or penetrate to aircraft in a hangar. Direct penetrating hits retain the existing behavior.
 
 A bridge casualty leaves a degraded helm after the crew regains control. In this continuous-time implementation a new heading is queued for two minutes, with a later order replacing the pending course. Collision/grounding avoidance and crash stops are exempt. Full repair after the engagement, radio casualties and mutual firefighting assistance remain open.
+
+### Campaign repair (D1)
+A quiet surface ship with repairable casualties works on one system at a time. A new hit or active fire/flood interrupts the repair clock. The original real-time campaign interval is two hours scaled by remaining hull integrity. Restore propulsion, bridge, steering, disabled sensor hardware or weapon mounts, without creating ammunition or repairing structural damage. Dockyard-only damage is not repaired at sea. This is a campaign adaptation, not a turn-table transcription.
