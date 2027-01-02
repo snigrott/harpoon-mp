@@ -16,6 +16,9 @@ inline constexpr double PERISCOPE_LIMIT_M = 25.0;    // Harpoon V 3.2.1 periscop
 inline constexpr double MAX_MAST_SPEED_KTS = 15.0;   // Harpoon V 3.2.1.
 inline constexpr double VERY_LOW_ALTITUDE_M = 30.0;  // Harpoon V 4.5: sea-skimming flight.
 inline constexpr double MAX_MISSILE_LAUNCH_DEPTH_M = 50.0; // Shallow band, Harpoon V 3.2.1.
+// Harpoon V 10.3: a submerged boat fires missiles only between these speeds.
+inline constexpr double MIN_MISSILE_LAUNCH_KTS = 3.0, MAX_MISSILE_LAUNCH_KTS = 10.0;
+inline constexpr bool missile_launch_speed(double kts) { return kts > MIN_MISSILE_LAUNCH_KTS - 0.1 && kts < MAX_MISSILE_LAUNCH_KTS + 0.1; } // An ordered 3 or 10 counts.
 // Harpoon V 3.2.1: flooding or blowing the tanks takes one Tactical Turn each way.
 inline constexpr double TANKS_SEC = 180.0;
 inline constexpr double CRASH_DIVE_DEPTH_M = 51.0;   // Intermediate I, reached in one turn (3.2.3).

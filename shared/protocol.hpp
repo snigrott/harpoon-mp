@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 110;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 111;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 // GR-098. Join: into the group of the unit group_with; the unit itself begins a new one. Split ends the whole group.
 // Name: calls the unit's group by name; without one, the server suggests another.
@@ -382,7 +382,7 @@ struct WeaponPath {
 };
 
 // What keeps a loaded weapon from its full range at the moment (GR-023).
-enum class WeaponLimit : uint8_t { None = 0, FireControlRadar = 1, HeightRadar = 2, TooDeep = 3, Submerged = 4, TooHigh = 5, Damaged = 6, TooFast = 7 };
+enum class WeaponLimit : uint8_t { None = 0, FireControlRadar = 1, HeightRadar = 2, TooDeep = 3, Submerged = 4, TooHigh = 5, Damaged = 6, TooFast = 7, LaunchSpeed = 8 };
 struct WeaponState {
     uint8_t weapon_id;       // Stable per-platform inventory index
     uint8_t weapon_type;     // 1 = missile, 2 = gun, 3 = inventory-only, 4 = torpedo, 5 = defensive store, 6 = gun of an aircraft: fired by the crew itself, and at ships and bases when bomb is set

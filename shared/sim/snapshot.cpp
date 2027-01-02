@@ -735,6 +735,8 @@ Simulation::WeaponReach Simulation::weapon_reach(const Entity& ship, const Weapo
         if (under_water) return {0.0, WeaponLimit::Submerged};
     } else if (ship.vertical.depth_m > game_vertical_motion::MAX_MISSILE_LAUNCH_DEPTH_M) {
         return {0.0, WeaponLimit::TooDeep};
+    } else if (under_water && !game_vertical_motion::missile_launch_speed(ship.speed_kts)) {
+        return {0.0, WeaponLimit::LaunchSpeed};
     }
     WeaponReach reach{weapon.surface_to_air ? air_run_nm(ship, weapon) : weapon.max_range_nm};
     const auto cap = [&](double nm, WeaponLimit limit) { if (nm < reach.nm) reach = {nm, limit}; };

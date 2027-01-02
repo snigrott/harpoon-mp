@@ -521,6 +521,14 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
                   game_vertical_motion::MAX_MISSILE_LAUNCH_DEPTH_M);
         return false;
     }
+    if (ship.submerged() && !game_vertical_motion::missile_launch_speed(ship.speed_kts)) {
+        if (!auto_triggered) {
+            log_event("LAUNCH REJECTED: [%s] %s fires missiles only at %.0f to %.0f kt (now %.1f)", side_str(ship.side), ship.name,
+                      game_vertical_motion::MIN_MISSILE_LAUNCH_KTS, game_vertical_motion::MAX_MISSILE_LAUNCH_KTS, ship.speed_kts);
+            side_weapon_event(ship.side, std::string("NOT FIRED: ") + ship.name + " can launch missiles only at 3 to 10 kt");
+        }
+        return false;
+    }
 
     const FireControlQuality quality = side_fcs_quality(ship.side, enemy);
     const bool bearing_only = quality == FireControlQuality::BearingOnly && weapon.bearing_only_launch;
